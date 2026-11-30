@@ -2184,6 +2184,7 @@ function courseBuilder(courseId, opts = {}) {
           ...section,
           lessons: (section.lessons || []).map((lesson) => ({
             ...lesson,
+            status: this.normalizeMintContentStatus(lesson.status),
             settings: this.mergeLessonSettings(lesson.settings, lesson),
           })),
         }));
@@ -2232,9 +2233,11 @@ function courseBuilder(courseId, opts = {}) {
       const featuredImageUrl = await this.resolveMediaUrl(lesson.featuredImageId);
       this.linkedCourseId = Number(lesson.courseId) || 0;
       this.linkedCourseTitle = '';
+      const lessonStatus = this.normalizeMintContentStatus(lesson.status);
       this.course = {
         title: lesson.title || 'New Lesson',
         slug: lesson.slug || '',
+        // Standalone lesson chrome — not a real course; never drive Publish from this.
         status: 'draft',
       };
       this.sections = [
@@ -2255,7 +2258,7 @@ function courseBuilder(courseId, opts = {}) {
               availableAfterDays: lesson.availableAfterDays ?? null,
               settings: this.mergeLessonSettings(lesson.settings, lesson),
               courseId: Number(lesson.courseId) || 0,
-              status: 'draft',
+              status: lessonStatus,
               sortOrder: 0,
               disposableHost: lesson.disposableHost !== false && this.isDisposableHostLesson(lesson),
             },
@@ -2306,6 +2309,7 @@ function courseBuilder(courseId, opts = {}) {
               quizId: quiz.id,
               quizTitle: quiz.title || 'New Quiz',
               sectionId: 0,
+              status: this.normalizeMintContentStatus(q.status),
               linked: quizLinked,
               questionShell: quizIsShell,
               settings,
@@ -6958,7 +6962,7 @@ function courseBuilder(courseId, opts = {}) {
         correctAnswers: type === 'mcq_multi' || type === 'true_false' ? this.trueFalseCorrectAnswers(type, question, correctAnswers) : [],
         featuredImageId: question.featuredImageId || null,
         featuredImageUrl: question.featuredImageUrl || '',
-        status: question.status || 'draft',
+        status: this.normalizeMintContentStatus(question.status),
         settings,
         extraTf: this.normalizeExtraTfList(settings.extraTf || question.extraTf),
       };
@@ -8603,11 +8607,8 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     sectionLessonStatus(lesson) {
-      const raw = String(lesson?.status || 'draft').toLowerCase();
-      if (raw === 'publish' || raw === 'published') return 'published';
-      if (raw === 'private' || raw === 'archived') return 'archived';
-      if (raw === 'trash' || raw === 'trashed') return 'trashed';
-      return 'draft';
+      // Same mapping as Publish visibility — keep chips and buttons in sync.
+      return this.normalizeMintContentStatus(lesson?.status);
     },
 
     sectionLessonStatusChipClass(lesson) {
@@ -10236,16 +10237,26 @@ function courseBuilder(courseId, opts = {}) {
 
     headerShowsLive() {
       if (this.isCourseSettingsShell()) {
-        return this.course?.status !== 'published';
+        return this.normalizeMintContentStatus(this.course?.status) !== 'published';
       }
       if (this.selected?.type === 'lesson' || this.selected?.type === 'quiz' || this.selected?.type === 'question') {
         return this.contentPrimaryIsPublish();
       }
-      return this.course?.status !== 'published';
+      // Overview / Hierarchy / no item selected → course Publish only.
+      return this.normalizeMintContentStatus(this.course?.status) !== 'published';
+    },
+
+    /** Map WP/Mint status strings to Mint UI: published | draft | archived | trashed. */
+    normalizeMintContentStatus(status) {
+      const raw = String(status || '').toLowerCase();
+      if (raw === 'publish' || raw === 'published') return 'published';
+      if (raw === 'private' || raw === 'archived') return 'archived';
+      if (raw === 'trash' || raw === 'trashed') return 'trashed';
+      return 'draft';
     },
 
     /**
-     * Right-rail Publish for Lesson / Quiz / Question while still draft.
+     * Right-rail Publish — per item type only (do not mix lesson/quiz/question/course).
      * Chip shows Draft until this succeeds, then Published.
      */
     railShowsPublish() {
@@ -10253,39 +10264,55 @@ function courseBuilder(courseId, opts = {}) {
         return false;
       }
       if (this.selected?.type === 'question') {
-        return !!this.activeQuestion?.id && (this.activeQuestion?.status || 'draft') !== 'published';
+        return (
+          !!this.activeQuestion?.id &&
+          this.normalizeMintContentStatus(this.activeQuestion?.status) !== 'published'
+        );
       }
       if (this.selected?.type === 'quiz') {
-        return !!this.lessonQuiz?.id && (this.lessonQuiz?.status || 'draft') !== 'published';
+        return (
+          !!this.lessonQuiz?.id &&
+          this.normalizeMintContentStatus(this.lessonQuiz?.status) !== 'published'
+        );
       }
       if (this.selected?.type === 'lesson') {
-        return !!this.selectedLesson?.id && (this.selectedLesson?.status || 'draft') !== 'published';
+        return (
+          !!this.selectedLesson?.id &&
+          this.normalizeMintContentStatus(this.selectedLesson?.status) !== 'published'
+        );
       }
       return false;
     },
 
     /**
-     * Lesson still draft (or course not live yet) → Publish available.
-     * Already live lesson on live course → Save changes only.
+     * Lesson Publish visibility — only this lesson’s status (not course draft).
+     * WP editor Publish → Open in Mint must not keep showing Publish.
      */
     lessonPrimaryIsPublish() {
-      if (this.courseId > 0 && this.course?.status !== 'published') {
-        return true;
-      }
-      return (this.selectedLesson?.status || 'draft') !== 'published';
+      return this.normalizeMintContentStatus(this.selectedLesson?.status) !== 'published';
+    },
+
+    /** Quiz Publish — quiz post status only. */
+    quizPrimaryIsPublish() {
+      return this.normalizeMintContentStatus(this.lessonQuiz?.status) !== 'published';
+    },
+
+    /** Question Publish — question post status only. */
+    questionPrimaryIsPublish() {
+      return this.normalizeMintContentStatus(this.activeQuestion?.status) !== 'published';
     },
 
     contentPrimaryIsPublish() {
       if (this.selected?.type === 'question') {
-        return (this.activeQuestion?.status || 'draft') !== 'published';
+        return this.questionPrimaryIsPublish();
       }
       if (this.selected?.type === 'quiz') {
-        return (this.lessonQuiz?.status || 'draft') !== 'published';
+        return this.quizPrimaryIsPublish();
       }
       if (this.selected?.type === 'lesson') {
         return this.lessonPrimaryIsPublish();
       }
-      return this.course?.status !== 'published';
+      return this.normalizeMintContentStatus(this.course?.status) !== 'published';
     },
 
     async publishContentItem(kind, id) {
@@ -10370,18 +10397,22 @@ function courseBuilder(courseId, opts = {}) {
           if (this.activeQuestion?.id) {
             const published = await this.publishContentItem('questions', this.activeQuestion.id);
             if (published?.status) {
-              this.activeQuestion.status = published.status;
+              this.activeQuestion.status = this.normalizeMintContentStatus(published.status);
               const row = (this.courseQuestions || []).find(
                 (item) => Number(item.id) === Number(this.activeQuestion.id)
               );
-              if (row) row.status = published.status;
+              if (row) row.status = this.activeQuestion.status;
+              if (Array.isArray(this.lessonQuiz?.questions)) {
+                this.lessonQuiz.questions = this.lessonQuiz.questions.map((q) =>
+                  Number(q.id) === Number(this.activeQuestion.id)
+                    ? { ...q, status: this.activeQuestion.status }
+                    : q
+                );
+              }
             }
           }
-          if (this.courseId > 0 && this.course?.status !== 'published') {
-            await this.publishCourse();
-          } else {
-            window.MintLMS.toast.success('Question is published');
-          }
+          // Question publish only — do not also publish the course.
+          window.MintLMS.toast.success('Question is published');
           this.rememberOriginTab('published');
         } catch (err) {
           window.MintLMS.toast.error(err?.message || 'Could not publish question');
@@ -10417,11 +10448,11 @@ function courseBuilder(courseId, opts = {}) {
           if (this.lessonQuiz?.id) {
             const published = await this.publishContentItem('quizzes', this.lessonQuiz.id);
             if (published?.status) {
-              this.lessonQuiz.status = published.status;
+              this.lessonQuiz.status = this.normalizeMintContentStatus(published.status);
               const quizRow = (this.courseQuizzes || []).find(
                 (item) => Number(item.id) === Number(this.lessonQuiz.id)
               );
-              if (quizRow) quizRow.status = published.status;
+              if (quizRow) quizRow.status = this.lessonQuiz.status;
             }
             // Mirror API: configured draft questions go live with the quiz.
             if (Array.isArray(this.lessonQuiz.questions)) {
@@ -10431,11 +10462,8 @@ function courseBuilder(courseId, opts = {}) {
               }));
             }
           }
-          if (this.courseId > 0 && this.course?.status !== 'published') {
-            await this.publishCourse();
-          } else {
-            window.MintLMS.toast.success('Quiz is published');
-          }
+          // Quiz publish only — do not also publish the course.
+          window.MintLMS.toast.success('Quiz is published');
           this.rememberOriginTab('published');
         } catch (err) {
           window.MintLMS.toast.error(err?.message || 'Could not publish quiz');
@@ -10452,22 +10480,20 @@ function courseBuilder(courseId, opts = {}) {
           if (this.selectedLesson?.id) {
             const published = await this.publishContentItem('lessons', this.selectedLesson.id);
             if (published?.status) {
-              this.selectedLesson.status = published.status;
+              const nextStatus = this.normalizeMintContentStatus(published.status);
+              this.selectedLesson.status = nextStatus;
               // Keep curriculum / sidebar chips in sync.
               (this.sections || []).forEach((section) => {
                 (section.lessons || []).forEach((lesson) => {
                   if (Number(lesson.id) === Number(this.selectedLesson.id)) {
-                    lesson.status = published.status;
+                    lesson.status = nextStatus;
                   }
                 });
               });
             }
           }
-          if (this.courseId > 0 && this.course?.status !== 'published') {
-            await this.publishCourse();
-          } else {
-            window.MintLMS.toast.success('Lesson is published');
-          }
+          // Lesson publish only — do not also publish the course.
+          window.MintLMS.toast.success('Lesson is published');
           this.rememberOriginTab('published');
         } catch (err) {
           window.MintLMS.toast.error(err?.message || 'Could not publish lesson');
@@ -10856,7 +10882,7 @@ function courseBuilder(courseId, opts = {}) {
             return {
               ...question,
               type,
-              status: question.status || 'draft',
+              status: this.normalizeMintContentStatus(question.status),
               correctAnswers:
                 type === 'mcq_multi' ? this.extractCorrectAnswers(question) : Array.isArray(question.correctAnswers) ? question.correctAnswers : [],
               settings: this.normalizeQuestionSettings(
@@ -10876,7 +10902,7 @@ function courseBuilder(courseId, opts = {}) {
         questions,
         featuredImageId: quiz.featuredImageId || null,
         featuredImageUrl: quiz.featuredImageUrl || '',
-        status: quiz.status || 'draft',
+        status: this.normalizeMintContentStatus(quiz.status),
         settings: this.mergeQuizSettings(quiz.settings),
         questionShell: quiz.questionShell === true,
       };
