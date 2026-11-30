@@ -82,18 +82,10 @@ final class LessonPostEditUi {
 			return PostTypes::listUrl( PostTypes::LESSON );
 		}
 
-		$courseId = (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true );
-
-		if ( $courseId <= 0 ) {
-			return admin_url(
-				'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $lessonId . '&from=lessons'
-			);
-		}
-
+		// Always the Lesson interface (Lesson → Quiz → Question). Associating a course
+		// must not switch authors into the Course hierarchy shell.
 		return admin_url(
-			'admin.php?page=mint-lms-builder&course_id=' . $courseId
-			. '&lesson_id=' . $lessonId
-			. '&from=lessons'
+			'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $lessonId . '&from=lessons'
 		);
 	}
 }

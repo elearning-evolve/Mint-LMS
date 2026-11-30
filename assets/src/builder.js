@@ -154,6 +154,10 @@ function courseBuilder(courseId, opts = {}) {
     quizSettingsView: false,
     /** Full-page Lesson Settings — opened from Lesson builder. */
     lessonSettingsView: false,
+    /** Sticky Lesson Settings sidenav active section (display|access|drip). */
+    lessonSettingsNavId: 'display',
+    lessonSettingsNavLock: false,
+    _lessonSettingsNavOnScroll: null,
     settingsAccordion: {
       lessonDisplay: true,
       lessonAccess: true,
@@ -633,13 +637,16 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       this.ensureLessonSettings(this.selectedLesson);
+      this.quizSettingsView = false;
       this.lessonSettingsView = true;
+      this.lessonSettingsNavId = 'display';
       this.syncSettingsViewUrl();
       this.settingsDropdowns.lessonCourse = false;
       this.settingsDropdowns.lessonGroup = false;
       this.attachCourseSearch = '';
       this.attachSectionSearch = '';
       this.refreshPreviewUrl();
+      this.$nextTick(() => this.initLessonSettingsNav());
     },
 
     filteredAttachCourses() {
@@ -737,9 +744,96 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     closeLessonSettings() {
+      this.teardownLessonSettingsNav();
       this.lessonSettingsView = false;
       this.syncSettingsViewUrl();
       this.refreshPreviewUrl();
+    },
+
+    lessonSettingsNavIds() {
+      return ['display', 'access', 'drip'];
+    },
+
+    lessonSettingsScrollRoot() {
+      const shell = document.querySelector('#mint-lms-root #mint-course-builder.mint-builder-shell');
+      if (shell) {
+        const overflowY = window.getComputedStyle(shell).overflowY;
+        if (
+          shell.classList.contains('mint-builder-shell--page-scroll') ||
+          overflowY === 'auto' ||
+          overflowY === 'scroll'
+        ) {
+          return shell;
+        }
+      }
+      return document.querySelector('#mint-lms-root .mint-builder-settings-host') || null;
+    },
+
+    initLessonSettingsNav() {
+      this.teardownLessonSettingsNav();
+      if (!this.lessonSettingsView) return;
+      const ids = this.lessonSettingsNavIds();
+      const sections = ids
+        .map((id) => document.getElementById(`mint-ls-${id}`))
+        .filter(Boolean);
+      if (!sections.length) return;
+
+      const root = this.lessonSettingsScrollRoot();
+      const updateFromScroll = () => {
+        if (this.lessonSettingsNavLock) return;
+        const rootTop = root ? root.getBoundingClientRect().top : 0;
+        const marker = rootTop + 96;
+        let active = ids[0];
+        for (const el of sections) {
+          if (el.getBoundingClientRect().top <= marker) {
+            active = el.getAttribute('data-mint-ls-section') || active;
+          }
+        }
+        if (active && active !== this.lessonSettingsNavId) {
+          this.lessonSettingsNavId = active;
+        }
+      };
+
+      this._lessonSettingsNavOnScroll = updateFromScroll;
+      if (root) {
+        root.addEventListener('scroll', updateFromScroll, { passive: true });
+      } else {
+        window.addEventListener('scroll', updateFromScroll, { passive: true });
+      }
+      updateFromScroll();
+    },
+
+    teardownLessonSettingsNav() {
+      if (!this._lessonSettingsNavOnScroll) return;
+      const root = this.lessonSettingsScrollRoot();
+      if (root) {
+        root.removeEventListener('scroll', this._lessonSettingsNavOnScroll);
+      } else {
+        window.removeEventListener('scroll', this._lessonSettingsNavOnScroll);
+      }
+      this._lessonSettingsNavOnScroll = null;
+    },
+
+    goLessonSettingsSection(id, event) {
+      if (event) event.preventDefault();
+      const el = document.getElementById(`mint-ls-${id}`);
+      if (!el) return;
+      this.lessonSettingsNavId = id;
+      this.lessonSettingsNavLock = true;
+      const root = this.lessonSettingsScrollRoot();
+      if (root) {
+        const top =
+          el.getBoundingClientRect().top -
+          root.getBoundingClientRect().top +
+          root.scrollTop -
+          20;
+        root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      window.setTimeout(() => {
+        this.lessonSettingsNavLock = false;
+      }, 700);
     },
 
     emptyLessonSettings() {
@@ -817,9 +911,11 @@ function courseBuilder(courseId, opts = {}) {
       this.selectedLesson.settings.releaseSchedule = schedule;
       if (schedule === 'immediately') {
         this.selectedLesson.availableAfterDays = null;
+        this.selectedLesson.settings.releaseDays = 0;
       } else if (schedule === 'enrollment') {
         const days = Number(this.selectedLesson.settings.releaseDays || this.selectedLesson.availableAfterDays || 0);
-        this.selectedLesson.availableAfterDays = days > 0 ? days : 0;
+        // First time on “days after enrolling” → default to 7 so the wait is obvious.
+        this.selectedLesson.availableAfterDays = days > 0 ? days : 7;
         this.selectedLesson.settings.releaseDays = this.selectedLesson.availableAfterDays;
       }
       this.debouncedSaveLesson(this.selectedLesson);
@@ -848,29 +944,28 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     lessonDripDaysDisplay() {
-      const n = this.lessonDripDaysValue();
-      return n > 0 ? String(n) : '';
+      return String(this.lessonDripDaysValue());
     },
 
     lessonDripDaysNote() {
       const n = this.lessonDripDaysValue();
       if (n <= 0) {
-        return 'Empty or 0 means students can open it right away.';
+        return 'Opens right away after a student joins.';
       }
-      return `Students can open this lesson ${n} day${n === 1 ? '' : 's'} after they join.`;
+      return `Opens ${n} day${n === 1 ? '' : 's'} after a student joins.`;
     },
 
     lessonDripDayChips() {
-      const current = this.lessonDripDaysDisplay();
+      const current = this.lessonDripDaysValue();
       return [
-        { label: 'Right away', value: '' },
-        { label: '3 days', value: '3' },
-        { label: '7 days', value: '7' },
-        { label: '14 days', value: '14' },
-        { label: '30 days', value: '30' },
+        { label: '0', value: '0' },
+        { label: '3', value: '3' },
+        { label: '7', value: '7' },
+        { label: '14', value: '14' },
+        { label: '30', value: '30' },
       ].map((chip) => ({
         ...chip,
-        active: current === chip.value,
+        active: current === Number(chip.value),
       }));
     },
 
@@ -884,7 +979,7 @@ function courseBuilder(courseId, opts = {}) {
 
     adjustLessonDripDays(delta) {
       const next = Math.max(0, this.lessonDripDaysValue() + Number(delta || 0));
-      this.setLessonDripDays(next > 0 ? String(next) : '');
+      this.setLessonDripDays(String(next));
     },
 
     onLessonDripDaysField(event) {
@@ -1833,6 +1928,8 @@ function courseBuilder(courseId, opts = {}) {
         this.ensureLessonSettings(this.selectedLesson);
         this.lessonSettingsView = true;
         this.quizSettingsView = false;
+        this.lessonSettingsNavId = 'display';
+        this.$nextTick(() => this.initLessonSettingsNav());
         return;
       }
       if (settings === 'quiz' && this.lessonQuiz?.id) {
@@ -2982,18 +3079,39 @@ function courseBuilder(courseId, opts = {}) {
             section_id: sectionId > 0 ? sectionId : 0,
           }),
         });
-        // Stay in Lessons library chrome (from=lessons) — forward-only nav, Add to a course rail keeps course + group/None.
-        const builder = config.urls?.builder || 'admin.php?page=mint-lms-builder';
-        let url = `${builder}&course_id=${lesson.courseId}&lesson_id=${lesson.id}&from=lessons`;
-        if (this.openQuizEditor || this.lessonTab === 'quiz') {
-          url += '&tab=quiz';
-          if (this.lessonQuiz?.id) url += `&quiz_id=${this.lessonQuiz.id}`;
-          if (this.activeQuestion?.id) url += `&question_id=${this.activeQuestion.id}`;
+        // Stay on the Lesson interface — associating a course must not jump into Course hierarchy.
+        this.linkedCourseId = Number(lesson?.courseId || this.attach.courseId) || 0;
+        if (this.selectedLesson) {
+          this.selectedLesson.courseId = this.linkedCourseId;
+          if (sectionId >= 0) {
+            this.selectedLesson.sectionId = sectionId;
+          }
+        }
+        const linked = (this.attachCourses || []).find(
+          (c) => Number(c.id) === Number(this.linkedCourseId)
+        );
+        this.linkedCourseTitle = String(linked?.title || '').trim();
+        if (!this.linkedCourseTitle && this.linkedCourseId > 0) {
+          try {
+            const linkedCourse = await mintApi(`courses/${this.linkedCourseId}`);
+            this.linkedCourseTitle = String(linkedCourse?.title || '').trim();
+          } catch {
+            this.linkedCourseTitle = '';
+          }
+        }
+        const wasChanging = !!this.attach.changing;
+        this.attach.courseId = this.linkedCourseId;
+        this.attach.sectionId = sectionId;
+        this.attach.changing = false;
+        if (this.linkedCourseId > 0) {
+          await this.loadAttachSections({
+            preserve: true,
+            courseId: this.linkedCourseId,
+          });
         }
         window.MintLMS.toast.success(
-          this.attach.changing ? 'Course updated.' : 'Lesson added to course.'
+          wasChanging ? 'Course updated.' : 'Lesson added to course.'
         );
-        window.location.href = url;
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not update course association.');
       } finally {
@@ -3020,11 +3138,29 @@ function courseBuilder(courseId, opts = {}) {
       return this.showCourseSettingsButton();
     },
 
+    /**
+     * Lesson shell (Lesson settings | Lesson builder) for lesson-origin UI.
+     * Stays on even after the lesson is associated to a course.
+     */
+    showLessonShellSwitcher() {
+      return !!this.isStandalone || this.isLessonsLibraryFlow();
+    },
+
+    /** Course shell or standalone lesson shell (shared mint-cshell chrome). */
+    showDesignShell() {
+      return this.showCourseShellSwitcher() || this.showLessonShellSwitcher();
+    },
+
     /** Active shell tab: settings | builder | hierarchy (same page, no reload). */
     courseShellTab() {
       if (this.overviewKind === 'settings') return 'settings';
       if (this.overviewKind === 'tree') return 'hierarchy';
       return 'builder';
+    },
+
+    /** Standalone lesson shell tab: settings | builder (no hierarchy). */
+    lessonShellTab() {
+      return this.lessonSettingsView ? 'settings' : 'builder';
     },
 
     /** Design chead title — follows active shell tab. */
@@ -3048,8 +3184,60 @@ function courseBuilder(courseId, opts = {}) {
       return `Build lessons, quizzes and questions for ${name}.`;
     },
 
+    lessonShellTitle() {
+      return this.lessonShellTab() === 'settings' ? 'Lesson settings' : 'Lesson builder';
+    },
+
+    lessonShellSubtitle() {
+      const name = String(this.lessonIdentityName() || '').trim() || 'this lesson';
+      if (this.lessonShellTab() === 'settings') {
+        return `Control what students see and when they can open ${name}.`;
+      }
+      return `Build the lesson, quiz and questions for ${name}.`;
+    },
+
+    designShellTitle() {
+      return this.showLessonShellSwitcher() ? this.lessonShellTitle() : this.courseShellTitle();
+    },
+
+    designShellSubtitle() {
+      return this.showLessonShellSwitcher() ? this.lessonShellSubtitle() : this.courseShellSubtitle();
+    },
+
     isCourseSettingsShell() {
-      return this.courseShellTab() === 'settings';
+      return this.showCourseShellSwitcher() && this.courseShellTab() === 'settings';
+    },
+
+    /** Full-page Lesson Settings (standalone shell tab or rail open). */
+    isLessonSettingsShell() {
+      return !!this.lessonSettingsView && !!this.selectedLesson?.id;
+    },
+
+    goLessonShellSettings(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showLessonShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.captureBuilderReturnSnapshot();
+      this.openLessonSettings();
+    },
+
+    async goLessonShellBuilder(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showLessonShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.closeLessonSettings();
+      if (await this.restoreBuilderReturnSnapshot()) {
+        return;
+      }
+      if (this.standaloneLessonId) {
+        this.selectItem('lesson', this.standaloneLessonId, 0);
+      }
     },
 
     /** Course Settings tab — SPA panel on this builder page. */
@@ -4058,6 +4246,8 @@ function courseBuilder(courseId, opts = {}) {
      * Shows when the current editor surface is a lesson — Course builder or Lesson → Quiz flow.
      */
     showLessonIdentityHeader() {
+      // Standalone lesson shell crumbs replace the old identity strip.
+      if (this.showLessonShellSwitcher()) return false;
       if (this.questionEditorActive || this.quizEditorActive) return false;
       if (this.selected?.type === 'lesson' && Number(this.selectedLesson?.id || this.selected?.id || 0) > 0) {
         return true;
@@ -4087,8 +4277,11 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Toolbar row under shell — hide empty bar on overview/settings/hierarchy. */
     showBuilderToolbar() {
-      if (!this.showCourseShellSwitcher()) {
+      if (!this.showDesignShell()) {
         return true;
+      }
+      if (this.isLessonSettingsShell()) {
+        return false;
       }
       return (
         this.showLessonIdentityHeader() ||
@@ -4285,9 +4478,9 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Lessons library: Lesson → Quiz → Question (no Course / Lesson Group chrome). */
     isLessonsLibraryFlow() {
-      // Course builder URLs may still carry from=lessons (WP lesson-edit → Open in Mint).
-      // That remains Course → Lesson Group → Lesson, not the lessons library shell.
-      if (this.isCourseBuilderSurface()) {
+      // Lesson-origin UI stays Lesson → Quiz → Question even when a course is linked
+      // (or the URL has course_id). Full Course hierarchy only from Course builder.
+      if (this.fromBuilderOrigin) {
         return false;
       }
       return !!this.fromLessons && !this.fromQuizzes && !this.fromQuestions;
@@ -4462,7 +4655,7 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Any tab visible → keep the mint nav strip; otherwise hide the empty bar. */
     showBuilderNavBar() {
-      if (this.isCourseSettingsShell()) {
+      if (this.isCourseSettingsShell() || this.isLessonSettingsShell()) {
         return false;
       }
       return (

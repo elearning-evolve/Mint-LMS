@@ -12212,10 +12212,31 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   flex-wrap: wrap;
 }
 
+#mint-lms-root .mint-settings-days--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+#mint-lms-root .mint-settings-days__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-settings-days__lead {
+  min-width: 2.5rem;
+  font-size: 15px;
+  font-weight: 700;
+  color: #17222B;
+  font-family: var(--mint-font);
+}
+
 #mint-lms-root .mint-settings-days__step,
 #mint-lms-root button.mint-settings-days__step {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1.5px solid #98FBCB;
   background: #FFFFFF;
@@ -12241,8 +12262,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-days__input {
-  width: 96px;
-  height: 46px;
+  width: 72px;
+  height: 44px;
   text-align: center;
   border-radius: 10px;
   border: 1.5px solid #DAD7E6;
@@ -12265,56 +12286,97 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-days__unit {
-  font-size: 15px;
-  font-weight: 600;
-  color: #17222B;
-  font-family: var(--mint-font);
-}
-
-#mint-lms-root .mint-settings-days__chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-#mint-lms-root .mint-settings-days__chips-label {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   color: #5C5C77;
   font-family: var(--mint-font);
 }
 
-#mint-lms-root .mint-settings-days__chip,
-#mint-lms-root button.mint-settings-days__chip {
-  height: 32px;
+#mint-lms-root .mint-settings-days__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#mint-lms-root .mint-settings-days__presets-label,
+#mint-lms-root .mint-settings-days__chips-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5C5C77;
+  font-family: var(--mint-font);
+}
+
+#mint-lms-root .mint-settings-days__chips,
+#mint-lms-root .mint-settings-days__chip-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 10px !important;
+  row-gap: 10px !important;
+  column-gap: 10px !important;
+  width: 100%;
+}
+
+/* Defeat WP admin button float/margin so presets never overlap. */
+#mint-lms-root .mint-settings-days__chip-row > .mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chips > .mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip {
+  float: none !important;
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100%;
+  min-width: 0;
+  height: 36px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1.5px solid #98FBCB;
-  background: rgba(152, 251, 203, 0.14);
+  background: #FFFFFF;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
   color: #17222B;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   cursor: pointer;
   outline: none;
+  box-sizing: border-box !important;
+  box-shadow: none;
+  transform: none !important;
   font-family: var(--mint-font);
-  transition: background 120ms ease-out;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
 }
 
-#mint-lms-root button.mint-settings-days__chip:hover,
-#mint-lms-root button.mint-settings-days__chip.is-active {
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip:hover,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip:hover {
+  border-color: #98FBCB;
+  background: rgba(152, 251, 203, 0.22);
+}
+
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip.is-active,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip.is-active {
+  border-color: #98FBCB;
   background: #98FBCB;
 }
 
-#mint-lms-root button.mint-settings-days__chip:focus-visible {
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip:focus-visible,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip:focus-visible {
   box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55);
 }
 
 #mint-lms-root .mint-settings-days__note {
   margin: 0;
+  padding-top: 2px;
   font-size: 14px;
+  line-height: 1.45;
   color: #5C5C77;
   font-family: var(--mint-font);
 }

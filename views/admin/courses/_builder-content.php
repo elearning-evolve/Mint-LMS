@@ -36,16 +36,16 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 <div
 	id="mint-course-builder"
 	class="mint-builder-shell"
-	:class="showCourseShellSwitcher() ? 'mint-builder-shell--page-scroll' : ''"
+	:class="showDesignShell() ? 'mint-builder-shell--page-scroll' : ''"
 	x-data="courseBuilder(<?php echo (int) $courseId; ?>, { lessonId: <?php echo (int) $lessonId; ?> })"
 	x-init="init()"
 >
-	<div class="mint-cshell" x-show="showCourseShellSwitcher()" x-cloak>
+	<div class="mint-cshell" x-show="showDesignShell()" x-cloak>
 		<header class="mint-cshell-topbar">
 			<div class="mint-cshell-topbar__in">
 				<a
 					class="mint-cshell-brand"
-					:href="listDashboardUrl('courses')"
+					:href="showLessonShellSwitcher() ? listDashboardUrl('lessons') : listDashboardUrl('courses')"
 					@click="rememberOriginTab()"
 				>
 					<span class="mint-cshell-brand__mark" aria-hidden="true">
@@ -87,7 +87,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		<div class="mint-cshell-wrap">
 			<header class="mint-cshell-chead">
 				<div class="mint-cshell-chead__top">
-					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>">
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showCourseShellSwitcher()" x-cloak>
 						<a
 							:href="listDashboardUrl('courses')"
 							@click="rememberOriginTab()"
@@ -95,19 +95,33 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
 						<strong x-text="course.title || t('untitledCourse')"></strong>
 					</nav>
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showLessonShellSwitcher()" x-cloak>
+						<a
+							:href="listDashboardUrl('lessons')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="lessonIdentityName()"></strong>
+					</nav>
 					<span
 						class="mint-cshell-live"
-						x-show="course.status"
+						x-show="showCourseShellSwitcher() && course.status"
 						x-cloak
 						x-text="statusLabel(course.status)"
+					></span>
+					<span
+						class="mint-cshell-live"
+						x-show="showLessonShellSwitcher()"
+						x-cloak
+						x-text="statusLabel(lessonIdentityStatus())"
 					></span>
 				</div>
 				<div class="mint-cshell-chead__row">
 					<div class="mint-cshell-chead__txt">
-						<h1 class="mint-cshell-chead__title" x-text="courseShellTitle()"></h1>
-						<p class="mint-cshell-chead__sub" x-text="courseShellSubtitle()"></p>
+						<h1 class="mint-cshell-chead__title" x-text="designShellTitle()"></h1>
+						<p class="mint-cshell-chead__sub" x-text="designShellSubtitle()"></p>
 					</div>
-					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Course views', 'mint-lms' ); ?>">
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Course views', 'mint-lms' ); ?>" x-show="showCourseShellSwitcher()" x-cloak>
 						<a
 							class="mint-cshell-vtab"
 							role="tab"
@@ -140,6 +154,30 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						>
 							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7.5" y="2.5" width="5" height="4" rx="1"/><rect x="2.5" y="13.5" width="5" height="4" rx="1"/><rect x="12.5" y="13.5" width="5" height="4" rx="1"/><path d="M10 6.5v3.5M5 13.5v-3.5h10v3.5"/></svg>
 							<?php esc_html_e( 'Course hierarchy', 'mint-lms' ); ?>
+						</a>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Lesson views', 'mint-lms' ); ?>" x-show="showLessonShellSwitcher()" x-cloak>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="lessonShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="lessonShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goLessonShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Lesson settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="lessonShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="lessonShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goLessonShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Lesson builder', 'mint-lms' ); ?>
 						</a>
 					</div>
 				</div>
@@ -530,7 +568,15 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</div>
 
-	<div x-show="!loading && !error && !isCourseSettingsShell()" x-cloak class="mint-builder-body">
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isLessonSettingsShell()"
+		x-cloak
+	>
+		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
+	</div>
+
+	<div x-show="!loading && !error && !isCourseSettingsShell() && !isLessonSettingsShell()" x-cloak class="mint-builder-body">
 		<aside class="mint-builder-tree">
 			<template x-if="fromQuestions && !showCourseContentsTree()">
 				<div class="mint-flex mint-h-full mint-min-h-0 mint-flex-col">
@@ -3664,8 +3710,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<div class="mint-builder-editor__canvas">
 						<div class="mint-quiz-editor-layout" x-show="selectedLesson" x-cloak>
 							<div class="mint-quiz-editor-layout__main">
-							<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
-							<div x-show="!lessonSettingsView">
+							<div>
 						<nav
 							class="mint-flex mint-items-center mint-gap-2.5 mint-text-[15px] mint-text-ink-2"
 							aria-label="<?php echo esc_attr__( 'Lesson location', 'mint-lms' ); ?>"
@@ -3837,7 +3882,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<?php esc_html_e( 'Add existing quiz', 'mint-lms' ); ?>
 							</button>
 						</div>
-							</div><!-- /!lessonSettingsView -->
+							</div><!-- /lesson editor main -->
 							</div><!-- /.mint-quiz-editor-layout__main -->
 
 							<div class="mint-editor-rail" x-show="!lessonSettingsView" x-cloak>
