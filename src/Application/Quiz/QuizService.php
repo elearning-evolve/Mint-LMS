@@ -214,7 +214,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$quiz->id,
 			new CreateQuestionDto(
 				QuizQuestion::TYPE_MCQ,
-				'New Question',
+				'',
 				array( 'Option 1', 'Option 2' ),
 				'Option 1',
 			),
@@ -540,7 +540,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$this->assertCanManageLessonContent( $userId, $lesson );
 
 		$type          = null !== $dto->type ? $dto->type : $question->type;
-		$prompt        = null !== $dto->prompt ? trim( $dto->prompt ) : $question->prompt;
+		$prompt        = null !== $dto->prompt
+			? $this->normalizeStoredQuestionPrompt( $dto->prompt )
+			: $this->normalizeStoredQuestionPrompt( $question->prompt );
 		$options       = null !== $dto->options ? $dto->options : $question->options;
 		$correctAnswer = null !== $dto->correctAnswer ? $dto->correctAnswer : $question->correctAnswer;
 
@@ -980,7 +982,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	private function createQuestion( int $quizId, CreateQuestionDto $dto ): QuizQuestion {
-		$prompt  = trim( $dto->prompt );
+		$prompt  = $this->normalizeStoredQuestionPrompt( $dto->prompt );
 		$type    = $dto->type;
 		$options = QuizQuestion::TYPE_ESSAY === $type ? array() : $dto->options;
 		$correct = QuestionAnswerCodec::normalizeForType( $type, $dto->correctAnswer, $options );
@@ -1005,7 +1007,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 */
 	private function createQuestionFromArray( int $quizId, array $data, int $sortOrder ): void {
 		$type          = (string) ( $data['type'] ?? QuizQuestion::TYPE_MCQ );
-		$prompt        = (string) ( $data['prompt'] ?? '' );
+		$prompt        = $this->normalizeStoredQuestionPrompt( (string) ( $data['prompt'] ?? '' ) );
 		$options       = isset( $data['options'] ) && is_array( $data['options'] )
 			? array_values( array_map( 'strval', $data['options'] ) )
 			: array();
@@ -1026,7 +1028,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				0,
 				$quizId,
 				$type,
-				trim( $prompt ),
+				$prompt,
 				$options,
 				$correctAnswer,
 				$sortOrder,
@@ -1035,12 +1037,24 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
-	 * @param list<string> $options
+	 * Never persist the admin placeholder as student-facing post_content.
+	 */
+	private function normalizeStoredQuestionPrompt( string $prompt ): string {
+		$trimmed = trim( $prompt );
+		if ( '' === $trimmed || 'New Question' === $trimmed ) {
+			return '';
+		}
+
+		return $trimmed;
+	}
+
+	/**
+	 * @param string       $prompt  Student-facing body; empty allowed until the author writes it.
+	 * @param list<string> $options Answer options.
 	 */
 	private function assertValidQuestion( string $type, string $prompt, array $options, string $correctAnswer ): void {
-		if ( '' === trim( $prompt ) ) {
-			throw new ValidationException( 'Validation failed.', array( 'prompt' => 'Prompt is required.' ) );
-		}
+		// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Empty prompt allowed (title/body split).
+		unset( $prompt );
 
 		if ( ! in_array( $type, QuizQuestion::types(), true ) ) {
 			throw new ValidationException( 'Validation failed.', array( 'type' => 'Invalid question type.' ) );

@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.32
+Stable tag: 1.1.33
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.33 =
+* Question body stays empty in the WordPress editor until the author writes it (no more auto-filled “New Question” placeholder). Matches LearnDash-style title vs content split.
 
 = 1.1.32 =
 * Course builder right rail: Publish button for draft Lesson, Quiz, and Question (same mint Publish control and hover as the header). Status chip moves from Draft to Published after a successful publish.

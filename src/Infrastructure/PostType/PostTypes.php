@@ -232,8 +232,16 @@ final class PostTypes {
 			$changed              = true;
 		}
 
+		// Clear storage placeholder so WP editor stays empty until the author writes the body.
+		if ( 'New Question' === $content ) {
+			$update['post_content'] = '';
+			$changed                = true;
+			$content                = '';
+		}
+
 		// Move legacy prompt-in-title into the body so students keep the question text.
-		if ( '' === $content && '' !== $oldTitle && $oldTitle !== $display ) {
+		// Skip when the old title was only the admin placeholder.
+		if ( '' === $content && '' !== $oldTitle && $oldTitle !== $display && 'New Question' !== $oldTitle ) {
 			$update['post_content'] = $oldTitle;
 			$changed                = true;
 		}

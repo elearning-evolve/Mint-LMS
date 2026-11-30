@@ -790,14 +790,18 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return sanitize_text_field( (string) ( $raw['displayTitle'] ?? '' ) );
 	}
 
-	private function resolvePrompt( string $postTitle, string $postContent ): string {
+	/**
+	 * Student-facing body only. Never fall back to post_title (admin label).
+	 * Placeholder "New Question" is treated as empty so WP/Mint stay in sync.
+	 */
+	private function resolvePrompt( string $postContent ): string {
 		$content = trim( $postContent );
 
-		if ( '' !== $content ) {
-			return $postContent;
+		if ( '' === $content || 'New Question' === $content ) {
+			return '';
 		}
 
-		return $postTitle;
+		return $postContent;
 	}
 
 	private function upsertJunction( int $quizId, int $questionId, int $sortOrder ): void {
@@ -902,10 +906,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	private function mapRowToQuestion( object $row ): QuizQuestion {
 		$decoded = json_decode( (string) ( $row->options_json ?? '[]' ), true );
 		$options = is_array( $decoded ) ? array_values( array_map( 'strval', $decoded ) ) : array();
-		$prompt  = $this->resolvePrompt(
-			(string) ( $row->post_title ?? '' ),
-			(string) ( $row->post_content ?? '' )
-		);
+		$prompt  = $this->resolvePrompt( (string) ( $row->post_content ?? '' ) );
 
 		$questionId = (int) $row->id;
 		$points     = isset( $row->points ) ? max( 0, (int) $row->points ) : 1;

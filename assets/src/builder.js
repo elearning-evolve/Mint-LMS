@@ -6526,8 +6526,8 @@ function courseBuilder(courseId, opts = {}) {
       const title = String(displayTitle || '').trim() || 'New Question';
       return {
         type: 'mcq',
-        // Storage placeholder only — never seed the visible question body with the title.
-        prompt: 'New Question',
+        // Empty body until the author writes it — keeps WP editor empty (LD-style title vs content).
+        prompt: '',
         options: ['Option 1', 'Option 2'],
         correct_answer: 'Option 1',
         settings: {
@@ -7115,7 +7115,7 @@ function courseBuilder(courseId, opts = {}) {
         const type = this.normalizeQuestionType(this.activeQuestion.type || 'mcq');
         // Keep API prompt valid without copying the display title into the question body.
         const livePrompt = (this.activeQuestion.prompt || '').trim();
-        const prompt = this.isBlankQuestionPrompt(livePrompt) ? 'New Question' : livePrompt;
+        const prompt = this.isBlankQuestionPrompt(livePrompt) ? '' : livePrompt;
         const settings = this.normalizeQuestionSettings(
           this.activeQuestion.settings,
           (this.activeQuestion.options || []).length
@@ -10928,7 +10928,8 @@ function courseBuilder(courseId, opts = {}) {
 
       const payload = {
         type,
-        prompt: this.isBlankQuestionPrompt(question.prompt) ? 'New Question' : question.prompt,
+        // Keep WP post_content empty until the author writes the student-facing question.
+        prompt: this.isBlankQuestionPrompt(question.prompt) ? '' : question.prompt,
         options,
         correct_answer: correctAnswer,
         featured_image_id: question.featuredImageId || 0,
