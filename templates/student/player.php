@@ -212,13 +212,11 @@ foreach ( $context->structure->sections as $section ) {
 					<div class="mint-space-y-1">
 						<?php
 						foreach ( $section->lessons as $sectionLesson ) :
-							$isCurrent   = $sectionLesson->id === $lesson->id;
-							$isCompleted = in_array( $sectionLesson->id, $completedIds, true );
-							$accessible  = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
-							$hasContent  = $isCurrent || '' !== $sectionLesson->content || null !== $sectionLesson->videoUrl || $sectionLesson->isDripLocked;
-							$lessonId    = (int) $sectionLesson->id;
+							$isCurrent  = $sectionLesson->id === $lesson->id;
+							$accessible = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
+							$lessonId   = (int) $sectionLesson->id;
 							?>
-							<?php if ( $accessible && $hasContent ) : ?>
+							<?php if ( $accessible ) : ?>
 								<a
 									href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
 									class="mint-flex mint-items-center mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-transition-colors mint-duration-hover <?php echo $isCurrent ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"

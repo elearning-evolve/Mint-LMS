@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.27  
+**Stable tag:** 1.1.28  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.28
+
+- Course player lists an unlocked lesson as a link even when that lesson has no text or video yet. A lock icon is only for drip or “finish the previous lesson” locks.
+
 ### 1.1.27
 
 - After Mark complete, the next lesson in a linear course becomes a link in the curriculum so the learner can open it without reloading.
@@ -189,6 +193,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Upgrade Notice
+
+### 1.1.28
+
+Recommended update: an open lesson in the player sidebar is clickable even if its body is still empty.
 
 ### 1.1.27
 

@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.27
+Stable tag: 1.1.28
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.28 =
+* Course player lists an unlocked lesson as a link even when that lesson has no text or video yet. A lock icon is only for drip or “finish the previous lesson” locks.
 
 = 1.1.27 =
 * After Mark complete, the next lesson in a linear course becomes a link in the curriculum so the learner can open it without reloading.
