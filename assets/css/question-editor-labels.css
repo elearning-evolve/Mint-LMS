@@ -1,0 +1,37 @@
+/* Persistent field labels on mint-question block editor canvas */
+.mint-lms-q-label {
+	display: block;
+	margin: 0 0 8px;
+	padding: 0;
+	color: #1e1e1e;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0.06em;
+	line-height: 1.4;
+	text-transform: uppercase;
+}
+
+.mint-lms-q-label--title {
+	margin-top: 4px;
+}
+
+.mint-lms-q-label--body {
+	margin: 20px 0 10px;
+	padding-top: 4px;
+}
+
+.edit-post-visual-editor__post-title-wrapper .mint-lms-q-label--title,
+.editor-visual-editor__post-title-wrapper .mint-lms-q-label--title {
+	max-width: var(--wp--style--global--content-size, 840px);
+	margin-left: auto;
+	margin-right: auto;
+	padding-left: 0;
+	padding-right: 0;
+}
+
+.edit-post-visual-editor .mint-lms-q-label--body,
+.editor-visual-editor .mint-lms-q-label--body {
+	max-width: var(--wp--style--global--content-size, 840px);
+	margin-left: auto;
+	margin-right: auto;
+}

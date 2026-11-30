@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.30
+Stable tag: 1.1.31
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.31 =
+* WordPress question editor shows always-visible labels above the title and question text (not only empty-field placeholders), so non-technical authors know which field students see.
 
 = 1.1.30 =
 * Question title name is the admin label everywhere: Mint lists, WP Questions table, and the WP editor title (LearnDash-style). The question box text stays in the editor body for students. Existing questions are repaired when you open the list or editor.

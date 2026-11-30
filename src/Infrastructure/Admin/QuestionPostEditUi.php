@@ -21,6 +21,118 @@ final class QuestionPostEditUi {
 		add_action( 'post_submitbox_misc_actions', array( $this, 'renderSubmitBoxLink' ) );
 		add_action( 'load-post.php', array( $this, 'repairAdminTitleBeforeEdit' ) );
 		add_action( 'admin_init', array( $this, 'repairAdminTitlesOnQuestionsList' ) );
+		add_filter( 'enter_title_here', array( $this, 'titlePlaceholder' ), 10, 2 );
+		add_filter( 'write_your_story', array( $this, 'classicBodyPlaceholder' ), 10, 2 );
+		add_filter( 'block_editor_settings_all', array( $this, 'blockEditorPlaceholders' ), 10, 2 );
+		add_action( 'edit_form_after_title', array( $this, 'renderEditorHint' ) );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'enqueueBlockEditorLabels' ) );
+	}
+
+	/**
+	 * Classic + shared title field: not “Add title”, but Question title (admin label).
+	 *
+	 * @param string        $placeholder Default title placeholder.
+	 * @param \WP_Post|null $post        Post being edited.
+	 */
+	public function titlePlaceholder( string $placeholder, $post = null ): string {
+		if ( $post instanceof \WP_Post && PostTypes::QUESTION === $post->post_type ) {
+			return __( 'Question title (for you — not shown to students)', 'mint-lms' );
+		}
+
+		return $placeholder;
+	}
+
+	/**
+	 * Classic editor body placeholder.
+	 *
+	 * @param string        $placeholder Default body placeholder.
+	 * @param \WP_Post|null $post        Post being edited.
+	 */
+	public function classicBodyPlaceholder( string $placeholder, $post = null ): string {
+		if ( $post instanceof \WP_Post && PostTypes::QUESTION === $post->post_type ) {
+			return __( 'What students see — write the question text…', 'mint-lms' );
+		}
+
+		return $placeholder;
+	}
+
+	/**
+	 * Block editor title + body placeholders (avoids “description / write your story” feel).
+	 *
+	 * @param array<string, mixed> $settings Editor settings.
+	 * @param mixed                $context  Editor context.
+	 * @return array<string, mixed>
+	 */
+	public function blockEditorPlaceholders( array $settings, $context ): array {
+		$post = is_object( $context ) && isset( $context->post ) ? $context->post : null;
+		if ( ! $post instanceof \WP_Post || PostTypes::QUESTION !== $post->post_type ) {
+			return $settings;
+		}
+
+		$settings['titlePlaceholder'] = __( 'Question title (for you — not shown to students)', 'mint-lms' );
+		$settings['bodyPlaceholder']  = __( 'What students see — write the question text…', 'mint-lms' );
+
+		return $settings;
+	}
+
+	/**
+	 * Classic editor: short hint under the title so the body is not mistaken for a description.
+	 *
+	 * @param \WP_Post $post Post being edited.
+	 */
+	public function renderEditorHint( \WP_Post $post ): void {
+		if ( PostTypes::QUESTION !== $post->post_type ) {
+			return;
+		}
+
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null !== $screen && method_exists( $screen, 'is_block_editor' ) && $screen->is_block_editor() ) {
+			return;
+		}
+
+		echo '<p class="description mint-lms-question-editor-hint" style="margin:8px 0 12px;">';
+		echo esc_html__( 'Below: question text students see in the quiz. The title above is only for your lists and admin.', 'mint-lms' );
+		echo '</p>';
+	}
+
+	/**
+	 * Block editor: always-visible canvas labels (placeholders vanish once text exists).
+	 */
+	public function enqueueBlockEditorLabels(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( null === $screen || PostTypes::QUESTION !== (string) $screen->post_type ) {
+			return;
+		}
+
+		$css_path = MINTLMS_PATH . 'assets/css/question-editor-labels.css';
+		$js_path  = MINTLMS_PATH . 'assets/js/question-editor-labels.js';
+		$css_ver  = is_readable( $css_path ) ? (string) filemtime( $css_path ) : MINTLMS_VERSION;
+		$js_ver   = is_readable( $js_path ) ? (string) filemtime( $js_path ) : MINTLMS_VERSION;
+
+		wp_enqueue_style(
+			'mintlms-question-editor-labels',
+			MINTLMS_URL . 'assets/css/question-editor-labels.css',
+			array(),
+			$css_ver
+		);
+
+		wp_enqueue_script(
+			'mintlms-question-editor-labels',
+			MINTLMS_URL . 'assets/js/question-editor-labels.js',
+			array( 'wp-dom-ready', 'wp-data' ),
+			$js_ver,
+			true
+		);
+
+		wp_localize_script(
+			'mintlms-question-editor-labels',
+			'mintLmsQuestionEditor',
+			array(
+				'titleLabel' => __( 'Question title — for your lists (students do not see this)', 'mint-lms' ),
+				'bodyLabel'  => __( 'Question text — what students see in the quiz', 'mint-lms' ),
+				'notice'     => __( 'Question title is only for you. The text below the title is what students see when they take the quiz.', 'mint-lms' ),
+			)
+		);
 	}
 
 	/**
