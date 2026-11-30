@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.34  
+**Stable tag:** 1.1.35  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.35
+
+- Trashed lessons no longer leave their quizzes on the course: native WordPress trash cascades quizzes/questions, course quiz lists skip trash hosts, and the builder refuses empty lesson chrome for out-of-tree (trashed) lesson ids.
 
 ### 1.1.34
 

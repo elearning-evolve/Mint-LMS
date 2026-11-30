@@ -383,14 +383,33 @@ final class QuizController {
 			)
 		);
 
-		$items = array();
+		$items            = array();
+		$repairedLessons  = array();
 
 		foreach ( $query->posts as $post ) {
 			if ( ! $post instanceof \WP_Post ) {
 				continue;
 			}
 
-			$lessonId       = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
+			$lessonId = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
+
+			// Host lesson already in trash (e.g. native WP trash skipped Mint cascade):
+			// hide from the course and repair by cascading quiz/question trash once.
+			if ( $lessonId > 0 ) {
+				$lessonPost = get_post( $lessonId );
+				if ( $lessonPost instanceof \WP_Post && PostTypes::LESSON === $lessonPost->post_type && 'trash' === $lessonPost->post_status ) {
+					if ( ! isset( $repairedLessons[ $lessonId ] ) ) {
+						$repairedLessons[ $lessonId ] = true;
+						$this->quizService->onLessonTrashed( $lessonId );
+					}
+					continue;
+				}
+				// Quiz may already have been trashed earlier in this loop.
+				if ( 'trash' === get_post_status( $post->ID ) ) {
+					continue;
+				}
+			}
+
 			$sectionId      = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_SECTION_ID, true ) : 0;
 			$lessonCourseId = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true ) : 0;
 			// Disposable host lessons (courseId 0) are not part of the course tree.

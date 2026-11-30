@@ -50,10 +50,10 @@ final class QuizLinkResolver {
 		if ( $lessonId > 0 ) {
 			$lesson = get_post( $lessonId );
 			if ( $lesson instanceof \WP_Post && PostTypes::LESSON === $lesson->post_type ) {
+				// Never resurrect a trashed host lesson into the course.
 				if ( 'trash' === $lesson->post_status ) {
-					wp_untrash_post( $lessonId );
-				}
-				if ( $courseId <= 0 ) {
+					$lessonId = 0;
+				} elseif ( $courseId <= 0 ) {
 					$courseId = (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true );
 				}
 			} else {

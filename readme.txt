@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.34
+Stable tag: 1.1.35
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.35 =
+* Trashed lessons no longer leave their quizzes on the course: native WordPress trash cascades quizzes/questions, course quiz lists skip trash hosts, and the builder refuses empty lesson chrome for out-of-tree (trashed) lesson ids.
 
 = 1.1.34 =
 * Questions overview Add Question no longer auto-associates with a disposable “New Quiz” shell. Attach stays empty until the author picks a real quiz.

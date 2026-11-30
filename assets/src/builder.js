@@ -2142,7 +2142,13 @@ function courseBuilder(courseId, opts = {}) {
           }
         }
 
-        // Lesson exists in URL but is not yet in the tree payload — still open the editor.
+        // Lesson id in URL but not in the course tree (trashed / detached) — do not open empty chrome.
+        if (this.isCourseBuilderSurface() && Number(this.courseId) > 0) {
+          window.MintLMS?.toast?.info?.(
+            'That lesson is not in this course. It may be in trash.'
+          );
+          return;
+        }
         this.selectItem('lesson', lessonId, this.resolveSectionIdForLesson(lessonId) || 0);
         if (this.preferredLessonTab && this.preferredLessonTab !== 'quiz') {
           this.lessonTab = this.preferredLessonTab;
@@ -5808,6 +5814,18 @@ function courseBuilder(courseId, opts = {}) {
       if (this.isQuestionsLibraryFlow() && type !== 'question') {
         return;
       }
+      // Course builder: never open a lesson that is not in the live tree (trashed / detached).
+      if (
+        type === 'lesson' &&
+        this.isCourseBuilderSurface() &&
+        Number(this.courseId) > 0 &&
+        !this.isCourseTreeLesson(id)
+      ) {
+        window.MintLMS?.toast?.info?.(
+          'That lesson is not in this course. It may be in trash.'
+        );
+        return;
+      }
       // Course builder: stay in SPA even if URL still has from=quizzes/questions.
       // Standalone library shells keep hard-nav when switching back to lesson chrome.
       if (
@@ -8845,6 +8863,14 @@ function courseBuilder(courseId, opts = {}) {
         if (href && href !== '#') {
           window.location.assign(href);
         }
+        return;
+      }
+
+      // Course builder: refuse empty chrome for lessons missing from the live tree.
+      if (this.isCourseBuilderSurface() && Number(this.courseId) > 0 && !this.isCourseTreeLesson(id)) {
+        window.MintLMS?.toast?.info?.(
+          'That lesson is not in this course. It may be in trash.'
+        );
         return;
       }
 
