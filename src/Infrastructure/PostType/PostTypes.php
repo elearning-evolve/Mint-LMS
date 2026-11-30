@@ -195,4 +195,60 @@ final class PostTypes {
 
 		return '' !== $prompt ? $prompt : __( 'Untitled question', 'mint-lms' );
 	}
+
+	/**
+	 * LearnDash-style: WP post_title = admin label (displayTitle); student prompt in post_content.
+	 * Repairs legacy rows that stored the prompt only in post_title.
+	 *
+	 * @return bool True when the post was updated.
+	 */
+	public static function syncQuestionAdminTitle( int $questionId ): bool {
+		if ( $questionId <= 0 ) {
+			return false;
+		}
+
+		$post = get_post( $questionId );
+		if ( ! $post instanceof \WP_Post || self::QUESTION !== $post->post_type ) {
+			return false;
+		}
+
+		$raw     = get_post_meta( $questionId, self::META_QUESTION_SETTINGS, true );
+		$display = is_array( $raw ) ? sanitize_text_field( (string) ( $raw['displayTitle'] ?? '' ) ) : '';
+		$display = trim( $display );
+		if ( '' === $display ) {
+			return false;
+		}
+
+		$content  = trim( (string) $post->post_content );
+		$oldTitle = trim( (string) $post->post_title );
+
+		$update = array(
+			'ID' => $questionId,
+		);
+		$changed = false;
+
+		if ( $oldTitle !== $display ) {
+			$update['post_title'] = $display;
+			$changed              = true;
+		}
+
+		// Move legacy prompt-in-title into the body so students keep the question text.
+		if ( '' === $content && '' !== $oldTitle && $oldTitle !== $display ) {
+			$update['post_content'] = $oldTitle;
+			$changed                = true;
+		}
+
+		if ( ! $changed ) {
+			return false;
+		}
+
+		$result = wp_update_post( $update, true );
+		if ( is_wp_error( $result ) ) {
+			return false;
+		}
+
+		clean_post_cache( $questionId );
+
+		return true;
+	}
 }

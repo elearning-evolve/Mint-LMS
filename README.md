@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.29  
+**Stable tag:** 1.1.30  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.30
+
+- Question title name is the admin label everywhere: Mint lists, WP Questions table, and the WP editor title (LearnDash-style). The question box text stays in the editor body for students. Existing questions are repaired when you open the list or editor.
+
 ### 1.1.29
 
 - Question builder: top identity title and “Edit content in WordPress” open the native WordPress editor, same as Lesson and Quiz.
@@ -197,6 +201,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Upgrade Notice
+
+### 1.1.30
+
+Recommended update: WP editor and Questions table show the question title name (like LearnDash). The question box text remains the student prompt.
 
 ### 1.1.29
 

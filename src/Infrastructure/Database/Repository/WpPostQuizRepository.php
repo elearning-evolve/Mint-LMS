@@ -244,7 +244,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 
 	public function saveQuestion( QuizQuestion $question ): QuizQuestion {
 		$wpdb         = $this->wpdb;
-		$titleContent = $this->splitPromptForPost( $question->prompt );
+		$postFields   = $this->postFieldsForQuestion( $question );
 		$optionsJson  = wp_json_encode( $question->options );
 		$optionsJson  = is_string( $optionsJson ) ? $optionsJson : '[]';
 		$now          = current_time( 'mysql' );
@@ -256,8 +256,8 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 				array(
 					'post_type'    => PostTypes::QUESTION,
 					'post_status'  => 'draft',
-					'post_title'   => $titleContent['title'],
-					'post_content' => $titleContent['content'],
+					'post_title'   => $postFields['title'],
+					'post_content' => $postFields['content'],
 				),
 				true
 			);
@@ -267,6 +267,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			}
 
 			$postId = (int) $postId;
+			PostTypes::syncQuestionAdminTitle( $postId );
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 			$inserted = $wpdb->insert(
@@ -326,8 +327,8 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$result = wp_update_post(
 			array(
 				'ID'           => $question->id,
-				'post_title'   => $titleContent['title'],
-				'post_content' => $titleContent['content'],
+				'post_title'   => $postFields['title'],
+				'post_content' => $postFields['content'],
 			),
 			true
 		);
@@ -335,6 +336,8 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		if ( is_wp_error( $result ) ) {
 			throw new \RuntimeException( 'Failed to update question: ' . esc_html( $result->get_error_message() ) );
 		}
+
+		PostTypes::syncQuestionAdminTitle( $question->id );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$updated = $wpdb->update(
@@ -739,26 +742,52 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	}
 
 	/**
+	 * LearnDash-style split: post_title = admin label (displayTitle), post_content = student prompt.
+	 *
 	 * @return array{title: string, content: string}
 	 */
-	private function splitPromptForPost( string $prompt ): array {
-		if ( strlen( $prompt ) > self::PROMPT_TITLE_LIMIT ) {
-			$title = wp_trim_words( $prompt, 20, '…' );
+	private function postFieldsForQuestion( QuizQuestion $question ): array {
+		$prompt     = (string) $question->prompt;
+		$adminTitle = $this->adminTitleFromSettings( $question->id );
 
-			if ( '' === $title ) {
-				$title = substr( $prompt, 0, self::PROMPT_TITLE_LIMIT );
+		if ( '' === $adminTitle && $question->id > 0 ) {
+			$existing = get_post( $question->id );
+			if ( $existing instanceof \WP_Post && PostTypes::QUESTION === $existing->post_type ) {
+				$existingTitle   = trim( (string) $existing->post_title );
+				$existingContent = trim( (string) $existing->post_content );
+				// Keep an existing admin title when the body already lives in post_content.
+				if ( '' !== $existingContent && '' !== $existingTitle ) {
+					$adminTitle = $existingTitle;
+				}
 			}
+		}
 
-			return array(
-				'title'   => $title,
-				'content' => $prompt,
-			);
+		if ( '' === $adminTitle ) {
+			$adminTitle = __( 'New Question', 'mint-lms' );
+		}
+
+		if ( strlen( $adminTitle ) > self::PROMPT_TITLE_LIMIT ) {
+			$trimmed    = wp_trim_words( $adminTitle, 20, '…' );
+			$adminTitle = '' !== $trimmed ? $trimmed : substr( $adminTitle, 0, self::PROMPT_TITLE_LIMIT );
 		}
 
 		return array(
-			'title'   => $prompt,
-			'content' => '',
+			'title'   => $adminTitle,
+			'content' => $prompt,
 		);
+	}
+
+	private function adminTitleFromSettings( int $questionId ): string {
+		if ( $questionId <= 0 ) {
+			return '';
+		}
+
+		$raw = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
+		if ( ! is_array( $raw ) ) {
+			return '';
+		}
+
+		return sanitize_text_field( (string) ( $raw['displayTitle'] ?? '' ) );
 	}
 
 	private function resolvePrompt( string $postTitle, string $postContent ): string {

@@ -1600,5 +1600,9 @@ final class QuizController {
 		}
 
 		update_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, $clean );
+
+		if ( array_key_exists( 'displayTitle', $settings ) ) {
+			PostTypes::syncQuestionAdminTitle( $questionId );
+		}
 	}
 }

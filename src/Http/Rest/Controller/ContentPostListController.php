@@ -475,8 +475,15 @@ final class ContentPostListController {
 		}
 
 		$title = $post->post_title;
-		if ( 'questions' === $type && '' === $title && is_string( $post->post_content ) && '' !== trim( $post->post_content ) ) {
-			$title = wp_trim_words( wp_strip_all_tags( $post->post_content ), 12, '…' );
+		if ( 'questions' === $type ) {
+			// Keep WP post_title on the admin label so native list/editor match Mint.
+			PostTypes::syncQuestionAdminTitle( (int) $post->ID );
+			$post = get_post( $post->ID ) ?? $post;
+			// Admin label (displayTitle), never the student prompt body.
+			$title = PostTypes::questionContentsTitle(
+				(int) $post->ID,
+				is_string( $post->post_content ) ? $post->post_content : ''
+			);
 		}
 
 		$sectionId         = 0;
