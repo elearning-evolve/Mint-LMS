@@ -5873,6 +5873,10 @@ function courseBuilder(courseId, opts = {}) {
       this.formatMenuOpen = false;
       this.selected = { type, id, sectionId };
       this.refreshPreviewUrl();
+      // Lesson Group list shows live quiz counts — keep courseQuizzes fresh.
+      if (type === 'section' && Number(this.courseId) > 0) {
+        this.loadCourseQuizzes();
+      }
       if (type === 'lesson') {
         this.lessonQuizDraftOpen = false;
         this.lessonQuizDraftTitle = '';
@@ -8222,6 +8226,25 @@ function courseBuilder(courseId, opts = {}) {
       if (status === 'published') return 'mint-status-chip--published';
       if (status === 'archived' || status === 'trashed') return 'mint-status-chip--archived';
       return 'mint-status-chip--draft';
+    },
+
+    /** Real quizzes linked to a lesson (excludes disposable hosts / question shells). */
+    sectionLessonQuizCount(lesson) {
+      const lessonId = Number(lesson?.id) || 0;
+      if (lessonId <= 0) return 0;
+      return (this.courseQuizzes || []).filter(
+        (quiz) =>
+          Number(quiz.lessonId) === lessonId &&
+          !quiz.disposableHost &&
+          !quiz.questionShell
+      ).length;
+    },
+
+    sectionLessonQuizCountLabel(lesson) {
+      const n = this.sectionLessonQuizCount(lesson);
+      if (n <= 0) return '0 Quiz';
+      if (n === 1) return '1 Quiz';
+      return `${n} Quizzes`;
     },
 
     saveStateLabel() {

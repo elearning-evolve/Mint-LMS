@@ -2656,11 +2656,17 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													class="mint-section-lessons__row-title"
 													x-text="lesson.title || t('untitledLesson')"
 												></span>
-												<span
-													class="mint-status-chip mint-section-lessons__status"
-													:class="sectionLessonStatusChipClass(lesson)"
-													x-text="statusLabel(sectionLessonStatus(lesson))"
-												></span>
+												<span class="mint-section-lessons__meta">
+													<span
+														class="mint-status-chip mint-section-lessons__status"
+														:class="sectionLessonStatusChipClass(lesson)"
+														x-text="statusLabel(sectionLessonStatus(lesson))"
+													></span>
+													<span
+														class="mint-count-chip mint-section-lessons__quiz-count"
+														x-text="sectionLessonQuizCountLabel(lesson)"
+													></span>
+												</span>
 											</span>
 											<span class="mint-section-lessons__open">
 												<?php esc_html_e( 'Open lesson', 'mint-lms' ); ?>

@@ -13945,6 +13945,13 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   line-height: 1.25;
 }
 
+#mint-lms-root .mint-section-lessons__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 #mint-lms-root .mint-section-lessons__status.mint-status-chip {
   height: auto;
   min-height: 0;
@@ -13955,6 +13962,15 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   letter-spacing: 0.02em;
   line-height: 1;
   color: #0F0E1A;
+}
+
+#mint-lms-root .mint-section-lessons__quiz-count.mint-count-chip {
+  height: auto;
+  min-height: 22px;
+  padding: 4px 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 #mint-lms-root .mint-section-lessons__status.mint-status-chip--published {
