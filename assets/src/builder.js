@@ -9621,7 +9621,8 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     /**
-     * Quiz publish gate: only answer-type pending counts as incomplete.
+     * Quiz publish gate: empty quizzes may publish.
+     * Only answer-type pending on attached questions counts as incomplete.
      * Question text can be finished later — publishing the quiz is not publishing each question's copy.
      */
     countIncompleteQuizQuestions(quiz = this.lessonQuiz) {
@@ -9637,10 +9638,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     quizIncompletePublishMessage(gate) {
-      if (!gate || gate.empty) {
-        return 'Add at least one question before publishing this quiz.';
-      }
-      const n = Number(gate.incomplete) || 0;
+      const n = Number(gate?.incomplete) || 0;
       if (n <= 0) return '';
       return n === 1
         ? 'Choose an answer type for the incomplete question before publishing.'
@@ -10000,7 +9998,8 @@ function courseBuilder(courseId, opts = {}) {
           }
           await this.saveQuiz();
           const gate = this.countIncompleteQuizQuestions(this.lessonQuiz);
-          if (gate.empty || gate.incomplete > 0) {
+          // Empty quiz is allowed; only pending answer types on attached questions block publish.
+          if (gate.incomplete > 0) {
             window.MintLMS.toast.error(this.quizIncompletePublishMessage(gate));
             return;
           }

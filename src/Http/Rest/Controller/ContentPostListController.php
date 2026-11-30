@@ -262,7 +262,8 @@ final class ContentPostListController {
 	}
 
 	/**
-	 * Quiz publish gate (Mint): need ≥1 question with answer type chosen.
+	 * Quiz publish gate (Mint): empty quizzes may publish.
+	 * Attached questions that still need an answer type must be fixed first.
 	 * Question text can be finished later — publishing the quiz is not a per-question copy check.
 	 */
 	private function assertQuizReadyToPublish( int $quizId ): ?\WP_REST_Response {
@@ -287,11 +288,7 @@ final class ContentPostListController {
 		);
 
 		if ( ! is_array( $rows ) || array() === $rows ) {
-			return ApiResponse::error(
-				'quiz_incomplete',
-				__( 'Add at least one question before publishing this quiz.', 'mint-lms' ),
-				400
-			);
+			return null;
 		}
 
 		$incomplete  = 0;
