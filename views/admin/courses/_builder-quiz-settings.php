@@ -1,6 +1,6 @@
 <?php
 /**
- * Quiz Settings full-page view (course builder).
+ * Quiz Settings full-page view (course builder + standalone quiz shell).
  *
  * @package MintLMS
  */
@@ -8,25 +8,80 @@
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Infrastructure\Admin\SettingsSurface;
+
+$quiz_access_enabled = SettingsSurface::enabled( 'quiz.access_card' );
+$quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 ?>
-<div class="mint-settings-page" x-show="quizSettingsView && lessonQuiz && lessonQuiz.settings" x-cloak>
-	<button type="button" class="mint-settings-page__back" @click="closeQuizSettings()">
+<div
+	class="mint-cs-page mint-qs-page"
+	x-show="quizSettingsView && lessonQuiz && lessonQuiz.settings"
+	x-cloak
+>
+	<button
+		type="button"
+		class="mint-settings-page__back"
+		x-show="!showQuizShellSwitcher()"
+		x-cloak
+		@click="closeQuizSettings()"
+	>
 		<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4.5-6 5.5 6 5.5"/></svg>
 		<?php esc_html_e( 'Back to quiz', 'mint-lms' ); ?>
 	</button>
-	<h1 class="mint-settings-page__title"><?php esc_html_e( 'Quiz Settings', 'mint-lms' ); ?></h1>
-	<div class="mint-settings-page__subtitle" x-text="lessonQuiz.title || t('newQuiz')"></div>
 
-	<?php if ( SettingsSurface::enabled( 'quiz.access_card' ) ) : ?>
-	<div class="mint-settings-card">
-		<button type="button" class="mint-settings-card__head" :class="settingsAccordion.quizAccess ? 'is-open' : ''" @click="settingsAccordion.quizAccess = !settingsAccordion.quizAccess" :aria-expanded="settingsAccordion.quizAccess ? 'true' : 'false'">
-			<div>
-				<div class="mint-settings-card__head-title"><?php esc_html_e( 'Quiz access settings', 'mint-lms' ); ?></div>
-				<div class="mint-settings-card__head-copy"><?php esc_html_e( 'Controls the requirements for accessing the quiz', 'mint-lms' ); ?></div>
+	<nav class="mint-cs-crumb" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="!showQuizShellSwitcher()" x-cloak>
+		<a href="#" @click.prevent="closeQuizSettings()"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></a>
+		<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#5C5C77" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
+		<span x-text="lessonQuiz.title || t('newQuiz')"></span>
+	</nav>
+
+	<h1 class="mint-cs-title"><?php esc_html_e( 'Quiz settings', 'mint-lms' ); ?></h1>
+
+	<div class="mint-cs-layout">
+		<aside class="mint-cs-sidenav" aria-label="<?php echo esc_attr__( 'Quiz settings sections', 'mint-lms' ); ?>">
+			<div class="mint-cs-sidenav__kicker"><?php esc_html_e( 'Sections', 'mint-lms' ); ?></div>
+			<?php if ( $quiz_access_enabled ) : ?>
+			<a
+				href="#mint-qs-access"
+				class="mint-cs-sidenav__link"
+				:class="quizSettingsNavId === 'access' ? 'is-on' : ''"
+				@click="goQuizSettingsSection('access', $event)"
+			><span class="mint-cs-sidenav__num" aria-hidden="true">1</span><?php esc_html_e( 'Quiz access', 'mint-lms' ); ?></a>
+			<?php endif; ?>
+			<a
+				href="#mint-qs-progression"
+				class="mint-cs-sidenav__link"
+				:class="quizSettingsNavId === 'progression' ? 'is-on' : ''"
+				@click="goQuizSettingsSection('progression', $event)"
+			><span class="mint-cs-sidenav__num" aria-hidden="true"><?php echo esc_html( (string) ( $quiz_access_enabled ? 2 : 1 ) ); ?></span><?php esc_html_e( 'Progression', 'mint-lms' ); ?></a>
+			<a
+				href="#mint-qs-display"
+				class="mint-cs-sidenav__link"
+				:class="quizSettingsNavId === 'display' ? 'is-on' : ''"
+				@click="goQuizSettingsSection('display', $event)"
+			><span class="mint-cs-sidenav__num" aria-hidden="true"><?php echo esc_html( (string) ( $quiz_access_enabled ? 3 : 2 ) ); ?></span><?php esc_html_e( 'Display and content', 'mint-lms' ); ?></a>
+			<a
+				href="#mint-qs-results"
+				class="mint-cs-sidenav__link"
+				:class="quizSettingsNavId === 'results' ? 'is-on' : ''"
+				@click="goQuizSettingsSection('results', $event)"
+			><span class="mint-cs-sidenav__num" aria-hidden="true"><?php echo esc_html( (string) ( $quiz_access_enabled ? 4 : 3 ) ); ?></span><?php esc_html_e( 'Results page', 'mint-lms' ); ?></a>
+			<div class="mint-cs-sidenav__foot">
+				<strong><?php esc_html_e( 'Changes apply on save', 'mint-lms' ); ?></strong>
+				<?php esc_html_e( 'Students see new quiz rules after you save.', 'mint-lms' ); ?>
 			</div>
-			<svg class="mint-settings-card__chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-		</button>
-		<div class="mint-settings-card__body" x-show="settingsAccordion.quizAccess" x-cloak>
+		</aside>
+
+		<div class="mint-cs-main">
+	<?php if ( $quiz_access_enabled ) : ?>
+			<section id="mint-qs-access" class="mint-cs-card" data-mint-qs-section="access">
+				<header class="mint-cs-card__head">
+					<span class="mint-cs-card__num" aria-hidden="true"><?php echo esc_html( (string) $quiz_section_num ); ?></span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Quiz access settings', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Controls the requirements for accessing the quiz', 'mint-lms' ); ?></div>
+					</div>
+				</header>
+				<div class="mint-cs-card__body">
 
 			<div class="mint-settings-row mint-settings-row--top">
 				<div class="mint-settings-row__label mint-settings-row__label--pad"><?php esc_html_e( 'When students get it', 'mint-lms' ); ?></div>
@@ -94,19 +149,20 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</div>
 			</div>
 
-		</div>
-	</div>
+				</div>
+			</section>
 	<?php endif; ?>
 
-	<div class="mint-settings-card">
-		<button type="button" class="mint-settings-card__head" :class="settingsAccordion.quizProgression ? 'is-open' : ''" @click="settingsAccordion.quizProgression = !settingsAccordion.quizProgression" :aria-expanded="settingsAccordion.quizProgression ? 'true' : 'false'">
-			<div>
-				<div class="mint-settings-card__head-title"><?php esc_html_e( 'Progression and restriction settings', 'mint-lms' ); ?></div>
-				<div class="mint-settings-card__head-copy"><?php esc_html_e( 'Controls the requirements for accessing and completing the quiz', 'mint-lms' ); ?></div>
-			</div>
-			<svg class="mint-settings-card__chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-		</button>
-		<div class="mint-settings-card__body" x-show="settingsAccordion.quizProgression" x-cloak>
+			<?php $quiz_section_num = $quiz_access_enabled ? 2 : 1; ?>
+			<section id="mint-qs-progression" class="mint-cs-card" data-mint-qs-section="progression">
+				<header class="mint-cs-card__head">
+					<span class="mint-cs-card__num" aria-hidden="true"><?php echo esc_html( (string) $quiz_section_num ); ?></span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Progression and restriction settings', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Controls the requirements for accessing and completing the quiz', 'mint-lms' ); ?></div>
+					</div>
+				</header>
+				<div class="mint-cs-card__body">
 
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Passing score', 'mint-lms' ); ?></div>
@@ -227,18 +283,19 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</div>
 			</div>
 
-		</div>
-	</div>
+				</div>
+			</section>
 
-	<div class="mint-settings-card">
-		<button type="button" class="mint-settings-card__head" :class="settingsAccordion.quizDisplay ? 'is-open' : ''" @click="settingsAccordion.quizDisplay = !settingsAccordion.quizDisplay" :aria-expanded="settingsAccordion.quizDisplay ? 'true' : 'false'">
-			<div>
-				<div class="mint-settings-card__head-title"><?php esc_html_e( 'Display and content options', 'mint-lms' ); ?></div>
-				<div class="mint-settings-card__head-copy"><?php esc_html_e( 'Controls how the quiz will look and what will be displayed', 'mint-lms' ); ?></div>
-			</div>
-			<svg class="mint-settings-card__chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-		</button>
-		<div class="mint-settings-card__body" x-show="settingsAccordion.quizDisplay" x-cloak>
+			<?php $quiz_section_num = $quiz_access_enabled ? 3 : 2; ?>
+			<section id="mint-qs-display" class="mint-cs-card" data-mint-qs-section="display">
+				<header class="mint-cs-card__head">
+					<span class="mint-cs-card__num" aria-hidden="true"><?php echo esc_html( (string) $quiz_section_num ); ?></span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Display and content options', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Controls how the quiz will look and what will be displayed', 'mint-lms' ); ?></div>
+					</div>
+				</header>
+				<div class="mint-cs-card__body">
 
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
@@ -428,18 +485,19 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</div>
 			</div>
 
-		</div>
-	</div>
+				</div>
+			</section>
 
-	<div class="mint-settings-card">
-		<button type="button" class="mint-settings-card__head" :class="settingsAccordion.quizResults ? 'is-open' : ''" @click="settingsAccordion.quizResults = !settingsAccordion.quizResults" :aria-expanded="settingsAccordion.quizResults ? 'true' : 'false'">
-			<div>
-				<div class="mint-settings-card__head-title"><?php esc_html_e( 'Results page display', 'mint-lms' ); ?></div>
-				<div class="mint-settings-card__head-copy"><?php esc_html_e( 'Controls how the results page will look', 'mint-lms' ); ?></div>
-			</div>
-			<svg class="mint-settings-card__chevron" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-		</button>
-		<div class="mint-settings-card__body" x-show="settingsAccordion.quizResults" x-cloak>
+			<?php $quiz_section_num = $quiz_access_enabled ? 4 : 3; ?>
+			<section id="mint-qs-results" class="mint-cs-card" data-mint-qs-section="results">
+				<header class="mint-cs-card__head">
+					<span class="mint-cs-card__num" aria-hidden="true"><?php echo esc_html( (string) $quiz_section_num ); ?></span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Results page display', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Controls how the results page will look', 'mint-lms' ); ?></div>
+					</div>
+				</header>
+				<div class="mint-cs-card__body">
 
 			<?php if ( SettingsSurface::enabled( 'quiz.result_messages' ) ) : ?>
 			<div class="mint-settings-row">
@@ -606,10 +664,8 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</template>
 			</div>
 
+				</div>
+			</section>
 		</div>
-	</div>
-
-	<div class="mint-settings-footer">
-		<button type="button" class="mint-settings-save" @click="headerSaveAction()" :disabled="quizSaving"><?php esc_html_e( 'Save changes', 'mint-lms' ); ?></button>
 	</div>
 </div>

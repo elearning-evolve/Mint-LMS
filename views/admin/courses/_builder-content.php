@@ -45,7 +45,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<div class="mint-cshell-topbar__in">
 				<a
 					class="mint-cshell-brand"
-					:href="showLessonShellSwitcher() ? listDashboardUrl('lessons') : listDashboardUrl('courses')"
+					:href="showQuizShellSwitcher() ? listDashboardUrl('quizzes') : (showLessonShellSwitcher() ? listDashboardUrl('lessons') : listDashboardUrl('courses'))"
 					@click="rememberOriginTab()"
 				>
 					<span class="mint-cshell-brand__mark" aria-hidden="true">
@@ -103,6 +103,14 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
 						<strong x-text="lessonIdentityName()"></strong>
 					</nav>
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showQuizShellSwitcher()" x-cloak>
+						<a
+							:href="listDashboardUrl('quizzes')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="quizIdentityName()"></strong>
+					</nav>
 					<span
 						class="mint-cshell-live"
 						x-show="showCourseShellSwitcher() && course.status"
@@ -114,6 +122,12 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						x-show="showLessonShellSwitcher()"
 						x-cloak
 						x-text="statusLabel(lessonIdentityStatus())"
+					></span>
+					<span
+						class="mint-cshell-live"
+						x-show="showQuizShellSwitcher()"
+						x-cloak
+						x-text="statusLabel(quizIdentityStatus())"
 					></span>
 				</div>
 				<div class="mint-cshell-chead__row">
@@ -178,6 +192,30 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						>
 							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
 							<?php esc_html_e( 'Lesson builder', 'mint-lms' ); ?>
+						</a>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Quiz views', 'mint-lms' ); ?>" x-show="showQuizShellSwitcher()" x-cloak>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="quizShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="quizShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goQuizShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Quiz settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="quizShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="quizShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goQuizShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Quiz builder', 'mint-lms' ); ?>
 						</a>
 					</div>
 				</div>
@@ -576,7 +614,15 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
 	</div>
 
-	<div x-show="!loading && !error && !isCourseSettingsShell() && !isLessonSettingsShell()" x-cloak class="mint-builder-body">
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isQuizSettingsShell()"
+		x-cloak
+	>
+		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-quiz-settings.php'; ?>
+	</div>
+
+	<div x-show="!loading && !error && !isCourseSettingsShell() && !isLessonSettingsShell() && !isQuizSettingsShell()" x-cloak class="mint-builder-body">
 		<aside class="mint-builder-tree">
 			<template x-if="fromQuestions && !showCourseContentsTree()">
 				<div class="mint-flex mint-h-full mint-min-h-0 mint-flex-col">
@@ -2928,8 +2974,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<template x-if="!quizLoading && lessonQuiz">
 							<div class="mint-quiz-editor-layout">
 								<div class="mint-quiz-editor-layout__main">
-
-								<?php require MINTLMS_PATH . 'views/admin/courses/_builder-quiz-settings.php'; ?>
 
 								<!-- Quiz builder -->
 								<div x-show="!quizSettingsView">

@@ -126,23 +126,11 @@ final class PostTypeRegistrar {
 
 		$from = $questionId > 0 ? 'questions' : 'quizzes';
 
-		if ( (int) $target['course_id'] <= 0 ) {
-			$url = 'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $target['lesson_id']
-				. '&quiz_id=' . $quizId
-				. '&tab=quiz&from=' . $from;
-			if ( $questionId > 0 ) {
-				$url .= '&question_id=' . $questionId;
-			}
-			wp_safe_redirect( admin_url( $url ) );
-			exit;
-		}
-
-		$url = 'admin.php?page=mint-lms-builder&course_id=' . $target['course_id']
-			. '&lesson_id=' . $target['lesson_id']
+		// Always the Quiz interface (Quiz → Question). Associating a lesson/course
+		// must not switch authors into the Course hierarchy shell.
+		$url = 'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $target['lesson_id']
 			. '&quiz_id=' . $quizId
-			. '&from=' . $from
-			. '&tab=quiz';
-
+			. '&tab=quiz&from=' . $from;
 		if ( $questionId > 0 ) {
 			$url .= '&question_id=' . $questionId;
 		}

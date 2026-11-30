@@ -158,6 +158,10 @@ function courseBuilder(courseId, opts = {}) {
     lessonSettingsNavId: 'display',
     lessonSettingsNavLock: false,
     _lessonSettingsNavOnScroll: null,
+    /** Sticky Quiz Settings sidenav active section (access|progression|display|results). */
+    quizSettingsNavId: 'access',
+    quizSettingsNavLock: false,
+    _quizSettingsNavOnScroll: null,
     settingsAccordion: {
       lessonDisplay: true,
       lessonAccess: true,
@@ -404,12 +408,18 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       this.ensureQuizResultMessagesOpen();
+      this.teardownLessonSettingsNav();
+      this.lessonSettingsView = false;
       this.quizSettingsView = true;
+      this.quizSettingsNavId = this.quizSettingsNavIds()[0] || 'access';
       this.syncSettingsViewUrl();
       this.refreshPreviewUrl();
-      if (this.lessonQuiz?.settings?.materialsEnabled) {
-        this.$nextTick(() => this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || ''));
-      }
+      this.$nextTick(() => {
+        this.initQuizSettingsNav();
+        if (this.lessonQuiz?.settings?.materialsEnabled) {
+          this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || '');
+        }
+      });
     },
 
     /** UI-only: keep graduation editors expanded when opening settings. */
@@ -625,10 +635,89 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     closeQuizSettings() {
+      this.teardownQuizSettingsNav();
       this.quizSettingsView = false;
       this.lessonSettingsView = false;
       this.syncSettingsViewUrl();
       this.refreshPreviewUrl();
+    },
+
+    quizSettingsNavIds() {
+      const ids = [];
+      if (document.getElementById('mint-qs-access')) ids.push('access');
+      ids.push('progression', 'display', 'results');
+      return ids;
+    },
+
+    quizSettingsScrollRoot() {
+      return this.lessonSettingsScrollRoot();
+    },
+
+    initQuizSettingsNav() {
+      this.teardownQuizSettingsNav();
+      if (!this.quizSettingsView) return;
+      const ids = this.quizSettingsNavIds();
+      const sections = ids
+        .map((id) => document.getElementById(`mint-qs-${id}`))
+        .filter(Boolean);
+      if (!sections.length) return;
+
+      const root = this.quizSettingsScrollRoot();
+      const updateFromScroll = () => {
+        if (this.quizSettingsNavLock) return;
+        const rootTop = root ? root.getBoundingClientRect().top : 0;
+        const marker = rootTop + 96;
+        let active = ids[0];
+        for (const el of sections) {
+          if (el.getBoundingClientRect().top <= marker) {
+            active = el.getAttribute('data-mint-qs-section') || active;
+          }
+        }
+        if (active && active !== this.quizSettingsNavId) {
+          this.quizSettingsNavId = active;
+        }
+      };
+
+      this._quizSettingsNavOnScroll = updateFromScroll;
+      if (root) {
+        root.addEventListener('scroll', updateFromScroll, { passive: true });
+      } else {
+        window.addEventListener('scroll', updateFromScroll, { passive: true });
+      }
+      updateFromScroll();
+    },
+
+    teardownQuizSettingsNav() {
+      if (!this._quizSettingsNavOnScroll) return;
+      const root = this.quizSettingsScrollRoot();
+      if (root) {
+        root.removeEventListener('scroll', this._quizSettingsNavOnScroll);
+      } else {
+        window.removeEventListener('scroll', this._quizSettingsNavOnScroll);
+      }
+      this._quizSettingsNavOnScroll = null;
+    },
+
+    goQuizSettingsSection(id, event) {
+      if (event) event.preventDefault();
+      const el = document.getElementById(`mint-qs-${id}`);
+      if (!el) return;
+      this.quizSettingsNavId = id;
+      this.quizSettingsNavLock = true;
+      const root = this.quizSettingsScrollRoot();
+      if (root) {
+        const top =
+          el.getBoundingClientRect().top -
+          root.getBoundingClientRect().top +
+          root.scrollTop -
+          20;
+        root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      window.setTimeout(() => {
+        this.quizSettingsNavLock = false;
+      }, 700);
     },
 
     async openLessonSettings() {
@@ -637,6 +726,7 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       this.ensureLessonSettings(this.selectedLesson);
+      this.teardownQuizSettingsNav();
       this.quizSettingsView = false;
       this.lessonSettingsView = true;
       this.lessonSettingsNavId = 'display';
@@ -1933,11 +2023,16 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       if (settings === 'quiz' && this.lessonQuiz?.id) {
+        this.ensureQuizResultMessagesOpen();
         this.quizSettingsView = true;
         this.lessonSettingsView = false;
-        if (this.lessonQuiz?.settings?.materialsEnabled) {
-          this.$nextTick(() => this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || ''));
-        }
+        this.quizSettingsNavId = this.quizSettingsNavIds()[0] || 'access';
+        this.$nextTick(() => {
+          this.initQuizSettingsNav();
+          if (this.lessonQuiz?.settings?.materialsEnabled) {
+            this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || '');
+          }
+        });
       }
     },
 
@@ -2678,35 +2773,21 @@ function courseBuilder(courseId, opts = {}) {
           wasChanging ? 'Lesson updated.' : 'Quiz added to lesson.'
         );
 
-        // Course builder: stay in SPA and open the linked quiz under its lesson.
+        // Stay on Quiz → Question shell — associating a lesson/course must not jump into Course hierarchy.
+        this.fromQuizzes = true;
+        this.fromQuestions = false;
+        this.fromBuilderOrigin = false;
+        this.standaloneLessonId = lessonId;
+        if (courseId > 0) {
+          this.linkedCourseId = courseId;
+        }
+
         if (this.isCourseBuilderSurface() && courseId > 0 && lessonId > 0) {
           await this.loadCourseQuizzes();
-          const sectionId = this.resolveSectionIdForLesson(lessonId);
-          await this.selectQuiz(lessonId, sectionId || 0, linkedQuizId);
-          return;
         }
 
-        let url;
-        if (courseId > 0) {
-          const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
-          url = new URL(base, window.location.href);
-          url.searchParams.set('course_id', String(courseId));
-          url.searchParams.set('lesson_id', String(lessonId));
-          if (linkedQuizId > 0) url.searchParams.set('quiz_id', String(linkedQuizId));
-          url.searchParams.set('tab', 'quiz');
-          url.searchParams.set('from', 'quizzes');
-          url.searchParams.set('origin', 'builder');
-        } else {
-          const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
-          url = new URL(base, window.location.href);
-          url.searchParams.set('lesson_id', String(lessonId));
-          if (linkedQuizId > 0) url.searchParams.set('quiz_id', String(linkedQuizId));
-          url.searchParams.set('tab', 'quiz');
-          url.searchParams.set('from', 'quizzes');
-          url.searchParams.set('origin', 'lesson');
-        }
-
-        window.location.href = url.toString();
+        const sectionId = this.resolveSectionIdForLesson(lessonId);
+        await this.selectQuiz(lessonId, sectionId || 0, linkedQuizId);
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not add quiz to lesson.');
       } finally {
@@ -3143,12 +3224,26 @@ function courseBuilder(courseId, opts = {}) {
      * Stays on even after the lesson is associated to a course.
      */
     showLessonShellSwitcher() {
-      return !!this.isStandalone || this.isLessonsLibraryFlow();
+      if (this.showQuizShellSwitcher()) return false;
+      if (this.isStandaloneQuestionSurface() || this.isQuestionsLibraryFlow()) return false;
+      return this.isLessonsLibraryFlow() || (!!this.isStandalone && !this.fromQuizzes && !this.fromQuestions);
     },
 
-    /** Course shell or standalone lesson shell (shared mint-cshell chrome). */
+    /**
+     * Quiz shell (Quiz settings | Quiz builder) for Quiz → Question.
+     * Stays on even after the quiz is associated to a lesson/course.
+     */
+    showQuizShellSwitcher() {
+      return this.isStandaloneQuizSurface() || this.isQuizzesLibraryFlow();
+    },
+
+    /** Course / lesson / quiz design shells (shared mint-cshell chrome). */
     showDesignShell() {
-      return this.showCourseShellSwitcher() || this.showLessonShellSwitcher();
+      return (
+        this.showCourseShellSwitcher() ||
+        this.showLessonShellSwitcher() ||
+        this.showQuizShellSwitcher()
+      );
     },
 
     /** Active shell tab: settings | builder | hierarchy (same page, no reload). */
@@ -3161,6 +3256,11 @@ function courseBuilder(courseId, opts = {}) {
     /** Standalone lesson shell tab: settings | builder (no hierarchy). */
     lessonShellTab() {
       return this.lessonSettingsView ? 'settings' : 'builder';
+    },
+
+    /** Standalone quiz shell tab: settings | builder (no hierarchy). */
+    quizShellTab() {
+      return this.quizSettingsView ? 'settings' : 'builder';
     },
 
     /** Design chead title — follows active shell tab. */
@@ -3196,12 +3296,28 @@ function courseBuilder(courseId, opts = {}) {
       return `Build the lesson, quiz and questions for ${name}.`;
     },
 
+    quizShellTitle() {
+      return this.quizShellTab() === 'settings' ? 'Quiz settings' : 'Quiz builder';
+    },
+
+    quizShellSubtitle() {
+      const name = String(this.lessonQuiz?.title || this.t('newQuiz') || '').trim() || 'this quiz';
+      if (this.quizShellTab() === 'settings') {
+        return `Set access, progression and results for ${name}.`;
+      }
+      return `Build the quiz and questions for ${name}.`;
+    },
+
     designShellTitle() {
-      return this.showLessonShellSwitcher() ? this.lessonShellTitle() : this.courseShellTitle();
+      if (this.showQuizShellSwitcher()) return this.quizShellTitle();
+      if (this.showLessonShellSwitcher()) return this.lessonShellTitle();
+      return this.courseShellTitle();
     },
 
     designShellSubtitle() {
-      return this.showLessonShellSwitcher() ? this.lessonShellSubtitle() : this.courseShellSubtitle();
+      if (this.showQuizShellSwitcher()) return this.quizShellSubtitle();
+      if (this.showLessonShellSwitcher()) return this.lessonShellSubtitle();
+      return this.courseShellSubtitle();
     },
 
     isCourseSettingsShell() {
@@ -3211,6 +3327,11 @@ function courseBuilder(courseId, opts = {}) {
     /** Full-page Lesson Settings (standalone shell tab or rail open). */
     isLessonSettingsShell() {
       return !!this.lessonSettingsView && !!this.selectedLesson?.id;
+    },
+
+    /** Full-page Quiz Settings (standalone quiz shell tab or rail open). */
+    isQuizSettingsShell() {
+      return !!this.quizSettingsView && !!this.lessonQuiz?.id;
     },
 
     goLessonShellSettings(event) {
@@ -3237,6 +3358,37 @@ function courseBuilder(courseId, opts = {}) {
       }
       if (this.standaloneLessonId) {
         this.selectItem('lesson', this.standaloneLessonId, 0);
+      }
+    },
+
+    goQuizShellSettings(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showQuizShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.captureBuilderReturnSnapshot();
+      this.openQuizSettings();
+    },
+
+    async goQuizShellBuilder(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showQuizShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.closeQuizSettings();
+      if (await this.restoreBuilderReturnSnapshot()) {
+        return;
+      }
+      const quizId = Number(this.lessonQuiz?.id || 0);
+      const lessonId = Number(
+        this.lessonQuiz?.lessonId || this.standaloneLessonId || this.selected?.lessonId || 0
+      );
+      if (lessonId > 0) {
+        await this.selectQuiz(lessonId, this.resolveSectionIdForLesson(lessonId) || 0, quizId || null);
       }
     },
 
@@ -3530,7 +3682,15 @@ function courseBuilder(courseId, opts = {}) {
           await this.selectQuizById(snap.quizId);
         }
         if (snap.quizSettingsView) {
+          this.ensureQuizResultMessagesOpen();
           this.quizSettingsView = true;
+          this.quizSettingsNavId = this.quizSettingsNavIds()[0] || 'access';
+          this.$nextTick(() => {
+            this.initQuizSettingsNav();
+            if (this.lessonQuiz?.settings?.materialsEnabled) {
+              this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || '');
+            }
+          });
         }
         return true;
       }
@@ -4280,7 +4440,7 @@ function courseBuilder(courseId, opts = {}) {
       if (!this.showDesignShell()) {
         return true;
       }
-      if (this.isLessonSettingsShell()) {
+      if (this.isLessonSettingsShell() || this.isQuizSettingsShell()) {
         return false;
       }
       return (
@@ -4353,6 +4513,8 @@ function courseBuilder(courseId, opts = {}) {
      * Shows whenever the Quiz screen is open — Course builder, Lesson → Quiz, or Quizzes library.
      */
     showQuizIdentityHeader() {
+      // Standalone quiz shell crumbs replace the old identity strip.
+      if (this.showQuizShellSwitcher()) return false;
       if (this.questionEditorActive || this.selected?.type === 'question') return false;
       const quizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
       if (this.quizEditorActive && quizId > 0) {
@@ -4488,9 +4650,8 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Quizzes library: Quiz → Question (no Lesson / Group / Course chrome). */
     isQuizzesLibraryFlow() {
-      // Course builder URLs may still carry from=quizzes (WP quiz-edit redirect).
-      // That is still the Course → Lesson → Quiz flow, not the quizzes library.
-      if (this.isCourseBuilderSurface()) {
+      // Quiz-origin UI stays Quiz → Question even when linked to a lesson/course.
+      if (this.fromBuilderOrigin) {
         return false;
       }
       return !!this.fromQuizzes && !this.fromQuestions;
@@ -4655,7 +4816,7 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Any tab visible → keep the mint nav strip; otherwise hide the empty bar. */
     showBuilderNavBar() {
-      if (this.isCourseSettingsShell() || this.isLessonSettingsShell()) {
+      if (this.isCourseSettingsShell() || this.isLessonSettingsShell() || this.isQuizSettingsShell()) {
         return false;
       }
       return (
@@ -10429,12 +10590,19 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     headerShowsLive() {
-      // Lesson Settings = Save only (no Publish in the settings shell).
-      if (this.isLessonSettingsShell()) {
+      // Lesson / Quiz Settings = Save only (no Publish in the settings shell).
+      if (this.isLessonSettingsShell() || this.isQuizSettingsShell()) {
         return false;
       }
       if (this.isCourseSettingsShell()) {
         return this.normalizeMintContentStatus(this.course?.status) !== 'published';
+      }
+      // Standalone / quizzes-library shell: never use the fake course.draft chrome.
+      if (this.showQuizShellSwitcher()) {
+        if (this.selected?.type === 'question') {
+          return this.questionPrimaryIsPublish();
+        }
+        return this.quizPrimaryIsPublish();
       }
       // Standalone / lessons-library shell: never use the fake course.draft chrome.
       if (this.showLessonShellSwitcher()) {
