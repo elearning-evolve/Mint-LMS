@@ -33,6 +33,11 @@ final class UserController {
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
+					'for'      => array(
+						'required'          => false,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_key',
+					),
 					'page'     => array(
 						'required'          => false,
 						'type'              => 'integer',
@@ -83,7 +88,13 @@ final class UserController {
 		$page    = (int) $request->get_param( 'page' );
 		$perPage = (int) $request->get_param( 'per_page' );
 		$search  = (string) $request->get_param( 'q' );
-		$result  = $this->userLookup->listUsers( $page > 0 ? $page : 1, $perPage > 0 ? $perPage : 100, $search );
+		$for     = (string) $request->get_param( 'for' );
+		$page    = $page > 0 ? $page : 1;
+		$perPage = $perPage > 0 ? $perPage : 100;
+
+		$result = 'enroll' === $for
+			? $this->userLookup->listEnrollCandidates( $page, $perPage, $search )
+			: $this->userLookup->listUsers( $page, $perPage, $search );
 
 		return ApiResponse::success(
 			array(

@@ -17,13 +17,62 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 
 		<h1 class="mint-cs-title"><?php esc_html_e( 'Course settings', 'mint-lms' ); ?></h1>
 
+		<div class="mint-cs-layout">
+			<aside class="mint-cs-sidenav" aria-label="<?php echo esc_attr__( 'Settings sections', 'mint-lms' ); ?>">
+				<div class="mint-cs-sidenav__kicker"><?php esc_html_e( 'Sections', 'mint-lms' ); ?></div>
+				<a
+					href="#mint-cs-join"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'join' ? 'is-on' : ''"
+					@click="goSettingsSection('join', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">1</span><?php esc_html_e( 'How students join', 'mint-lms' ); ?></a>
+				<a
+					href="#mint-cs-students"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'students' ? 'is-on' : ''"
+					@click="goSettingsSection('students', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">2</span><?php esc_html_e( 'Course students', 'mint-lms' ); ?></a>
+				<a
+					href="#mint-cs-display"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'display' ? 'is-on' : ''"
+					@click="goSettingsSection('display', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">3</span><?php esc_html_e( 'Display and content', 'mint-lms' ); ?></a>
+				<a
+					href="#mint-cs-access"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'access' ? 'is-on' : ''"
+					@click="goSettingsSection('access', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">4</span><?php esc_html_e( 'Access settings', 'mint-lms' ); ?></a>
+				<a
+					href="#mint-cs-rewards"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'rewards' ? 'is-on' : ''"
+					@click="goSettingsSection('rewards', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">5</span><?php esc_html_e( 'Rewards', 'mint-lms' ); ?></a>
+				<a
+					href="#mint-cs-flow"
+					class="mint-cs-sidenav__link"
+					:class="settingsNavId === 'flow' ? 'is-on' : ''"
+					@click="goSettingsSection('flow', $event)"
+				><span class="mint-cs-sidenav__num" aria-hidden="true">6</span><?php esc_html_e( 'Lesson flow', 'mint-lms' ); ?></a>
+				<div class="mint-cs-sidenav__foot">
+					<strong><?php esc_html_e( 'Changes apply on save', 'mint-lms' ); ?></strong>
+					<?php esc_html_e( 'Students see new access rules right away.', 'mint-lms' ); ?>
+				</div>
+			</aside>
+
+			<div class="mint-cs-main">
 		<form class="mint-cs-form" @submit.prevent="save()">
 
 			<!-- How students join -->
-			<section class="mint-cs-card">
+			<section id="mint-cs-join" class="mint-cs-card" data-mint-cs-section="join">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'How students join', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose how students get into this course', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">1</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'How students join', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose how students get into this course', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body mint-cs-card__body--join">
 					<div class="mint-cs-field-label"><?php esc_html_e( 'Joining method', 'mint-lms' ); ?></div>
@@ -92,28 +141,31 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 			<!-- Enroll site users -->
-			<section class="mint-cs-card" x-data="mintCourseSettingsEnroll(<?php echo (int) $courseId; ?>)" x-init="init()">
+			<section id="mint-cs-students" class="mint-cs-card" data-mint-cs-section="students" x-data="mintCourseSettingsEnroll(<?php echo (int) $courseId; ?>)" x-init="init()">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'Course Students', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Move people into Assigned to enroll them in this course. Move them back to remove access.', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">2</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Course Students', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Move people into Assigned to enroll them in this course. Move them back to remove access.', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body">
 					<div class="mint-assign" :class="busy ? 'is-busy' : ''">
 						<div class="mint-assign__col">
 							<div class="mint-assign__col-head">
-								<span><?php esc_html_e( 'All course users', 'mint-lms' ); ?></span>
+								<span><?php esc_html_e( 'People you can assign', 'mint-lms' ); ?></span>
 								<span class="mint-assign__count" x-text="availableUsers().length">0</span>
 							</div>
 							<input
 								type="search"
 								class="mint-assign__search"
-								placeholder="<?php echo esc_attr__( 'Search all course users…', 'mint-lms' ); ?>"
+								placeholder="<?php echo esc_attr__( 'Search by name or email…', 'mint-lms' ); ?>"
 								autocomplete="off"
 								x-model="leftQuery"
 							/>
 							<ul class="mint-assign__list" role="listbox" aria-multiselectable="true">
 								<template x-if="filteredAvailable().length === 0">
-									<li class="mint-assign__empty"><?php esc_html_e( 'No users to assign.', 'mint-lms' ); ?></li>
+									<li class="mint-assign__empty" x-text="availableEmptyLabel()"></li>
 								</template>
 								<template x-for="user in filteredAvailable()" :key="'avail-' + user.id">
 									<li
@@ -182,10 +234,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 			<!-- Display and content options -->
-			<section class="mint-cs-card">
+			<section id="mint-cs-display" class="mint-cs-card" data-mint-cs-section="display">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'Display and content options', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose what students see on the course page', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">3</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Display and content options', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose what students see on the course page', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body mint-cs-card__body--rows">
 					<div class="mint-cs-row">
@@ -387,10 +442,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 			<!-- Access settings -->
-			<section class="mint-cs-card">
+			<section id="mint-cs-access" class="mint-cs-card" data-mint-cs-section="access">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'Access settings', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Set what students must do before joining, and how long they keep access', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">4</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Access settings', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Set what students must do before joining, and how long they keep access', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body mint-cs-card__body--rows">
 					<div class="mint-cs-row">
@@ -531,10 +589,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 			<!-- Rewards -->
-			<section class="mint-cs-card">
+			<section id="mint-cs-rewards" class="mint-cs-card" data-mint-cs-section="rewards">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'Rewards for finishing', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose what students receive when they complete this course', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">5</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'Rewards for finishing', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose what students receive when they complete this course', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body mint-cs-card__body--rows">
 					<div class="mint-cs-row">
@@ -577,11 +638,14 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</div>
 			</section>
 
-			<!-- Progression -->
-			<section class="mint-cs-card">
+			<!-- Progression / Lesson flow -->
+			<section id="mint-cs-flow" class="mint-cs-card" data-mint-cs-section="flow">
 				<header class="mint-cs-card__head">
-					<div class="mint-cs-card__title"><?php esc_html_e( 'How students move through the course', 'mint-lms' ); ?></div>
-					<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose if students follow your lesson order or explore on their own', 'mint-lms' ); ?></div>
+					<span class="mint-cs-card__num" aria-hidden="true">6</span>
+					<div class="mint-cs-card__head-text">
+						<div class="mint-cs-card__title"><?php esc_html_e( 'How students move through the course', 'mint-lms' ); ?></div>
+						<div class="mint-cs-card__sub"><?php esc_html_e( 'Choose if students follow your lesson order or explore on their own', 'mint-lms' ); ?></div>
+					</div>
 				</header>
 				<div class="mint-cs-card__body mint-cs-card__body--rows">
 					<div class="mint-cs-row">
@@ -632,3 +696,5 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 		</form>
+			</div>
+		</div>

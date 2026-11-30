@@ -469,6 +469,8 @@ function mintCourseSettingsEnroll(courseId) {
     selectedLeft: [],
     selectedRight: [],
     busy: false,
+    usersLoading: false,
+    _leftSearchTimer: null,
 
     userLabel,
 
@@ -476,7 +478,14 @@ function mintCourseSettingsEnroll(courseId) {
       if (!this.courseId) {
         return;
       }
-      await Promise.all([this.loadUsers(), this.loadAssigned()]);
+      await this.loadAssigned();
+      await this.loadUsers();
+      this.$watch('leftQuery', () => {
+        clearTimeout(this._leftSearchTimer);
+        this._leftSearchTimer = setTimeout(() => {
+          this.loadUsers();
+        }, 280);
+      });
     },
 
     availableUsers() {
@@ -485,15 +494,28 @@ function mintCourseSettingsEnroll(courseId) {
     },
 
     filteredAvailable() {
-      return this.availableUsers().filter((user) =>
-        matchesQuery(`${userLabel(user)} ${user.email || ''}`, this.leftQuery)
-      );
+      // Left query is server-searched via loadUsers(); keep list as returned.
+      return this.availableUsers();
     },
 
     filteredAssigned() {
       return this.assignedUsers.filter((user) =>
         matchesQuery(`${userLabel(user)} ${user.email || ''}`, this.rightQuery)
       );
+    },
+
+    availableEmptyLabel() {
+      const q = String(this.leftQuery || '').trim();
+      if (this.usersLoading) {
+        return 'Loading people…';
+      }
+      if (q.length === 1) {
+        return 'Type at least 2 characters to search.';
+      }
+      if (q.length >= 2) {
+        return 'No matching people. Try another name or email.';
+      }
+      return 'No learners to show yet. Search by name or email to find anyone on the site.';
     },
 
     isLeftSelected(id) {
@@ -513,11 +535,23 @@ function mintCourseSettingsEnroll(courseId) {
     },
 
     async loadUsers() {
+      this.usersLoading = true;
       try {
-        const data = await mintApi('users?per_page=100&page=1');
+        const q = String(this.leftQuery || '').trim();
+        const params = new URLSearchParams({
+          per_page: '100',
+          page: '1',
+          for: 'enroll',
+        });
+        if (q) {
+          params.set('q', q);
+        }
+        const data = await mintApi(`users?${params.toString()}`);
         this.allUsers = Array.isArray(data?.users) ? data.users : [];
       } catch (_error) {
         this.allUsers = [];
+      } finally {
+        this.usersLoading = false;
       }
     },
 

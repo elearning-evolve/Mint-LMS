@@ -3282,6 +3282,11 @@ function courseBuilder(courseId, opts = {}) {
         this.treePageCancelInlineAdd();
         this.$nextTick(() => this.initTreePageSortables());
       }
+      if (view === 'settings') {
+        this.$nextTick(() => {
+          window.dispatchEvent(new CustomEvent('mint-course-settings-shown'));
+        });
+      }
     },
 
     /** Restore last builder place from memory, sessionStorage, or remaining query args. */
@@ -11736,6 +11741,11 @@ function courseEdit(courseId) {
     materialsCodeTags: ['b', 'i', 'link', 'ul', 'ol', 'li', 'code', 'img'],
     certMenuOpen: false,
     prerequisiteChoices: [],
+    /** Sticky settings sidebar: active section id (join|students|display|access|rewards|flow). */
+    settingsNavId: 'join',
+    settingsNavLock: false,
+    _settingsNavObserver: null,
+    _settingsNavOnScroll: null,
     options: [
       {
         key: 'emailOnPublish',
@@ -11758,6 +11768,104 @@ function courseEdit(courseId) {
       this.editPanel = 'settings';
       this.bindCourseSettingsHeaderActions();
       await this.load();
+      this.$nextTick(() => this.initSettingsNav());
+    },
+
+    settingsNavIds() {
+      return ['join', 'students', 'display', 'access', 'rewards', 'flow'];
+    },
+
+    /** Scrollport for settings: course shell page scroll, else settings host, else window. */
+    settingsScrollRoot() {
+      const shell = document.querySelector('#mint-lms-root #mint-course-builder.mint-builder-shell');
+      if (shell) {
+        const overflowY = window.getComputedStyle(shell).overflowY;
+        if (
+          shell.classList.contains('mint-builder-shell--page-scroll') ||
+          overflowY === 'auto' ||
+          overflowY === 'scroll'
+        ) {
+          return shell;
+        }
+      }
+      return document.querySelector('#mint-lms-root .mint-builder-settings-host') || null;
+    },
+
+    initSettingsNav() {
+      this.teardownSettingsNav();
+      const ids = this.settingsNavIds();
+      const sections = ids
+        .map((id) => document.getElementById(`mint-cs-${id}`))
+        .filter(Boolean);
+      if (!sections.length) {
+        return;
+      }
+
+      const root = this.settingsScrollRoot();
+      const updateFromScroll = () => {
+        if (this.settingsNavLock) {
+          return;
+        }
+        const rootTop = root ? root.getBoundingClientRect().top : 0;
+        const marker = rootTop + 96;
+        let active = ids[0];
+        for (const el of sections) {
+          const top = el.getBoundingClientRect().top;
+          if (top <= marker) {
+            active = el.getAttribute('data-mint-cs-section') || active;
+          }
+        }
+        if (active && active !== this.settingsNavId) {
+          this.settingsNavId = active;
+        }
+      };
+
+      this._settingsNavOnScroll = updateFromScroll;
+      if (root) {
+        root.addEventListener('scroll', updateFromScroll, { passive: true });
+      } else {
+        window.addEventListener('scroll', updateFromScroll, { passive: true });
+      }
+      updateFromScroll();
+    },
+
+    teardownSettingsNav() {
+      if (this._settingsNavOnScroll) {
+        const root = this.settingsScrollRoot();
+        if (root) {
+          root.removeEventListener('scroll', this._settingsNavOnScroll);
+        } else {
+          window.removeEventListener('scroll', this._settingsNavOnScroll);
+        }
+        this._settingsNavOnScroll = null;
+      }
+      this._settingsNavObserver = null;
+    },
+
+    goSettingsSection(id, event) {
+      if (event) {
+        event.preventDefault();
+      }
+      const el = document.getElementById(`mint-cs-${id}`);
+      if (!el) {
+        return;
+      }
+      this.settingsNavId = id;
+      this.settingsNavLock = true;
+      const root = this.settingsScrollRoot();
+      if (root) {
+        const top =
+          el.getBoundingClientRect().top -
+          root.getBoundingClientRect().top +
+          root.scrollTop -
+          20;
+        root.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      window.setTimeout(() => {
+        this.settingsNavLock = false;
+      }, 700);
     },
 
     bindCourseSettingsHeaderActions() {
@@ -11770,6 +11878,9 @@ function courseEdit(courseId) {
       });
       window.addEventListener('mint-publish-course', () => {
         this.publish();
+      });
+      window.addEventListener('mint-course-settings-shown', () => {
+        this.$nextTick(() => this.initSettingsNav());
       });
     },
 

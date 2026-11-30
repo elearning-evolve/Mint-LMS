@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.42
+Stable tag: 1.1.44
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.44 =
+* Course Settings student assigner lists learner-role users by default and searches the site directory by name/email.
+
+= 1.1.43 =
+* Course Settings sticky sections sidebar with scroll-spy and click-to-section navigation.
 
 = 1.1.42 =
 * Course builder shell uses the design header: Mint LMS top bar with Save, course hero card, and icon tabs for Settings, Builder, and Hierarchy (same-page SPA).

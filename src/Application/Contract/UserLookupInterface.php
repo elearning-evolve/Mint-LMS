@@ -17,5 +17,14 @@ interface UserLookupInterface {
 	 */
 	public function listUsers( int $page = 1, int $perPage = 100, string $search = '' ): array;
 
+	/**
+	 * Course Settings / enroll dual-list candidates.
+	 * Empty search: learner-like roles only (Student, Subscriber, Customer).
+	 * With search (2+ chars or numeric id): any matching site user.
+	 *
+	 * @return array{users: list<array{id: int, email: string, display_name: string}>, total: int}
+	 */
+	public function listEnrollCandidates( int $page = 1, int $perPage = 100, string $search = '' ): array;
+
 	public function getDisplayName( int $userId ): ?string;
 }

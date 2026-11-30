@@ -9436,9 +9436,146 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 /* Course Settings page (design) */
 #mint-lms-root .mint-cs-page {
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 14px 8px 56px;
+}
+
+/* Shell already shows course chrome — drop duplicate crumb/title. */
+#mint-lms-root .mint-builder-shell--page-scroll .mint-cs-crumb,
+#mint-lms-root .mint-builder-shell--page-scroll .mint-cs-title {
+  display: none;
+}
+
+/* Sticky settings sections nav + main column. */
+#mint-lms-root .mint-cs-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+#mint-lms-root .mint-cs-sidenav {
+  position: sticky;
+  top: 24px;
+  z-index: 5;
+  width: 280px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #F2FFF9, #FFFFFF);
+  border: 1px solid rgba(152, 251, 203, 0.75);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 0 0 4px rgba(152, 251, 203, 0.12);
+}
+
+#mint-lms-root .mint-cs-sidenav__kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8E8EA6;
+  padding: 6px 10px 10px;
+}
+
+#mint-lms-root .mint-cs-sidenav__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  color: #33334A;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 14px;
+  position: relative;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+#mint-lms-root a.mint-cs-sidenav__link:hover,
+#mint-lms-root a.mint-cs-sidenav__link:focus-visible {
+  background: rgba(152, 251, 203, 0.10);
+  color: #0F0E1A;
+  transform: translateX(2px);
+  outline: none;
+}
+
+#mint-lms-root a.mint-cs-sidenav__link:hover .mint-cs-sidenav__num,
+#mint-lms-root a.mint-cs-sidenav__link:focus-visible .mint-cs-sidenav__num {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on {
+  background: rgba(152, 251, 203, 0.22);
+  color: #0F0E1A;
+  font-weight: 600;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on .mint-cs-sidenav__num {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: #98FBCB;
+}
+
+#mint-lms-root .mint-cs-sidenav__num {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #F6F5FA;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5C5C77;
+  flex: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#mint-lms-root .mint-cs-sidenav__foot {
+  margin: 12px 4px 4px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(152, 251, 203, 0.22), rgba(152, 251, 203, 0.10));
+  font-size: 13px;
+  color: #33334A;
+  line-height: 1.4;
+}
+
+#mint-lms-root .mint-cs-sidenav__foot strong {
+  display: block;
+  color: #0F0E1A;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+#mint-lms-root .mint-cs-main {
+  min-width: 0;
+}
+
+#mint-lms-root .mint-cs-main .mint-cs-form {
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  #mint-lms-root .mint-cs-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #mint-lms-root .mint-cs-sidenav {
+    position: relative;
+    top: auto;
+    width: 100%;
+  }
 }
 
 #mint-lms-root .mint-cs-switcher {
@@ -9597,9 +9734,32 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-cs-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   padding: 16px 20px;
   background: rgba(152, 251, 203, 0.14);
   border-bottom: 1px solid #98FBCB;
+}
+
+#mint-lms-root .mint-cs-card__num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+
+#mint-lms-root .mint-cs-card__head-text {
+  min-width: 0;
+  flex: 1;
 }
 
 #mint-lms-root .mint-cs-card__title {
