@@ -2611,6 +2611,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async loadAttachQuizzes() {
+      const liveParent = this.resolveLiveQuestionQuizParentId();
       const preserved = Number(this.attach.quizId) || 0;
       this.attachQuizzes = [];
       // Exclude disposable question-shell hosts — not a valid attach target.
@@ -2679,19 +2680,25 @@ function courseBuilder(courseId, opts = {}) {
         String(a.title).localeCompare(String(b.title), undefined, { sensitivity: 'base' })
       );
 
-      if (preserved > 0 && this.attachQuizzes.some((quiz) => Number(quiz.id) === preserved)) {
+      // Live owning quiz beats a preserved stale Attach id.
+      if (liveParent > 0) {
+        this.syncQuestionAttachToLiveParent(liveParent);
+      } else if (
+        preserved > 0 &&
+        this.attachQuizzes.some((quiz) => Number(quiz.id) === preserved)
+      ) {
         this.attach.quizId = preserved;
       }
-      this.prefillQuestionAttachQuiz();
+      this.prefillQuestionAttachQuiz(liveParent || 0);
     },
 
     /**
      * Seed Attach-to-Quiz when the author came from a quiz (or question is already linked).
      * Author can still change the picker afterward.
+     * Live membership / preferQuizId always overwrites a stale attach.quizId.
      */
     prefillQuestionAttachQuiz(preferQuizId = 0) {
       if (this.attach.changing) return;
-      if (Number(this.attach.quizId) > 0) return;
 
       const ensureAttachQuizRow = (quizId) => {
         const id = Number(quizId) || 0;
@@ -2713,31 +2720,50 @@ function courseBuilder(courseId, opts = {}) {
         return id;
       };
 
+      const liveParent = this.resolveLiveQuestionQuizParentId(preferQuizId);
       const preferred =
         Number(preferQuizId) ||
+        liveParent ||
         Number(this.suggestedAttachQuizId) ||
         this.readPersistedQuestionAttachQuiz(
           this.activeQuestion?.id || this.selected?.questionId || 0
         ) ||
         0;
-      // Explicit Quiz → Add Question → Edit hint wins even when the quiz is not
-      // course-linked (standalone / empty-host heuristics).
+
+      // Explicit / live parent wins — overwrite stale Blood Quiz 2 style leftovers.
       if (preferred > 0) {
-        this.attach.quizId = ensureAttachQuizRow(preferred);
-        this.persistQuestionAttachQuiz(
-          this.activeQuestion?.id || this.selected?.questionId || 0,
-          preferred
+        const preferredRow = (this.courseQuizzes || []).find(
+          (quiz) => Number(quiz.id) === preferred
         );
-        this.suggestedAttachQuizId = preferred;
-        this.fromQuizOrigin = true;
-        return;
+        if (
+          preferredRow?.questionShell === true ||
+          (Number(this.lessonQuiz?.id) === preferred && this.lessonQuiz?.questionShell === true)
+        ) {
+          // Disposable shell is not a real Attach parent.
+        } else {
+          this.attach.quizId = ensureAttachQuizRow(preferred);
+          this.persistQuestionAttachQuiz(
+            this.activeQuestion?.id || this.selected?.questionId || 0,
+            preferred
+          );
+          this.suggestedAttachQuizId = preferred;
+          this.fromQuizOrigin = true;
+          return;
+        }
       }
+
+      if (Number(this.attach.quizId) > 0) return;
 
       if (this.showSidebarQuizParent()) {
         const linked = Number(
           this.lessonQuiz?.id || this.selected?.quizId || this.activeQuestion?.quizId || 0
         );
         if (linked > 0) {
+          const row = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === linked);
+          // Never auto-attach to the disposable “New Quiz” shell host.
+          if (row?.questionShell === true || this.lessonQuiz?.questionShell === true) {
+            return;
+          }
           this.attach.quizId = ensureAttachQuizRow(linked);
         }
         return;
@@ -4567,10 +4593,101 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
+    /**
+     * Live quiz membership wins over stale Attach / sessionStorage (1 question → 1 quiz).
+     * Prefer the quiz currently loaded that actually contains the open question.
+     */
+    resolveLiveQuestionQuizParentId(fallbackQuizId = 0) {
+      const questionId = Number(this.activeQuestion?.id || this.selected?.questionId || 0);
+      const loadedId = Number(this.lessonQuiz?.id || 0);
+      const onLoadedQuiz =
+        questionId > 0 &&
+        loadedId > 0 &&
+        Array.isArray(this.lessonQuiz?.questions) &&
+        this.lessonQuiz.questions.some((item) => Number(item.id) === questionId);
+      if (onLoadedQuiz && this.lessonQuiz?.questionShell !== true) {
+        return loadedId;
+      }
+
+      const candidates = [
+        Number(fallbackQuizId) || 0,
+        Number(this.selected?.quizId) || 0,
+        Number(this.activeQuestion?.quizId) || 0,
+      ];
+      if (questionId > 0) {
+        const listRow = (this.courseQuestions || []).find(
+          (item) => Number(item.id) === questionId
+        );
+        candidates.push(Number(listRow?.quizId) || 0);
+      }
+
+      for (const id of candidates) {
+        if (id <= 0) continue;
+        const row = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === id);
+        if (row?.questionShell === true) continue;
+        if (loadedId === id && this.lessonQuiz?.questionShell === true) continue;
+        return id;
+      }
+      return 0;
+    },
+
+    /**
+     * Force Attach + session parent to the live owning quiz (clears stale hierarchy labels).
+     */
+    syncQuestionAttachToLiveParent(forceQuizId = 0) {
+      const liveId = Number(forceQuizId) || this.resolveLiveQuestionQuizParentId();
+      if (liveId <= 0) return 0;
+
+      const row = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === liveId);
+      const title =
+        String(
+          (Number(this.lessonQuiz?.id) === liveId ? this.lessonQuiz?.title : '') ||
+            row?.title ||
+            ''
+        ).trim() || `Quiz #${liveId}`;
+
+      if (!this.attachQuizzes.some((quiz) => Number(quiz.id) === liveId)) {
+        this.attachQuizzes = [
+          {
+            id: liveId,
+            title,
+            lessonId: Number(
+              row?.lessonId ||
+                (Number(this.lessonQuiz?.id) === liveId ? this.lessonQuiz?.lessonId : 0) ||
+                0
+            ),
+            courseId: Number(row?.courseId || this.courseId || 0),
+          },
+          ...this.attachQuizzes,
+        ];
+      }
+
+      this.attach.quizId = liveId;
+      this.suggestedAttachQuizId = liveId;
+      this.fromQuizOrigin = true;
+      const questionId = Number(this.activeQuestion?.id || this.selected?.questionId || 0);
+      if (questionId > 0) {
+        this.persistQuestionAttachQuiz(questionId, liveId);
+      }
+      return liveId;
+    },
+
     /** Mark Attach-to-Quiz for restore when this question already belongs to a quiz. */
     rememberQuestionQuizAssociation(question) {
       const questionId = Number(question?.id) || 0;
+      const liveId = this.resolveLiveQuestionQuizParentId(Number(question?.quizId) || 0);
       const persisted = this.readPersistedQuestionAttachQuiz(questionId);
+
+      // Live membership always beats a stale session parent.
+      if (liveId > 0) {
+        this.suggestedAttachQuizId = liveId;
+        this.fromQuizOrigin = true;
+        if (questionId > 0) {
+          this.persistQuestionAttachQuiz(questionId, liveId);
+        }
+        return;
+      }
+
       if (persisted > 0) {
         this.suggestedAttachQuizId = persisted;
         this.fromQuizOrigin = true;
@@ -4597,7 +4714,7 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
 
-      const restoreId = persisted > 0 ? persisted : quizId;
+      const restoreId = quizId;
       this.suggestedAttachQuizId = restoreId;
       this.fromQuizOrigin = true;
       if (questionId > 0 && restoreId > 0) {
@@ -4645,17 +4762,35 @@ function courseBuilder(courseId, opts = {}) {
         this.goToWpNewQuestion();
         return;
       }
+
+      // Questions overview / Questions tab: stay unassociated until Attach to Quiz.
+      // Do not seed leftover lessonQuiz / shell "New Quiz" as the parent.
+      const fromQuestionsOverview =
+        this.overviewKind === 'questions' ||
+        (this.fromQuestions && this.selected?.type !== 'quiz' && !this.quizEditorActive);
+      if (fromQuestionsOverview) {
+        this.suggestedAttachQuizId = 0;
+        this.fromQuizOrigin = false;
+        this.attach.quizId = 0;
+        await this.addIndependentCourseQuestion({ unassociated: true });
+        return;
+      }
+
       // Prefer the quiz the author is already editing when seeding Attach to Quiz.
       const contextQuizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
       if (contextQuizId > 0) {
         const row = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === contextQuizId);
-        if (!row || this.isLinkedCourseQuiz(row)) {
+        if (row?.questionShell === true) {
+          // Disposable host is not a real parent.
+        } else if (!row || this.isLinkedCourseQuiz(row)) {
           this.suggestedAttachQuizId = contextQuizId;
           this.fromQuizOrigin = true;
         }
       }
-      // Always create unassociated — author links via Attach to Quiz.
-      await this.addIndependentCourseQuestion();
+      // Create via shell host — author links a real quiz via Attach when needed.
+      await this.addIndependentCourseQuestion({
+        unassociated: !(Number(this.suggestedAttachQuizId) > 0 && this.fromQuizOrigin),
+      });
     },
 
     /** Standalone-only: list Add New Question uses native WP Gutenberg. */
@@ -5820,6 +5955,8 @@ function courseBuilder(courseId, opts = {}) {
       this.lessonSettingsView = false;
       this.quizQuestionDraftOpen = false;
       this.quizQuestionDraftTitle = '';
+      // Leaving a question surface — drop stale Attach quiz so the next Edit uses this quiz.
+      this.attach.quizId = 0;
       if (this.selected?.type === 'lesson') {
         this.pullEditorContent();
       }
@@ -6271,14 +6408,16 @@ function courseBuilder(courseId, opts = {}) {
           (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === parentQuizId)
             ?.questionShell === true;
 
-        // Question already on this quiz (non-shell) → always restore Attach parent.
+        // Question already on this quiz (non-shell) → force Attach/hierarchy to live owner.
         if (parentQuizId > 0 && onLoadedQuiz && !parentIsShell) {
-          this.fromQuizOrigin = true;
-          this.suggestedAttachQuizId = parentQuizId;
-          this.persistQuestionAttachQuiz(resolvedQuestionId, parentQuizId);
+          this.syncQuestionAttachToLiveParent(parentQuizId);
         } else if (parentQuizId > 0) {
           parentQuizId = this.resolveQuestionAttachQuizId(parentQuizId);
-          if (parentQuizId > 0) {
+          const live = this.resolveLiveQuestionQuizParentId(parentQuizId);
+          if (live > 0) {
+            this.syncQuestionAttachToLiveParent(live);
+            parentQuizId = live;
+          } else if (parentQuizId > 0) {
             this.suggestedAttachQuizId = parentQuizId;
             this.fromQuizOrigin = true;
             this.persistQuestionAttachQuiz(resolvedQuestionId, parentQuizId);
@@ -6286,22 +6425,12 @@ function courseBuilder(courseId, opts = {}) {
         }
 
         await this.loadAttachQuizzes();
-        this.prefillQuestionAttachQuiz(parentQuizId);
-        // Last resort: if prefill still empty but we know the parent, force it.
-        if (Number(this.attach.quizId) <= 0 && parentQuizId > 0 && !parentIsShell) {
-          this.attach.quizId = parentQuizId;
-          if (!this.attachQuizzes.some((quiz) => Number(quiz.id) === parentQuizId)) {
-            this.attachQuizzes = [
-              {
-                id: parentQuizId,
-                title: String(this.lessonQuiz?.title || '').trim() || `Quiz #${parentQuizId}`,
-                lessonId: Number(lessonId || 0),
-                courseId: Number(this.courseId || 0),
-              },
-              ...this.attachQuizzes,
-            ];
-          }
-          this.fromQuizOrigin = true;
+        const liveAfterLoad = this.resolveLiveQuestionQuizParentId(parentQuizId);
+        this.prefillQuestionAttachQuiz(liveAfterLoad || parentQuizId);
+        if (liveAfterLoad > 0) {
+          this.syncQuestionAttachToLiveParent(liveAfterLoad);
+        } else if (Number(this.attach.quizId) <= 0 && parentQuizId > 0 && !parentIsShell) {
+          this.syncQuestionAttachToLiveParent(parentQuizId);
         }
       }
     },
@@ -6687,12 +6816,16 @@ function courseBuilder(courseId, opts = {}) {
         this.selected?.lessonId || this.lessonQuiz?.lessonId || this.selectedLesson?.id || 0
       );
       const quizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
-      // Quiz → Add Question → Edit: keep this quiz as the known Attach parent.
+      // Quiz → Edit question: force Attach/hierarchy to THIS quiz (not a stale prior attach).
       this.fromQuizOrigin = true;
       this.suggestedAttachQuizId = quizId;
+      this.attach.quizId = quizId > 0 ? quizId : 0;
       this.persistQuestionAttachQuiz(questionId, quizId);
       const sectionId = this.selected?.sectionId ?? this.resolveSectionIdForLesson(lessonId);
       await this.selectQuestion(questionId, lessonId, sectionId, quizId || null);
+      if (quizId > 0) {
+        this.syncQuestionAttachToLiveParent(quizId);
+      }
     },
 
     /**
@@ -7193,19 +7326,30 @@ function courseBuilder(courseId, opts = {}) {
     /**
      * Create a course-scoped question without nesting under a visible New Quiz.
      * Backend still uses a disposable host quiz until Linked Quiz is set.
+     * @param {{ unassociated?: boolean }} [options] When true, Attach stays empty (Questions overview).
      */
-    async addIndependentCourseQuestion() {
+    async addIndependentCourseQuestion(options = {}) {
       if (this.addingCourseQuiz || !Number(this.courseId)) return;
+      const unassociated = options.unassociated === true;
       this.addingCourseQuiz = true;
       this.quizSaving = true;
       try {
+        if (unassociated) {
+          this.suggestedAttachQuizId = 0;
+          this.fromQuizOrigin = false;
+          this.attach.quizId = 0;
+        }
+
         const result = await mintApi(`courses/${this.courseId}/questions`, {
           method: 'POST',
           body: '{}',
         });
         const quizPayload = result?.quiz || result;
         const questionId = Number(result?.questionId || 0);
-        const quiz = this.normalizeQuiz(quizPayload);
+        const quiz = this.normalizeQuiz({
+          ...quizPayload,
+          questionShell: true,
+        });
         const lessonId = Number(quiz.lessonId || 0);
         const quizId = Number(quiz.id || 0);
         if (!questionId || !quizId || lessonId <= 0) {
@@ -7216,17 +7360,34 @@ function courseBuilder(courseId, opts = {}) {
         await this.loadCourseQuizzes();
         await this.loadCourseQuestions();
 
-        // Keep Attach-to-Quiz parent across Overview when created from a quiz context.
-        const preferredParent = Number(this.suggestedAttachQuizId) || 0;
+        // Keep Attach-to-Quiz parent only when created from a real quiz context.
+        const preferredParent = unassociated ? 0 : Number(this.suggestedAttachQuizId) || 0;
         if (preferredParent > 0) {
-          this.persistQuestionAttachQuiz(questionId, preferredParent);
-          this.fromQuizOrigin = true;
+          const parentRow = (this.courseQuizzes || []).find(
+            (row) => Number(row.id) === preferredParent
+          );
+          if (parentRow?.questionShell !== true) {
+            this.persistQuestionAttachQuiz(questionId, preferredParent);
+            this.fromQuizOrigin = true;
+          }
+        } else {
+          this.clearPersistedQuestionAttachQuiz(questionId);
+          this.fromQuizOrigin = false;
+          this.suggestedAttachQuizId = 0;
         }
 
         // Course builder: open question in place (no reload / dedicated URL).
         if (this.isCourseBuilderSurface()) {
           this.lessonQuiz = quiz;
-          await this.selectQuestion(questionId, lessonId, 0, quizId);
+          await this.selectQuestion(
+            questionId,
+            lessonId,
+            0,
+            unassociated ? null : preferredParent > 0 ? preferredParent : quizId
+          );
+          if (unassociated) {
+            this.markQuestionUnassociatedAfterCreate(questionId);
+          }
           return;
         }
 
@@ -7237,12 +7398,34 @@ function courseBuilder(courseId, opts = {}) {
         }
 
         this.lessonQuiz = quiz;
-        await this.selectQuestion(questionId, lessonId, 0);
+        await this.selectQuestion(
+          questionId,
+          lessonId,
+          0,
+          unassociated ? null : preferredParent > 0 ? preferredParent : null
+        );
+        if (unassociated) {
+          this.markQuestionUnassociatedAfterCreate(questionId);
+        }
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not create question');
       } finally {
         this.quizSaving = false;
         this.addingCourseQuiz = false;
+      }
+    },
+
+    /** After Questions-overview create: shell host stays for storage, Attach/hierarchy stay empty. */
+    markQuestionUnassociatedAfterCreate(questionId) {
+      this.clearPersistedQuestionAttachQuiz(questionId);
+      this.attach.quizId = 0;
+      this.suggestedAttachQuizId = 0;
+      this.fromQuizOrigin = false;
+      if (this.lessonQuiz) {
+        this.lessonQuiz = {
+          ...this.lessonQuiz,
+          questionShell: true,
+        };
       }
     },
 
@@ -8525,11 +8708,35 @@ function courseBuilder(courseId, opts = {}) {
           ) ||
           0
       );
+      const row = quizId > 0
+        ? (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === quizId)
+        : null;
+      const isShell =
+        row?.questionShell === true || this.lessonQuiz?.questionShell === true;
+
+      // Disposable “New Quiz” shell is storage-only — never show as hierarchy parent
+      // until the author attaches a real quiz (or opened from a real quiz editor).
+      if (isShell && !this.questionHasRealQuizParent()) {
+        const preferred =
+          Number(this.attach.quizId) ||
+          Number(this.suggestedAttachQuizId) ||
+          this.readPersistedQuestionAttachQuiz(
+            this.activeQuestion?.id || this.selected?.questionId || 0
+          ) ||
+          0;
+        const preferredRow = (this.courseQuizzes || []).find(
+          (quiz) => Number(quiz.id) === preferred
+        );
+        if (!(preferred > 0 && preferredRow && preferredRow.questionShell !== true)) {
+          return false;
+        }
+      }
+
       // Author opened question from a quiz editor (Add Question → Edit).
-      if (this.fromQuizOrigin && quizId > 0) {
+      if (this.fromQuizOrigin && quizId > 0 && !isShell) {
         return true;
       }
-      if (this.fromLessonOrigin && quizId > 0) {
+      if (this.fromLessonOrigin && quizId > 0 && !isShell) {
         return true;
       }
       if (this.questionHasRealQuizParent()) {
@@ -8537,7 +8744,6 @@ function courseBuilder(courseId, opts = {}) {
       }
       if (this.isStandalone && !this.fromQuizOrigin && !this.fromLessonOrigin) return false;
       if (quizId > 0) {
-        const row = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === quizId);
         if (row && !this.isLinkedCourseQuiz(row)) {
           return false;
         }
@@ -8710,7 +8916,9 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     breadcrumbQuizLabel() {
+      // Global rule: show the quiz that currently owns the question (live membership).
       const preferredId =
+        this.resolveLiveQuestionQuizParentId() ||
         Number(this.attach.quizId) ||
         Number(this.suggestedAttachQuizId) ||
         this.readPersistedQuestionAttachQuiz(
@@ -8718,14 +8926,33 @@ function courseBuilder(courseId, opts = {}) {
         ) ||
         0;
       if (preferredId > 0) {
+        if (
+          Number(this.lessonQuiz?.id) === preferredId &&
+          this.lessonQuiz?.questionShell !== true &&
+          this.lessonQuiz?.title
+        ) {
+          return this.lessonQuiz.title;
+        }
         const fromAttach = (this.attachQuizzes || []).find(
           (quiz) => Number(quiz.id) === preferredId
         );
-        if (fromAttach?.title) return fromAttach.title;
+        if (fromAttach?.questionShell === true) {
+          // Disposable host is not a hierarchy label.
+        } else if (fromAttach?.title) {
+          return fromAttach.title;
+        }
         const fromCourse = (this.courseQuizzes || []).find(
           (quiz) => Number(quiz.id) === preferredId
         );
-        if (fromCourse?.title) return fromCourse.title;
+        if (fromCourse?.questionShell === true) {
+          // skip shell
+        } else if (fromCourse?.title) {
+          return fromCourse.title;
+        }
+      }
+      // Shell host after Questions overview create — no quiz name in hierarchy yet.
+      if (this.lessonQuiz?.questionShell === true && Number(this.attach.quizId) <= 0) {
+        return '';
       }
       if (!this.lessonQuiz?.title) return 'Quiz';
       return this.lessonQuiz.title;
@@ -9694,7 +9921,17 @@ function courseBuilder(courseId, opts = {}) {
       if (this.selected?.type === 'question' && this.activeQuestion) {
         this.publishing = true;
         try {
-          await this.saveActiveQuestion();
+          this.pullQuestionEditorContent();
+          // Question Publish requires student-facing text — do not show “published” without it.
+          if (this.isBlankQuestionPrompt(this.activeQuestion.prompt)) {
+            window.MintLMS.toast.info('Write your question');
+            this.focusQuestionPrompt();
+            return;
+          }
+          const saved = await this.saveActiveQuestion();
+          if (saved !== true) {
+            return;
+          }
           if (this.activeQuestion?.id) {
             const published = await this.publishContentItem('questions', this.activeQuestion.id);
             if (published?.status) {
@@ -10170,6 +10407,7 @@ function courseBuilder(courseId, opts = {}) {
         featuredImageUrl: '',
         settings: this.emptyQuizSettings(),
         status: 'draft',
+        questionShell: false,
       };
     },
 
@@ -10204,6 +10442,7 @@ function courseBuilder(courseId, opts = {}) {
         featuredImageUrl: quiz.featuredImageUrl || '',
         status: quiz.status || 'draft',
         settings: this.mergeQuizSettings(quiz.settings),
+        questionShell: quiz.questionShell === true,
       };
     },
 

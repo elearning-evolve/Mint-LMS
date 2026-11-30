@@ -1159,6 +1159,7 @@ final class QuizController {
 		$lessonCourseId           = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true ) : 0;
 		$data['linked']           = $lessonId > 0 && $lessonCourseId > 0;
 		$data['disposableHost']   = PostTypes::isDisposableHostLesson( $lessonId );
+		$data['questionShell']    = (bool) get_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, true );
 
 		$thumbId = (int) get_post_thumbnail_id( $quiz->id );
 		if ( $thumbId > 0 ) {

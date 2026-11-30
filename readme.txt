@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.33
+Stable tag: 1.1.34
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.34 =
+* Questions overview Add Question no longer auto-associates with a disposable “New Quiz” shell. Attach stays empty until the author picks a real quiz.
+* Question Publish requires question text first — shows “Write your question” instead of a false “Question is published” toast.
+* Question hierarchy / Attach always follow the quiz that currently owns the question (live membership), so a stale prior quiz name no longer appears after Edit.
 
 = 1.1.33 =
 * Question body stays empty in the WordPress editor until the author writes it (no more auto-filled “New Question” placeholder). Matches LearnDash-style title vs content split.

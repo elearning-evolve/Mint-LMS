@@ -202,6 +202,12 @@ final class ContentPostListController {
 				return $quizGate;
 			}
 		}
+		if ( 'questions' === $type ) {
+			$questionGate = $this->assertQuestionReadyToPublish( (int) $post->ID );
+			if ( $questionGate instanceof \WP_REST_Response ) {
+				return $questionGate;
+			}
+		}
 
 		if ( 'publish' !== $post->post_status ) {
 			$result = wp_update_post(
@@ -222,6 +228,37 @@ final class ContentPostListController {
 		}
 
 		return ApiResponse::success( $this->serialize( $fresh, $type ) );
+	}
+
+	/**
+	 * Question Publish requires student-facing body text (not empty / not the placeholder).
+	 */
+	private function assertQuestionReadyToPublish( int $questionId ): ?\WP_REST_Response {
+		$post = get_post( $questionId );
+		if ( ! $post instanceof \WP_Post ) {
+			return ApiResponse::error( 'not_found', __( 'Not found.', 'mint-lms' ), 404 );
+		}
+
+		$settings = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
+		$pending  = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
+		if ( $pending ) {
+			return ApiResponse::error(
+				'question_incomplete',
+				__( 'Choose an answer type first', 'mint-lms' ),
+				400
+			);
+		}
+
+		$prompt = trim( wp_strip_all_tags( (string) $post->post_content ) );
+		if ( '' === $prompt || 'New Question' === $prompt ) {
+			return ApiResponse::error(
+				'question_incomplete',
+				__( 'Write your question', 'mint-lms' ),
+				400
+			);
+		}
+
+		return null;
 	}
 
 	/**

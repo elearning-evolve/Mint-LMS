@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.33  
+**Stable tag:** 1.1.34  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.34
+
+- Questions overview Add Question no longer auto-associates with a disposable “New Quiz” shell. Attach stays empty until the author picks a real quiz.
+- Question Publish requires question text first — shows “Write your question” instead of a false “Question is published” toast.
+- Question hierarchy / Attach always follow the quiz that currently owns the question (live membership), so a stale prior quiz name no longer appears after Edit.
 
 ### 1.1.33
 
