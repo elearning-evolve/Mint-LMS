@@ -10429,8 +10429,22 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     headerShowsLive() {
+      // Lesson Settings = Save only (no Publish in the settings shell).
+      if (this.isLessonSettingsShell()) {
+        return false;
+      }
       if (this.isCourseSettingsShell()) {
         return this.normalizeMintContentStatus(this.course?.status) !== 'published';
+      }
+      // Standalone / lessons-library shell: never use the fake course.draft chrome.
+      if (this.showLessonShellSwitcher()) {
+        if (this.selected?.type === 'question') {
+          return this.questionPrimaryIsPublish();
+        }
+        if (this.selected?.type === 'quiz') {
+          return this.quizPrimaryIsPublish();
+        }
+        return this.lessonPrimaryIsPublish();
       }
       if (this.selected?.type === 'lesson' || this.selected?.type === 'quiz' || this.selected?.type === 'question') {
         return this.contentPrimaryIsPublish();
