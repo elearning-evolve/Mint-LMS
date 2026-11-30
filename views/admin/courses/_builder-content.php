@@ -361,7 +361,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 				@click="headerLiveAction()"
 				:disabled="headerLiveDisabled()"
 			>
-				<span x-show="!publishing"><?php esc_html_e( 'Published', 'mint-lms' ); ?></span>
+				<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
 				<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
 			</button>
 		</div>

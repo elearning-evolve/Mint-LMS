@@ -213,10 +213,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$updated = $this->addQuestion(
 			$quiz->id,
 			new CreateQuestionDto(
-				'essay',
+				QuizQuestion::TYPE_MCQ,
 				'New Question',
-				array(),
-				'',
+				array( 'Option 1', 'Option 2' ),
+				'Option 1',
 			),
 			$userId
 		);

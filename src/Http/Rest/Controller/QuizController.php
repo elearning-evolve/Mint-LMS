@@ -452,7 +452,8 @@ final class QuizController {
 				$questionId,
 				array(
 					'displayTitle'      => 'New Question',
-					'answerTypePending' => true,
+					'answerTypePending' => false,
+					'allowHtml'         => array( false, false ),
 				)
 			);
 

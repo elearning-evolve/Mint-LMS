@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.31  
+**Stable tag:** 1.1.32  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.32
+
+- Course builder right rail: Publish button for draft Lesson, Quiz, and Question (same mint Publish control and hover as the header). Status chip moves from Draft to Published after a successful publish.
+- Add Question defaults to MCQ (Single Choice) selected so the editor opens immediately (most common LMS pattern).
 
 ### 1.1.31
 

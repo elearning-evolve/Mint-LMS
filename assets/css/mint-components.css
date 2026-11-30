@@ -11572,6 +11572,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-secondary,
 #mint-lms-root .mint-editor-rail__actions .mint-builder-btn-save,
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-save,
+#mint-lms-root .mint-editor-rail__actions .mint-builder-btn-publish,
+#mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-publish,
 #mint-lms-root .mint-editor-rail__actions .mint-builder-delete--header,
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-delete--header {
   flex: none;

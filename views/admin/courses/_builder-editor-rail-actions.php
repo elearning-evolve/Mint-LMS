@@ -53,6 +53,17 @@ defined( 'ABSPATH' ) || exit;
 	</button>
 	<button
 		type="button"
+		class="mint-builder-btn-publish"
+		x-show="railShowsPublish()"
+		x-cloak
+		@click="headerLiveAction()"
+		:disabled="headerLiveDisabled()"
+	>
+		<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
+		<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
+	</button>
+	<button
+		type="button"
 		class="mint-builder-delete mint-builder-delete--header"
 		x-show="showHeaderDeleteButton()"
 		x-cloak

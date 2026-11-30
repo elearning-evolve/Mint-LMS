@@ -225,7 +225,8 @@ final class ContentPostListController {
 	}
 
 	/**
-	 * Block publishing a quiz that has no usable questions (ADM-04).
+	 * Quiz publish gate (Mint): need ≥1 question with answer type chosen.
+	 * Question text can be finished later — publishing the quiz is not a per-question copy check.
 	 */
 	private function assertQuizReadyToPublish( int $quizId ): ?\WP_REST_Response {
 		global $wpdb;
@@ -236,7 +237,7 @@ final class ContentPostListController {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Junction read for publish gate.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT p.ID AS id, p.post_status, p.post_title, p.post_content
+				"SELECT p.ID AS id, p.post_status
 				FROM %i j
 				INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft')
 				WHERE j.quiz_id = %d
@@ -251,7 +252,7 @@ final class ContentPostListController {
 		if ( ! is_array( $rows ) || array() === $rows ) {
 			return ApiResponse::error(
 				'quiz_incomplete',
-				__( 'Add and finish at least one question before publishing this quiz.', 'mint-lms' ),
+				__( 'Add at least one question before publishing this quiz.', 'mint-lms' ),
 				400
 			);
 		}
@@ -260,16 +261,12 @@ final class ContentPostListController {
 		$readyDrafts = array();
 
 		foreach ( $rows as $row ) {
-			$questionId  = (int) ( $row->id ?? 0 );
-			$status      = (string) ( $row->post_status ?? 'draft' );
-			$title       = trim( wp_strip_all_tags( (string) ( $row->post_title ?? '' ) ) );
-			$prompt      = trim( wp_strip_all_tags( (string) ( $row->post_content ?? '' ) ) );
-			$settings    = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
-			$pending     = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
-			$placeholder = ( '' === $prompt || 'New Question' === $prompt )
-				&& ( '' === $title || 'New Question' === $title );
+			$questionId = (int) ( $row->id ?? 0 );
+			$status     = (string) ( $row->post_status ?? 'draft' );
+			$settings   = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
+			$pending    = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
 
-			if ( $pending || $placeholder ) {
+			if ( $pending ) {
 				++$incomplete;
 				continue;
 			}
@@ -283,10 +280,10 @@ final class ContentPostListController {
 			return ApiResponse::error(
 				'quiz_incomplete',
 				sprintf(
-					/* translators: %d: number of incomplete questions */
+					/* translators: %d: number of questions */
 					_n(
-						'This quiz has %d incomplete question. Finish every question before publishing the quiz.',
-						'This quiz has %d incomplete questions. Finish every question before publishing the quiz.',
+						'Choose an answer type for the incomplete question before publishing.',
+						'Choose an answer type for %d incomplete questions before publishing.',
 						$incomplete,
 						'mint-lms'
 					),
@@ -297,7 +294,7 @@ final class ContentPostListController {
 			);
 		}
 
-		// Configured draft questions go live with the quiz (no silent unfinished drafts).
+		// Typed draft questions go live with the quiz.
 		foreach ( $readyDrafts as $questionId ) {
 			wp_update_post(
 				array(

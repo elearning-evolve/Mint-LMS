@@ -6055,17 +6055,7 @@ function courseBuilder(courseId, opts = {}) {
       try {
         const quiz = await mintApi(`quizzes/${this.lessonQuiz.id}/questions`, {
           method: 'POST',
-          body: JSON.stringify({
-            // Placeholder type only — UI stays on Answer Type picker until user chooses.
-            type: 'essay',
-            prompt: 'New Question',
-            options: [],
-            correct_answer: '',
-            settings: {
-              displayTitle: 'New Question',
-              answerTypePending: true,
-            },
-          }),
+          body: JSON.stringify(this.defaultNewQuestionCreateBody('New Question')),
         });
         this.lessonQuiz = this.normalizeQuiz(quiz);
         const created = (this.lessonQuiz.questions || [])
@@ -6362,27 +6352,28 @@ function courseBuilder(courseId, opts = {}) {
 
     isQuestionAnswerReady(question) {
       if (!question) return false;
-      // Fresh draft from "+ Add Question" — wait until user picks an answer type.
+      // Legacy drafts that never picked a type — wait until the author chooses one.
       if (question.settings?.answerTypePending) {
         return false;
       }
+      // Type is set → editor can open. Question text can be finished later;
+      // Quiz publish only requires answer type (not full question copy).
       if (question.type === 'essay') {
-        return !this.isBlankQuestionPrompt(question.prompt) || Boolean(question.id);
+        return true;
       }
-      const prompt = (question.prompt || '').trim();
-      if (prompt && prompt !== 'New Question') return true;
       const answer = String(question.correctAnswer || '').trim();
       const options = Array.isArray(question.options) ? question.options : [];
       if (answer && (options.includes(answer) || answer === 'true' || answer === 'false' || answer.startsWith('['))) {
         return true;
       }
-      if (question.type === 'mcq_multi') {
+      if (question.type === 'mcq_multi' || question.type === 'true_false') {
         const answers = Array.isArray(question.correctAnswers)
           ? question.correctAnswers
           : this.extractCorrectAnswers(question);
         return answers.length > 0;
       }
-      return false;
+      // Default MCQ single with options is ready enough once type is chosen.
+      return Array.isArray(options) && options.length >= 2;
     },
 
     normalizeActiveQuestion(question) {
@@ -6527,6 +6518,26 @@ function courseBuilder(courseId, opts = {}) {
       return [];
     },
 
+    /**
+     * Most common LMS default: MCQ Single Choice (LearnDash / Thinkific / Canvas style).
+     * Author can switch type; type is pre-selected so the editor opens immediately.
+     */
+    defaultNewQuestionCreateBody(displayTitle = 'New Question') {
+      const title = String(displayTitle || '').trim() || 'New Question';
+      return {
+        type: 'mcq',
+        // Storage placeholder only — never seed the visible question body with the title.
+        prompt: 'New Question',
+        options: ['Option 1', 'Option 2'],
+        correct_answer: 'Option 1',
+        settings: {
+          displayTitle: title,
+          answerTypePending: false,
+          allowHtml: [false, false],
+        },
+      };
+    },
+
     emptyActiveQuestion() {
       return {
         _key: Date.now(),
@@ -6535,11 +6546,11 @@ function courseBuilder(courseId, opts = {}) {
         type: 'mcq',
         prompt: '',
         options: ['Option 1', 'Option 2'],
-        correctAnswer: '',
+        correctAnswer: 'Option 1',
         correctAnswers: [],
         featuredImageId: null,
         featuredImageUrl: '',
-        settings: this.normalizeQuestionSettings(null, 2),
+        settings: this.normalizeQuestionSettings({ answerTypePending: false }, 2),
         extraTf: [],
         sortOrder: this.lessonQuiz?.questions?.length || 0,
       };
@@ -6649,17 +6660,7 @@ function courseBuilder(courseId, opts = {}) {
       try {
         const quiz = await mintApi(`quizzes/${this.lessonQuiz.id}/questions`, {
           method: 'POST',
-          body: JSON.stringify({
-            type: 'essay',
-            // Storage placeholder only — never seed the question body with the title.
-            prompt: 'New Question',
-            options: [],
-            correct_answer: '',
-            settings: {
-              displayTitle: title,
-              answerTypePending: true,
-            },
-          }),
+          body: JSON.stringify(this.defaultNewQuestionCreateBody(title)),
         });
         this.lessonQuiz = this.normalizeQuiz(quiz);
         const created = (this.lessonQuiz.questions || [])[this.lessonQuiz.questions.length - 1];
@@ -6846,6 +6847,26 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
+    syncActiveQuestionIntoQuizList() {
+      if (!this.activeQuestion || !Array.isArray(this.lessonQuiz?.questions)) return;
+      const activeId = Number(this.activeQuestion.id || 0);
+      const activeKey = this.activeQuestion._key;
+      const index = this.lessonQuiz.questions.findIndex(
+        (item) =>
+          (activeId > 0 && Number(item.id) === activeId) ||
+          (activeKey && item._key === activeKey)
+      );
+      if (index < 0) return;
+      this.lessonQuiz.questions[index] = {
+        ...this.lessonQuiz.questions[index],
+        ...this.activeQuestion,
+        settings: {
+          ...(this.lessonQuiz.questions[index].settings || {}),
+          ...(this.activeQuestion.settings || {}),
+        },
+      };
+    },
+
     setQuestionAnswerType(kind) {
       if (!this.activeQuestion) {
         this.activeQuestion = this.emptyActiveQuestion();
@@ -6864,6 +6885,7 @@ function courseBuilder(courseId, opts = {}) {
         this.activeQuestion.settings = this.normalizeQuestionSettings(this.activeQuestion.settings, 0);
         this.activeQuestion.settings.answerTypePending = false;
         this.questionAnswerReady = true;
+        this.syncActiveQuestionIntoQuizList();
         this.$nextTick(() => {
           this.initQuestionEditor();
           this.syncQuestionEditorFromActive();
@@ -6889,6 +6911,7 @@ function courseBuilder(courseId, opts = {}) {
         this.activeQuestion.correctAnswers = [this.activeQuestion.options[0]];
         this.activeQuestion.settings.answerTypePending = false;
         this.questionAnswerReady = true;
+        this.syncActiveQuestionIntoQuizList();
         this.$nextTick(() => {
           this.initQuestionEditor();
           this.syncQuestionEditorFromActive();
@@ -6930,8 +6953,12 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         this.activeQuestion.correctAnswer = this.activeQuestion.correctAnswers[0];
         this.activeQuestion.correctAnswers = [];
+      } else if (nextType === 'mcq' && !this.activeQuestion.correctAnswer) {
+        this.activeQuestion.correctAnswer = this.activeQuestion.options[0] || 'Option 1';
       }
+      // Type chosen → show editor (prompt may still be empty until the author writes it).
       this.questionAnswerReady = true;
+      this.syncActiveQuestionIntoQuizList();
       this.$nextTick(() => {
         this.initQuestionEditor();
         this.syncQuestionEditorFromActive();
@@ -9340,18 +9367,31 @@ function courseBuilder(courseId, opts = {}) {
       return draft;
     },
 
+    /**
+     * Quiz publish gate: only answer-type pending counts as incomplete.
+     * Question text can be finished later — publishing the quiz is not publishing each question's copy.
+     */
     countIncompleteQuizQuestions(quiz = this.lessonQuiz) {
       const questions = Array.isArray(quiz?.questions) ? quiz.questions : [];
       if (!questions.length) return { total: 0, incomplete: 0, empty: true };
       let incomplete = 0;
       for (const q of questions) {
-        const pending = !!q?.settings?.answerTypePending;
-        const blank = this.isBlankQuestionPrompt(q?.prompt) && this.isBlankQuestionPrompt(q?.title || q?.displayTitle);
-        if (pending || blank || !this.isQuestionAnswerReady(q)) {
+        if (q?.settings?.answerTypePending) {
           incomplete += 1;
         }
       }
       return { total: questions.length, incomplete, empty: false };
+    },
+
+    quizIncompletePublishMessage(gate) {
+      if (!gate || gate.empty) {
+        return 'Add at least one question before publishing this quiz.';
+      }
+      const n = Number(gate.incomplete) || 0;
+      if (n <= 0) return '';
+      return n === 1
+        ? 'Choose an answer type for the incomplete question before publishing.'
+        : `Choose an answer type for ${n} incomplete questions before publishing.`;
     },
 
     async publishCourse() {
@@ -9527,7 +9567,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     headerLiveDisabled() {
-      if (!this.headerShowsLive()) {
+      if (!this.headerShowsLive() && !this.railShowsPublish()) {
         return true;
       }
       if (this.publishing || this.saveStatus === 'saving' || this.quizSaving) {
@@ -9553,11 +9593,31 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     /**
-     * Lesson still draft (or course not live yet) → Live available.
+     * Right-rail Publish for Lesson / Quiz / Question while still draft.
+     * Chip shows Draft until this succeeds, then Published.
+     */
+    railShowsPublish() {
+      if (this.lessonSettingsView || this.quizSettingsView) {
+        return false;
+      }
+      if (this.selected?.type === 'question') {
+        return !!this.activeQuestion?.id && (this.activeQuestion?.status || 'draft') !== 'published';
+      }
+      if (this.selected?.type === 'quiz') {
+        return !!this.lessonQuiz?.id && (this.lessonQuiz?.status || 'draft') !== 'published';
+      }
+      if (this.selected?.type === 'lesson') {
+        return !!this.selectedLesson?.id && (this.selectedLesson?.status || 'draft') !== 'published';
+      }
+      return false;
+    },
+
+    /**
+     * Lesson still draft (or course not live yet) → Publish available.
      * Already live lesson on live course → Save changes only.
      */
     lessonPrimaryIsPublish() {
-      if (this.course?.status !== 'published') {
+      if (this.courseId > 0 && this.course?.status !== 'published') {
         return true;
       }
       return (this.selectedLesson?.status || 'draft') !== 'published';
@@ -9629,40 +9689,67 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async headerLiveAction() {
-      if (!this.headerShowsLive()) return;
+      if (!this.headerShowsLive() && !this.railShowsPublish()) return;
 
       if (this.selected?.type === 'question' && this.activeQuestion) {
-        await this.saveActiveQuestion();
-        if (this.activeQuestion?.id) {
-          const published = await this.publishContentItem('questions', this.activeQuestion.id);
-          if (published?.status) this.activeQuestion.status = published.status;
+        this.publishing = true;
+        try {
+          await this.saveActiveQuestion();
+          if (this.activeQuestion?.id) {
+            const published = await this.publishContentItem('questions', this.activeQuestion.id);
+            if (published?.status) {
+              this.activeQuestion.status = published.status;
+              const row = (this.courseQuestions || []).find(
+                (item) => Number(item.id) === Number(this.activeQuestion.id)
+              );
+              if (row) row.status = published.status;
+            }
+          }
+          if (this.courseId > 0 && this.course?.status !== 'published') {
+            await this.publishCourse();
+          } else {
+            window.MintLMS.toast.success('Question is published');
+          }
+          this.rememberOriginTab('published');
+        } catch (err) {
+          window.MintLMS.toast.error(err?.message || 'Could not publish question');
+        } finally {
+          this.publishing = false;
         }
-        if (this.course?.status !== 'published') {
-          await this.publishCourse();
-        } else {
-          window.MintLMS.toast.success('Question is published');
-        }
-        this.rememberOriginTab('published');
         return;
       }
 
       if (this.selected?.type === 'quiz' && this.lessonQuiz) {
-        await this.saveQuiz();
-        const gate = this.countIncompleteQuizQuestions(this.lessonQuiz);
-        if (gate.empty || gate.incomplete > 0) {
-          window.MintLMS.toast.error(
-            gate.empty
-              ? 'Add and finish at least one question before publishing this quiz.'
-              : gate.incomplete === 1
-                ? 'This quiz has 1 incomplete question. Finish it before publishing.'
-                : `This quiz has ${gate.incomplete} incomplete questions. Finish them before publishing.`
-          );
-          return;
-        }
-        if (this.lessonQuiz?.id) {
-          try {
+        this.publishing = true;
+        try {
+          // Flush answer-type on the open question without requiring full question text.
+          const activeId = Number(this.activeQuestion?.id || 0);
+          const activeOnQuiz =
+            activeId > 0 &&
+            (this.lessonQuiz.questions || []).some((q) => Number(q.id) === activeId);
+          if (
+            activeOnQuiz &&
+            this.activeQuestion &&
+            !this.activeQuestion.settings?.answerTypePending
+          ) {
+            this.syncActiveQuestionIntoQuizList();
+            await this.saveQuizQuestion(this.activeQuestion);
+          }
+          await this.saveQuiz();
+          const gate = this.countIncompleteQuizQuestions(this.lessonQuiz);
+          if (gate.empty || gate.incomplete > 0) {
+            window.MintLMS.toast.error(this.quizIncompletePublishMessage(gate));
+            return;
+          }
+          if (this.lessonQuiz?.id) {
             const published = await this.publishContentItem('quizzes', this.lessonQuiz.id);
-            if (published?.status) this.lessonQuiz.status = published.status;
+            if (published?.status) {
+              this.lessonQuiz.status = published.status;
+              const quizRow = (this.courseQuizzes || []).find(
+                (item) => Number(item.id) === Number(this.lessonQuiz.id)
+              );
+              if (quizRow) quizRow.status = published.status;
+            }
             // Mirror API: configured draft questions go live with the quiz.
             if (Array.isArray(this.lessonQuiz.questions)) {
               this.lessonQuiz.questions = this.lessonQuiz.questions.map((q) => ({
@@ -9670,32 +9757,50 @@ function courseBuilder(courseId, opts = {}) {
                 status: 'published',
               }));
             }
-          } catch (err) {
-            window.MintLMS.toast.error(err.message || 'Could not publish quiz');
-            return;
           }
+          if (this.courseId > 0 && this.course?.status !== 'published') {
+            await this.publishCourse();
+          } else {
+            window.MintLMS.toast.success('Quiz is published');
+          }
+          this.rememberOriginTab('published');
+        } catch (err) {
+          window.MintLMS.toast.error(err?.message || 'Could not publish quiz');
+        } finally {
+          this.publishing = false;
         }
-        if (this.course?.status !== 'published') {
-          await this.publishCourse();
-        } else {
-          window.MintLMS.toast.success('Quiz is published');
-        }
-        this.rememberOriginTab('published');
         return;
       }
 
       if (this.selected?.type === 'lesson' && this.selectedLesson) {
-        await this.saveLesson(this.selectedLesson, { toast: false });
-        if (this.selectedLesson?.id) {
-          const published = await this.publishContentItem('lessons', this.selectedLesson.id);
-          if (published?.status) this.selectedLesson.status = published.status;
+        this.publishing = true;
+        try {
+          await this.saveLesson(this.selectedLesson, { toast: false });
+          if (this.selectedLesson?.id) {
+            const published = await this.publishContentItem('lessons', this.selectedLesson.id);
+            if (published?.status) {
+              this.selectedLesson.status = published.status;
+              // Keep curriculum / sidebar chips in sync.
+              (this.sections || []).forEach((section) => {
+                (section.lessons || []).forEach((lesson) => {
+                  if (Number(lesson.id) === Number(this.selectedLesson.id)) {
+                    lesson.status = published.status;
+                  }
+                });
+              });
+            }
+          }
+          if (this.courseId > 0 && this.course?.status !== 'published') {
+            await this.publishCourse();
+          } else {
+            window.MintLMS.toast.success('Lesson is published');
+          }
+          this.rememberOriginTab('published');
+        } catch (err) {
+          window.MintLMS.toast.error(err?.message || 'Could not publish lesson');
+        } finally {
+          this.publishing = false;
         }
-        if (this.course?.status !== 'published') {
-          await this.publishCourse();
-        } else {
-          window.MintLMS.toast.success('Lesson is published');
-        }
-        this.rememberOriginTab('published');
         return;
       }
 
@@ -10321,11 +10426,14 @@ function courseBuilder(courseId, opts = {}) {
         title: 'New Question',
         prompt: '',
         options: normalizedType === 'essay' ? [] : ['Option 1', 'Option 2'],
-        correctAnswer: '',
+        correctAnswer: normalizedType === 'mcq' ? 'Option 1' : '',
         correctAnswers: normalizedType === 'true_false' ? ['Option 1'] : [],
         featuredImageId: null,
         featuredImageUrl: '',
-        settings: this.normalizeQuestionSettings(null, normalizedType === 'essay' ? 0 : 2),
+        settings: this.normalizeQuestionSettings(
+          { answerTypePending: false },
+          normalizedType === 'essay' ? 0 : 2
+        ),
         sortOrder: this.lessonQuiz.questions.length,
       };
       this.lessonQuiz.questions.push(question);
@@ -10338,7 +10446,8 @@ function courseBuilder(courseId, opts = {}) {
           sectionId: sectionId || 0,
         };
         this.activeQuestion = this.normalizeActiveQuestion(question);
-        this.questionAnswerReady = normalizedType === 'true_false' || normalizedType === 'essay';
+        // Type is already chosen (default MCQ Single Choice) — open the editor.
+        this.questionAnswerReady = !question.settings?.answerTypePending;
       }
     },
 
