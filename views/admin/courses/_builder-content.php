@@ -36,59 +36,116 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 <div
 	id="mint-course-builder"
 	class="mint-builder-shell"
+	:class="showCourseShellSwitcher() ? 'mint-builder-shell--page-scroll' : ''"
 	x-data="courseBuilder(<?php echo (int) $courseId; ?>, { lessonId: <?php echo (int) $lessonId; ?> })"
 	x-init="init()"
 >
-	<nav
-		class="mint-cs-switcher mint-builder-course-switcher"
-		aria-label="<?php echo esc_attr__( 'Course navigation', 'mint-lms' ); ?>"
-		x-show="showCourseShellSwitcher()"
-		x-cloak
-	>
-		<a
-			class="mint-cs-switcher__back"
-			:href="listDashboardUrl('courses')"
-			@click="rememberOriginTab()"
-			title="<?php echo esc_attr__( 'Back to courses', 'mint-lms' ); ?>"
-			aria-label="<?php echo esc_attr__( 'Back to courses', 'mint-lms' ); ?>"
-		>
-			<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
-		</a>
-		<div class="mint-cs-switcher__tabs">
-			<a
-				class="mint-cs-switcher__link"
-				href="<?php echo esc_url( $settingsUrl ); ?>"
-				:class="courseShellTab() === 'settings' ? 'is-active' : ''"
-				:aria-current="courseShellTab() === 'settings' ? 'page' : null"
-				@click="goCourseShellSettings($event)"
-			><?php esc_html_e( 'Course Settings', 'mint-lms' ); ?></a>
-			<a
-				class="mint-cs-switcher__link"
-				href="<?php echo esc_url( $builderUrl ); ?>"
-				:class="courseShellTab() === 'builder' ? 'is-active' : ''"
-				:aria-current="courseShellTab() === 'builder' ? 'page' : null"
-				@click="goCourseShellBuilder($event)"
-			><?php esc_html_e( 'Course Builder', 'mint-lms' ); ?></a>
-			<a
-				class="mint-cs-switcher__link"
-				href="<?php echo esc_url( $treeUrl ); ?>"
-				:class="courseShellTab() === 'hierarchy' ? 'is-active' : ''"
-				:aria-current="courseShellTab() === 'hierarchy' ? 'page' : null"
-				@click="goCourseShellHierarchy($event)"
-			><?php esc_html_e( 'Course Hierarchy', 'mint-lms' ); ?></a>
+	<div class="mint-cshell" x-show="showCourseShellSwitcher()" x-cloak>
+		<header class="mint-cshell-topbar">
+			<div class="mint-cshell-topbar__in">
+				<a
+					class="mint-cshell-brand"
+					:href="listDashboardUrl('courses')"
+					@click="rememberOriginTab()"
+				>
+					<span class="mint-cshell-brand__mark" aria-hidden="true">
+						<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4" width="15" height="2.6" rx="1.3" fill="#0F0E1A"/><rect x="2.5" y="8.7" width="10.5" height="2.6" rx="1.3" fill="#0F0E1A"/><rect x="2.5" y="13.4" width="6.5" height="2.6" rx="1.3" fill="#0F0E1A"/></svg>
+					</span>
+					<span class="mint-cshell-brand__name"><?php esc_html_e( 'Mint LMS', 'mint-lms' ); ?></span>
+				</a>
+				<div class="mint-cshell-topbar__actions">
+					<span
+						class="mint-cshell-save-state"
+						x-text="saveStateLabel()"
+						x-show="saveStateLabel()"
+						x-cloak
+					></span>
+					<button
+						type="button"
+						class="mint-cshell-btn mint-cshell-btn--mint"
+						@click="headerSaveAction()"
+						:disabled="headerSaveDisabled()"
+					>
+						<span x-show="saveStatus !== 'saving' && !quizSaving"><?php esc_html_e( 'Save changes', 'mint-lms' ); ?></span>
+						<span x-show="saveStatus === 'saving' || quizSaving" x-cloak><?php esc_html_e( 'Saving…', 'mint-lms' ); ?></span>
+					</button>
+					<button
+						type="button"
+						class="mint-cshell-btn mint-cshell-btn--mint"
+						x-show="headerShowsLive()"
+						x-cloak
+						@click="headerLiveAction()"
+						:disabled="headerLiveDisabled()"
+					>
+						<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
+						<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<div class="mint-cshell-wrap">
+			<header class="mint-cshell-chead">
+				<div class="mint-cshell-chead__top">
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>">
+						<a
+							:href="listDashboardUrl('courses')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Courses', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="course.title || t('untitledCourse')"></strong>
+					</nav>
+					<span
+						class="mint-cshell-live"
+						x-show="course.status"
+						x-cloak
+						x-text="statusLabel(course.status)"
+					></span>
+				</div>
+				<div class="mint-cshell-chead__row">
+					<div class="mint-cshell-chead__txt">
+						<h1 class="mint-cshell-chead__title" x-text="courseShellTitle()"></h1>
+						<p class="mint-cshell-chead__sub" x-text="courseShellSubtitle()"></p>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Course views', 'mint-lms' ); ?>">
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $settingsUrl ); ?>"
+							:class="courseShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goCourseShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Course settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $builderUrl ); ?>"
+							:class="courseShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goCourseShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Course builder', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $treeUrl ); ?>"
+							:class="courseShellTab() === 'hierarchy' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'hierarchy' ? 'true' : 'false'"
+							@click="goCourseShellHierarchy($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7.5" y="2.5" width="5" height="4" rx="1"/><rect x="2.5" y="13.5" width="5" height="4" rx="1"/><rect x="12.5" y="13.5" width="5" height="4" rx="1"/><path d="M10 6.5v3.5M5 13.5v-3.5h10v3.5"/></svg>
+							<?php esc_html_e( 'Course hierarchy', 'mint-lms' ); ?>
+						</a>
+					</div>
+				</div>
+			</header>
 		</div>
-		<div class="mint-cs-switcher__course">
-			<span class="mint-cs-switcher__course-kicker"><?php esc_html_e( 'Course', 'mint-lms' ); ?></span>
-			<span class="mint-cs-switcher__title" x-text="course.title || t('untitledCourse')"></span>
-			<span
-				class="mint-status-chip"
-				:class="courseStatusChipClass()"
-				x-show="course.status"
-				x-cloak
-				x-text="statusLabel(course.status)"
-			></span>
-		</div>
-	</nav>
+	</div>
 
 	<nav
 		class="mint-builder-nav"
@@ -244,7 +301,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</nav>
 
-	<header class="mint-builder-toolbar">
+	<header class="mint-builder-toolbar" x-show="showBuilderToolbar()" x-cloak>
 		<div class="mint-flex mint-min-w-0 mint-items-center mint-gap-[14px]">
 			<template x-if="!showCourseSettingsButton() && fromQuestions && !fromBuilderOrigin && !showQuestionIdentityHeader()">
 				<a
@@ -378,11 +435,11 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 
 		<div class="mint-flex mint-shrink-0 mint-items-center mint-gap-2.5">
-			<div class="mint-mr-1 mint-text-[15px] mint-text-ink-2" x-text="saveStateLabel()" x-show="saveStateLabel() && !showEditorRailActions()" x-cloak></div>
+			<div class="mint-mr-1 mint-text-[15px] mint-text-ink-2" x-text="saveStateLabel()" x-show="saveStateLabel() && !showEditorRailActions() && !showCourseShellSwitcher()" x-cloak></div>
 			<a
 				href="#"
 				class="mint-quiz-settings-btn"
-				x-show="showCourseSettingsButton() && !isCourseSettingsShell()"
+				x-show="showCourseSettingsButton() && !showCourseShellSwitcher()"
 				x-cloak
 				@click.prevent="goCourseShellSettings($event)"
 			>
@@ -406,7 +463,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<button
 				type="button"
 				class="mint-builder-btn-save"
-				x-show="!showEditorRailActions()"
+				x-show="!showEditorRailActions() && !showCourseShellSwitcher()"
 				x-cloak
 				@click="headerSaveAction()"
 				:disabled="headerSaveDisabled()"
@@ -417,7 +474,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<button
 				type="button"
 				class="mint-builder-btn-publish"
-				x-show="headerShowsLive() && !showEditorRailActions()"
+				x-show="headerShowsLive() && !showEditorRailActions() && !showCourseShellSwitcher()"
 				x-cloak
 				@click="headerLiveAction()"
 				:disabled="headerLiveDisabled()"

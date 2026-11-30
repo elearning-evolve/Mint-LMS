@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.40
+Stable tag: 1.1.42
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.42 =
+* Course builder shell uses the design header: Mint LMS top bar with Save, course hero card, and icon tabs for Settings, Builder, and Hierarchy (same-page SPA).
+* Returning to Course Builder from Settings or Hierarchy restores the last lesson, quiz, question, or overview (URL query args + in-memory/session snapshot).
 
 = 1.1.40 =
 * Course Settings, Builder, and Hierarchy switch on the same builder page without a full reload; Settings opens as a panel (?view=settings).

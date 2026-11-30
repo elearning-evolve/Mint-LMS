@@ -145,6 +145,11 @@ function courseBuilder(courseId, opts = {}) {
     overviewSearch: '',
     overviewPage: 1,
     overviewPageSize: 10,
+    /**
+     * Last Course Builder place (editor or overview) before Settings / Hierarchy.
+     * In-memory SPA restore; mirrored in query args when possible.
+     */
+    builderReturnSnapshot: null,
     /** Full-page Quiz Settings (rules / progression) — opened from Quiz builder. */
     quizSettingsView: false,
     /** Full-page Lesson Settings — opened from Lesson builder. */
@@ -1755,29 +1760,36 @@ function courseBuilder(courseId, opts = {}) {
           await this.loadCourseQuizzes();
           await this.loadCourseQuestions();
         }
-        await this.selectFromQuery();
-        if (!this.selected) {
-          const view = String(params.get('view') || '').trim();
-          if (view === 'settings') {
-            this.overviewKind = 'settings';
-          } else if (['sections', 'lessons', 'quizzes', 'questions', 'tree'].includes(view)) {
-            this.overviewKind = view;
-            if (view === 'tree') {
-              this.applyTreePageDefaultToggles();
-              this.$nextTick(() => this.initTreePageSortables());
-            }
-          } else if (
-            !this.isStandalone &&
-            Number(this.courseId) > 0 &&
-            !this.isLessonsLibraryFlow() &&
-            !this.isQuizzesLibraryFlow() &&
-            !this.isQuestionsLibraryFlow()
-          ) {
-            // Edit Course: open the highest content overview that exists.
-            // Lesson Groups → Lessons (incl. ungrouped) → Quizzes.
-            const defaultOverview = this.resolveDefaultCourseOverview();
-            if (defaultOverview) {
-              this.enterTypeOverview(defaultOverview);
+        const bootView = String(params.get('view') || '').trim();
+        // Settings / Hierarchy overlays keep content query args for return — do not
+        // auto-open the lesson/quiz editor on boot when view=settings|tree.
+        if (bootView === 'settings' || bootView === 'tree') {
+          this.builderReturnSnapshot =
+            this.snapshotFromQueryParams(params) ||
+            this.readPersistedBuilderReturnSnapshot();
+          this.overviewKind = bootView;
+          if (bootView === 'tree') {
+            this.applyTreePageDefaultToggles();
+            this.$nextTick(() => this.initTreePageSortables());
+          }
+        } else {
+          await this.selectFromQuery();
+          if (!this.selected) {
+            if (['sections', 'lessons', 'quizzes', 'questions'].includes(bootView)) {
+              this.overviewKind = bootView;
+            } else if (
+              !this.isStandalone &&
+              Number(this.courseId) > 0 &&
+              !this.isLessonsLibraryFlow() &&
+              !this.isQuizzesLibraryFlow() &&
+              !this.isQuestionsLibraryFlow()
+            ) {
+              // Edit Course: open the highest content overview that exists.
+              // Lesson Groups → Lessons (incl. ungrouped) → Quizzes.
+              const defaultOverview = this.resolveDefaultCourseOverview();
+              if (defaultOverview) {
+                this.enterTypeOverview(defaultOverview);
+              }
             }
           }
         }
@@ -3011,6 +3023,27 @@ function courseBuilder(courseId, opts = {}) {
       return 'builder';
     },
 
+    /** Design chead title — follows active shell tab. */
+    courseShellTitle() {
+      const tab = this.courseShellTab();
+      if (tab === 'settings') return 'Course settings';
+      if (tab === 'hierarchy') return 'Course hierarchy';
+      return 'Course builder';
+    },
+
+    /** Design chead subtitle — course name baked into the line. */
+    courseShellSubtitle() {
+      const name = String(this.course?.title || '').trim() || 'this course';
+      const tab = this.courseShellTab();
+      if (tab === 'settings') {
+        return `Set how students join, what they see and how they move through ${name}.`;
+      }
+      if (tab === 'hierarchy') {
+        return `Browse and reorder every lesson group, lesson, quiz and question in ${name}.`;
+      }
+      return `Build lessons, quizzes and questions for ${name}.`;
+    },
+
     isCourseSettingsShell() {
       return this.courseShellTab() === 'settings';
     },
@@ -3023,20 +3056,23 @@ function courseBuilder(courseId, opts = {}) {
       }
       if (!this.showCourseShellSwitcher()) return;
       this.closeAllNavMenus();
-      this.enterTypeOverview('settings');
+      this.enterShellOverlay('settings');
     },
 
     /**
-     * Course Builder tab: keep overview logic (groups → section overview, else lessons).
+     * Course Builder tab: restore last builder place (A + B lite), else default overview.
      * SPA when already on this course builder page — no full reload.
      */
-    goCourseShellBuilder(event) {
+    async goCourseShellBuilder(event) {
       if (event) {
         event.preventDefault();
         event.stopPropagation();
       }
       if (!this.showCourseShellSwitcher()) return;
       this.closeAllNavMenus();
+      if (await this.restoreBuilderReturnSnapshot()) {
+        return;
+      }
       const view = this.resolveDefaultCourseOverview();
       if (view) {
         this.enterTypeOverview(view);
@@ -3063,7 +3099,291 @@ function courseBuilder(courseId, opts = {}) {
       }
       if (!this.showCourseShellSwitcher()) return;
       this.closeAllNavMenus();
-      this.enterTypeOverview('tree');
+      this.enterShellOverlay('tree');
+    },
+
+    /**
+     * Serializable “where was I in Course Builder?” for Settings / Hierarchy return.
+     * @param {URLSearchParams} [params]
+     */
+    snapshotFromQueryParams(params) {
+      const q = params || new URLSearchParams(window.location.search);
+      const questionId = parseInt(q.get('question_id') || '0', 10) || 0;
+      const quizId = parseInt(q.get('quiz_id') || '0', 10) || 0;
+      const lessonId = parseInt(q.get('lesson_id') || '0', 10) || 0;
+      const sectionId =
+        parseInt(q.get('mint_section') || q.get('section_id') || '0', 10) || 0;
+      const view = String(q.get('view') || '').trim();
+      const overviewKind = ['sections', 'lessons', 'quizzes', 'questions'].includes(view)
+        ? view
+        : null;
+      let selectedType = null;
+      if (questionId > 0) selectedType = 'question';
+      else if (quizId > 0) selectedType = 'quiz';
+      else if (lessonId > 0) selectedType = 'lesson';
+      else if (sectionId > 0) selectedType = 'section';
+      if (!selectedType && !overviewKind) {
+        return null;
+      }
+      return {
+        overviewKind: selectedType ? null : overviewKind,
+        selectedType,
+        lessonId,
+        quizId,
+        questionId,
+        sectionId,
+        openQuizEditor: quizId > 0 && !questionId,
+        quizSettingsView: false,
+        lessonSettingsView: false,
+      };
+    },
+
+    builderReturnStorageKey() {
+      const courseId = Number(this.courseId) || 0;
+      return courseId > 0 ? `mintlms_course_${courseId}_builder_return` : '';
+    },
+
+    persistBuilderReturnSnapshot(snap) {
+      const key = this.builderReturnStorageKey();
+      if (!key) return;
+      try {
+        if (!snap) {
+          window.sessionStorage.removeItem(key);
+        } else {
+          window.sessionStorage.setItem(key, JSON.stringify(snap));
+        }
+      } catch {
+        // Ignore storage failures.
+      }
+    },
+
+    readPersistedBuilderReturnSnapshot() {
+      const key = this.builderReturnStorageKey();
+      if (!key) return null;
+      try {
+        const raw = window.sessionStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch {
+        return null;
+      }
+    },
+
+    /** Capture current builder editor/overview before leaving for Settings / Hierarchy. */
+    captureBuilderReturnSnapshot() {
+      if (this.courseShellTab() !== 'builder') {
+        return;
+      }
+      const type = this.selected?.type || null;
+      let lessonId = 0;
+      let quizId = 0;
+      let questionId = 0;
+      let sectionId = 0;
+      if (type === 'lesson') {
+        lessonId = Number(this.selected?.id) || 0;
+        sectionId = Number(this.selected?.sectionId) || 0;
+      } else if (type === 'quiz') {
+        lessonId = Number(this.selected?.lessonId) || 0;
+        quizId =
+          Number(this.selected?.quizId || this.selected?.id || this.lessonQuiz?.id) || 0;
+        sectionId = Number(this.selected?.sectionId) || 0;
+      } else if (type === 'question') {
+        lessonId = Number(this.selected?.lessonId) || 0;
+        quizId = Number(this.selected?.quizId || this.lessonQuiz?.id) || 0;
+        questionId = Number(this.selected?.questionId || this.selected?.id) || 0;
+        sectionId = Number(this.selected?.sectionId) || 0;
+      } else if (type === 'section') {
+        sectionId = Number(this.selected?.id) || 0;
+      }
+      const overviewKind = ['sections', 'lessons', 'quizzes', 'questions'].includes(
+        String(this.overviewKind || '')
+      )
+        ? this.overviewKind
+        : null;
+      if (!type && !overviewKind) {
+        this.builderReturnSnapshot = null;
+        this.persistBuilderReturnSnapshot(null);
+        return;
+      }
+      this.builderReturnSnapshot = {
+        overviewKind: type ? null : overviewKind,
+        selectedType: type,
+        lessonId,
+        quizId,
+        questionId,
+        sectionId,
+        openQuizEditor: !!this.openQuizEditor,
+        quizSettingsView: !!this.quizSettingsView,
+        lessonSettingsView: !!this.lessonSettingsView,
+      };
+      this.persistBuilderReturnSnapshot(this.builderReturnSnapshot);
+    },
+
+    /** Set view=settings|tree without wiping lesson/quiz/question query args. */
+    syncShellOverlayUrl(view) {
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('view', String(view));
+        const snap = this.builderReturnSnapshot;
+        if (snap) {
+          if (snap.questionId > 0) {
+            url.searchParams.set('question_id', String(snap.questionId));
+          }
+          if (snap.quizId > 0) {
+            url.searchParams.set('quiz_id', String(snap.quizId));
+          } else if (!(snap.questionId > 0)) {
+            url.searchParams.delete('quiz_id');
+          }
+          if (snap.lessonId > 0) {
+            url.searchParams.set('lesson_id', String(snap.lessonId));
+          } else if (!(snap.quizId > 0) && !(snap.questionId > 0)) {
+            url.searchParams.delete('lesson_id');
+          }
+          if (snap.sectionId > 0 && snap.selectedType === 'section') {
+            url.searchParams.set('mint_section', String(snap.sectionId));
+          }
+        }
+        window.history.replaceState({}, '', url.toString());
+      } catch {
+        // Ignore history failures.
+      }
+    },
+
+    /**
+     * Leave Course Builder for Settings or Hierarchy — keep return snapshot + query args.
+     * @param {'settings'|'tree'} view
+     */
+    enterShellOverlay(view) {
+      if (view !== 'settings' && view !== 'tree') {
+        return;
+      }
+      if (
+        (this.isLessonsLibraryFlow() && (view === 'tree' || view === 'settings')) ||
+        (this.isQuizzesLibraryFlow() && (view === 'tree' || view === 'settings')) ||
+        (this.isQuestionsLibraryFlow() && view !== 'questions')
+      ) {
+        return;
+      }
+      this.captureBuilderReturnSnapshot();
+      this.overviewKind = view;
+      this.overviewSearch = '';
+      this.overviewPage = 1;
+      this.selected = null;
+      this.activeQuestion = null;
+      this.questionAnswerReady = false;
+      this.lessonQuiz = null;
+      this.openQuizEditor = false;
+      this.quizSettingsView = false;
+      this.lessonSettingsView = false;
+      this.syncShellOverlayUrl(view);
+      if (view === 'tree') {
+        this.applyTreePageDefaultToggles();
+        this.treePageCancelInlineAdd();
+        this.$nextTick(() => this.initTreePageSortables());
+      }
+    },
+
+    /** Restore last builder place from memory, sessionStorage, or remaining query args. */
+    async restoreBuilderReturnSnapshot() {
+      let snap =
+        this.builderReturnSnapshot ||
+        this.readPersistedBuilderReturnSnapshot() ||
+        this.snapshotFromQueryParams(new URLSearchParams(window.location.search));
+      this.builderReturnSnapshot = null;
+      this.persistBuilderReturnSnapshot(null);
+      if (!snap) {
+        return false;
+      }
+
+      if (snap.questionId > 0) {
+        const row = (this.courseQuestions || []).find(
+          (item) => Number(item.id) === Number(snap.questionId)
+        );
+        const quizId = Number(snap.quizId || row?.quizId || 0) || 0;
+        const lessonId = Number(snap.lessonId || row?.lessonId || 0) || 0;
+        const sectionId = Number(snap.sectionId || row?.sectionId || 0) || null;
+        if (row) {
+          this.rememberQuestionQuizAssociation(row);
+          await this.selectQuestion(snap.questionId, lessonId, sectionId, quizId || null);
+        } else if (quizId > 0) {
+          await this.selectQuestionById(snap.questionId, quizId);
+        } else if (lessonId > 0) {
+          await this.selectQuestion(snap.questionId, lessonId, null, quizId || null);
+        } else {
+          return false;
+        }
+        return true;
+      }
+
+      if (snap.quizId > 0) {
+        const row = (this.courseQuizzes || []).find(
+          (item) => Number(item.id) === Number(snap.quizId)
+        );
+        const lessonId = Number(snap.lessonId || row?.lessonId || 0) || 0;
+        if (lessonId > 0) {
+          if (row?.sectionId) {
+            this.expanded[row.sectionId] = true;
+          }
+          this.rememberQuizLessonAssociation(
+            row || { id: snap.quizId, lessonId }
+          );
+          await this.selectQuiz(lessonId, row?.sectionId || snap.sectionId || null, snap.quizId);
+        } else {
+          await this.selectQuizById(snap.quizId);
+        }
+        if (snap.quizSettingsView) {
+          this.quizSettingsView = true;
+        }
+        return true;
+      }
+
+      if (snap.lessonId > 0) {
+        let sectionId = Number(snap.sectionId) || 0;
+        for (const section of this.sections || []) {
+          const lesson = (section.lessons || []).find(
+            (item) => Number(item.id) === Number(snap.lessonId)
+          );
+          if (lesson) {
+            sectionId = Number(section.id) || sectionId;
+            this.expanded[section.id] = true;
+            break;
+          }
+        }
+        if (
+          this.isCourseBuilderSurface() &&
+          Number(this.courseId) > 0 &&
+          !this.isCourseTreeLesson(snap.lessonId)
+        ) {
+          return false;
+        }
+        this.selectItem('lesson', snap.lessonId, sectionId || 0);
+        if (snap.lessonSettingsView) {
+          this.lessonSettingsView = true;
+        }
+        return true;
+      }
+
+      if (snap.selectedType === 'section' && snap.sectionId > 0) {
+        return this.restoreLessonGroupSelection(snap.sectionId);
+      }
+
+      if (['sections', 'lessons', 'quizzes', 'questions'].includes(String(snap.overviewKind || ''))) {
+        this.overviewKind = snap.overviewKind;
+        this.overviewSearch = '';
+        this.overviewPage = 1;
+        this.selected = null;
+        this.activeQuestion = null;
+        this.questionAnswerReady = false;
+        this.lessonQuiz = null;
+        this.openQuizEditor = false;
+        this.quizSettingsView = false;
+        this.lessonSettingsView = false;
+        this.syncBuilderSelectionUrl({ clearContent: true, view: snap.overviewKind });
+        return true;
+      }
+
+      return false;
     },
 
     isOverviewOrHierarchyPage() {
@@ -3742,13 +4062,31 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
-    /** Course identity only when not on Lesson/Quiz/Question editor surfaces. */
+    /**
+     * Course identity only when not on Lesson/Quiz/Question editor surfaces.
+     * Hidden when the design course shell (chead) is showing — crumbs replace it.
+     */
     showCourseIdentityHeader() {
       return (
         this.showCourseSettingsButton() &&
+        !this.showCourseShellSwitcher() &&
         !this.showLessonIdentityHeader() &&
         !this.showQuizIdentityHeader() &&
         !this.showQuestionIdentityHeader()
+      );
+    },
+
+    /** Toolbar row under shell — hide empty bar on overview/settings/hierarchy. */
+    showBuilderToolbar() {
+      if (!this.showCourseShellSwitcher()) {
+        return true;
+      }
+      return (
+        this.showLessonIdentityHeader() ||
+        this.showQuizIdentityHeader() ||
+        this.showQuestionIdentityHeader() ||
+        this.showHeaderPreviewButton() ||
+        this.showEditorRailActions()
       );
     },
 
@@ -4026,7 +4364,7 @@ function courseBuilder(courseId, opts = {}) {
 
     /**
      * Progressive course-builder navbar:
-     * empty course → Lesson Group + Course Hierarchy only;
+     * empty course → Lesson Group only (Course Hierarchy lives in the shell header tabs);
      * after a lesson exists → Lesson; after a quiz → Quiz; after a question → Question.
      *
      * Standalone lesson / quiz (Open in Mint LMS Builder): same forward-only tabs as
@@ -4091,7 +4429,14 @@ function courseBuilder(courseId, opts = {}) {
         return false;
       }
 
-      if (kind === 'section' || kind === 'tree') {
+      if (kind === 'tree') {
+        // Shell header already has Course Hierarchy — hide the duplicate progressive tab.
+        if (this.showCourseShellSwitcher()) {
+          return false;
+        }
+        return true;
+      }
+      if (kind === 'section') {
         return true;
       }
       if (kind === 'lesson') {
@@ -4943,6 +5288,11 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         return;
       }
+      // Settings / Hierarchy: keep builder return context (do not wipe content query args).
+      if (view === 'settings' || view === 'tree') {
+        this.enterShellOverlay(view);
+        return;
+      }
       this.overviewKind = view;
       this.overviewSearch = '';
       this.overviewPage = 1;
@@ -4954,11 +5304,6 @@ function courseBuilder(courseId, opts = {}) {
       this.quizSettingsView = false;
       this.lessonSettingsView = false;
       this.syncBuilderSelectionUrl({ clearContent: true, view });
-      if (view === 'tree') {
-        this.applyTreePageDefaultToggles();
-        this.treePageCancelInlineAdd();
-        this.$nextTick(() => this.initTreePageSortables());
-      }
     },
 
     /**

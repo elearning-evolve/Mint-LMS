@@ -485,10 +485,351 @@
   background: var(--mint-bg);
 }
 
-/* Same 3-tab course switcher as Course Settings (Settings | Builder | Hierarchy). */
-#mint-lms-root .mint-builder-shell > .mint-builder-course-switcher {
+/*
+ * Course shell chrome must scroll away with the page (not pin like sticky).
+ * Scroll lives on the shell; settings/body stop being nested scroll panes.
+ */
+#mint-lms-root .mint-builder-shell--page-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-settings-host {
+  flex: 1 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-body {
+  flex: 1 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-editor {
+  overflow: visible;
+}
+
+/* Design course shell: topbar + chead + vtabs (Settings | Builder | Hierarchy). */
+#mint-lms-root .mint-builder-shell > .mint-cshell {
   flex: none;
-  margin: 12px 16px 0;
+}
+
+#mint-lms-root .mint-cshell-topbar {
+  position: relative;
+  z-index: 30;
+  background: #FFFFFF;
+  border-bottom: 1px solid #C9F3DF;
+}
+
+#mint-lms-root .mint-cshell-topbar__in {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#mint-lms-root .mint-cshell-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  color: #0F0E1A;
+  text-decoration: none;
+}
+
+#mint-lms-root .mint-cshell-brand:hover,
+#mint-lms-root .mint-cshell-brand:focus-visible {
+  color: #0F0E1A;
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-brand__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #98FBCB;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(152, 251, 203, 0.45);
+  flex: none;
+}
+
+#mint-lms-root .mint-cshell-brand__name {
+  line-height: 1;
+}
+
+#mint-lms-root .mint-cshell-topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-cshell-save-state {
+  font-size: 13px;
+  color: #5C5C77;
+  white-space: nowrap;
+}
+
+#mint-lms-root .mint-cshell-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--mint-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+#mint-lms-root .mint-cshell-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+#mint-lms-root .mint-cshell-btn--mint {
+  background: #98FBCB;
+  color: #0F0E1A;
+  box-shadow: 0 4px 12px rgba(152, 251, 203, 0.35);
+}
+
+#mint-lms-root .mint-cshell-btn--mint:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(152, 251, 203, 0.45);
+}
+
+#mint-lms-root .mint-cshell-btn--mint:focus-visible {
+  outline: 2px solid #3F00FF;
+  outline-offset: 2px;
+}
+
+#mint-lms-root .mint-cshell-wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  /* Bottom gap keeps chead clearly separate from nav / content (same rhythm as hierarchy). */
+  padding: 20px 24px 24px;
+}
+
+/* When course shell is up, give the progressive nav the same breathing room as hierarchy content. */
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-nav {
+  margin: 0 24px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(152, 251, 203, 0.55);
+  box-sizing: border-box;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-empty--overview,
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-empty--tree {
+  padding-top: 40px;
+}
+
+#mint-lms-root .mint-cshell-chead {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 26px;
+  padding: 24px 30px 26px;
+  border: 1px solid rgba(152, 251, 203, 0.8);
+  background: linear-gradient(120deg, #E6FDF2 0%, #F7FFFB 55%, #FFFFFF 100%);
+  box-shadow: 0 22px 44px -34px rgba(60, 200, 150, 0.6);
+}
+
+#mint-lms-root .mint-cshell-chead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(152, 251, 203, 0.9) 1.2px, transparent 1.5px);
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(105deg, #000 0%, rgba(0, 0, 0, 0.4) 40%, transparent 70%);
+  mask-image: linear-gradient(105deg, #000 0%, rgba(0, 0, 0, 0.4) 40%, transparent 70%);
+}
+
+#mint-lms-root .mint-cshell-chead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 5px;
+  border-radius: 0 6px 6px 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #98FBCB, rgba(152, 251, 203, 0.2));
+}
+
+#mint-lms-root .mint-cshell-chead__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+#mint-lms-root .mint-cshell-crumbs {
+  font-size: 13px;
+  color: #5C5C77;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+#mint-lms-root .mint-cshell-crumbs a {
+  color: #5C5C77;
+  text-decoration: none;
+}
+
+#mint-lms-root .mint-cshell-crumbs a:hover,
+#mint-lms-root .mint-cshell-crumbs a:focus-visible {
+  color: #0F0E1A;
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-crumbs strong {
+  color: #0F0E1A;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(420px, 55vw);
+}
+
+#mint-lms-root .mint-cshell-crumbs__sl {
+  color: #8E8EA6;
+}
+
+#mint-lms-root .mint-cshell-live {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #E3FAF6;
+  color: #0F0E1A;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #98FBCB;
+  flex: none;
+}
+
+#mint-lms-root .mint-cshell-chead__row {
+  margin-top: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+#mint-lms-root .mint-cshell-chead__txt {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+#mint-lms-root .mint-cshell-chead__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #0F0E1A;
+  font-family: var(--mint-font);
+}
+
+#mint-lms-root .mint-cshell-chead__sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: #5C5C77;
+  max-width: 42rem;
+}
+
+#mint-lms-root .mint-cshell-vtabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(152, 251, 203, 0.8);
+  box-shadow: 0 12px 26px -20px rgba(60, 200, 150, 0.7);
+  flex: none;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-cshell-vtab {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #5C5C77;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--mint-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+#mint-lms-root a.mint-cshell-vtab:hover,
+#mint-lms-root a.mint-cshell-vtab:focus-visible {
+  color: #0F0E1A;
+  background: rgba(152, 251, 203, 0.28);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-vtab.is-on {
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(60, 200, 150, 0.9), inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 900px) {
+  #mint-lms-root .mint-cshell-chead {
+    padding: 20px 18px 22px;
+    border-radius: 20px;
+  }
+
+  #mint-lms-root .mint-cshell-chead__title {
+    font-size: 26px;
+  }
+
+  #mint-lms-root .mint-cshell-topbar__in,
+  #mint-lms-root .mint-cshell-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  #mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-nav {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  #mint-lms-root .mint-cshell-vtab {
+    padding: 0 12px;
+    font-size: 13px;
+  }
 }
 
 #mint-lms-root .mint-builder-settings-host {

@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.40  
+**Stable tag:** 1.1.42  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.42
+
+- Course builder shell uses the design header: Mint LMS top bar with Save, course hero card, and icon tabs for Settings, Builder, and Hierarchy (same-page SPA).
+- Returning to Course Builder from Settings or Hierarchy restores the last lesson, quiz, question, or overview (URL query args + in-memory/session snapshot).
 
 ### 1.1.40
 
