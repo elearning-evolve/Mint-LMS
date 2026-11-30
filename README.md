@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.38  
+**Stable tag:** 1.1.40  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,14 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.40
+
+- Course Settings, Builder, and Hierarchy switch on the same builder page without a full reload; Settings opens as a panel (?view=settings).
+
+### 1.1.39
+
+- Course Builder shows the same Course Settings / Builder / Hierarchy switcher with active states; Builder keeps overview logic, Hierarchy stays on-page.
 
 ### 1.1.38
 

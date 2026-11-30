@@ -1758,7 +1758,9 @@ function courseBuilder(courseId, opts = {}) {
         await this.selectFromQuery();
         if (!this.selected) {
           const view = String(params.get('view') || '').trim();
-          if (['sections', 'lessons', 'quizzes', 'questions', 'tree'].includes(view)) {
+          if (view === 'settings') {
+            this.overviewKind = 'settings';
+          } else if (['sections', 'lessons', 'quizzes', 'questions', 'tree'].includes(view)) {
             this.overviewKind = view;
             if (view === 'tree') {
               this.applyTreePageDefaultToggles();
@@ -1864,6 +1866,8 @@ function courseBuilder(courseId, opts = {}) {
           this.clearPersistedLessonGroupSelection();
           if (options.view) {
             url.searchParams.set('view', String(options.view));
+          } else {
+            url.searchParams.delete('view');
           }
           if (this.isLessonsLibraryFlow()) {
             url.searchParams.set('from', 'lessons');
@@ -2995,8 +2999,75 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
+    /** Same 3-tab shell as Course Settings (Settings | Builder | Hierarchy). */
+    showCourseShellSwitcher() {
+      return this.showCourseSettingsButton();
+    },
+
+    /** Active shell tab: settings | builder | hierarchy (same page, no reload). */
+    courseShellTab() {
+      if (this.overviewKind === 'settings') return 'settings';
+      if (this.overviewKind === 'tree') return 'hierarchy';
+      return 'builder';
+    },
+
+    isCourseSettingsShell() {
+      return this.courseShellTab() === 'settings';
+    },
+
+    /** Course Settings tab — SPA panel on this builder page. */
+    goCourseShellSettings(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showCourseShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.enterTypeOverview('settings');
+    },
+
+    /**
+     * Course Builder tab: keep overview logic (groups → section overview, else lessons).
+     * SPA when already on this course builder page — no full reload.
+     */
+    goCourseShellBuilder(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showCourseShellSwitcher()) return;
+      this.closeAllNavMenus();
+      const view = this.resolveDefaultCourseOverview();
+      if (view) {
+        this.enterTypeOverview(view);
+        return;
+      }
+      this.overviewKind = null;
+      this.overviewSearch = '';
+      this.overviewPage = 1;
+      this.selected = null;
+      this.activeQuestion = null;
+      this.questionAnswerReady = false;
+      this.lessonQuiz = null;
+      this.openQuizEditor = false;
+      this.quizSettingsView = false;
+      this.lessonSettingsView = false;
+      this.syncBuilderSelectionUrl({ clearContent: true });
+    },
+
+    /** Course Hierarchy tab — SPA tree overview (no full reload). */
+    goCourseShellHierarchy(event) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!this.showCourseShellSwitcher()) return;
+      this.closeAllNavMenus();
+      this.enterTypeOverview('tree');
+    },
+
     isOverviewOrHierarchyPage() {
-      return ['sections', 'lessons', 'quizzes', 'questions', 'tree'].includes(
+      return ['settings', 'sections', 'lessons', 'quizzes', 'questions', 'tree'].includes(
         String(this.overviewKind || '')
       );
     },
@@ -4037,6 +4108,9 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Any tab visible → keep the mint nav strip; otherwise hide the empty bar. */
     showBuilderNavBar() {
+      if (this.isCourseSettingsShell()) {
+        return false;
+      }
       return (
         this.showBuilderNavTab('section') ||
         this.showBuilderNavTab('lesson') ||
@@ -4841,7 +4915,7 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
-    /** Open the full-page Course Hierarchy view. */
+    /** Open the full-page Course Hierarchy view (SPA when already on this builder). */
     navOpenTreePage() {
       this.closeAllNavMenus();
       if (!Number(this.courseId)) return;
@@ -4853,34 +4927,18 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         return;
       }
-
-      const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
-      const url = new URL(base, window.location.href);
-      url.searchParams.set('course_id', String(this.courseId));
-      url.searchParams.set('view', 'tree');
-      ['lesson_id', 'quiz_id', 'question_id', 'tab', 'from', 'origin', 'open_nav'].forEach((key) => {
-        url.searchParams.delete(key);
-      });
-
-      const current = new URL(window.location.href);
-      const already =
-        current.searchParams.get('view') === 'tree' &&
-        !current.searchParams.get('lesson_id') &&
-        !current.searchParams.get('quiz_id') &&
-        !current.searchParams.get('question_id');
-
-      if (already) {
-        this.enterTypeOverview('tree');
-        return;
-      }
-      window.location.assign(url.toString());
+      this.enterTypeOverview('tree');
     },
 
     enterTypeOverview(view) {
       if (
-        (this.isLessonsLibraryFlow() && (view === 'sections' || view === 'tree')) ||
+        (this.isLessonsLibraryFlow() &&
+          (view === 'sections' || view === 'tree' || view === 'settings')) ||
         (this.isQuizzesLibraryFlow() &&
-          (view === 'sections' || view === 'lessons' || view === 'tree')) ||
+          (view === 'sections' ||
+            view === 'lessons' ||
+            view === 'tree' ||
+            view === 'settings')) ||
         (this.isQuestionsLibraryFlow() && view !== 'questions')
       ) {
         return;
@@ -8296,12 +8354,16 @@ function courseBuilder(courseId, opts = {}) {
       return url.toString();
     },
 
-    /** Course settings page (name, description, enroll options). */
+    /** Course settings panel on the builder shell (?view=settings). */
     courseSettingsUrl() {
       if (!Number(this.courseId)) return '#';
-      const base = config.urls?.edit || 'admin.php?page=mint-lms-course-edit';
+      const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
       const url = new URL(base, window.location.href);
       url.searchParams.set('course_id', String(this.courseId));
+      url.searchParams.set('view', 'settings');
+      ['lesson_id', 'quiz_id', 'question_id', 'tab', 'mint_section', 'section_id'].forEach((key) => {
+        url.searchParams.delete(key);
+      });
       return url.toString();
     },
 
@@ -8329,21 +8391,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     goToCourseSettings(event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      if (
-        this.isLessonsLibraryFlow() ||
-        this.isQuizzesLibraryFlow() ||
-        this.isQuestionsLibraryFlow()
-      ) {
-        return;
-      }
-      const href = this.courseSettingsUrl();
-      if (href && href !== '#') {
-        window.location.assign(href);
-      }
+      this.goCourseShellSettings(event);
     },
 
     goToParentCourse(event) {
@@ -9837,6 +9885,9 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     headerShowsLive() {
+      if (this.isCourseSettingsShell()) {
+        return this.course?.status !== 'published';
+      }
       if (this.selected?.type === 'lesson' || this.selected?.type === 'quiz' || this.selected?.type === 'question') {
         return this.contentPrimaryIsPublish();
       }
@@ -9896,6 +9947,11 @@ function courseBuilder(courseId, opts = {}) {
       let saved = false;
       this.syncSettingsViewUrl();
 
+      if (this.isCourseSettingsShell()) {
+        window.dispatchEvent(new CustomEvent('mint-save-course'));
+        return;
+      }
+
       if (this.lessonSettingsView && this.selectedLesson) {
         saved = (await this.saveLessonSettings()) === true;
       } else if (this.quizSettingsView && this.lessonQuiz) {
@@ -9941,6 +9997,11 @@ function courseBuilder(courseId, opts = {}) {
 
     async headerLiveAction() {
       if (!this.headerShowsLive() && !this.railShowsPublish()) return;
+
+      if (this.isCourseSettingsShell()) {
+        window.dispatchEvent(new CustomEvent('mint-publish-course'));
+        return;
+      }
 
       if (this.selected?.type === 'question' && this.activeQuestion) {
         this.publishing = true;

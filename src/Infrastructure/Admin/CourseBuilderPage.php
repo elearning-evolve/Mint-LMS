@@ -145,6 +145,15 @@ final class CourseBuilderPage {
 			wp_safe_redirect( PostTypes::listUrl( PostTypes::COURSE ) );
 			exit;
 		}
+
+		// Course Settings lives on the builder shell (?view=settings) so Settings / Builder /
+		// Hierarchy switch without a full page reload.
+		wp_safe_redirect(
+			admin_url(
+				'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&view=settings'
+			)
+		);
+		exit;
 	}
 
 	public function maybeRedirectLessonEdit(): void {

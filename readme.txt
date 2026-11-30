@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.38
+Stable tag: 1.1.40
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.40 =
+* Course Settings, Builder, and Hierarchy switch on the same builder page without a full reload; Settings opens as a panel (?view=settings).
+
+= 1.1.39 =
+* Course Builder shows the same Course Settings / Builder / Hierarchy switcher with active states; Builder keeps overview logic, Hierarchy stays on-page.
 
 = 1.1.38 =
 * Save changes and Course Settings Save/Publish stay on the page — success toast only, no full reload.

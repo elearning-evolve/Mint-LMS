@@ -19,6 +19,16 @@ $lessonsUrl   = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\In
 $quizzesUrl   = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\Infrastructure\PostType\PostTypes::QUIZ );
 $questionsUrl = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\Infrastructure\PostType\PostTypes::QUESTION );
 
+$builderUrl  = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId )
+	: '';
+$settingsUrl = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&view=settings' )
+	: '';
+$treeUrl     = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&view=tree' )
+	: '';
+
 $inputClass    = 'mint-settings-input mint-block mint-w-full mint-rounded-md mint-border-[1.5px] mint-border-[#B9B6CE] mint-bg-white mint-px-[14px] mint-text-[17px] mint-leading-7 mint-text-ink focus:mint-outline-none';
 $textareaClass = $inputClass . ' mint-min-h-[110px] mint-resize-y mint-py-[13px]';
 $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-uppercase mint-tracking-[0.08em] mint-text-ink-2';
@@ -29,6 +39,57 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 	x-data="courseBuilder(<?php echo (int) $courseId; ?>, { lessonId: <?php echo (int) $lessonId; ?> })"
 	x-init="init()"
 >
+	<nav
+		class="mint-cs-switcher mint-builder-course-switcher"
+		aria-label="<?php echo esc_attr__( 'Course navigation', 'mint-lms' ); ?>"
+		x-show="showCourseShellSwitcher()"
+		x-cloak
+	>
+		<a
+			class="mint-cs-switcher__back"
+			:href="listDashboardUrl('courses')"
+			@click="rememberOriginTab()"
+			title="<?php echo esc_attr__( 'Back to courses', 'mint-lms' ); ?>"
+			aria-label="<?php echo esc_attr__( 'Back to courses', 'mint-lms' ); ?>"
+		>
+			<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+		</a>
+		<div class="mint-cs-switcher__tabs">
+			<a
+				class="mint-cs-switcher__link"
+				href="<?php echo esc_url( $settingsUrl ); ?>"
+				:class="courseShellTab() === 'settings' ? 'is-active' : ''"
+				:aria-current="courseShellTab() === 'settings' ? 'page' : null"
+				@click="goCourseShellSettings($event)"
+			><?php esc_html_e( 'Course Settings', 'mint-lms' ); ?></a>
+			<a
+				class="mint-cs-switcher__link"
+				href="<?php echo esc_url( $builderUrl ); ?>"
+				:class="courseShellTab() === 'builder' ? 'is-active' : ''"
+				:aria-current="courseShellTab() === 'builder' ? 'page' : null"
+				@click="goCourseShellBuilder($event)"
+			><?php esc_html_e( 'Course Builder', 'mint-lms' ); ?></a>
+			<a
+				class="mint-cs-switcher__link"
+				href="<?php echo esc_url( $treeUrl ); ?>"
+				:class="courseShellTab() === 'hierarchy' ? 'is-active' : ''"
+				:aria-current="courseShellTab() === 'hierarchy' ? 'page' : null"
+				@click="goCourseShellHierarchy($event)"
+			><?php esc_html_e( 'Course Hierarchy', 'mint-lms' ); ?></a>
+		</div>
+		<div class="mint-cs-switcher__course">
+			<span class="mint-cs-switcher__course-kicker"><?php esc_html_e( 'Course', 'mint-lms' ); ?></span>
+			<span class="mint-cs-switcher__title" x-text="course.title || t('untitledCourse')"></span>
+			<span
+				class="mint-status-chip"
+				:class="courseStatusChipClass()"
+				x-show="course.status"
+				x-cloak
+				x-text="statusLabel(course.status)"
+			></span>
+		</div>
+	</nav>
+
 	<nav
 		class="mint-builder-nav"
 		aria-label="<?php echo esc_attr__( 'Builder contents', 'mint-lms' ); ?>"
@@ -321,9 +382,9 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<a
 				href="#"
 				class="mint-quiz-settings-btn"
-				x-show="showCourseSettingsButton()"
+				x-show="showCourseSettingsButton() && !isCourseSettingsShell()"
 				x-cloak
-				@click.prevent="goToCourseSettings($event)"
+				@click.prevent="goCourseShellSettings($event)"
 			>
 				<img
 					class="mint-quiz-settings-btn__icon"
@@ -387,7 +448,32 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</div>
 
-	<div x-show="!loading && !error" x-cloak class="mint-builder-body">
+	<?php
+	/*
+	 * Settings panel: keep x-show on the parent (courseBuilder scope).
+	 * Nested courseEdit x-data must be an inner element — never on the same node as
+	 * parent expressions. Do not wrap in <template x-if>: the form uses <template> tags
+	 * and would close an outer template early during HTML parsing.
+	 */
+	?>
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isCourseSettingsShell()"
+		x-cloak
+	>
+		<div
+			class="mint-cs-page"
+			x-data="courseEdit(<?php echo (int) $courseId; ?>)"
+			x-init="init()"
+		>
+			<?php
+			$inputClass = 'mint-cs-input';
+			require MINTLMS_PATH . 'views/admin/courses/_edit-settings-body.php';
+			?>
+		</div>
+	</div>
+
+	<div x-show="!loading && !error && !isCourseSettingsShell()" x-cloak class="mint-builder-body">
 		<aside class="mint-builder-tree">
 			<template x-if="fromQuestions && !showCourseContentsTree()">
 				<div class="mint-flex mint-h-full mint-min-h-0 mint-flex-col">

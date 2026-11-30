@@ -484,6 +484,23 @@
   flex-direction: column;
   background: var(--mint-bg);
 }
+
+/* Same 3-tab course switcher as Course Settings (Settings | Builder | Hierarchy). */
+#mint-lms-root .mint-builder-shell > .mint-builder-course-switcher {
+  flex: none;
+  margin: 12px 16px 0;
+}
+
+#mint-lms-root .mint-builder-settings-host {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#mint-lms-root .mint-builder-settings-host .mint-cs-page {
+  padding-top: 8px;
+}
+
 /* Design nav — replaces left contents sidebar on all builders */
 #mint-lms-root .mint-builder-nav {
   flex: none;
