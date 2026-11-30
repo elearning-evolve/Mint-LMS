@@ -3658,12 +3658,13 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
-    /** Course identity only when not on Lesson/Quiz editor surfaces. */
+    /** Course identity only when not on Lesson/Quiz/Question editor surfaces. */
     showCourseIdentityHeader() {
       return (
         this.showCourseSettingsButton() &&
         !this.showLessonIdentityHeader() &&
-        !this.showQuizIdentityHeader()
+        !this.showQuizIdentityHeader() &&
+        !this.showQuestionIdentityHeader()
       );
     },
 
@@ -3776,6 +3777,59 @@ function courseBuilder(courseId, opts = {}) {
 
     goToStandaloneQuizHome(event) {
       this.goToNativePostEdit(this.standaloneQuizEditId(), event);
+    },
+
+    /**
+     * Question identity (title → native WP editor).
+     * Shows whenever the Question screen is open — Course builder, Quiz → Question, or Questions library.
+     */
+    showQuestionIdentityHeader() {
+      const questionId = Number(
+        this.activeQuestion?.id || (this.selected?.type === 'question' ? this.selected.id : 0) || 0
+      );
+      return (this.questionEditorActive || this.selected?.type === 'question') && questionId > 0;
+    },
+
+    questionIdentityBackUrl() {
+      if (this.isCourseBuilderSurface()) {
+        return this.listDashboardUrl('courses');
+      }
+      if (this.fromQuizOrigin || (this.fromQuizzes && !this.isQuestionsLibraryFlow())) {
+        return this.listDashboardUrl('quizzes');
+      }
+      if (this.fromLessonOrigin || (this.fromLessons && !this.isQuestionsLibraryFlow())) {
+        return this.listDashboardUrl('lessons');
+      }
+      return this.listDashboardUrl('questions');
+    },
+
+    questionIdentityName() {
+      return this.activeQuestion?.title || this.t('newQuestion');
+    },
+
+    questionIdentityStatus() {
+      return this.activeQuestion?.status || 'draft';
+    },
+
+    questionStatusChipClass() {
+      const status = String(this.questionIdentityStatus());
+      if (status === 'published') return 'mint-status-chip--published';
+      if (status === 'archived') return 'mint-status-chip--archived';
+      return 'mint-status-chip--draft';
+    },
+
+    questionIdentityTitle() {
+      return `${this.questionIdentityName()} · ${this.statusLabel(this.questionIdentityStatus())}`;
+    },
+
+    standaloneQuestionEditId() {
+      return Number(
+        this.activeQuestion?.id || (this.selected?.type === 'question' ? this.selected.id : 0) || 0
+      );
+    },
+
+    goToStandaloneQuestionHome(event) {
+      this.goToNativePostEdit(this.standaloneQuestionEditId(), event);
     },
 
     statusBadgeClass(status) {

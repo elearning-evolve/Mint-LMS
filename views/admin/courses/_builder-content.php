@@ -185,7 +185,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 
 	<header class="mint-builder-toolbar">
 		<div class="mint-flex mint-min-w-0 mint-items-center mint-gap-[14px]">
-			<template x-if="!showCourseSettingsButton() && fromQuestions && !fromBuilderOrigin">
+			<template x-if="!showCourseSettingsButton() && fromQuestions && !fromBuilderOrigin && !showQuestionIdentityHeader()">
 				<a
 					:href="listDashboardUrl('questions')"
 					class="mint-builder-back-lessons mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2 mint-rounded-lg mint-px-2 mint-py-1.5 mint-no-underline mint-text-ink hover:mint-bg-[#F4F3F8]"
@@ -195,6 +195,35 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mint-shrink-0"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
 					<span class="mint-truncate mint-text-base mint-font-semibold mint-tracking-[-0.015em]"><?php esc_html_e( 'Back to questions', 'mint-lms' ); ?></span>
 				</a>
+			</template>
+			<template x-if="showQuestionIdentityHeader()">
+				<div class="mint-builder-identity">
+					<a
+						:href="questionIdentityBackUrl()"
+						class="mint-builder-back"
+						:aria-label="isCourseBuilderSurface() ? '<?php echo esc_js( __( 'Back to courses', 'mint-lms' ) ); ?>' : (fromQuizOrigin || (fromQuizzes && !isQuestionsLibraryFlow()) ? '<?php echo esc_js( __( 'Back to quizzes', 'mint-lms' ) ); ?>' : (fromLessonOrigin || (fromLessons && !isQuestionsLibraryFlow()) ? '<?php echo esc_js( __( 'Back to lessons', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Back to questions', 'mint-lms' ) ); ?>'))"
+						@click="rememberOriginTab()"
+					>
+						<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+					</a>
+					<div class="mint-builder-identity__body">
+						<div class="mint-builder-identity__meta">
+							<span class="mint-builder-identity__kicker"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
+							<span
+								class="mint-status-chip"
+								:class="questionStatusChipClass()"
+								x-text="statusLabel(questionIdentityStatus())"
+							></span>
+						</div>
+						<a
+							class="mint-builder-identity__title"
+							:href="nativePostEditUrl(standaloneQuestionEditId())"
+							@click.prevent="goToStandaloneQuestionHome($event)"
+							:title="questionIdentityTitle() + ' — <?php echo esc_js( __( 'Edit content in WordPress', 'mint-lms' ) ); ?>'"
+							x-text="questionIdentityName()"
+						></a>
+					</div>
+				</div>
 			</template>
 			<template x-if="showQuizIdentityHeader()">
 				<div class="mint-builder-identity">
@@ -3097,6 +3126,30 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M7.5 10.2 8.8 11.5 12.5 8"/></svg>
 									<?php esc_html_e( 'Question', 'mint-lms' ); ?>
 								</div>
+
+								<a
+									class="mint-wp-content-link"
+									x-show="standaloneQuestionEditId()"
+									x-cloak
+									:href="nativePostEditUrl(standaloneQuestionEditId())"
+									@click.prevent="goToStandaloneQuestionHome($event)"
+								>
+									<span class="mint-wp-content-link__icon" aria-hidden="true">
+										<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+											<path d="M5.2 3.8h6.2L14.8 7.2v9a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z"/>
+											<path d="M11.3 3.8V7.2h3.4"/>
+											<path d="M7 11.2h4.8M7 13.8h3.2"/>
+											<path d="M12.6 15.2 16.1 11.7a1.1 1.1 0 0 1 1.6 1.6l-3.5 3.5H12.6v-1.6Z"/>
+										</svg>
+									</span>
+									<span class="mint-wp-content-link__copy">
+										<span class="mint-wp-content-link__title"><?php esc_html_e( 'Edit content in WordPress', 'mint-lms' ); ?></span>
+										<span class="mint-wp-content-link__hint"><?php esc_html_e( 'Add question text, images, and media.', 'mint-lms' ); ?></span>
+									</span>
+									<span class="mint-wp-content-link__arrow" aria-hidden="true">
+										<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5"/></svg>
+									</span>
+								</a>
 
 								<div class="mint-mt-[22px] mint-text-[13px] mint-font-bold mint-uppercase mint-tracking-[0.08em] mint-text-ink-2"><?php esc_html_e( 'Answer Type', 'mint-lms' ); ?></div>
 								<div class="mint-mt-3 mint-flex mint-flex-wrap mint-gap-2.5">
