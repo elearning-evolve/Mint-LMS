@@ -10,27 +10,9 @@ function debounce(fn, delay) {
   };
 }
 
-const MINT_SAVE_FLASH_KEY = 'mintlms_save_flash';
-
-function mintReloadAfterSave() {
-  try {
-    window.sessionStorage.setItem(MINT_SAVE_FLASH_KEY, '1');
-  } catch {
-    // Ignore storage failures.
-  }
-  window.location.reload();
-}
-
-function mintShowSaveFlash() {
-  try {
-    if (window.sessionStorage.getItem(MINT_SAVE_FLASH_KEY) !== '1') {
-      return;
-    }
-    window.sessionStorage.removeItem(MINT_SAVE_FLASH_KEY);
-  } catch {
-    return;
-  }
-  window.MintLMS?.toast?.success?.('Changes saved');
+/** In-place save feedback (no full page reload — Publish-style UX). */
+function mintToastSaved(message = 'Changes saved') {
+  window.MintLMS?.toast?.success?.(message);
 }
 
 function courseBuilder(courseId, opts = {}) {
@@ -1742,7 +1724,6 @@ function courseBuilder(courseId, opts = {}) {
   debouncedSaveLesson: null,
 
     async init() {
-      mintShowSaveFlash();
       this.debouncedSaveSection = debounce((section) => this.saveSection(section), 800);
       this.debouncedSaveLesson = debounce((lesson) => this.saveLesson(lesson), 800);
       const params = new URLSearchParams(window.location.search);
@@ -9152,7 +9133,7 @@ function courseBuilder(courseId, opts = {}) {
       await this.createCourseLesson(this.resolveTargetLessonGroupId(sectionId));
     },
 
-    async saveSection(section, { toast = false, reload = false } = {}) {
+    async saveSection(section, { toast = false } = {}) {
       if (!section) return false;
       if (Number(section.id) <= 0) {
         window.MintLMS.toast.info('Ungrouped lessons have no group title to save');
@@ -9165,10 +9146,6 @@ function courseBuilder(courseId, opts = {}) {
           body: JSON.stringify({ title: section.title }),
         });
         this.setSaved();
-        if (reload) {
-          mintReloadAfterSave();
-          return true;
-        }
         if (toast) {
           window.MintLMS.toast.success('Lesson group saved');
         }
@@ -9959,7 +9936,7 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       this.syncSettingsViewUrl();
-      mintReloadAfterSave();
+      mintToastSaved('Changes saved');
     },
 
     async headerLiveAction() {
@@ -11372,7 +11349,6 @@ function courseEdit(courseId) {
     ],
 
     async init() {
-      mintShowSaveFlash();
       this.editPanel = 'settings';
       this.bindCourseSettingsHeaderActions();
       await this.load();
@@ -11384,7 +11360,7 @@ function courseEdit(courseId) {
       }
       this._courseHeaderBound = true;
       window.addEventListener('mint-save-course', () => {
-        this.save({ reload: true });
+        this.save();
       });
       window.addEventListener('mint-publish-course', () => {
         this.publish();
@@ -11875,7 +11851,7 @@ function courseEdit(courseId) {
     },
 
     async save(options = {}) {
-      const { toastMessage = 'Settings saved', setStatus = null, reload = true } = options;
+      const { toastMessage = 'Settings saved', setStatus = null } = options;
       this.saving = true;
       this.saveStatus = 'saving';
       try {
@@ -11934,10 +11910,6 @@ function courseEdit(courseId) {
         this.applyFeaturedImage(course);
         this.rememberCoursesTab(this.form.status);
         this.saveStatus = 'saved';
-        if (reload) {
-          mintReloadAfterSave();
-          return true;
-        }
         window.MintLMS.toast.success(toastMessage);
         setTimeout(() => {
           if (this.saveStatus === 'saved') this.saveStatus = '';
@@ -11960,7 +11932,6 @@ function courseEdit(courseId) {
       const saved = await this.save({
         setStatus: 'published',
         toastMessage: 'Course is published',
-        reload: false,
       });
       if (!saved) return;
       try {
@@ -11971,10 +11942,8 @@ function courseEdit(courseId) {
         // Settings already saved as published; surface publish endpoint errors only.
         if (this.form.status !== 'published') {
           window.MintLMS.toast.error(err.message);
-          return;
         }
       }
-      mintReloadAfterSave();
     },
 
     coursesTabForStatus(status) {
