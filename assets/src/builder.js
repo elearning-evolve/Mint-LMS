@@ -5277,8 +5277,34 @@ function courseBuilder(courseId, opts = {}) {
       return Array.isArray(this.courseQuizzes) ? this.courseQuizzes : [];
     },
 
-    /** Flat quiz list for the Quiz navbar / Course Quiz Overview — linked course quizzes only. */
+    /**
+     * Quizzes / Questions library Overview (and standalone quiz shell).
+     * Includes unattached quizzes (lessonId = 0) — unlike Course Overview.
+     */
+    isLibraryQuizOverviewSurface() {
+      // Course builder Overview stays linked-only (detach policy).
+      if (Number(this.courseId) > 0 && this.isCourseBuilderSurface()) {
+        return false;
+      }
+      return (
+        this.isQuizzesLibraryFlow() ||
+        this.isQuestionsLibraryFlow() ||
+        this.isStandaloneQuizSurface() ||
+        (this.isStandalone && (this.fromQuizzes || this.fromQuestions))
+      );
+    },
+
+    /**
+     * Flat quiz list for Quiz navbar / Quiz Overview.
+     * Course Overview: linked course quizzes only.
+     * Quizzes library: all real quizzes (including lessonId = 0), not question shells.
+     */
     navQuizMenuList() {
+      if (this.isLibraryQuizOverviewSurface()) {
+        return this.navQuizList().filter(
+          (quiz) => quiz && quiz.questionShell !== true && Number(quiz.id) > 0
+        );
+      }
       return this.navQuizList().filter((quiz) => this.isLinkedCourseQuiz(quiz));
     },
 
@@ -5301,12 +5327,26 @@ function courseBuilder(courseId, opts = {}) {
           }
         }
       }
+      // Quizzes / Questions library — keep library items (including unattached).
+      if (this.isLibraryQuizOverviewSurface()) {
+        return rows.filter((question) => {
+          if (!question || !(Number(question.id) > 0)) return false;
+          const quiz = (this.courseQuizzes || []).find(
+            (row) => Number(row.id) === Number(question.quizId)
+          );
+          // Hide prompts that only exist on a question-shell host in Quizzes overview.
+          if (this.isQuizzesLibraryFlow() && quiz?.questionShell === true) {
+            return false;
+          }
+          return true;
+        });
+      }
       // Course Question Overview — only questions still attached to a real course quiz.
       return rows.filter((question) => this.isLinkedCourseQuestion(question));
     },
 
     
-    /** True when quiz is attached to a real course lesson (not a disposable host). */
+    /** True when quiz is attached to a real course lesson (Course Overview / tree). */
     isLinkedCourseQuiz(quiz) {
       if (!quiz) return false;
       // Disposable question-host quizzes are never a real parent association.
@@ -5314,7 +5354,6 @@ function courseBuilder(courseId, opts = {}) {
 
       const lessonId = Number(quiz.lessonId) || 0;
       // Standalone lesson library: quiz on this lesson is a real child.
-      // Quizzes library uses a disposable host — that is not a parent lesson.
       if (
         this.isLessonsLibraryFlow() &&
         lessonId > 0 &&
@@ -5323,11 +5362,12 @@ function courseBuilder(courseId, opts = {}) {
         return true;
       }
 
+      // Unattached library quiz (lessonId = 0) is not course-linked.
+      if (lessonId <= 0) return false;
       if (quiz.disposableHost === true) return false;
       if (typeof quiz.linked === 'boolean') {
         return quiz.linked === true;
       }
-      if (lessonId <= 0) return false;
       // Course Contents tree is the source of truth for "real" lesson membership.
       if (this.isCourseTreeLesson(lessonId)) return true;
       return false;
@@ -5829,6 +5869,74 @@ function courseBuilder(courseId, opts = {}) {
       this.quizSettingsView = false;
       this.lessonSettingsView = false;
       this.syncBuilderSelectionUrl({ clearContent: true, view });
+      // Quizzes / Questions library Overview needs the full CPT library, not only the open item.
+      if (
+        (view === 'quizzes' || view === 'questions') &&
+        this.isLibraryQuizOverviewSurface()
+      ) {
+        this.loadLibraryQuizOverviewData();
+      }
+    },
+
+    /**
+     * Load Quizzes + Questions library lists for Mint Overview (lessonId may be 0).
+     */
+    async loadLibraryQuizOverviewData() {
+      try {
+        const [quizData, questionData] = await Promise.all([
+          mintApi('content/quizzes?per_page=100&status=all'),
+          mintApi('content/questions?per_page=100&status=all'),
+        ]);
+        const quizItems = Array.isArray(quizData?.items) ? quizData.items : [];
+        this.courseQuizzes = quizItems
+          .filter((quiz) => quiz && !quiz.questionShell)
+          .map((quiz) => {
+            const lessonId = Number(quiz.lessonId) || 0;
+            const courseId = Number(quiz.courseId) || 0;
+            return {
+              id: Number(quiz.id) || 0,
+              title: quiz.title || '',
+              lessonId,
+              lessonTitle: quiz.lessonTitle || '',
+              courseId,
+              sectionId: Number(quiz.sectionId) || 0,
+              questionCount: Number(quiz.questionCount) || 0,
+              linked: lessonId > 0 && courseId > 0,
+              disposableHost: !!quiz.disposableHost,
+              questionShell: !!quiz.questionShell,
+              updatedAt: quiz.updatedAt || '',
+              createdAt: quiz.createdAt || '',
+            };
+          })
+          .filter((quiz) => Number(quiz.id) > 0);
+
+        const questionItems = Array.isArray(questionData?.items) ? questionData.items : [];
+        this.courseQuestions = questionItems
+          .filter((question) => question && Number(question.id) > 0)
+          .map((question) => {
+            const quizId = Number(question.quizId) || 0;
+            const lessonId = Number(question.lessonId) || 0;
+            const courseId = Number(question.courseId) || 0;
+            const quizRow = this.courseQuizzes.find((row) => Number(row.id) === quizId);
+            return {
+              id: Number(question.id) || 0,
+              title: question.title || '',
+              prompt: question.prompt || '',
+              quizId,
+              quizTitle: question.quizTitle || quizRow?.title || '',
+              lessonId,
+              lessonTitle: question.lessonTitle || quizRow?.lessonTitle || '',
+              courseId,
+              sectionId: Number(question.sectionId) || Number(quizRow?.sectionId) || 0,
+              linked: lessonId > 0 && courseId > 0 && quizRow?.questionShell !== true,
+              questionShell: !!quizRow?.questionShell || !!question.disposableHost,
+              status: this.normalizeMintContentStatus(question.status),
+              updatedAt: question.updatedAt || '',
+            };
+          });
+      } catch (err) {
+        window.MintLMS?.toast?.error?.(err.message || 'Could not load quizzes.');
+      }
     },
 
     /**
@@ -8454,23 +8562,39 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
-    /** Keep quiz sidebar rows in sync when a quiz is first created. */
+    /** Keep quiz sidebar / library rows in sync when a quiz is first created or opened. */
     syncCourseQuizSidebarRow() {
-      if (!this.lessonQuiz?.id || !this.selectedLesson) return;
-      const existing = this.courseQuizzes.find((item) => item.id === this.lessonQuiz.id);
+      if (!this.lessonQuiz?.id) return;
+      const lessonId = Number(
+        this.lessonQuiz.lessonId || this.selectedLesson?.id || this.selected?.lessonId || 0
+      );
+      const existing = this.courseQuizzes.find((item) => Number(item.id) === Number(this.lessonQuiz.id));
       if (existing) {
         existing.title = this.lessonQuiz.title || existing.title;
-        existing.lessonTitle = existing.lessonTitle || this.selectedLesson.title || '';
+        existing.lessonId = lessonId;
+        existing.lessonTitle =
+          existing.lessonTitle ||
+          (lessonId > 0 ? this.selectedLesson?.title || '' : '');
+        existing.questionCount = (this.lessonQuiz.questions || []).length;
+        existing.questionShell = !!this.lessonQuiz.questionShell;
+        existing.linked =
+          lessonId > 0 &&
+          (Number(this.lessonQuiz.courseId) > 0 || Number(this.courseId) > 0);
+        existing.disposableHost = false;
         return;
       }
       this.courseQuizzes = [
         {
           id: this.lessonQuiz.id,
           title: this.lessonQuiz.title || 'New Quiz',
-          lessonId: this.selectedLesson.id,
-          lessonTitle: this.selectedLesson.title || '',
+          lessonId,
+          lessonTitle: lessonId > 0 ? this.selectedLesson?.title || '' : '',
+          courseId: Number(this.lessonQuiz.courseId || this.courseId) || 0,
           sectionId: this.selected?.sectionId || 0,
           questionCount: (this.lessonQuiz.questions || []).length,
+          linked: lessonId > 0 && Number(this.courseId) > 0,
+          disposableHost: false,
+          questionShell: !!this.lessonQuiz.questionShell,
         },
         ...this.courseQuizzes,
       ];

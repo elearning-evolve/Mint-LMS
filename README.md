@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.50
+
+- Quizzes library Overview lists unattached quizzes (lesson_id 0) and their questions instead of showing an empty linked-only list.
+
 ### 1.1.49
 
 - Standalone quizzes no longer invent a disposable “New Lesson” host — library quizzes use lesson_id 0 until Attach to Lesson.
