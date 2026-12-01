@@ -1650,31 +1650,14 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     /**
-     * Lesson Group list Remove — detach from group (section_id 0), not trash.
+     * Lesson Group list Remove — detach from course (Lessons library keeps the CPT).
      */
     async removeLessonFromGroupList(lesson) {
       const lessonId = Number(lesson?.id || 0);
-      const courseId = Number(this.courseId) || 0;
-      if (!lessonId || !courseId) return;
-      const title = lesson?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson, 'section')))) return;
-      this.attaching = true;
-      try {
-        await mintApi(`lessons/${lessonId}/attach`, {
-          method: 'POST',
-          body: JSON.stringify({
-            course_id: courseId,
-            section_id: 0,
-          }),
-        });
-        this.relocateLessonInTree(lessonId, 0);
-        window.MintLMS.toast.success('Lesson removed from lesson group.');
-        this.$nextTick(() => this.initSortables());
-      } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not remove lesson from lesson group.');
-      } finally {
-        this.attaching = false;
-      }
+      if (!lessonId) return;
+      const sectionId =
+        Number(lesson?.sectionId) || this.resolveSectionIdForLesson(lessonId) || 0;
+      await this.deleteLesson(lessonId, sectionId);
     },
 
     async saveLessonSettings() {
@@ -2723,14 +2706,16 @@ function courseBuilder(courseId, opts = {}) {
             if (id <= 0 || id === hostLessonId) continue;
             // Skip disposable hosts that somehow appear in the tree.
             if (this.isDisposableHostLesson(lesson)) continue;
+            const lessonTitle = String(lesson.title || '').trim() || `Lesson #${id}`;
+            const sectionTitle = String(section.title || '').trim();
             fromTree.push({
               id,
-              title: section.title
-                ? `${lesson.title || `Lesson #${id}`} · ${section.title}`
-                : (lesson.title || `Lesson #${id}`),
+              // Keep searchable title as lesson name only — group shown as separate meta.
+              title: lessonTitle,
+              lessonTitle,
               courseId,
               sectionId: Number(section.id) || 0,
-              sectionTitle: section.title || '',
+              sectionTitle,
             });
           }
         }
@@ -2781,9 +2766,11 @@ function courseBuilder(courseId, opts = {}) {
           for (const section of this.sections || []) {
             const found = (section.lessons || []).find((lesson) => Number(lesson.id) === id);
             if (found) {
+              const lessonTitle = String(found.title || '').trim() || `Lesson #${id}`;
               return {
                 id,
-                title: found.title || `Lesson #${id}`,
+                title: lessonTitle,
+                lessonTitle,
                 courseId: Number(found.courseId || this.courseId) || 0,
                 sectionId: Number(section.id) || 0,
                 sectionTitle: section.title || '',
@@ -2796,12 +2783,14 @@ function courseBuilder(courseId, opts = {}) {
           Number(this.selectedLesson?.id) === id
             ? String(this.selectedLesson?.title || '').trim()
             : '';
+        const fallbackTitle = selectedMatches || `Lesson #${id}`;
         const row =
           fromTree ||
           {
             id,
             // Never borrow the quiz host's "New Lesson" title for a different lesson id.
-            title: selectedMatches || `Lesson #${id}`,
+            title: fallbackTitle,
+            lessonTitle: fallbackTitle,
             courseId: Number(
               (Number(this.selectedLesson?.id) === id
                 ? this.selectedLesson?.courseId
@@ -3237,38 +3226,14 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async detachLessonFromSection() {
+      // Same product rule as Overview Remove: leave the course → Lessons library.
       const lessonId = Number(this.selectedLesson?.id || this.selected?.id || 0);
-      const courseId = Number(this.courseId) || 0;
-      if (!lessonId || !courseId) return;
-      const title = this.selectedLesson?.title || '';
-      if (
-        !(await this.confirmDetach(
-          this.detachCopy('lesson', title, this.selectedLesson, 'section')
-        ))
-      ) {
-        return;
-      }
-      this.attaching = true;
-      try {
-        await mintApi(`lessons/${lessonId}/attach`, {
-          method: 'POST',
-          body: JSON.stringify({
-            course_id: courseId,
-            section_id: 0,
-          }),
-        });
-        this.relocateLessonInTree(lessonId, 0);
-        if (this.selected?.type === 'lesson') {
-          this.selected = { ...this.selected, sectionId: 0 };
-        }
-        this.attach.sectionId = 0;
-        window.MintLMS.toast.success('Lesson removed from lesson group.');
-        this.$nextTick(() => this.initSortables());
-      } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not remove from lesson group.');
-      } finally {
-        this.attaching = false;
-      }
+      if (!lessonId) return;
+      const sectionId =
+        Number(this.selected?.sectionId) ||
+        this.resolveSectionIdForLesson(lessonId) ||
+        0;
+      await this.deleteLesson(lessonId, sectionId);
     },
 
     async attachStandaloneToCourse() {
@@ -3993,7 +3958,17 @@ function courseBuilder(courseId, opts = {}) {
     attachLessonLabel() {
       const id = Number(this.attach.lessonId) || 0;
       if (!id) return '';
-      return this.attachLessons.find((l) => Number(l.id) === id)?.title || '';
+      const row = this.attachLessons.find((l) => Number(l.id) === id);
+      return String(row?.lessonTitle || row?.title || '').trim();
+    },
+
+    attachLessonGroupLabel() {
+      const id = Number(this.attach.lessonId) || 0;
+      if (!id) return '';
+      const group = String(
+        this.attachLessons.find((l) => Number(l.id) === id)?.sectionTitle || ''
+      ).trim();
+      return group ? `Lesson group: ${group}` : '';
     },
 
     attachQuizLabel() {
@@ -4850,8 +4825,21 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
-    goToStandaloneQuestionHome(event) {
-      this.goToNativePostEdit(this.standaloneQuestionEditId(), event);
+    async goToStandaloneQuestionHome(event) {
+      if (event) event.preventDefault();
+      const questionId = this.standaloneQuestionEditId();
+      if (questionId <= 0) return;
+      // Persist answer type / options before WP round-trip so return restores them.
+      try {
+        if (this.activeQuestion && Number(this.activeQuestion.id || 0) === questionId) {
+          const saved = await this.saveQuizQuestion(this.activeQuestion);
+          if (saved !== true) return;
+        }
+      } catch (err) {
+        window.MintLMS.toast.error(err.message || 'Could not save question before WordPress editor.');
+        return;
+      }
+      this.goToNativePostEdit(questionId, event);
     },
 
     statusBadgeClass(status) {
@@ -7691,28 +7679,44 @@ function courseBuilder(courseId, opts = {}) {
 
     isQuestionAnswerReady(question) {
       if (!question) return false;
+      const type = this.normalizeQuestionType(question.type);
+      const options = Array.isArray(question.options) ? question.options : [];
+      const answer = String(question.correctAnswer || '').trim();
+      const answers = Array.isArray(question.correctAnswers)
+        ? question.correctAnswers
+        : this.extractCorrectAnswers(question);
+      const flags = Array.isArray(question.settings?.tfFlags)
+        ? question.settings.tfFlags
+        : [];
+      const hasTypeEvidence =
+        type === 'essay' ||
+        options.length >= 2 ||
+        answer !== '' ||
+        answers.length > 0 ||
+        flags.some((flag) => flag === 'true' || flag === 'false');
+
       // Legacy drafts that never picked a type — wait until the author chooses one.
-      if (question.settings?.answerTypePending) {
+      // Ignore a stale pending flag when the question already has a real type payload
+      // (common after WP editor round-trip / older saves).
+      if (question.settings?.answerTypePending && !hasTypeEvidence) {
         return false;
       }
       // Type is set → editor can open. Question text can be finished later;
       // Quiz publish only requires answer type (not full question copy).
-      if (question.type === 'essay') {
+      if (type === 'essay') {
         return true;
       }
-      const answer = String(question.correctAnswer || '').trim();
-      const options = Array.isArray(question.options) ? question.options : [];
       if (answer && (options.includes(answer) || answer === 'true' || answer === 'false' || answer.startsWith('['))) {
         return true;
       }
-      if (question.type === 'mcq_multi' || question.type === 'true_false') {
-        const answers = Array.isArray(question.correctAnswers)
-          ? question.correctAnswers
-          : this.extractCorrectAnswers(question);
-        return answers.length > 0;
+      if (type === 'mcq_multi' || type === 'true_false') {
+        if (answers.length > 0) return true;
+        if (flags.some((flag) => flag === 'true') && options.length >= 2) return true;
+        // Saved TF rows with flags / options count as ready even before a re-pick.
+        return options.length >= 2 && flags.length >= 2;
       }
       // Default MCQ single with options is ready enough once type is chosen.
-      return Array.isArray(options) && options.length >= 2;
+      return options.length >= 2;
     },
 
     normalizeActiveQuestion(question) {
@@ -7737,24 +7741,39 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         prompt = '';
       }
+      const options =
+        type === 'essay'
+          ? []
+          : Array.isArray(question.options) && question.options.length >= 2
+            ? [...question.options]
+            : ['Option 1', 'Option 2'];
+      const normalizedCorrectAnswers =
+        type === 'mcq_multi' || type === 'true_false'
+          ? this.trueFalseCorrectAnswers(type, question, correctAnswers)
+          : [];
+      // Clear stale pending once options / answers prove a type was already chosen.
+      if (
+        settings.answerTypePending &&
+        (type === 'essay' ||
+          options.length >= 2 ||
+          normalizedCorrectAnswers.length > 0 ||
+          String(question.correctAnswer || '').trim() !== '')
+      ) {
+        settings.answerTypePending = false;
+      }
       return {
         ...question,
         title: displayTitle || 'New Question',
         type,
         prompt,
-        options:
-          type === 'essay'
-            ? []
-            : Array.isArray(question.options) && question.options.length >= 2
-              ? [...question.options]
-              : ['Option 1', 'Option 2'],
+        options,
         correctAnswer:
           type === 'mcq_multi' || type === 'true_false'
             ? ''
             : type === 'essay'
               ? ''
               : question.correctAnswer || '',
-        correctAnswers: type === 'mcq_multi' || type === 'true_false' ? this.trueFalseCorrectAnswers(type, question, correctAnswers) : [],
+        correctAnswers: normalizedCorrectAnswers,
         featuredImageId: question.featuredImageId || null,
         featuredImageUrl: question.featuredImageUrl || '',
         status: this.normalizeMintContentStatus(question.status),
@@ -10781,7 +10800,9 @@ function courseBuilder(courseId, opts = {}) {
         if (this.selected?.type === 'lesson' && Number(this.selected.id) === lid) {
           this.selected = null;
         }
-        window.MintLMS.toast.success('Lesson removed from course.');
+        window.MintLMS.toast.success(
+          'Lesson removed from course. It’s now in your Lessons library.'
+        );
         // Stay on Lesson Group editor when removing from that screen.
         if (this.selected?.type === 'section' && Number(this.selected?.id) === sid && sid > 0) {
           this.afterLessonDeleted(sid);

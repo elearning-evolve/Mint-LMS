@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.55
+Stable tag: 1.1.56
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.56 =
+* Lesson Group Remove detaches the lesson from the course into the Lessons library.
+* Attach to Lesson picker shows lesson title and lesson group on separate lines.
+* Opening WordPress question editor saves answer type/options first; return restores the type editor.
 
 = 1.1.55 =
 * After removing a question from a quiz, toast notes the quiz stays in the Quizzes library; Quizzes Overview can filter empty quizzes; empty quiz editor copy clarified.

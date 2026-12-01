@@ -12213,13 +12213,68 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-select__trigger--tall {
-  height: 46px;
+  min-height: 46px;
+  height: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
   border-radius: 10px;
 }
 
 #mint-lms-root .mint-settings-select__trigger .is-placeholder,
 #mint-lms-root .mint-settings-select__trigger span.is-placeholder {
   color: #8B889E;
+}
+
+#mint-lms-root .mint-settings-select__trigger-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+#mint-lms-root .mint-settings-select__trigger-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-settings-select__trigger-meta {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5C5C77;
+}
+
+#mint-lms-root .mint-settings-select__option--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+#mint-lms-root .mint-settings-select__option-title {
+  display: block;
+  max-width: 100%;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-settings-select__option-meta {
+  display: block;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5C5C77;
 }
 
 #mint-lms-root .mint-settings-days {

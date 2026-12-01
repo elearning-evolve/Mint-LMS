@@ -3221,9 +3221,20 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									>
 										<button type="button" class="mint-settings-select__trigger mint-settings-select__trigger--tall" @click="openQuizLessonAttachMenu()">
 											<span
+												class="mint-settings-select__trigger-stack"
 												:class="!attach.lessonId ? 'is-placeholder' : ''"
-												x-text="attachLessonLabel() || t('selectALesson')"
-											></span>
+											>
+												<span
+													class="mint-settings-select__trigger-title"
+													x-text="attachLessonLabel() || t('selectALesson')"
+												></span>
+												<span
+													class="mint-settings-select__trigger-meta"
+													x-show="attachLessonGroupLabel()"
+													x-cloak
+													x-text="attachLessonGroupLabel()"
+												></span>
+											</span>
 											<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#17222B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 										</button>
 										<div class="mint-settings-select__menu" x-show="quizAttachMenuOpen" x-cloak @click.stop>
@@ -3248,11 +3259,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<template x-for="l in filteredAttachLessons()" :key="'quiz-att-' + l.id">
 												<button
 													type="button"
-													class="mint-settings-select__option"
+													class="mint-settings-select__option mint-settings-select__option--stack"
 													:class="Number(attach.lessonId) === Number(l.id) ? 'is-active' : ''"
 													@click="pickAttachLesson(l.id); quizAttachMenuOpen = false; attachLessonSearch = ''"
-													x-text="l.title"
-												></button>
+												>
+													<span class="mint-settings-select__option-title" x-text="l.lessonTitle || l.title"></span>
+													<span
+														class="mint-settings-select__option-meta"
+														x-show="l.sectionTitle"
+														x-cloak
+														x-text="'<?php echo esc_js( __( 'Lesson group:', 'mint-lms' ) ); ?> ' + l.sectionTitle"
+													></span>
+												</button>
 											</template>
 											<div
 												class="mint-settings-select__empty"
