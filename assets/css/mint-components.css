@@ -2677,21 +2677,38 @@
   transform: translateY(-2px);
 }
 
-/* Design file: mint border + mint glow box */
+/*
+ * Nested containment cards:
+ * Lesson Group → Lesson → Quiz → Question each sit in their own mint box
+ * so authors can see “what belongs inside what” at a glance.
+ */
 #mint-lms-root .mint-builder-tree-page__list {
   width: 100%;
-  border: 1.5px solid #98FBCB;
-  border-radius: 16px;
-  padding: 6px 18px;
-  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
   overflow: visible;
-  box-shadow:
-    0 8px 24px rgba(152, 251, 203, 0.55),
-    0 2px 6px rgba(152, 251, 203, 0.45);
+  box-shadow: none;
 }
 
-#mint-lms-root .mint-builder-tree-page__branch + .mint-builder-tree-page__branch {
-  border-top: 0;
+#mint-lms-root .mint-builder-tree-page__list > [data-ungrouped] .mint-tree-page-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#mint-lms-root .mint-builder-tree-page__branch {
+  border: 1.5px solid #98FBCB;
+  border-radius: 14px;
+  padding: 8px;
+  background: #FFFFFF;
+  box-shadow:
+    0 6px 18px rgba(152, 251, 203, 0.28),
+    0 1px 3px rgba(15, 14, 26, 0.04);
 }
 
 #mint-lms-root .mint-builder-tree-page__row {
@@ -2699,9 +2716,9 @@
   align-items: center;
   gap: 8px;
   min-height: 0;
-  padding: 8px 6px;
-  border-bottom: 1px solid rgba(15, 14, 26, 0.08);
-  border-radius: 8px;
+  padding: 10px 10px;
+  border-bottom: 0;
+  border-radius: 10px;
   background: transparent;
   transition: background 150ms ease-out, box-shadow 150ms ease-out;
 }
@@ -2709,7 +2726,7 @@
 #mint-lms-root .mint-builder-tree-page__row--section {
   min-height: 0;
   gap: 8px;
-  padding: 8px 6px;
+  padding: 10px 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__identity {
@@ -2719,6 +2736,17 @@
   flex-direction: column;
   gap: 2px;
   justify-content: center;
+}
+
+#mint-lms-root .mint-builder-tree-page__kind {
+  display: block;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #5C5C77;
 }
 
 #mint-lms-root .mint-builder-tree-page__name {
@@ -2747,7 +2775,7 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__row:last-child {
-  border-bottom: 1px solid rgba(15, 14, 26, 0.08);
+  border-bottom: 0;
 }
 
 /*
@@ -2760,8 +2788,8 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__row--lesson {
-  padding: 7px 6px;
-  margin-left: 28px;
+  padding: 10px 10px;
+  margin-left: 0;
   gap: 10px;
 }
 
@@ -2771,34 +2799,68 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__children {
-  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(152, 251, 203, 0.1);
+  border: 1px solid rgba(152, 251, 203, 0.45);
+}
+
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__branch {
+  margin: 0;
+  border-color: rgba(15, 14, 26, 0.1);
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 14, 26, 0.04);
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__row--lesson {
-  margin-left: 28px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__row--quiz {
-  margin-left: 56px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
   background: transparent;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children {
-  background: transparent;
+  background: rgba(15, 14, 26, 0.025);
+  border-color: rgba(15, 14, 26, 0.08);
+}
+
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__branch {
+  border-color: rgba(152, 251, 203, 0.7);
+  background: #FFFFFF;
+}
+
+#mint-lms-root .mint-tree-page-quizzes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-tree-page-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__row--question {
-  margin-left: 84px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
   gap: 10px;
-  min-height: 52px;
-  background: transparent;
+  min-height: 0;
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 14, 26, 0.08);
+  border-radius: 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__row--question .mint-builder-tree-page__identity {
-  min-height: 36px;
+  min-height: 0;
   justify-content: center;
 }
 
@@ -2984,7 +3046,7 @@
 
 #mint-lms-root .mint-builder-tree-page__meta.mint-count-chip {
   align-self: flex-start;
-  margin-top: 6px;
+  margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -3007,17 +3069,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px 14px 42px;
-  border-bottom: 1px solid #F0EEF6;
-  background: #fff;
+  padding: 10px 12px;
+  border: 1px dashed rgba(152, 251, 203, 0.9);
+  border-radius: 10px;
+  background: #FFFFFF;
 }
 
-#mint-lms-root .mint-builder-tree-page__inline--quiz {
-  padding-left: 56px;
-}
-
+#mint-lms-root .mint-builder-tree-page__inline--quiz,
 #mint-lms-root .mint-builder-tree-page__inline--question {
-  padding-left: 70px;
+  padding-left: 12px;
 }
 
 #mint-lms-root .mint-builder-tree-page__inline-input {
@@ -3103,10 +3163,13 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__empty {
-  padding: 28px 16px;
+  padding: 28px 20px;
   text-align: center;
   font-size: 14px;
   color: #8A879E;
+  border: 1.5px dashed rgba(152, 251, 203, 0.95);
+  border-radius: 14px;
+  background: rgba(152, 251, 203, 0.08);
 }
 
 #mint-lms-root .mint-builder-overview {

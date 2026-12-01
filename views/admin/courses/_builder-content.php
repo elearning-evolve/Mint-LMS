@@ -1834,6 +1834,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 														<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 													</span>
 													<div class="mint-builder-tree-page__identity">
+														<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 														<span class="mint-builder-tree-page__name mint-truncate" x-text="lesson.title || t('untitledLesson')"></span>
 														<span class="mint-builder-tree-page__meta mint-count-chip" x-text="lessonChildCountLabel(lesson)"></span>
 													</div>
@@ -1859,6 +1860,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																	<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 																</span>
 																<div class="mint-builder-tree-page__identity">
+																	<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 																	<span class="mint-builder-tree-page__name mint-truncate" x-text="quiz.title || t('untitledQuiz')"></span>
 																	<span class="mint-builder-tree-page__meta mint-count-chip" x-text="quizChildCountLabel(quiz)"></span>
 																</div>
@@ -1879,6 +1881,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																		<span class="mint-builder-tree-page__toggle mint-builder-tree-page__toggle--spacer" aria-hidden="true"></span>
 																		<span class="mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 																		<div class="mint-builder-tree-page__identity">
+																			<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
 																			<span class="mint-builder-tree-page__name mint-truncate" x-text="question.title || t('untitledQuestion')"></span>
 																		</div>
 																		<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: 0 })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
@@ -1968,6 +1971,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#5B2BFF" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M4 10h12M4 14.5h8"/></svg>
 											</span>
 											<div class="mint-builder-tree-page__identity">
+												<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson Group', 'mint-lms' ); ?></span>
 												<span class="mint-builder-tree-page__name mint-truncate" x-text="section.title || t('untitledLessonGroup')"></span>
 												<span class="mint-builder-tree-page__meta mint-count-chip" x-text="sectionChildCountLabel(section)"></span>
 											</div>
@@ -1993,6 +1997,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 														</span>
 														<div class="mint-builder-tree-page__identity">
+															<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 															<span class="mint-builder-tree-page__name mint-truncate" x-text="lesson.title || t('untitledLesson')"></span>
 															<span class="mint-builder-tree-page__meta mint-count-chip" x-text="lessonChildCountLabel(lesson)"></span>
 														</div>
@@ -2019,6 +2024,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																		<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 																	</span>
 																	<div class="mint-builder-tree-page__identity">
+																		<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 																		<span class="mint-builder-tree-page__name mint-truncate" x-text="quiz.title || t('untitledQuiz')"></span>
 																		<span class="mint-builder-tree-page__meta mint-count-chip" x-text="quizChildCountLabel(quiz)"></span>
 																	</div>
@@ -2039,6 +2045,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																			<span class="mint-builder-tree-page__toggle mint-builder-tree-page__toggle--spacer" aria-hidden="true"></span>
 																			<span class="mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 																			<div class="mint-builder-tree-page__identity">
+																				<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
 																				<span class="mint-builder-tree-page__name mint-truncate" x-text="question.title || t('untitledQuestion')"></span>
 																			</div>
 																			<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: section.id })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
