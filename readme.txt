@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.63
+Stable tag: 1.1.64
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.64 =
+* Removing a course from a lesson updates the page in place (no full refresh).
 
 = 1.1.63 =
 * Builder nav inactive tabs use a darker ink so Lesson / Quiz / Question stay readable next to the selected tab.
