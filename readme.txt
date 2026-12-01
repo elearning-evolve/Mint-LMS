@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.47
+Stable tag: 1.1.48
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.48 =
+* Keep Lesson → Quiz → Question nav after WordPress editor round-trips; show parent Lesson/Quiz tabs when those parents exist.
+* Course Overview Remove detaches items from the course (library keeps them); detached quizzes/questions no longer appear in course overviews.
 
 = 1.1.47 =
 * Standalone Quiz → Question uses a Quiz settings / Quiz builder shell (no Course hierarchy); Quiz Settings gets a numbered sections sidebar.

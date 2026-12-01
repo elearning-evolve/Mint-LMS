@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.47  
+**Stable tag:** 1.1.48  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.48
+
+- Keep Lesson → Quiz → Question nav after WordPress editor round-trips; show parent Lesson/Quiz tabs when those parents exist.
+- Course Overview Remove detaches items from the course (library keeps them); detached quizzes/questions no longer appear in course overviews.
 
 ### 1.1.47
 

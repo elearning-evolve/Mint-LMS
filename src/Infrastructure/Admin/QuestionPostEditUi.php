@@ -255,15 +255,19 @@ final class QuestionPostEditUi {
 			return PostTypes::listUrl( PostTypes::QUESTION );
 		}
 
+		$ctx    = MintBuilderReturnContext::read( $questionId );
 		$quizId = ( new QuestionLinkResolver() )->findQuizId( $questionId );
 
 		if ( $quizId <= 0 ) {
-			return admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId );
+			$url = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId );
+			return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 		}
 
-		return admin_url(
+		$url = admin_url(
 			'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId
 			. '&question_id=' . $questionId
 		);
+
+		return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 	}
 }

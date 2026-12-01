@@ -176,9 +176,13 @@ final class CourseBuilderPage {
 		if ( '' === $from ) {
 			$from = 'lessons';
 		}
-		$url = 'admin.php?page=mint-lms-builder&course_id=' . $courseId
+		$origin = isset( $_GET['origin'] ) ? sanitize_key( wp_unslash( (string) $_GET['origin'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$url    = 'admin.php?page=mint-lms-builder&course_id=' . $courseId
 			. '&lesson_id=' . $lessonId
 			. '&from=' . $from;
+		if ( '' !== $origin ) {
+			$url .= '&origin=' . $origin;
+		}
 		if ( isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$url .= '&tab=' . sanitize_key( wp_unslash( (string) $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}

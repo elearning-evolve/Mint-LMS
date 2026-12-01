@@ -34,6 +34,7 @@ use MintLMS\Domain\Quiz\QuizAttempt;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
+use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInterface {
 
@@ -383,6 +384,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	/**
 	 * Detach quiz from its lesson — places it on a fresh standalone host lesson.
+	 * Clears course membership so Course Overview no longer lists it; CPT stays in Quizzes library.
 	 */
 	public function detachFromLesson( int $quizId, int $userId ): QuizDto {
 		$quiz          = $this->findQuizOrFail( $quizId );
@@ -393,14 +395,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return $this->get( $quizId, $userId );
 		}
 
-		$host     = $this->createStandaloneHostLesson();
-		$courseId = $quiz->courseId > 0 ? $quiz->courseId : $currentLesson->courseId;
+		$host = $this->createStandaloneHostLesson();
 
 		$this->quizRepository->saveQuiz(
 			new Quiz(
 				$quiz->id,
 				$host->id,
-				$courseId,
+				0,
 				$quiz->title,
 				$quiz->passPercent,
 				$quiz->sortOrder,
@@ -456,6 +457,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	/**
 	 * Detach question from its quiz — places it on a fresh standalone host quiz.
+	 * Clears course membership so Course Overview no longer lists it; CPT stays in Questions library.
 	 */
 	public function detachQuestionFromQuiz( int $questionId, int $userId ): QuizDto {
 		$question      = $this->findQuestionOrFail( $questionId );
@@ -474,17 +476,18 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$hostLesson = $this->createStandaloneHostLesson();
-		$courseId   = $current->courseId > 0 ? $current->courseId : $currentLesson->courseId;
 		$hostQuiz   = $this->quizRepository->saveQuiz(
 			new Quiz(
 				0,
 				$hostLesson->id,
-				$courseId,
+				0,
 				__( 'New Quiz', 'mint-lms' ),
 				80,
 				0,
 			)
 		);
+
+		update_post_meta( (int) $hostQuiz->id, PostTypes::META_QUESTION_SHELL, 1 );
 
 		$this->quizRepository->saveQuestion(
 			new QuizQuestion(

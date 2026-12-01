@@ -3013,7 +3013,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && !isQuizzesLibraryFlow()">
+									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
@@ -3021,12 +3021,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
-											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
-										</span>
-									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && isQuizzesLibraryFlow()">
-										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<span class="mint-truncate" x-text="breadcrumbParentLessonTitle()"></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -3318,7 +3312,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && !isQuizzesLibraryFlow() && !isQuestionsLibraryFlow()">
+									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
@@ -3326,12 +3320,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
-											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
-										</span>
-									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && isQuizzesLibraryFlow()">
-										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<span class="mint-truncate" x-text="breadcrumbParentLessonTitle()"></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -4506,7 +4494,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<path d="M11.8 8.2a3.2 3.2 0 0 1 0 4.5l-1.2 1.2a3.2 3.2 0 1 1-4.5-4.5l.6-.6"/>
 						<path d="M4.5 4.5l11 11"/>
 					</svg>
-					<?php esc_html_e( 'Detach', 'mint-lms' ); ?>
+					<span x-text="detachConfirm.confirmLabel || '<?php echo esc_js( __( 'Detach', 'mint-lms' ) ); ?>'"></span>
 				</button>
 			</div>
 		</div>

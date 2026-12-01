@@ -8,6 +8,7 @@ defined( 'ABSPATH' ) || exit;
 use MintLMS\Domain\Lesson\Lesson;
 use MintLMS\Domain\Quiz\Quiz;
 use MintLMS\Domain\Quiz\QuizQuestion;
+use MintLMS\Infrastructure\Admin\MintBuilderReturnContext;
 use MintLMS\Infrastructure\Database\Repository\WpPostLessonRepository;
 use MintLMS\Infrastructure\Database\Repository\WpPostQuizRepository;
 use MintLMS\Logger;
@@ -124,18 +125,29 @@ final class PostTypeRegistrar {
 			exit;
 		}
 
-		$from = $questionId > 0 ? 'questions' : 'quizzes';
+		$contextPostId = $questionId > 0 ? $questionId : $quizId;
+		$ctx           = MintBuilderReturnContext::read( $contextPostId );
+		$defaultFrom   = $questionId > 0 ? 'questions' : 'quizzes';
+		$from          = '' !== $ctx['from'] ? $ctx['from'] : $defaultFrom;
+		$origin        = $ctx['origin'];
 
-		// Always the Quiz interface (Quiz → Question). Associating a lesson/course
-		// must not switch authors into the Course hierarchy shell.
-		$url = 'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $target['lesson_id']
-			. '&quiz_id=' . $quizId
-			. '&tab=quiz&from=' . $from;
+		// Keep the author's entry chrome (Lesson → Quiz → Question, etc).
+		// Associating a lesson/course must not switch authors into the Course hierarchy shell.
+		$args = array(
+			'page'      => 'mint-lms-lesson-edit',
+			'lesson_id' => (int) $target['lesson_id'],
+			'quiz_id'   => $quizId,
+			'tab'       => 'quiz',
+			'from'      => $from,
+		);
+		if ( '' !== $origin ) {
+			$args['origin'] = $origin;
+		}
 		if ( $questionId > 0 ) {
-			$url .= '&question_id=' . $questionId;
+			$args['question_id'] = $questionId;
 		}
 
-		wp_safe_redirect( admin_url( $url ) );
+		wp_safe_redirect( admin_url( add_query_arg( $args, 'admin.php' ) ) );
 		exit;
 	}
 

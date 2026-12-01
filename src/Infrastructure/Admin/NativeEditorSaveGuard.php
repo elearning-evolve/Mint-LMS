@@ -64,6 +64,12 @@ final class NativeEditorSaveGuard {
 		$postId   = $post instanceof \WP_Post ? (int) $post->ID : 0;
 		$status   = $post instanceof \WP_Post ? (string) $post->post_status : 'auto-draft';
 		$postType = (string) $screen->post_type;
+		$ctx      = MintBuilderReturnContext::read( $postId );
+
+		$quizBuilderUrl     = admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=__ID__' );
+		$questionBuilderUrl = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=__ID__' );
+		$quizBuilderUrl     = MintBuilderReturnContext::appendToUrl( $quizBuilderUrl, $ctx['from'], $ctx['origin'] );
+		$questionBuilderUrl = MintBuilderReturnContext::appendToUrl( $questionBuilderUrl, $ctx['from'], $ctx['origin'] );
 
 		wp_enqueue_script(
 			'mintlms-native-editor-save-guard',
@@ -82,11 +88,13 @@ final class NativeEditorSaveGuard {
 				'postType'     => $postType,
 				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
 				'discardNonce' => wp_create_nonce( 'mintlms_discard_auto_draft' ),
+				'mintFrom'     => $ctx['from'],
+				'mintOrigin'   => $ctx['origin'],
 				'builderUrls'  => array(
 					PostTypes::COURSE   => admin_url( 'admin.php?page=mint-lms-builder&course_id=__ID__' ),
 					PostTypes::LESSON   => admin_url( 'admin.php?page=mint-lms-lesson-edit&lesson_id=__ID__&from=lessons' ),
-					PostTypes::QUIZ     => admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=__ID__' ),
-					PostTypes::QUESTION => admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=__ID__' ),
+					PostTypes::QUIZ     => $quizBuilderUrl,
+					PostTypes::QUESTION => $questionBuilderUrl,
 				),
 			)
 		);
