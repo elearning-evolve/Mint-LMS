@@ -9533,7 +9533,8 @@ function courseBuilder(courseId, opts = {}) {
     parentQuizEditorUrlFor(lessonId, quizId, opts = {}) {
       const lid = Number(lessonId) || 0;
       const qid = Number(quizId) || 0;
-      if (lid <= 0) return '#';
+      // Unattached library quiz: quiz_id alone is enough (lesson_id may be 0).
+      if (qid <= 0 && lid <= 0) return '#';
 
       const originBuilder =
         opts.originBuilder === true ||
@@ -9542,7 +9543,8 @@ function courseBuilder(courseId, opts = {}) {
         opts.originLesson === true ||
         (opts.originLesson !== false &&
           (this.fromLessonOrigin || this.isLessonsLibraryFlow()) &&
-          !originBuilder);
+          !originBuilder &&
+          lid > 0);
 
       let from = 'quizzes';
       if (originLesson || this.isLessonsLibraryFlow()) {
@@ -9554,7 +9556,7 @@ function courseBuilder(courseId, opts = {}) {
       if (this.isStandalone || !Number(this.courseId)) {
         const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
         const url = new URL(base, window.location.href);
-        url.searchParams.set('lesson_id', String(lid));
+        if (lid > 0) url.searchParams.set('lesson_id', String(lid));
         if (qid > 0) url.searchParams.set('quiz_id', String(qid));
         url.searchParams.set('tab', 'quiz');
         url.searchParams.set('from', from);
@@ -9569,7 +9571,7 @@ function courseBuilder(courseId, opts = {}) {
       const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
       const url = new URL(base, window.location.href);
       url.searchParams.set('course_id', String(this.courseId));
-      url.searchParams.set('lesson_id', String(lid));
+      if (lid > 0) url.searchParams.set('lesson_id', String(lid));
       if (qid > 0) url.searchParams.set('quiz_id', String(qid));
       url.searchParams.set('tab', 'quiz');
       url.searchParams.set('from', from);
@@ -9901,8 +9903,8 @@ function courseBuilder(courseId, opts = {}) {
         event.preventDefault();
       }
       const lessonId = this.breadcrumbParentLessonId();
-      const quizId = Number(this.lessonQuiz?.id || 0);
-      if (lessonId <= 0) return;
+      const quizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
+      if (quizId <= 0 && lessonId <= 0) return;
       this.rememberQuizLessonAssociation({
         id: quizId,
         lessonId,
@@ -9911,10 +9913,17 @@ function courseBuilder(courseId, opts = {}) {
         disposableHost: this.lessonQuiz?.disposableHost,
       });
 
+      // Unattached library quiz — SPA open by quiz id (no lesson parent).
+      if (lessonId <= 0 && quizId > 0) {
+        this.fromQuizOrigin = true;
+        this.selectQuizById(quizId);
+        return;
+      }
+
       // Course builder: stay in SPA. Standalone / library shells use dedicated URLs.
       if (!this.isCourseBuilderSurface() && (this.isStandalone || this.fromQuizzes || this.fromQuestions)) {
         const href = this.parentQuizEditorUrlFor(lessonId, quizId, {
-          originLesson: this.fromLessonOrigin || this.isStandalone,
+          originLesson: (this.fromLessonOrigin || this.isStandalone) && lessonId > 0,
         });
         if (href && href !== '#') {
           window.location.assign(href);
@@ -9949,9 +9958,9 @@ function courseBuilder(courseId, opts = {}) {
         event.stopPropagation();
       }
       if (!question) return;
-      const lessonId = Number(question.lessonId) || 0;
+      const lessonId = Number(question.lessonId || this.lessonQuiz?.lessonId || 0);
       const quizId = Number(question.quizId || this.lessonQuiz?.id || 0);
-      if (lessonId <= 0) return;
+      if (quizId <= 0 && lessonId <= 0) return;
       this.rememberQuizLessonAssociation({
         id: quizId,
         lessonId,
@@ -9960,9 +9969,15 @@ function courseBuilder(courseId, opts = {}) {
         disposableHost: false,
       });
 
+      if (lessonId <= 0 && quizId > 0) {
+        this.fromQuizOrigin = true;
+        this.selectQuizById(quizId);
+        return;
+      }
+
       if (!this.isCourseBuilderSurface() && (this.isStandalone || this.fromQuizzes || this.fromQuestions)) {
         const href = this.parentQuizEditorUrlFor(lessonId, quizId, {
-          originLesson: this.fromLessonOrigin || this.isStandalone,
+          originLesson: (this.fromLessonOrigin || this.isStandalone) && lessonId > 0,
         });
         if (href && href !== '#') {
           window.location.assign(href);
@@ -11568,7 +11583,23 @@ function courseBuilder(courseId, opts = {}) {
         quiz.lessonId || lesson?.id || this.standaloneLessonId || 0
       );
       const quizId = Number(quiz.id || 0);
-      if (lessonId <= 0) return;
+      if (quizId <= 0 && lessonId <= 0) return;
+
+      // Unattached library quiz — open by quiz id (no lesson parent).
+      if (lessonId <= 0 && quizId > 0) {
+        this.fromQuizOrigin = true;
+        this.fromLessonOrigin = false;
+        this.suggestedAttachLessonId = 0;
+        this.rememberQuizLessonAssociation({
+          ...quiz,
+          lessonId: 0,
+          linked: false,
+          disposableHost: false,
+        });
+        await this.selectQuizById(quizId);
+        return;
+      }
+
       this.fromLessonOrigin = true;
       this.suggestedAttachLessonId = lessonId;
       if (quizId > 0) {
