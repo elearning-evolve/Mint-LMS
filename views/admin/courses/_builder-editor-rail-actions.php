@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
 	<button
 		type="button"
 		class="mint-quiz-settings-btn"
-		x-show="selected?.type === 'quiz' && lessonQuiz?.id"
+		x-show="selected?.type === 'quiz' && lessonQuiz?.id && !showQuizShellSwitcher()"
 		x-cloak
 		@click="openQuizSettings()"
 		:disabled="!lessonQuiz?.id"
