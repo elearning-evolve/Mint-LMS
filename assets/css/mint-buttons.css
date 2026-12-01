@@ -498,12 +498,18 @@
 #mint-lms-root button.mint-builder-tree-page__edit,
 #mint-lms-root .mint-builder-tree-page__remove,
 #mint-lms-root button.mint-builder-tree-page__remove,
+#mint-lms-root .mint-builder-overview__card-edit,
+#mint-lms-root button.mint-builder-overview__card-edit,
+#mint-lms-root .mint-builder-overview__card-remove,
+#mint-lms-root button.mint-builder-overview__card-remove,
 #mint-lms-root .mint-builder-tree-page__collapse,
 #mint-lms-root button.mint-builder-tree-page__collapse,
 #mint-lms-root .mint-builder-tree-page__toggle,
 #mint-lms-root button.mint-builder-tree-page__toggle,
 #mint-lms-root .mint-section-lessons__remove,
 #mint-lms-root button.mint-section-lessons__remove,
+#mint-lms-root .mint-quiz-attach__remove,
+#mint-lms-root button.mint-quiz-attach__remove,
 #mint-lms-root .mint-assoc-card__remove,
 #mint-lms-root button.mint-assoc-card__remove,
 #mint-lms-root .mint-qeditor__remove,
@@ -550,9 +556,11 @@
   box-shadow: var(--mint-btn-glow-danger-active) !important;
 }
 
-/* Hierarchy Edit — compact secondary outline */
+/* Compact Edit (secondary outline) — hierarchy + overview */
 #mint-lms-root .mint-builder-tree-page__edit:hover:not(:disabled),
-#mint-lms-root button.mint-builder-tree-page__edit:hover:not(:disabled) {
+#mint-lms-root button.mint-builder-tree-page__edit:hover:not(:disabled),
+#mint-lms-root .mint-builder-overview__card-edit:hover:not(:disabled),
+#mint-lms-root button.mint-builder-overview__card-edit:hover:not(:disabled) {
   background: var(--mint-btn-outline-hover-bg) !important;
   border-color: var(--mint-btn-outline-hover-border) !important;
   text-decoration: none !important;
@@ -561,14 +569,24 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__edit:active:not(:disabled),
-#mint-lms-root button.mint-builder-tree-page__edit:active:not(:disabled) {
+#mint-lms-root button.mint-builder-tree-page__edit:active:not(:disabled),
+#mint-lms-root .mint-builder-overview__card-edit:active:not(:disabled),
+#mint-lms-root button.mint-builder-overview__card-edit:active:not(:disabled) {
   transform: translateY(0) !important;
   box-shadow: var(--mint-btn-glow-active) !important;
 }
 
-/* Hierarchy Remove — compact danger outline */
+/* Compact Remove (danger outline) — hierarchy, overview, group list, attach, qeditor */
 #mint-lms-root .mint-builder-tree-page__remove:hover:not(:disabled),
-#mint-lms-root button.mint-builder-tree-page__remove:hover:not(:disabled) {
+#mint-lms-root button.mint-builder-tree-page__remove:hover:not(:disabled),
+#mint-lms-root .mint-builder-overview__card-remove:hover:not(:disabled),
+#mint-lms-root button.mint-builder-overview__card-remove:hover:not(:disabled),
+#mint-lms-root .mint-section-lessons__remove:hover:not(:disabled),
+#mint-lms-root button.mint-section-lessons__remove:hover:not(:disabled),
+#mint-lms-root .mint-quiz-attach__remove:hover:not(:disabled),
+#mint-lms-root button.mint-quiz-attach__remove:hover:not(:disabled),
+#mint-lms-root .mint-qeditor__remove:hover:not(:disabled),
+#mint-lms-root button.mint-qeditor__remove:hover:not(:disabled) {
   background-color: var(--mint-danger-wash) !important;
   text-decoration: none !important;
   transform: translateY(-2px) !important;
@@ -576,22 +594,26 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__remove:active:not(:disabled),
-#mint-lms-root button.mint-builder-tree-page__remove:active:not(:disabled) {
+#mint-lms-root button.mint-builder-tree-page__remove:active:not(:disabled),
+#mint-lms-root .mint-builder-overview__card-remove:active:not(:disabled),
+#mint-lms-root button.mint-builder-overview__card-remove:active:not(:disabled),
+#mint-lms-root .mint-section-lessons__remove:active:not(:disabled),
+#mint-lms-root button.mint-section-lessons__remove:active:not(:disabled),
+#mint-lms-root .mint-quiz-attach__remove:active:not(:disabled),
+#mint-lms-root button.mint-quiz-attach__remove:active:not(:disabled),
+#mint-lms-root .mint-qeditor__remove:active:not(:disabled),
+#mint-lms-root button.mint-qeditor__remove:active:not(:disabled) {
   transform: translateY(0) !important;
   box-shadow: var(--mint-btn-glow-danger-active) !important;
 }
 
-/* Text-link Collapse / chevron / other removes — lift only (keep look) */
+/* Text-link Collapse / chevron / assoc remove — lift only (keep look) */
 #mint-lms-root .mint-builder-tree-page__collapse:hover,
 #mint-lms-root button.mint-builder-tree-page__collapse:hover,
 #mint-lms-root .mint-builder-tree-page__toggle:hover,
 #mint-lms-root button.mint-builder-tree-page__toggle:hover,
-#mint-lms-root .mint-section-lessons__remove:hover,
-#mint-lms-root button.mint-section-lessons__remove:hover,
 #mint-lms-root .mint-assoc-card__remove:hover:not(:disabled),
-#mint-lms-root button.mint-assoc-card__remove:hover:not(:disabled),
-#mint-lms-root .mint-qeditor__remove:hover:not(:disabled),
-#mint-lms-root button.mint-qeditor__remove:hover:not(:disabled) {
+#mint-lms-root button.mint-assoc-card__remove:hover:not(:disabled) {
   transform: translateY(-2px) !important;
 }
 
@@ -604,12 +626,8 @@
 #mint-lms-root button.mint-builder-tree-page__collapse:active,
 #mint-lms-root .mint-builder-tree-page__toggle:active,
 #mint-lms-root button.mint-builder-tree-page__toggle:active,
-#mint-lms-root .mint-section-lessons__remove:active,
-#mint-lms-root button.mint-section-lessons__remove:active,
 #mint-lms-root .mint-assoc-card__remove:active:not(:disabled),
-#mint-lms-root button.mint-assoc-card__remove:active:not(:disabled),
-#mint-lms-root .mint-qeditor__remove:active:not(:disabled),
-#mint-lms-root button.mint-qeditor__remove:active:not(:disabled) {
+#mint-lms-root button.mint-assoc-card__remove:active:not(:disabled) {
   transform: translateY(0) !important;
 }
 

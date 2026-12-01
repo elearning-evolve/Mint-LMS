@@ -2246,8 +2246,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteSection(item.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteSection(item.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2406,8 +2406,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteLesson(item.id, item.sectionId)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteLesson(item.id, item.sectionId)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2580,8 +2580,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteOverviewQuiz(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteOverviewQuiz(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2732,8 +2732,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-builder-overview__td mint-builder-overview__td--count mint-builder-overview__td--dash" role="cell">—</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteOverviewQuestion(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteOverviewQuestion(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2931,7 +2931,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										</button>
 										<button
 											type="button"
-											class="mint-section-lessons__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-section-lessons__remove"
 											@click.stop="removeLessonFromGroupList(lesson)"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 									</div>
@@ -3215,7 +3215,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="quizAttachSelectedLabel()"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="clearQuizAttachSelection()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -3428,7 +3428,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<div class="mint-quiz-question mint-mt-[22px]" x-show="questionAnswerReady" x-cloak>
 									<div class="mint-qeditor__head">
 										<div class="mint-qeditor__label" x-text="t('question') + ' · ' + questionTypeLabel(activeQuestion)"></div>
-										<button type="button" class="mint-qeditor__remove" @click="deleteActiveQuestion()"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+										<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-qeditor__remove" @click="deleteActiveQuestion()"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 									</div>
 
 									<div class="mint-qeditor__media-row">
@@ -3702,7 +3702,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="questionAttachSelectedLabel()"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="clearQuestionAttachSelection()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -4112,7 +4112,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="breadcrumbCourseTitle() || t('course')"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="detachLessonFromCourse()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>

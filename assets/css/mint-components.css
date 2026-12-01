@@ -3875,21 +3875,21 @@
 #mint-lms-root .mint-builder-overview__card-edit,
 #mint-lms-root .mint-builder-overview__card-remove {
   flex: none;
-  border: 0;
-  background: transparent;
-  padding: 2px 4px;
-  font-family: inherit;
-  font-size: 13px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
 }
 
-#mint-lms-root .mint-builder-overview__card-edit {
-  color: #0F0E1A;
-}
-
-#mint-lms-root .mint-builder-overview__card-remove {
-  color: #C0392B;
+#mint-lms-root .mint-builder-overview__card-edit:hover,
+#mint-lms-root .mint-builder-overview__card-remove:hover {
+  text-decoration: none;
 }
 
 #mint-lms-root .mint-builder-overview__add {
@@ -5584,13 +5584,20 @@
 }
 #mint-lms-root .mint-qeditor__remove,
 #mint-lms-root button.mint-qeditor__remove {
-  font-size: 14px;
-  font-weight: 500;
-  color: #C22B2B !important;
-  background: transparent !important;
-  border: 0;
-  padding: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
+}
+#mint-lms-root .mint-qeditor__remove:hover,
+#mint-lms-root button.mint-qeditor__remove:hover {
+  text-decoration: none;
 }
 #mint-lms-root .mint-qeditor__media-row {
   display: flex;
@@ -11222,18 +11229,21 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-quiz-attach__remove {
   flex: 0 0 auto;
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #D92D20;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
   font-family: var(--mint-font);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
 }
 #mint-lms-root .mint-quiz-attach__remove:hover:not(:disabled),
 #mint-lms-root .mint-quiz-attach__remove:focus-visible:not(:disabled) {
-  text-decoration: underline;
+  text-decoration: none;
 }
 #mint-lms-root .mint-quiz-attach__remove:disabled {
   opacity: 0.5;
@@ -14592,29 +14602,26 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 0;
-  background: transparent !important;
-  color: #C22B2B !important;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  box-shadow: none !important;
 }
 
 #mint-lms-root button.mint-section-lessons__remove:hover {
-  color: #A93226 !important;
-  text-decoration: underline;
-  background: transparent !important;
+  text-decoration: none;
 }
 
 #mint-lms-root button.mint-section-lessons__remove:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(194, 43, 43, 0.22) !important;
+  box-shadow: var(--mint-focus-danger);
 }
 
 #mint-lms-root .mint-section-lessons__index {
