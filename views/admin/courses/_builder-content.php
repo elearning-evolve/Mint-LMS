@@ -2522,6 +2522,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												autocomplete="off"
 											/>
 										</label>
+										<label class="mint-builder-overview__filter">
+											<span class="mint-sr-only"><?php esc_html_e( 'Filter quizzes', 'mint-lms' ); ?></span>
+											<select
+												class="mint-builder-overview__filter-select"
+												x-model="overviewQuizFilter"
+												@change="overviewResetPage()"
+											>
+												<option value="all"><?php esc_html_e( 'All quizzes', 'mint-lms' ); ?></option>
+												<option value="empty"><?php esc_html_e( 'Empty quizzes', 'mint-lms' ); ?></option>
+												<option value="with_questions"><?php esc_html_e( 'With questions', 'mint-lms' ); ?></option>
+											</select>
+										</label>
 									</div>
 
 									<div class="mint-builder-overview__table" role="table" aria-label="<?php echo esc_attr__( 'Quizzes', 'mint-lms' ); ?>">
@@ -2539,6 +2551,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<template x-for="item in overviewPagedItems()" :key="'ov-quiz-' + item.id">
 											<div
 												class="mint-builder-overview__table-row"
+												:class="{ 'mint-builder-overview__table-row--empty': item.isEmpty }"
 												role="row"
 												tabindex="0"
 												@click="openOverviewItem(item)"
@@ -2552,6 +2565,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledQuiz')"></div>
 														<span class="mint-count-chip" x-text="item.countLabel || item.meta"></span>
+														<span class="mint-builder-overview__badge" x-show="item.isEmpty" x-cloak><?php esc_html_e( 'Empty', 'mint-lms' ); ?></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Questions', 'mint-lms' ); ?>">
@@ -3103,7 +3117,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										class="mint-lesson-quizzes__empty"
 										x-show="!quizQuestionDraftOpen && (!lessonQuiz.questions || lessonQuiz.questions.length === 0)"
 										x-cloak
-									><?php esc_html_e( 'No questions yet.', 'mint-lms' ); ?></div>
+									><?php esc_html_e( 'No questions yet. Add a question to this quiz.', 'mint-lms' ); ?></div>
 
 									<div class="mint-lesson-quizzes__list" x-show="lessonQuiz.questions && lessonQuiz.questions.length > 0" x-cloak>
 										<template x-for="question in lessonQuiz.questions" :key="'quiz-question-' + (question.id || question._key)">

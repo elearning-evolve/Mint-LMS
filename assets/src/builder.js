@@ -144,6 +144,8 @@ function courseBuilder(courseId, opts = {}) {
     contentsSearch: '',
     overviewKind: null,
     overviewSearch: '',
+    /** Quizzes Overview fill filter: all | empty | with_questions */
+    overviewQuizFilter: 'all',
     overviewPage: 1,
     overviewPageSize: 10,
     /**
@@ -4198,7 +4200,9 @@ function courseBuilder(courseId, opts = {}) {
         url.searchParams.set('from', 'questions');
 
         window.MintLMS.toast.success(
-          leftCourse ? 'Question removed from course.' : 'Quiz removed from question.'
+          leftCourse
+            ? 'Question removed from course. It’s now in your Questions library.'
+            : 'Quiz removed from question. Question is still in your Questions library.'
         );
         window.location.href = url.toString();
       } catch (err) {
@@ -5960,6 +5964,7 @@ function courseBuilder(courseId, opts = {}) {
       }
       this.overviewKind = view;
       this.overviewSearch = '';
+      this.overviewQuizFilter = 'all';
       this.overviewPage = 1;
       this.selected = null;
       this.activeQuestion = null;
@@ -6484,6 +6489,12 @@ function courseBuilder(courseId, opts = {}) {
     overviewEmptyLabel() {
       const q = (this.overviewSearch || '').trim();
       if (q) return 'No matches';
+      if (this.overviewKind === 'quizzes' && this.overviewQuizFilter === 'empty') {
+        return 'No empty quizzes';
+      }
+      if (this.overviewKind === 'quizzes' && this.overviewQuizFilter === 'with_questions') {
+        return 'No quizzes with questions';
+      }
       if (this.overviewKind === 'sections') return 'No lesson groups yet';
       if (this.overviewKind === 'lessons') return 'No lessons yet';
       if (this.overviewKind === 'quizzes') return 'No quizzes yet';
@@ -6641,6 +6652,7 @@ function courseBuilder(courseId, opts = {}) {
             lessonTitle: linked ? lessonTitle : '',
             disposableHost: !!quiz.disposableHost,
             questionCount,
+            isEmpty: questionCount === 0,
             countLabel: this.quizChildCountLabel(quiz),
             meta: `${lessonTitle} · ${this.quizChildCountLabel(quiz)}`,
             updatedAt,
@@ -6673,6 +6685,15 @@ function courseBuilder(courseId, opts = {}) {
             updatedLabel: this.formatOverviewDate(updatedAt),
           };
         });
+      }
+
+      if (this.overviewKind === 'quizzes') {
+        const fill = String(this.overviewQuizFilter || 'all');
+        if (fill === 'empty') {
+          rows = rows.filter((row) => Number(row.questionCount) === 0);
+        } else if (fill === 'with_questions') {
+          rows = rows.filter((row) => Number(row.questionCount) > 0);
+        }
       }
 
       if (!q) return rows;
@@ -6926,7 +6947,9 @@ function courseBuilder(courseId, opts = {}) {
           this.selected = null;
           this.activeQuestion = null;
         }
-        window.MintLMS.toast.success('Question removed from course.');
+        window.MintLMS.toast.success(
+          'Question removed from course. It’s now in your Questions library.'
+        );
         if (this.overviewKind === 'questions') {
           this.enterTypeOverview('questions');
         }
@@ -8068,8 +8091,8 @@ function courseBuilder(courseId, opts = {}) {
         }
         window.MintLMS.toast.success(
           fromHost === 'course'
-            ? 'Question removed from course.'
-            : 'Question removed from quiz.'
+            ? 'Question removed from course. It’s now in your Questions library.'
+            : 'Question removed from quiz. Quiz is still in your Quizzes library.'
         );
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove question.');

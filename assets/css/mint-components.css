@@ -3417,6 +3417,23 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-builder-overview__filter {
+  flex: none;
+}
+
+#mint-lms-root .mint-builder-overview__filter-select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #D9D7E3;
+  border-radius: 10px;
+  background: #fff;
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 #mint-lms-root .mint-builder-overview__tip {
