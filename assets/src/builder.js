@@ -1636,7 +1636,9 @@ function courseBuilder(courseId, opts = {}) {
           }
         }
         window.MintLMS.toast.success(
-          fromHost === 'course' ? 'Quiz removed from course.' : 'Quiz removed from lesson.'
+          fromHost === 'course'
+            ? 'Quiz removed from course. It’s now in your Quizzes library.'
+            : 'Quiz removed from lesson. It’s now in your Quizzes library.'
         );
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove quiz.');
@@ -4060,7 +4062,25 @@ function courseBuilder(courseId, opts = {}) {
         this.breadcrumbParentLessonTitle() ||
         this.attachLessonLabel() ||
         '';
+      const quizId = Number(this.lessonQuiz.id) || 0;
+      // Capture parent before API clears lessonId on the quiz.
+      const parentLessonId = Number(
+        this.lessonQuiz?.lessonId ||
+          this.selected?.lessonId ||
+          this.standaloneLessonId ||
+          this.breadcrumbParentLessonId() ||
+          0
+      );
+      const sectionId =
+        Number(this.selected?.sectionId) ||
+        this.resolveSectionIdForLesson(parentLessonId) ||
+        0;
       const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
+      // Quizzes-library chrome: author is removing the lesson from the quiz — stay on quiz.
+      const onQuizzesChrome =
+        this.isQuizzesLibraryFlow() ||
+        this.isStandaloneQuizSurface() ||
+        (this.fromQuizzes && !this.fromLessonOrigin && !this.fromLessons);
       if (
         !(await this.confirmDetach(
           leftCourse
@@ -4070,29 +4090,55 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         return;
       }
-      this.clearPersistedQuizAttachLesson(this.lessonQuiz.id);
+      this.clearPersistedQuizAttachLesson(quizId);
       this.suggestedAttachLessonId = 0;
       this.fromLessonOrigin = false;
       this.attaching = true;
       try {
-        const quiz = await mintApi(`quizzes/${this.lessonQuiz.id}/detach`, {
+        const quiz = await mintApi(`quizzes/${quizId}/detach`, {
           method: 'POST',
           body: '{}',
         });
-        const lessonId = Number(quiz.lessonId) || 0;
-        const quizId = Number(quiz.id) || Number(this.lessonQuiz.id) || 0;
-        // Detach clears course membership — open Quizzes library editor (no host lesson).
-        const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
-        const url = new URL(base, window.location.href);
-        if (lessonId > 0) url.searchParams.set('lesson_id', String(lessonId));
-        if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
-        url.searchParams.set('tab', 'quiz');
-        url.searchParams.set('from', 'quizzes');
 
-        window.MintLMS.toast.success(
-          leftCourse ? 'Quiz removed from course.' : 'Lesson removed from quiz.'
+        this.courseQuizzes = (this.courseQuizzes || []).filter(
+          (row) => Number(row.id) !== quizId
         );
-        window.location.href = url.toString();
+
+        // Option C: if detach started from a lesson/course parent context, stay on that lesson.
+        // Do not jump into Quizzes library chrome.
+        if (!onQuizzesChrome && parentLessonId > 0) {
+          if (Number(this.lessonQuiz?.id) === quizId) {
+            this.lessonQuiz = this.emptyQuizState();
+          }
+          window.MintLMS.toast.success(
+            leftCourse
+              ? 'Quiz removed from course. It’s now in your Quizzes library.'
+              : 'Quiz removed from lesson. It’s now in your Quizzes library.'
+          );
+          this.navigateToLesson(parentLessonId, sectionId);
+          return;
+        }
+
+        // Quizzes library / unattached quiz surface: stay on this quiz (SPA).
+        this.lessonQuiz = this.normalizeQuiz(quiz);
+        this.attach.lessonId = 0;
+        this.standaloneLessonId = 0;
+        this.fromLessons = false;
+        this.fromLessonOrigin = false;
+        this.fromQuizzes = true;
+        this.selected = {
+          type: 'quiz',
+          id: quizId,
+          quizId,
+          lessonId: 0,
+          sectionId: 0,
+        };
+        this.syncBuilderSelectionUrl({
+          type: 'quiz',
+          quizId,
+          lessonId: 0,
+        });
+        window.MintLMS.toast.success('Lesson removed from quiz.');
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove lesson from quiz.');
       } finally {
@@ -6831,7 +6877,9 @@ function courseBuilder(courseId, opts = {}) {
         if (this.selected?.type === 'quiz' && Number(this.selected.id) === quizId) {
           this.selected = null;
         }
-        window.MintLMS.toast.success('Quiz removed from course.');
+        window.MintLMS.toast.success(
+          'Quiz removed from course. It’s now in your Quizzes library.'
+        );
         if (this.overviewKind === 'quizzes') {
           this.enterTypeOverview('quizzes');
         }
