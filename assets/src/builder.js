@@ -4017,8 +4017,10 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async detachLessonFromCourse() {
-      const lessonId = Number(this.selectedLesson?.id || this.standaloneLessonId || 0);
-      if (!lessonId) return;
+      // Capture before API/tree changes — selectedLesson is a getter over sections.
+      const lessonRow = this.selectedLesson;
+      const lessonId = Number(lessonRow?.id || this.standaloneLessonId || 0);
+      if (!lessonId || !lessonRow) return;
       // Lesson interface → linked course Remove: "Remove this course from Lesson?"
       const courseTitle =
         this.attachCourseLabel() ||
@@ -4030,64 +4032,77 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         return;
       }
-      const leftCourseBuilder =
-        this.isCourseBuilderSurface() &&
-        !this.isLessonsLibraryFlow() &&
-        !this.showLessonShellSwitcher();
       this.attaching = true;
       try {
         const lesson = await mintApi(`lessons/${lessonId}/detach`, { method: 'POST', body: '{}' });
 
-        // Stay on this lesson — no full-page refresh (confusing after Remove).
+        // Stay on this lesson — no full-page refresh.
+        // Keep the lesson row in a host section so selectedLesson() still resolves
+        // (filtering it out of sections blanks the Lesson editor).
+        lessonRow.courseId = Number(lesson?.courseId) || 0;
+        lessonRow.sectionId = Number(lesson?.sectionId) || 0;
+
         this.linkedCourseId = 0;
         this.linkedCourseTitle = '';
         this.attach.courseId = 0;
         this.attach.sectionId = 0;
         this.attach.changing = false;
-        if (this.selectedLesson) {
-          this.selectedLesson.courseId = Number(lesson?.courseId) || 0;
-          this.selectedLesson.sectionId = Number(lesson?.sectionId) || 0;
-        }
-        for (const row of this.sections || []) {
-          row.lessons = (row.lessons || []).filter((l) => Number(l.id) !== lessonId);
-        }
 
         this.fromLessons = true;
         this.fromLessonOrigin = true;
         this.fromBuilderOrigin = false;
         this.fromQuizzes = false;
         this.fromQuestions = false;
-        this.standaloneLessonId = Number(this.standaloneLessonId || lessonId);
+        this.standaloneLessonId = lessonId;
+        this.courseId = 0;
+        this.isStandalone = true;
         this.selected = {
           type: 'lesson',
           id: lessonId,
           sectionId: 0,
         };
+        this.sections = [
+          {
+            id: 0,
+            title: '',
+            sortOrder: 0,
+            lessons: [lessonRow],
+          },
+        ];
+        this.courseQuizzes = (this.courseQuizzes || []).filter(
+          (quiz) => Number(quiz.lessonId) === lessonId
+        );
+        this.courseQuestions = (this.courseQuestions || []).filter(
+          (question) => Number(question.lessonId) === lessonId
+        );
+        this.course = {
+          title: lessonRow.title || 'New Lesson',
+          slug: lessonRow.slug || '',
+          status: 'draft',
+        };
 
-        if (leftCourseBuilder) {
-          // Leave Course hierarchy chrome without reloading the page.
-          this.courseId = 0;
-          this.isStandalone = true;
+        try {
           const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
           const url = new URL(base, window.location.href);
           url.searchParams.set('lesson_id', String(lessonId));
           url.searchParams.set('from', 'lessons');
           url.searchParams.set('origin', 'lesson');
+          url.searchParams.delete('course_id');
+          url.searchParams.delete('mint_section');
+          url.searchParams.delete('section_id');
+          url.searchParams.delete('quiz_id');
+          url.searchParams.delete('question_id');
+          url.searchParams.delete('tab');
+          url.searchParams.delete('view');
           window.history.replaceState({}, '', url.toString());
-        } else {
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('lesson_id', String(lessonId));
-            url.searchParams.set('from', 'lessons');
-            url.searchParams.set('origin', 'lesson');
-            url.searchParams.delete('course_id');
-            url.searchParams.delete('mint_section');
-            url.searchParams.delete('section_id');
-            window.history.replaceState({}, '', url.toString());
-          } catch {
-            /* ignore URL sync errors */
-          }
+        } catch {
+          /* ignore URL sync errors */
         }
+
+        this.$nextTick(() => {
+          this.initLessonEditor?.();
+          this.initSortables?.();
+        });
 
         window.MintLMS.toast.success('Course removed from lesson.');
       } catch (err) {
