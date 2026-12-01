@@ -9,6 +9,7 @@ defined( 'ABSPATH' ) || exit;
  * Resolves and repairs quiz ↔ lesson ↔ course postmeta links.
  *
  * Read paths must not write. Persist only via ensureForBuilder().
+ * Standalone / unattached quizzes use lesson_id = 0 (no disposable host lesson).
  */
 final class QuizLinkResolver {
 
@@ -33,12 +34,13 @@ final class QuizLinkResolver {
 	}
 
 	/**
-	 * Ensure quiz has usable course/lesson links for the builder (may write meta).
+	 * Ensure quiz meta is consistent for the builder (may write meta).
+	 * Never invents a disposable host lesson — lesson_id may remain 0.
 	 *
-	 * @param callable(): array{course_id: int, lesson_id: int} $orphanFactory
+	 * @param callable(): array{course_id: int, lesson_id: int}|null $orphanFactory Deprecated unused.
 	 * @return array{course_id: int, lesson_id: int}|null
 	 */
-	public function ensureForBuilder( int $quizId, callable $orphanFactory ): ?array {
+	public function ensureForBuilder( int $quizId, $orphanFactory = null ): ?array { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
 		$post = get_post( $quizId );
 		if ( ! $post instanceof \WP_Post || PostTypes::QUIZ !== $post->post_type ) {
 			return null;
@@ -61,30 +63,24 @@ final class QuizLinkResolver {
 			}
 		}
 
-		// Prefer linking to an existing host lesson. Do not invent a throwaway course
-		// when the quiz is already on a standalone (library) lesson.
-		if ( $lessonId > 0 && $courseId <= 0 ) {
+		// Real lesson parent (course optional) — persist and return.
+		if ( $lessonId > 0 ) {
 			update_post_meta( $quizId, PostTypes::META_LESSON_ID, $lessonId );
-			update_post_meta( $quizId, PostTypes::META_COURSE_ID, 0 );
+			update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
 
 			return array(
-				'course_id' => 0,
+				'course_id' => $courseId,
 				'lesson_id' => $lessonId,
 			);
 		}
 
-		if ( $courseId <= 0 || $lessonId <= 0 ) {
-			$created  = $orphanFactory();
-			$courseId = (int) $created['course_id'];
-			$lessonId = (int) $created['lesson_id'];
-		}
-
+		// Unattached quiz: keep course membership if any; never create a fake lesson.
+		update_post_meta( $quizId, PostTypes::META_LESSON_ID, 0 );
 		update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
-		update_post_meta( $quizId, PostTypes::META_LESSON_ID, $lessonId );
 
 		return array(
 			'course_id' => $courseId,
-			'lesson_id' => $lessonId,
+			'lesson_id' => 0,
 		);
 	}
 }

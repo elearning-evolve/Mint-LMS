@@ -90,7 +90,7 @@ final class PostTypeRegistrar {
 		$quizId     = isset( $_GET['quiz_id'] ) ? absint( $_GET['quiz_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect gate.
 		$questionId = isset( $_GET['question_id'] ) ? absint( $_GET['question_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect gate.
 
-		// WP-native Add New Question creates a bare CPT with no quiz junction — attach a host shell.
+		// WP-native Add New Question creates a bare CPT with no quiz junction — attach a shell quiz.
 		if ( $questionId > 0 ) {
 			try {
 				$quizId = ( new QuestionLinkResolver() )->ensureForBuilder(
@@ -132,14 +132,29 @@ final class PostTypeRegistrar {
 		$origin        = $ctx['origin'];
 
 		// Keep the author's entry chrome (Lesson → Quiz → Question, etc).
-		// Associating a lesson/course must not switch authors into the Course hierarchy shell.
-		$args = array(
-			'page'      => 'mint-lms-lesson-edit',
-			'lesson_id' => (int) $target['lesson_id'],
-			'quiz_id'   => $quizId,
-			'tab'       => 'quiz',
-			'from'      => $from,
-		);
+		// Unattached quizzes use lesson_id = 0 — never invent a disposable host lesson.
+		$courseId = (int) $target['course_id'];
+		$lessonId = (int) $target['lesson_id'];
+
+		if ( $courseId > 0 && $lessonId <= 0 ) {
+			$args = array(
+				'page'      => 'mint-lms-builder',
+				'course_id' => $courseId,
+				'quiz_id'   => $quizId,
+				'tab'       => 'quiz',
+				'from'      => $from,
+			);
+		} else {
+			$args = array(
+				'page'    => 'mint-lms-lesson-edit',
+				'quiz_id' => $quizId,
+				'tab'     => 'quiz',
+				'from'    => $from,
+			);
+			if ( $lessonId > 0 ) {
+				$args['lesson_id'] = $lessonId;
+			}
+		}
 		if ( '' !== $origin ) {
 			$args['origin'] = $origin;
 		}
@@ -345,18 +360,16 @@ final class PostTypeRegistrar {
 
 	/**
 	 * Ensure a quiz has usable course/lesson links for the builder.
+	 * lesson_id may be 0 for unattached library / course-scoped quizzes.
 	 *
 	 * @return array{course_id: int, lesson_id: int}|null
 	 */
 	private function resolveQuizBuilderTarget( int $quizId ): ?array {
-		return ( new QuizLinkResolver() )->ensureForBuilder(
-			$quizId,
-			fn (): array => $this->createNewLessonStarter()
-		);
+		return ( new QuizLinkResolver() )->ensureForBuilder( $quizId );
 	}
 
 	/**
-	 * Standalone library lesson (no course). Used by quiz/question starters as a host.
+	 * Standalone library lesson (no course). Add New Lesson only — never a quiz host.
 	 *
 	 * @return array{course_id: int, lesson_id: int}
 	 */
@@ -381,8 +394,6 @@ final class PostTypeRegistrar {
 			)
 		);
 
-		PostTypes::markDisposableHostLesson( (int) $lesson->id );
-
 		return array(
 			'course_id' => 0,
 			'lesson_id' => $lesson->id,
@@ -390,6 +401,8 @@ final class PostTypeRegistrar {
 	}
 
 	/**
+	 * Library quiz with no lesson parent (lesson_id = 0).
+	 *
 	 * @return array{course_id: int, lesson_id: int, quiz_id: int}
 	 */
 	private function createNewQuizStarter(): array {
@@ -399,14 +412,13 @@ final class PostTypeRegistrar {
 			throw new \RuntimeException( 'Database unavailable.' );
 		}
 
-		$created  = $this->createNewLessonStarter();
 		$quizRepo = new WpPostQuizRepository( $wpdb );
 
 		$quiz = $quizRepo->saveQuiz(
 			new Quiz(
 				0,
-				$created['lesson_id'],
-				$created['course_id'],
+				0,
+				0,
 				__( 'New Quiz', 'mint-lms' ),
 				80,
 				0,
@@ -414,8 +426,8 @@ final class PostTypeRegistrar {
 		);
 
 		return array(
-			'course_id' => $created['course_id'],
-			'lesson_id' => $created['lesson_id'],
+			'course_id' => 0,
+			'lesson_id' => 0,
 			'quiz_id'   => $quiz->id,
 		);
 	}
@@ -430,7 +442,9 @@ final class PostTypeRegistrar {
 			throw new \RuntimeException( 'Database unavailable.' );
 		}
 
-		$created  = $this->createNewQuizStarter();
+		$created = $this->createNewQuizStarter();
+		update_post_meta( (int) $created['quiz_id'], PostTypes::META_QUESTION_SHELL, 1 );
+
 		$quizRepo = new WpPostQuizRepository( $wpdb );
 
 		$question = $quizRepo->saveQuestion(

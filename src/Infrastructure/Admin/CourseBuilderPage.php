@@ -161,8 +161,15 @@ final class CourseBuilderPage {
 			return;
 		}
 
-		$lessonId = isset( $_GET['lesson_id'] ) ? absint( $_GET['lesson_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$lessonId   = isset( $_GET['lesson_id'] ) ? absint( $_GET['lesson_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$quizId     = isset( $_GET['quiz_id'] ) ? absint( $_GET['quiz_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$questionId = isset( $_GET['question_id'] ) ? absint( $_GET['question_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		// Unattached quiz/question library editors (lesson_id = 0) stay on this page.
 		if ( $lessonId <= 0 ) {
+			if ( $quizId > 0 || $questionId > 0 ) {
+				return;
+			}
 			wp_safe_redirect( PostTypes::listUrl( PostTypes::LESSON ) );
 			exit;
 		}
@@ -241,12 +248,16 @@ final class CourseBuilderPage {
 			wp_die( esc_html__( 'You do not have permission to edit lessons.', 'mint-lms' ) );
 		}
 
-		$lessonId = isset( $_GET['lesson_id'] ) ? absint( $_GET['lesson_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( $lessonId <= 0 ) {
+		$lessonId   = isset( $_GET['lesson_id'] ) ? absint( $_GET['lesson_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$quizId     = isset( $_GET['quiz_id'] ) ? absint( $_GET['quiz_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$questionId = isset( $_GET['question_id'] ) ? absint( $_GET['question_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		// Standalone lesson, or unattached quiz/question (lesson_id = 0).
+		if ( $lessonId <= 0 && $quizId <= 0 && $questionId <= 0 ) {
 			wp_die( esc_html__( 'Lesson not found.', 'mint-lms' ) );
 		}
 
-		// Linked lessons redirect on load-*; standalone lessons render here.
+		// Linked lessons redirect on load-*; standalone lessons / library quizzes render here.
 		$renderer = new ViewRenderer();
 		$renderer->echo(
 			'admin/layout-builder',

@@ -29,7 +29,8 @@ function courseBuilder(courseId, opts = {}) {
   return {
     courseId,
     standaloneLessonId,
-    isStandalone: !Number(courseId) && standaloneLessonId > 0,
+    // Library editors (lesson / quiz / question) use courseId 0 — including quiz with lesson_id=0.
+    isStandalone: !Number(courseId),
     /** wp_localize_script strings — use in templates: t('untitledCourse') */
     t,
     attach: { courseId: 0, sectionId: 0, lessonId: 0, quizId: 0, changing: false },
@@ -2365,7 +2366,11 @@ function courseBuilder(courseId, opts = {}) {
 
       try {
         if (this.isStandalone) {
-          await this.loadStandaloneStructure();
+          if (Number(this.standaloneLessonId) > 0) {
+            await this.loadStandaloneStructure();
+          } else {
+            await this.loadStandaloneQuizLibraryStructure();
+          }
           return;
         }
 
@@ -2425,6 +2430,101 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
+    /**
+     * Quizzes / Questions library with no lesson parent (lesson_id = 0).
+     */
+    async loadStandaloneQuizLibraryStructure() {
+      this.linkedCourseId = 0;
+      this.linkedCourseTitle = '';
+      this.course = {
+        title: '',
+        slug: '',
+        status: 'draft',
+      };
+      this.sections = [
+        {
+          id: 0,
+          title: '',
+          sortOrder: 0,
+          lessons: [],
+        },
+      ];
+      this.expanded[0] = true;
+      this.courseQuizzes = [];
+      this.courseQuestions = [];
+
+      const params = new URLSearchParams(window.location.search);
+      const preferredQuizId = parseInt(params.get('quiz_id') || '0', 10);
+      if (preferredQuizId > 0) {
+        try {
+          const quiz = await mintApi(`quizzes/${preferredQuizId}`);
+          if (quiz?.id) {
+            const quizIsShell = !!quiz.questionShell;
+            this.courseQuizzes = [
+              {
+                id: quiz.id,
+                title: quiz.title,
+                lessonId: Number(quiz.lessonId) || 0,
+                lessonTitle: '',
+                courseId: Number(quiz.courseId) || 0,
+                sectionId: 0,
+                questionCount: (quiz.questions || []).length,
+                linked: false,
+                disposableHost: false,
+                questionShell: quizIsShell,
+              },
+            ];
+            this.courseQuestions = (quiz.questions || []).map((q) => {
+              const settings = q.settings && typeof q.settings === 'object' ? q.settings : {};
+              const displayTitle = (settings.displayTitle || '').trim();
+              return {
+                id: q.id,
+                title: displayTitle || q.prompt || q.title || 'New Question',
+                prompt: q.prompt || '',
+                lessonId: 0,
+                lessonTitle: '',
+                quizId: quiz.id,
+                quizTitle: quiz.title || 'New Quiz',
+                sectionId: 0,
+                status: this.normalizeMintContentStatus(q.status),
+                linked: false,
+                questionShell: quizIsShell,
+                settings,
+              };
+            });
+            this.course = {
+              title: quiz.title || 'New Quiz',
+              slug: '',
+              status: 'draft',
+            };
+          }
+        } catch {
+          // quiz may still be opening via selectQuizById
+        }
+      }
+
+      await this.loadAttachCourses();
+      if (
+        this.showQuizLessonAttachPanel?.() ||
+        this.fromQuizzes ||
+        this.fromQuestions
+      ) {
+        await this.loadAttachLessons({
+          preferLessonId: Number(this.suggestedAttachLessonId) || 0,
+        });
+      }
+      if (this.fromQuestions || this.showQuestionQuizAttachPanel?.()) {
+        await this.loadAttachQuizzes({
+          preferQuizId: Number(this.suggestedAttachQuizId) || 0,
+        });
+      }
+
+      this.$nextTick(() => {
+        this.initSortables();
+        this.initLessonEditor();
+      });
+    },
+
     async loadStandaloneStructure() {
       const lesson = await mintApi(`lessons/${this.standaloneLessonId}`);
       const featuredImageUrl = await this.resolveMediaUrl(lesson.featuredImageId);
@@ -2457,7 +2557,7 @@ function courseBuilder(courseId, opts = {}) {
               courseId: Number(lesson.courseId) || 0,
               status: lessonStatus,
               sortOrder: 0,
-              disposableHost: lesson.disposableHost !== false && this.isDisposableHostLesson(lesson),
+              disposableHost: false,
             },
           ],
         },
@@ -3943,10 +4043,10 @@ function courseBuilder(courseId, opts = {}) {
         });
         const lessonId = Number(quiz.lessonId) || 0;
         const quizId = Number(quiz.id) || Number(this.lessonQuiz.id) || 0;
-        // Detach clears course membership — open Quizzes library editor.
+        // Detach clears course membership — open Quizzes library editor (no host lesson).
         const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
         const url = new URL(base, window.location.href);
-        url.searchParams.set('lesson_id', String(lessonId));
+        if (lessonId > 0) url.searchParams.set('lesson_id', String(lessonId));
         if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
         url.searchParams.set('tab', 'quiz');
         url.searchParams.set('from', 'quizzes');
@@ -3991,10 +4091,10 @@ function courseBuilder(courseId, opts = {}) {
         });
         const lessonId = Number(quiz.lessonId) || 0;
         const quizId = Number(quiz.id) || 0;
-        // Detach clears course membership — open Questions library editor.
+        // Detach clears course membership — open Questions library editor (no host lesson).
         const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
         const url = new URL(base, window.location.href);
-        url.searchParams.set('lesson_id', String(lessonId));
+        if (lessonId > 0) url.searchParams.set('lesson_id', String(lessonId));
         if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
         url.searchParams.set('question_id', String(questionId));
         url.searchParams.set('tab', 'quiz');
@@ -9508,6 +9608,8 @@ function courseBuilder(courseId, opts = {}) {
       const lessonId = Number(
         this.lessonQuiz?.lessonId || this.selected?.lessonId || this.standaloneLessonId || 0
       );
+      // Unattached library quiz (no lesson parent) — treat like former disposable host for Attach UI.
+      if (lessonId <= 0) return true;
       // Standalone lesson library: this lesson is the authoring parent, not a disposable host.
       if (
         this.isLessonsLibraryFlow() &&
@@ -9516,6 +9618,7 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         return false;
       }
+      // Legacy disposable hosts may still exist until cleaned up.
       if (this.lessonQuiz?.disposableHost === true) return true;
       if (this.lessonQuiz?.linked === true) return false;
       if (this.selectedLesson && this.isDisposableHostLesson(this.selectedLesson)) return true;
