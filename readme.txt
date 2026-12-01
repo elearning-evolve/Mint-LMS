@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.66
+Stable tag: 1.1.67
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.67 =
+* After Add to course on a standalone lesson, Remove appears immediately without a page refresh.
 
 = 1.1.66 =
 * Standalone quiz shell hides the duplicate Quiz Settings rail button (header already has it).

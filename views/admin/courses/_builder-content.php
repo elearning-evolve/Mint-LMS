@@ -3973,7 +3973,23 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</div>
 								</div>
 								<div class="mint-settings-featured__body">
-									<div class="mint-settings-featured__field">
+									<div
+										class="mint-quiz-attach__selected mint-mb-3"
+										x-show="lessonCourseIsLinked() && !attach.changing"
+										x-cloak
+									>
+										<span class="mint-quiz-attach__check" aria-hidden="true">
+											<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+										</span>
+										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="lessonCourseAttachLabel()"></span>
+										<button
+											type="button"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
+											:disabled="attaching"
+											@click="detachLessonFromCourse()"
+										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+									</div>
+									<div class="mint-settings-featured__field" x-show="!lessonCourseIsLinked() || attach.changing" x-cloak>
 										<label class="mint-settings-featured__label"><?php esc_html_e( 'Course', 'mint-lms' ); ?></label>
 										<div
 											class="mint-settings-select"
@@ -4023,7 +4039,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</div>
 										</div>
 									</div>
-									<div class="mint-settings-featured__field">
+									<div class="mint-settings-featured__field" x-show="!lessonCourseIsLinked() || attach.changing" x-cloak>
 										<label class="mint-settings-featured__label"><?php esc_html_e( 'Lesson group (optional)', 'mint-lms' ); ?></label>
 										<div
 											class="mint-settings-select"
@@ -4073,16 +4089,32 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</div>
 										</div>
 									</div>
+									<div class="mint-flex mint-flex-wrap mint-gap-2" x-show="lessonCourseIsLinked() && !attach.changing" x-cloak>
+										<button
+											type="button"
+											class="mint-lesson-choose-file"
+											:disabled="attaching"
+											@click="startChangeCourse()"
+										><?php esc_html_e( 'Change', 'mint-lms' ); ?></button>
+									</div>
 									<button
 										type="button"
 										class="mint-builder-btn-publish"
-										x-show="attach.courseId"
+										x-show="attach.courseId && (!lessonCourseIsLinked() || attach.changing)"
 										x-cloak
 										@click="attachStandaloneToCourse()"
 										:disabled="!attach.courseId || attaching"
 									>
-										<span x-text="attaching ? t('adding') : t('addToCourse')"></span>
+										<span x-text="attaching ? t('adding') : (attach.changing ? t('save') : t('addToCourse'))"></span>
 									</button>
+									<button
+										type="button"
+										class="mint-assoc-card__cancel"
+										x-show="attach.changing"
+										x-cloak
+										:disabled="attaching"
+										@click="cancelChangeAssociation()"
+									><?php esc_html_e( 'Cancel', 'mint-lms' ); ?></button>
 								</div>
 							</aside>
 

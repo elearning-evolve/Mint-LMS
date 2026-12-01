@@ -3885,7 +3885,11 @@ function courseBuilder(courseId, opts = {}) {
 
     async startChangeCourse() {
       this.attach.changing = true;
-      this.attach.courseId = Number(this.courseId) || 0;
+      this.attach.courseId =
+        Number(this.courseId) ||
+        Number(this.linkedCourseId) ||
+        Number(this.selectedLesson?.courseId) ||
+        0;
       this.attach.sectionId = Number(this.selected?.sectionId || this.selectedLesson?.sectionId || 0);
       await this.loadAttachCourses();
       if (this.attach.courseId) {
@@ -9847,6 +9851,20 @@ function courseBuilder(courseId, opts = {}) {
           this.selectedLesson?.id &&
           !this.lessonSettingsView
       );
+    },
+
+    /** Standalone lesson already attached to a course (shows Remove without refresh). */
+    lessonCourseIsLinked() {
+      return (
+        Number(this.linkedCourseId || this.selectedLesson?.courseId || 0) > 0
+      );
+    },
+
+    lessonCourseAttachLabel() {
+      const title = String(
+        this.linkedCourseTitle || this.attachCourseLabel() || ''
+      ).trim();
+      return title || 'Course';
     },
 
     /** Course-builder lesson → Attach to Lesson Group (same rail as Quiz/Question). */
