@@ -2798,20 +2798,28 @@
   min-height: 36px;
 }
 
+/*
+ * Hierarchy guide lines (Lesson Group → Lesson → Quiz → Question):
+ * each nested children rail gets a mint dashed border-left in the gutter,
+ * so deeper levels show stacked guide lines like an outline tree.
+ */
 #mint-lms-root .mint-builder-tree-page__children {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-top: 6px;
-  padding: 8px;
-  border-radius: 12px;
-  background: rgba(152, 251, 203, 0.1);
-  border: 1px solid rgba(152, 251, 203, 0.45);
+  position: relative;
+  margin-top: 8px;
+  margin-left: 14px;
+  padding: 4px 0 2px 16px;
+  border: 0;
+  border-left: 2px dashed #98FBCB;
+  border-radius: 0;
+  background: transparent;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__branch {
   margin: 0;
-  border-color: rgba(15, 14, 26, 0.1);
+  border-color: rgba(15, 14, 26, 0.12);
   background: #FFFFFF;
   box-shadow: 0 2px 8px rgba(15, 14, 26, 0.04);
 }
@@ -2828,13 +2836,19 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children {
-  background: rgba(15, 14, 26, 0.025);
-  border-color: rgba(15, 14, 26, 0.08);
+  margin-left: 14px;
+  padding-left: 16px;
+  border-left: 2px dashed #7FE8B8;
+  background: transparent;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__branch {
-  border-color: rgba(152, 251, 203, 0.7);
+  border-color: rgba(152, 251, 203, 0.75);
   background: #FFFFFF;
+}
+
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__children {
+  border-left-color: #98FBCB;
 }
 
 #mint-lms-root .mint-tree-page-quizzes {
@@ -2855,7 +2869,7 @@
   gap: 10px;
   min-height: 0;
   background: #FFFFFF;
-  border: 1px solid rgba(15, 14, 26, 0.08);
+  border: 1.5px dashed rgba(152, 251, 203, 0.95);
   border-radius: 10px;
 }
 
