@@ -5303,7 +5303,8 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     navTabInk(key) {
-      return this.navTabActive(key) ? '#0F0E1A' : '#5C5C77';
+      // Active = ink; inactive = darker secondary so tabs stay readable on mint wash.
+      return this.navTabActive(key) ? '#0F0E1A' : '#3A3948';
     },
 
     navSectionList() {
