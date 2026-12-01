@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.49  
+**Stable tag:** 1.1.53  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.53
+
+- Attach to Lesson Remove on the Quizzes library quiz editor now detaches the lesson in the database so the association stays cleared after refresh.
+- Detaching a question from a standalone (lesson_id 0) quiz now moves it to a library shell instead of no-oping when it was the only question.
+- Remove / detach confirm copy matches the current interface (e.g. “Remove this lesson from Quiz?”).
 
 ### 1.1.52
 

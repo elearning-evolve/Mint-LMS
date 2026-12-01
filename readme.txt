@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.52
+Stable tag: 1.1.53
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.53 =
+* Attach to Lesson Remove on the Quizzes library quiz editor now detaches the lesson in the database so the association stays cleared after refresh.
+* Detaching a question from a standalone (lesson_id 0) quiz now moves it to a library shell instead of no-oping when it was the only question.
+* Remove / detach confirm copy matches the current interface (e.g. “Remove this lesson from Quiz?”).
 
 = 1.1.52 =
 * Quizzes library Overview lists unattached quizzes (lesson_id 0) and their questions instead of showing an empty linked-only list.

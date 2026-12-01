@@ -515,20 +515,20 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	/**
 	 * Detach question from its quiz — places it on a library shell quiz (lessonId/courseId = 0).
+	 *
+	 * Real standalone Quizzes-library quizzes also use lessonId/courseId = 0. Only skip when
+	 * the question is already on a question-shell host (already detached / library question).
 	 */
 	public function detachQuestionFromQuiz( int $questionId, int $userId ): QuizDto {
 		$question = $this->findQuestionOrFail( $questionId );
 		$current  = $this->findQuizOrFail( $question->quizId );
 		$this->assertCanManageQuiz( $userId, $current );
 
-		if ( $current->lessonId <= 0 && $current->courseId <= 0 ) {
-			$others = array_filter(
-				$this->quizRepository->findQuestionsByQuizId( $current->id ),
-				static fn( QuizQuestion $q ): bool => $q->id !== $questionId
-			);
-			if ( array() === $others ) {
-				return $this->get( $current->id, $userId );
-			}
+		$isQuestionShell = (bool) get_post_meta( $current->id, PostTypes::META_QUESTION_SHELL, true );
+
+		// Already a library question (shell host) — nothing to detach.
+		if ( $isQuestionShell && $current->lessonId <= 0 && $current->courseId <= 0 ) {
+			return $this->get( $current->id, $userId );
 		}
 
 		$hostQuiz = $this->quizRepository->saveQuiz(

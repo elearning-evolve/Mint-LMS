@@ -1614,7 +1614,9 @@ function courseBuilder(courseId, opts = {}) {
         quiz?.title ||
         (this.courseQuizzes || []).find((row) => Number(row.id) === quizId)?.title ||
         '';
-      if (!(await this.confirmDetach(this.detachCopy('quiz', title, quiz)))) return;
+      const fromHost =
+        this.isCourseBuilderSurface() && Number(this.courseId) > 0 ? 'course' : 'lesson';
+      if (!(await this.confirmDetach(this.detachCopy('quiz', title, quiz, fromHost)))) return;
       this.clearPersistedQuizAttachLesson(quizId);
       this.attaching = true;
       try {
@@ -1634,12 +1636,10 @@ function courseBuilder(courseId, opts = {}) {
           }
         }
         window.MintLMS.toast.success(
-          this.isCourseBuilderSurface() && Number(this.courseId) > 0
-            ? 'Quiz removed from course.'
-            : 'Quiz detached from lesson.'
+          fromHost === 'course' ? 'Quiz removed from course.' : 'Quiz removed from lesson.'
         );
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not detach quiz.');
+        window.MintLMS.toast.error(err.message || 'Could not remove quiz.');
       } finally {
         this.attaching = false;
       }
@@ -1653,7 +1653,7 @@ function courseBuilder(courseId, opts = {}) {
       const courseId = Number(this.courseId) || 0;
       if (!lessonId || !courseId) return;
       const title = lesson?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson)))) return;
+      if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson, 'section')))) return;
       this.attaching = true;
       try {
         await mintApi(`lessons/${lessonId}/attach`, {
@@ -1664,10 +1664,10 @@ function courseBuilder(courseId, opts = {}) {
           }),
         });
         this.relocateLessonInTree(lessonId, 0);
-        window.MintLMS.toast.success('Lesson detached from lesson group.');
+        window.MintLMS.toast.success('Lesson removed from lesson group.');
         this.$nextTick(() => this.initSortables());
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not detach lesson.');
+        window.MintLMS.toast.error(err.message || 'Could not remove lesson from lesson group.');
       } finally {
         this.attaching = false;
       }
@@ -3237,7 +3237,13 @@ function courseBuilder(courseId, opts = {}) {
       const courseId = Number(this.courseId) || 0;
       if (!lessonId || !courseId) return;
       const title = this.selectedLesson?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('lesson', title, this.selectedLesson)))) return;
+      if (
+        !(await this.confirmDetach(
+          this.detachCopy('lesson', title, this.selectedLesson, 'section')
+        ))
+      ) {
+        return;
+      }
       this.attaching = true;
       try {
         await mintApi(`lessons/${lessonId}/attach`, {
@@ -3252,10 +3258,10 @@ function courseBuilder(courseId, opts = {}) {
           this.selected = { ...this.selected, sectionId: 0 };
         }
         this.attach.sectionId = 0;
-        window.MintLMS.toast.success('Lesson detached from lesson group.');
+        window.MintLMS.toast.success('Lesson removed from lesson group.');
         this.$nextTick(() => this.initSortables());
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not detach from lesson group.');
+        window.MintLMS.toast.error(err.message || 'Could not remove from lesson group.');
       } finally {
         this.attaching = false;
       }
@@ -4013,8 +4019,15 @@ function courseBuilder(courseId, opts = {}) {
     async detachLessonFromCourse() {
       const lessonId = Number(this.selectedLesson?.id || this.standaloneLessonId || 0);
       if (!lessonId) return;
-      const title = this.selectedLesson?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('lesson', title, this.selectedLesson)))) {
+      // Lesson interface → linked course Remove: "Remove this course from Lesson?"
+      const courseTitle =
+        this.attachCourseLabel() ||
+        this.linkedCourseTitle ||
+        this.course?.title ||
+        '';
+      if (
+        !(await this.confirmDetach(this.detachCopy('course', courseTitle, null, 'lesson')))
+      ) {
         return;
       }
       this.attaching = true;
@@ -4024,10 +4037,10 @@ function courseBuilder(courseId, opts = {}) {
         const url = new URL(base, window.location.href);
         url.searchParams.set('lesson_id', String(lesson.id || lessonId));
         url.searchParams.set('from', 'lessons');
-        window.MintLMS.toast.success('Lesson removed from course.');
+        window.MintLMS.toast.success('Course removed from lesson.');
         window.location.href = url.toString();
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not remove from course.');
+        window.MintLMS.toast.error(err.message || 'Could not remove course from lesson.');
       } finally {
         this.attaching = false;
       }
@@ -4041,11 +4054,22 @@ function courseBuilder(courseId, opts = {}) {
 
     async detachQuizFromLesson() {
       if (!this.lessonQuiz?.id) return;
-      const title = this.lessonQuiz?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('quiz', title, this.lessonQuiz)))) {
+      // Quiz interface → Attach to Lesson Remove: "Remove this lesson from Quiz?"
+      const lessonTitle =
+        this.quizAttachSelectedLabel() ||
+        this.breadcrumbParentLessonTitle() ||
+        this.attachLessonLabel() ||
+        '';
+      const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
+      if (
+        !(await this.confirmDetach(
+          leftCourse
+            ? this.detachCopy('quiz', this.lessonQuiz?.title || '', this.lessonQuiz, 'course')
+            : this.detachCopy('lesson', lessonTitle, null, 'quiz')
+        ))
+      ) {
         return;
       }
-      const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
       this.clearPersistedQuizAttachLesson(this.lessonQuiz.id);
       this.suggestedAttachLessonId = 0;
       this.fromLessonOrigin = false;
@@ -4066,11 +4090,11 @@ function courseBuilder(courseId, opts = {}) {
         url.searchParams.set('from', 'quizzes');
 
         window.MintLMS.toast.success(
-          leftCourse ? 'Quiz removed from course.' : 'Quiz removed from lesson.'
+          leftCourse ? 'Quiz removed from course.' : 'Lesson removed from quiz.'
         );
         window.location.href = url.toString();
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not remove quiz.');
+        window.MintLMS.toast.error(err.message || 'Could not remove lesson from quiz.');
       } finally {
         this.attaching = false;
       }
@@ -4085,15 +4109,28 @@ function courseBuilder(courseId, opts = {}) {
     async detachQuestionFromQuiz() {
       const questionId = Number(this.activeQuestion?.id || this.selected?.questionId || 0);
       if (!questionId) return;
-      const title =
+      // Question interface → Attach to Quiz Remove: "Remove this quiz from Question?"
+      const quizTitle =
+        this.questionAttachSelectedLabel() ||
+        this.breadcrumbQuizLabel() ||
+        this.attachQuizLabel() ||
+        this.lessonQuiz?.title ||
+        '';
+      const questionTitle =
         this.activeQuestion?.title ||
         this.activeQuestion?.prompt ||
         this.t('newQuestion') ||
         '';
-      if (!(await this.confirmDetach(this.detachCopy('question', title)))) {
+      const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
+      if (
+        !(await this.confirmDetach(
+          leftCourse
+            ? this.detachCopy('question', questionTitle, null, 'course')
+            : this.detachCopy('quiz', quizTitle, null, 'question')
+        ))
+      ) {
         return;
       }
-      const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
       this.clearPersistedQuestionAttachQuiz(questionId);
       this.suggestedAttachQuizId = 0;
       this.fromQuizOrigin = false;
@@ -4115,11 +4152,11 @@ function courseBuilder(courseId, opts = {}) {
         url.searchParams.set('from', 'questions');
 
         window.MintLMS.toast.success(
-          leftCourse ? 'Question removed from course.' : 'Question removed from quiz.'
+          leftCourse ? 'Question removed from course.' : 'Quiz removed from question.'
         );
         window.location.href = url.toString();
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not remove question.');
+        window.MintLMS.toast.error(err.message || 'Could not remove quiz from question.');
       } finally {
         this.attaching = false;
       }
@@ -6774,7 +6811,7 @@ function courseBuilder(courseId, opts = {}) {
         '';
       const quizRow =
         item || (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === quizId) || null;
-      if (!(await this.confirmDetach(this.detachCopy('quiz', title, quizRow)))) return;
+      if (!(await this.confirmDetach(this.detachCopy('quiz', title, quizRow, 'course')))) return;
       this.clearPersistedQuizAttachLesson(quizId);
       this.attaching = true;
       try {
@@ -6814,7 +6851,7 @@ function courseBuilder(courseId, opts = {}) {
         (this.courseQuestions || []).find((question) => Number(question.id) === questionId)
           ?.title ||
         '';
-      if (!(await this.confirmDetach(this.detachCopy('question', title)))) return;
+      if (!(await this.confirmDetach(this.detachCopy('question', title, null, 'course')))) return;
       this.clearPersistedQuestionAttachQuiz(questionId);
       this.attaching = true;
       try {
@@ -7948,7 +7985,9 @@ function courseBuilder(courseId, opts = {}) {
         this.quizQuestionListTitle?.(question) ||
         (this.courseQuestions || []).find((row) => Number(row.id) === questionId)?.title ||
         '';
-      if (!(await this.confirmDetach(this.detachCopy('question', title)))) return;
+      const fromHost =
+        this.isCourseBuilderSurface() && Number(this.courseId) > 0 ? 'course' : 'quiz';
+      if (!(await this.confirmDetach(this.detachCopy('question', title, null, fromHost)))) return;
       this.clearPersistedQuestionAttachQuiz(questionId);
       this.suggestedAttachQuizId = 0;
       this.fromQuizOrigin = false;
@@ -7980,12 +8019,12 @@ function courseBuilder(courseId, opts = {}) {
           this.questionAnswerReady = false;
         }
         window.MintLMS.toast.success(
-          this.isCourseBuilderSurface() && Number(this.courseId) > 0
+          fromHost === 'course'
             ? 'Question removed from course.'
-            : 'Question detached from quiz.'
+            : 'Question removed from quiz.'
         );
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not detach question.');
+        window.MintLMS.toast.error(err.message || 'Could not remove question.');
       } finally {
         this.attaching = false;
       }
@@ -9662,12 +9701,14 @@ function courseBuilder(courseId, opts = {}) {
 
     quizAttachSelectedLabel() {
       if (Number(this.attach.lessonId) > 0) {
-        return this.attachLessonLabel() || '';
+        return this.attachLessonLabel() || this.breadcrumbParentLessonTitle() || '';
       }
-      if (this.showSidebarLessonParent()) {
+      // Quizzes library hides Lesson parent chrome, but a real DB link still needs a chip label.
+      if (this.showSidebarLessonParent() || this.quizHasRealLessonParent()) {
         return (
           this.breadcrumbParentLessonTitle() ||
           this.breadcrumbQuizContextTitle() ||
+          this.attachLessonLabel() ||
           ''
         );
       }
@@ -9675,7 +9716,9 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async clearQuizAttachSelection() {
-      if (this.showSidebarLessonParent()) {
+      // Quizzes library hides Lesson parent chrome, but Remove must still detach a real DB link.
+      // Otherwise only attach.lessonId clears locally and refresh restores the lesson from the API.
+      if (this.showSidebarLessonParent() || this.quizHasRealLessonParent()) {
         await this.detachQuizFromLesson();
         return;
       }
@@ -9699,16 +9742,19 @@ function courseBuilder(courseId, opts = {}) {
 
     questionAttachSelectedLabel() {
       if (Number(this.attach.quizId) > 0) {
-        return this.attachQuizLabel() || '';
+        return this.attachQuizLabel() || this.breadcrumbQuizLabel() || '';
       }
-      if (this.showSidebarQuizParent()) {
-        return this.breadcrumbQuizLabel() || '';
+      // Same as quiz↔lesson: real DB parent must keep a chip even when sidebar chrome is hidden.
+      if (this.showSidebarQuizParent() || this.questionHasRealQuizParent()) {
+        return this.breadcrumbQuizLabel() || this.attachQuizLabel() || '';
       }
       return '';
     },
 
     async clearQuestionAttachSelection() {
-      if (this.showSidebarQuizParent()) {
+      // Mirror quiz↔lesson: detach whenever a real quiz parent exists, not only when
+      // Parent Quiz chrome is visible (Quizzes library / standaloneQuiz → Question).
+      if (this.showSidebarQuizParent() || this.questionHasRealQuizParent()) {
         await this.detachQuestionFromQuiz();
         return;
       }
@@ -10428,7 +10474,55 @@ function courseBuilder(courseId, opts = {}) {
       };
     },
 
-    detachCopy(kind, itemTitle, item = null) {
+    /**
+     * Confirm copy for Remove / detach — oriented to the current interface.
+     * Example (Quiz → Attach to Lesson Remove): "Remove this lesson from Quiz?"
+     *
+     * @param {string} kind What is being removed: lesson|quiz|question|course|section
+     * @param {string} itemTitle Bold name in the dialog body
+     * @param {object|null} item Optional row for child-count chips
+     * @param {string|null} fromHost Host interface: course|lesson|quiz|question|section
+     */
+    detachCopy(kind, itemTitle, item = null, fromHost = null) {
+      const kindKey = String(kind || '').toLowerCase();
+      const hostKey = String(
+        fromHost ||
+          (this.isCourseBuilderSurface() && Number(this.courseId) > 0
+            ? 'course'
+            : kindKey === 'quiz'
+              ? 'lesson'
+              : kindKey === 'question'
+                ? 'quiz'
+                : kindKey === 'lesson'
+                  ? 'section'
+                  : 'course')
+      ).toLowerCase();
+
+      const kindWord =
+        {
+          lesson: 'lesson',
+          quiz: 'quiz',
+          question: 'question',
+          course: 'course',
+          section: 'lesson group',
+        }[kindKey] || 'item';
+      const hostLabel =
+        {
+          course: 'Course',
+          lesson: 'Lesson',
+          quiz: 'Quiz',
+          question: 'Question',
+          section: 'Lesson Group',
+        }[hostKey] || 'Course';
+      const hostLower =
+        {
+          course: 'course',
+          lesson: 'lesson',
+          quiz: 'quiz',
+          question: 'question',
+          section: 'lesson group',
+        }[hostKey] || 'course';
+
       const name = String(itemTitle || '').trim();
       const label =
         name ||
@@ -10436,55 +10530,42 @@ function courseBuilder(courseId, opts = {}) {
           lesson: 'This lesson',
           quiz: 'This quiz',
           question: 'This question',
-        }[kind] || 'This item');
+          course: 'This course',
+          section: 'This lesson group',
+        }[kindKey] || 'This item');
+
       let countLabel = '';
-      if (kind === 'lesson') {
+      if (kindKey === 'lesson') {
         countLabel = this.lessonChildCountLabel(item || { id: 0 });
-      } else if (kind === 'quiz') {
+      } else if (kindKey === 'quiz') {
         countLabel = this.quizChildCountLabel(item || { id: 0 });
       }
-      const onCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
-      if (kind === 'lesson') {
-        if (onCourse) {
-          return {
-            title: 'Remove from course?',
-            name: label,
-            body: 'will be removed from this course. It stays in your Lessons library — you can add it to a course later.',
-            note: 'This does not move the lesson to trash.',
-            countLabel,
-            confirmLabel: 'Remove from course',
-          };
-        }
-        return {
-          title: 'Detach this lesson?',
-          name: label,
-          body: 'will be removed from this lesson group. It stays in the course — you can attach it to another group later.',
-          note: 'This does not move the lesson to trash.',
-          countLabel,
-          confirmLabel: 'Detach',
-        };
-      }
-      if (kind === 'quiz') {
-        return {
-          title: onCourse ? 'Remove from course?' : 'Detach this quiz?',
-          name: label,
-          body: onCourse
-            ? 'will be removed from this course. It stays in your Quizzes library — you can add it to a lesson later.'
-            : 'will be removed from this lesson. You can attach it to another lesson later.',
-          note: 'This does not move the quiz to trash.',
-          countLabel,
-          confirmLabel: onCourse ? 'Remove from course' : 'Detach',
-        };
-      }
+
+      const libraryHint =
+        {
+          lesson: 'It stays in your Lessons library — you can add it to a course later.',
+          quiz: 'It stays in your Quizzes library — you can add it to a lesson later.',
+          question: 'It stays in your Questions library — you can add it to a quiz later.',
+          course: 'The lesson stays in your Lessons library.',
+          section: 'It stays in the course — you can attach it to another group later.',
+        }[kindKey] || 'You can attach it again later.';
+
+      const note =
+        {
+          lesson: 'This does not move the lesson to trash.',
+          quiz: 'This does not move the quiz to trash.',
+          question: 'This does not move the question to trash.',
+          course: 'This does not move the lesson or course to trash.',
+          section: 'This does not move the lesson to trash.',
+        }[kindKey] || 'This does not move anything to trash.';
+
       return {
-        title: onCourse ? 'Remove from course?' : 'Detach this question?',
+        title: `Remove this ${kindWord} from ${hostLabel}?`,
         name: label,
-        body: onCourse
-          ? 'will be removed from this course. It stays in your Questions library — you can add it to a quiz later.'
-          : 'will be removed from this quiz. You can attach it to another quiz later.',
-        note: 'This does not move the question to trash.',
-        countLabel: '',
-        confirmLabel: onCourse ? 'Remove from course' : 'Detach',
+        body: `will be removed from this ${hostLower}. ${libraryHint}`,
+        note,
+        countLabel,
+        confirmLabel: `Remove from ${hostLabel}`,
       };
     },
 
@@ -10606,7 +10687,7 @@ function courseBuilder(courseId, opts = {}) {
         lessonFromSection ||
         (Number(this.selectedLesson?.id) === lid ? this.selectedLesson : null);
       const title = lesson?.title || this.selectedLesson?.title || '';
-      if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson)))) return;
+      if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson, 'course')))) return;
       this.attaching = true;
       try {
         await mintApi(`lessons/${lid}/detach`, { method: 'POST', body: '{}' });
