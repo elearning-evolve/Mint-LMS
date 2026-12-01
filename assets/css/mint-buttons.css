@@ -550,11 +550,38 @@
   box-shadow: var(--mint-btn-glow-danger-active) !important;
 }
 
-/* Text-link Edit / Remove / Collapse / chevron — lift only (keep look) */
-#mint-lms-root .mint-builder-tree-page__edit:hover,
-#mint-lms-root button.mint-builder-tree-page__edit:hover,
-#mint-lms-root .mint-builder-tree-page__remove:hover,
-#mint-lms-root button.mint-builder-tree-page__remove:hover,
+/* Hierarchy Edit — compact secondary outline */
+#mint-lms-root .mint-builder-tree-page__edit:hover:not(:disabled),
+#mint-lms-root button.mint-builder-tree-page__edit:hover:not(:disabled) {
+  background: var(--mint-btn-outline-hover-bg) !important;
+  border-color: var(--mint-btn-outline-hover-border) !important;
+  text-decoration: none !important;
+  transform: translateY(-2px) !important;
+  box-shadow: var(--mint-btn-glow) !important;
+}
+
+#mint-lms-root .mint-builder-tree-page__edit:active:not(:disabled),
+#mint-lms-root button.mint-builder-tree-page__edit:active:not(:disabled) {
+  transform: translateY(0) !important;
+  box-shadow: var(--mint-btn-glow-active) !important;
+}
+
+/* Hierarchy Remove — compact danger outline */
+#mint-lms-root .mint-builder-tree-page__remove:hover:not(:disabled),
+#mint-lms-root button.mint-builder-tree-page__remove:hover:not(:disabled) {
+  background-color: var(--mint-danger-wash) !important;
+  text-decoration: none !important;
+  transform: translateY(-2px) !important;
+  box-shadow: var(--mint-btn-glow-danger) !important;
+}
+
+#mint-lms-root .mint-builder-tree-page__remove:active:not(:disabled),
+#mint-lms-root button.mint-builder-tree-page__remove:active:not(:disabled) {
+  transform: translateY(0) !important;
+  box-shadow: var(--mint-btn-glow-danger-active) !important;
+}
+
+/* Text-link Collapse / chevron / other removes — lift only (keep look) */
 #mint-lms-root .mint-builder-tree-page__collapse:hover,
 #mint-lms-root button.mint-builder-tree-page__collapse:hover,
 #mint-lms-root .mint-builder-tree-page__toggle:hover,
@@ -573,10 +600,6 @@
   background: rgba(152, 251, 203, 0.18) !important;
 }
 
-#mint-lms-root .mint-builder-tree-page__edit:active,
-#mint-lms-root button.mint-builder-tree-page__edit:active,
-#mint-lms-root .mint-builder-tree-page__remove:active,
-#mint-lms-root button.mint-builder-tree-page__remove:active,
 #mint-lms-root .mint-builder-tree-page__collapse:active,
 #mint-lms-root button.mint-builder-tree-page__collapse:active,
 #mint-lms-root .mint-builder-tree-page__toggle:active,

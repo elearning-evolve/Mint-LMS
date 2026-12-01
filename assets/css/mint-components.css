@@ -3003,46 +3003,25 @@
   cursor: not-allowed;
 }
 
+/* Compact row actions — sit next to + Add without crowding the hierarchy */
 #mint-lms-root .mint-builder-tree-page__edit,
 #mint-lms-root .mint-builder-tree-page__remove {
   flex: none;
-  display: inline-flex;
-  align-items: center;
+  height: 28px;
+  min-height: 28px;
   margin-left: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition: var(--mint-btn-transition);
+  text-decoration: none;
 }
 
-#mint-lms-root .mint-builder-tree-page__edit {
-  color: #0F0E1A;
-}
-
-#mint-lms-root .mint-builder-tree-page__edit:hover {
-  color: #083D31;
-  text-decoration: underline;
-  background: transparent;
-  transform: translateY(-2px);
-}
-
-#mint-lms-root .mint-builder-tree-page__remove {
-  color: #C22B2B;
-}
-
+#mint-lms-root .mint-builder-tree-page__edit:hover,
 #mint-lms-root .mint-builder-tree-page__remove:hover {
-  color: #A93226;
-  text-decoration: underline;
-  background: transparent;
-  transform: translateY(-2px);
+  text-decoration: none;
 }
 
 #mint-lms-root .mint-builder-tree-page__toggle:hover {
