@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.61
+Stable tag: 1.1.62
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.62 =
+* Preview stays on Course builder lesson/quiz edit only; standalone/library shells, question editor, and settings/overview/hierarchy hide it. Standalone lesson rail no longer duplicates Lesson Settings.
 
 = 1.1.61 =
 * Course builder Overview, lesson-group list, attach, and question editor Edit/Remove use the same compact outline buttons.

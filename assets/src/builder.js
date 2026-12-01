@@ -3843,6 +3843,13 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
+    /**
+     * Preview visibility (Mint rule):
+     * - Course builder lesson/quiz edit → yes
+     * - Standalone / library shells → no (Settings already in header)
+     * - Question editor → no
+     * - Settings / Hierarchy / Overview → no
+     */
     showHeaderPreviewButton() {
       if (this.lessonSettingsView || this.quizSettingsView) {
         return false;
@@ -3851,6 +3858,20 @@ function courseBuilder(courseId, opts = {}) {
         return false;
       }
       if (this.selected?.type === 'question' || this.questionEditorActive) {
+        return false;
+      }
+      if (
+        this.isStandalone ||
+        this.showLessonShellSwitcher() ||
+        this.showQuizShellSwitcher() ||
+        this.isLessonsLibraryFlow() ||
+        this.isQuizzesLibraryFlow() ||
+        this.isQuestionsLibraryFlow()
+      ) {
+        return false;
+      }
+      // Only the in-course builder surface.
+      if (!this.isCourseBuilderSurface()) {
         return false;
       }
       if (this.selected?.type === 'lesson') {
