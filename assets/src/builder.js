@@ -2131,11 +2131,20 @@ function courseBuilder(courseId, opts = {}) {
           url.searchParams.delete('tab');
           this.clearPersistedLessonGroupSelection();
           // Persist lesson→quiz context so Attach to Lesson stays prefilled after refresh.
-          if (this.fromLessonOrigin) {
+          // Never rewrite Quizzes-library entry into Lesson chrome after associate.
+          if (
+            this.fromLessonOrigin &&
+            !this.fromQuizzes &&
+            !this.isQuizzesLibraryFlow() &&
+            !this.isStandaloneQuizSurface()
+          ) {
             url.searchParams.set('origin', 'lesson');
             if (this.isStandalone && !url.searchParams.get('from')) {
               url.searchParams.set('from', 'lessons');
             }
+          } else if (this.fromQuizzes || this.isQuizzesLibraryFlow() || this.isStandaloneQuizSurface()) {
+            url.searchParams.set('from', 'quizzes');
+            url.searchParams.set('origin', 'quiz');
           }
         } else if (type === 'question') {
           const lessonId = Number(options.lessonId ?? this.selected?.lessonId ?? 0);
@@ -2811,7 +2820,10 @@ function courseBuilder(courseId, opts = {}) {
       if (preferred > 0) {
         this.attach.lessonId = ensureAttachLessonRow(preferred);
         this.suggestedAttachLessonId = preferred;
-        this.fromLessonOrigin = true;
+        // Prefill Attach only — do not rewrite Quizzes-library chrome into Lesson-origin.
+        if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
+          this.fromLessonOrigin = true;
+        }
         this.persistQuizAttachLesson(
           this.lessonQuiz?.id || this.selected?.quizId || 0,
           preferred
@@ -2870,7 +2882,8 @@ function courseBuilder(courseId, opts = {}) {
         this.lessonQuiz = this.normalizeQuiz(quiz);
         this.attach.lessonId = 0;
         this.attach.changing = false;
-        this.fromLessonOrigin = true;
+        // Quizzes-library entry stays Quiz → Question — do not flip into Lesson-origin chrome.
+        this.fromLessonOrigin = false;
         this.suggestedAttachLessonId = lessonId;
         this.persistQuizAttachLesson(linkedQuizId, lessonId);
 
@@ -2882,6 +2895,7 @@ function courseBuilder(courseId, opts = {}) {
         this.fromQuizzes = true;
         this.fromQuestions = false;
         this.fromBuilderOrigin = false;
+        this.fromLessons = false;
         this.standaloneLessonId = lessonId;
         if (courseId > 0) {
           this.linkedCourseId = courseId;
@@ -4887,16 +4901,22 @@ function courseBuilder(courseId, opts = {}) {
         return false;
       }
 
-      // Standalone quiz (Quizzes → Open in builder): Quiz always; Lesson when parent exists; Question after children.
+      // Standalone quiz (Quizzes → Open in builder): Quiz → Question only.
+      // Attach to Lesson must not insert a Lesson tab — entry chrome stays forward-only.
       if (this.isStandaloneQuizSurface()) {
-        if (kind === 'section' || kind === 'tree') return false;
+        if (kind === 'section' || kind === 'tree' || kind === 'lesson') return false;
         if (kind === 'quiz') return true;
-        if (kind === 'lesson') {
-          return this.showSidebarLessonParent() || this.quizHasRealLessonParent();
-        }
         if (kind === 'question') {
           return this.standaloneHasQuestions();
         }
+        return false;
+      }
+
+      // Standalone + Quizzes entry (even if flags flicker after attach): Quiz → Question only.
+      if (this.isStandalone && this.fromQuizzes && !this.fromQuestions) {
+        if (kind === 'section' || kind === 'tree' || kind === 'lesson') return false;
+        if (kind === 'quiz') return true;
+        if (kind === 'question') return this.standaloneHasQuestions();
         return false;
       }
 
@@ -4929,12 +4949,9 @@ function courseBuilder(courseId, opts = {}) {
         return false;
       }
 
-      // Quizzes library on a course: Quiz → Question; Lesson when a real parent exists.
+      // Quizzes library: Quiz → Question only (even after Attach to Lesson).
       if (this.isQuizzesLibraryFlow()) {
-        if (kind === 'section' || kind === 'tree') return false;
-        if (kind === 'lesson') {
-          return this.showSidebarLessonParent() || this.quizHasRealLessonParent();
-        }
+        if (kind === 'section' || kind === 'tree' || kind === 'lesson') return false;
         if (kind === 'quiz') return true;
         if (kind === 'question') {
           return (this.courseQuestions || []).some((question) => Number(question?.id) > 0);
@@ -7102,8 +7119,11 @@ function courseBuilder(courseId, opts = {}) {
         }
         if (parentLessonId > 0) {
           this.suggestedAttachLessonId = parentLessonId;
-          // Keep Attach-to-Lesson restored after Overview → open quiz (and refresh).
-          this.fromLessonOrigin = true;
+          // Restore Attach prefill only. Quizzes-library entry must stay Quiz → Question
+          // even after the quiz is associated with a lesson.
+          if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
+            this.fromLessonOrigin = true;
+          }
           this.persistQuizAttachLesson(
             Number(this.lessonQuiz?.id || preferredQuizId || 0),
             parentLessonId
@@ -9775,6 +9795,11 @@ function courseBuilder(courseId, opts = {}) {
 
     /** Show Lesson parent in quiz/question sidebar (course, or lesson→quiz flow). */
     showSidebarLessonParent() {
+      // Quizzes library / standalone quiz shell: forward chrome only (Quiz → Question).
+      // Association stays in Attach to Lesson — never a Lesson nav/breadcrumb jump.
+      if (this.isStandaloneQuizSurface() || this.isQuizzesLibraryFlow() || (this.fromQuizzes && !this.fromQuestions)) {
+        return false;
+      }
       const parentLessonId = Number(
         this.lessonQuiz?.lessonId || this.selected?.lessonId || this.standaloneLessonId || 0
       );

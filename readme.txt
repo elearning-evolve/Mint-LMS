@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.51
+Stable tag: 1.1.52
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -75,7 +75,7 @@ Suggested privacy-policy text is also offered under **Settings → Privacy** whe
 
 == Changelog ==
 
-= 1.1.51 =
+= 1.1.52 =
 * Quizzes library Overview lists unattached quizzes (lesson_id 0) and their questions instead of showing an empty linked-only list.
 
 = 1.1.49 =
