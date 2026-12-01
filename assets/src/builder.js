@@ -4741,30 +4741,43 @@ function courseBuilder(courseId, opts = {}) {
 
     /**
      * Library chrome to restore after WP editor → Open in Mint.
-     * lessons = Lesson→Quiz→Question; quizzes = Quiz→Question (+ Lesson when parent exists);
-     * questions = Question (+ Quiz/Lesson parents when they exist).
-     * Course builder must NOT send a library `from` — empty + origin=builder restores
-     * Course → Lesson Group → Lesson chrome after the round-trip.
+     * Entry chrome wins globally: Lesson/Quiz/Question starts must NOT upgrade to
+     * Course → Lesson Group after a WP round-trip (even when the item is course-linked).
+     * Only a true Course-builder entry sends empty from + origin=builder.
      */
     mintReturnFrom() {
-      if (this.isCourseBuilderSurface() || this.fromBuilderOrigin) {
-        return '';
-      }
       if (this.fromQuestions || this.isQuestionsLibraryFlow()) return 'questions';
-      if (this.isLessonsLibraryFlow() || (this.fromLessons && !this.fromQuizzes)) return 'lessons';
-      if (this.isQuizzesLibraryFlow() || this.fromQuizzes) return 'quizzes';
-      if (this.fromLessons) return 'lessons';
+      if (this.fromQuizzes || this.isQuizzesLibraryFlow()) return 'quizzes';
+      if (
+        this.fromLessonOrigin ||
+        this.fromLessons ||
+        this.isLessonsLibraryFlow() ||
+        this.showLessonShellSwitcher()
+      ) {
+        return 'lessons';
+      }
+      if (this.fromQuizOrigin || this.showQuizShellSwitcher()) return 'quizzes';
+      // Pure Course builder entry only.
+      if (this.fromBuilderOrigin || this.isCourseBuilderSurface()) return '';
       return '';
     },
 
     mintReturnOrigin() {
-      // Course builder wins over lesson/quiz origin flags set while editing inside a course.
-      if (this.isCourseBuilderSurface() || this.fromBuilderOrigin) {
-        return 'builder';
-      }
-      if (this.fromLessonOrigin || this.isLessonsLibraryFlow()) return 'lesson';
-      if (this.fromQuizOrigin || this.isQuizzesLibraryFlow()) return 'quiz';
+      // Author entry chrome first — never overwrite Lessons/Quizzes/Questions with builder.
       if (this.fromQuestions || this.isQuestionsLibraryFlow()) return 'question';
+      if (this.fromQuizzes || this.isQuizzesLibraryFlow() || this.showQuizShellSwitcher()) {
+        return 'quiz';
+      }
+      if (
+        this.fromLessonOrigin ||
+        this.fromLessons ||
+        this.isLessonsLibraryFlow() ||
+        this.showLessonShellSwitcher()
+      ) {
+        return 'lesson';
+      }
+      if (this.fromQuizOrigin) return 'quiz';
+      if (this.fromBuilderOrigin || this.isCourseBuilderSurface()) return 'builder';
       return '';
     },
 

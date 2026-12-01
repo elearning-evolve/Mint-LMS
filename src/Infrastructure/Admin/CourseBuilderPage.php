@@ -192,11 +192,17 @@ final class CourseBuilderPage {
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		// Course builder return: never force library from=lessons (that hides Lesson Group chrome).
+		// Full Course hierarchy only for origin=builder. Lesson/Quiz/Question entry keeps library from=.
 		if ( 'builder' === $origin ) {
 			$from = '';
 		} elseif ( '' === $from ) {
-			$from = 'lessons';
+			if ( 'quiz' === $origin ) {
+				$from = 'quizzes';
+			} elseif ( 'question' === $origin ) {
+				$from = 'questions';
+			} else {
+				$from = 'lessons';
+			}
 		}
 
 		$url = 'admin.php?page=mint-lms-builder&course_id=' . $courseId

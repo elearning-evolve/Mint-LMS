@@ -130,11 +130,19 @@ final class PostTypeRegistrar {
 		$origin        = $ctx['origin'];
 		$from          = $ctx['from'];
 
-		// Course builder round-trip: restore full Course → Group → Lesson chrome.
+		// Author entry chrome wins. Only origin=builder restores Course → Group chrome.
 		if ( 'builder' === $origin ) {
 			$from = '';
 		} elseif ( '' === $from ) {
-			$from = $questionId > 0 ? 'questions' : 'quizzes';
+			if ( 'lesson' === $origin ) {
+				$from = 'lessons';
+			} elseif ( 'quiz' === $origin ) {
+				$from = 'quizzes';
+			} elseif ( 'question' === $origin ) {
+				$from = 'questions';
+			} else {
+				$from = $questionId > 0 ? 'questions' : 'quizzes';
+			}
 		}
 
 		// Keep the author's entry chrome (Lesson → Quiz → Question, etc).
@@ -142,8 +150,9 @@ final class PostTypeRegistrar {
 		$courseId = (int) $target['course_id'];
 		$lessonId = (int) $target['lesson_id'];
 
-		if ( $courseId > 0 ) {
-			// Always reopen Course builder when the quiz/question sits in a course.
+		// Full Course hierarchy only when the author started in Course builder.
+		// Course-linked lesson/quiz/question keep library chrome via from=/origin=.
+		if ( 'builder' === $origin && $courseId > 0 ) {
 			$args = array(
 				'page'      => 'mint-lms-builder',
 				'course_id' => $courseId,
@@ -152,6 +161,26 @@ final class PostTypeRegistrar {
 			);
 			if ( $lessonId > 0 ) {
 				$args['lesson_id'] = $lessonId;
+			}
+		} elseif ( $courseId > 0 && $lessonId > 0 && '' !== $from ) {
+			// Linked item, but entry was Lessons/Quizzes/Questions — keep that shell.
+			$args = array(
+				'page'      => 'mint-lms-builder',
+				'course_id' => $courseId,
+				'lesson_id' => $lessonId,
+				'quiz_id'   => $quizId,
+				'tab'       => 'quiz',
+				'from'      => $from,
+			);
+		} elseif ( $courseId > 0 && $lessonId <= 0 ) {
+			$args = array(
+				'page'      => 'mint-lms-builder',
+				'course_id' => $courseId,
+				'quiz_id'   => $quizId,
+				'tab'       => 'quiz',
+			);
+			if ( '' !== $from ) {
+				$args['from'] = $from;
 			}
 		} else {
 			$args = array(
@@ -162,9 +191,9 @@ final class PostTypeRegistrar {
 			if ( $lessonId > 0 ) {
 				$args['lesson_id'] = $lessonId;
 			}
-		}
-		if ( '' !== $from ) {
-			$args['from'] = $from;
+			if ( '' !== $from ) {
+				$args['from'] = $from;
+			}
 		}
 		if ( '' !== $origin ) {
 			$args['origin'] = $origin;
