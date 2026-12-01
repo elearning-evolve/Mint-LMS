@@ -4652,8 +4652,13 @@ function courseBuilder(courseId, opts = {}) {
      * Library chrome to restore after WP editor → Open in Mint.
      * lessons = Lesson→Quiz→Question; quizzes = Quiz→Question (+ Lesson when parent exists);
      * questions = Question (+ Quiz/Lesson parents when they exist).
+     * Course builder must NOT send a library `from` — empty + origin=builder restores
+     * Course → Lesson Group → Lesson chrome after the round-trip.
      */
     mintReturnFrom() {
+      if (this.isCourseBuilderSurface() || this.fromBuilderOrigin) {
+        return '';
+      }
       if (this.fromQuestions || this.isQuestionsLibraryFlow()) return 'questions';
       if (this.isLessonsLibraryFlow() || (this.fromLessons && !this.fromQuizzes)) return 'lessons';
       if (this.isQuizzesLibraryFlow() || this.fromQuizzes) return 'quizzes';
@@ -4662,10 +4667,13 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     mintReturnOrigin() {
+      // Course builder wins over lesson/quiz origin flags set while editing inside a course.
+      if (this.isCourseBuilderSurface() || this.fromBuilderOrigin) {
+        return 'builder';
+      }
       if (this.fromLessonOrigin || this.isLessonsLibraryFlow()) return 'lesson';
       if (this.fromQuizOrigin || this.isQuizzesLibraryFlow()) return 'quiz';
       if (this.fromQuestions || this.isQuestionsLibraryFlow()) return 'question';
-      if (this.fromBuilderOrigin) return 'builder';
       return '';
     },
 

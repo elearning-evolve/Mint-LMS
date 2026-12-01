@@ -179,16 +179,33 @@ final class CourseBuilderPage {
 			return;
 		}
 
-		$from = isset( $_GET['from'] ) ? sanitize_key( wp_unslash( (string) $_GET['from'] ) ) : 'lessons'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( '' === $from ) {
+		// Prefer mint_* (WP round-trip) then plain from/origin.
+		$ctx    = MintBuilderReturnContext::read( $lessonId );
+		$from   = $ctx['from'];
+		$origin = $ctx['origin'];
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only redirect chrome.
+		if ( '' === $from && isset( $_GET['from'] ) ) {
+			$from = MintBuilderReturnContext::sanitizeFrom( wp_unslash( (string) $_GET['from'] ) );
+		}
+		if ( '' === $origin && isset( $_GET['origin'] ) ) {
+			$origin = MintBuilderReturnContext::sanitizeOrigin( wp_unslash( (string) $_GET['origin'] ) );
+		}
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		// Course builder return: never force library from=lessons (that hides Lesson Group chrome).
+		if ( 'builder' === $origin ) {
+			$from = '';
+		} elseif ( '' === $from ) {
 			$from = 'lessons';
 		}
-		$origin = isset( $_GET['origin'] ) ? sanitize_key( wp_unslash( (string) $_GET['origin'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$url    = 'admin.php?page=mint-lms-builder&course_id=' . $courseId
-			. '&lesson_id=' . $lessonId
-			. '&from=' . $from;
+
+		$url = 'admin.php?page=mint-lms-builder&course_id=' . $courseId
+			. '&lesson_id=' . $lessonId;
+		if ( '' !== $from ) {
+			$url .= '&from=' . rawurlencode( $from );
+		}
 		if ( '' !== $origin ) {
-			$url .= '&origin=' . $origin;
+			$url .= '&origin=' . rawurlencode( $origin );
 		}
 		if ( isset( $_GET['tab'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$url .= '&tab=' . sanitize_key( wp_unslash( (string) $_GET['tab'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended

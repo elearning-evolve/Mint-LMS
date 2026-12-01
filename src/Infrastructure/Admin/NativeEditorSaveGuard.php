@@ -66,6 +66,19 @@ final class NativeEditorSaveGuard {
 		$postType = (string) $screen->post_type;
 		$ctx      = MintBuilderReturnContext::read( $postId );
 
+		$lessonBuilderUrl = admin_url( 'admin.php?page=mint-lms-lesson-edit&lesson_id=__ID__' );
+		if ( 'builder' === $ctx['origin'] && PostTypes::LESSON === $postType && $postId > 0 ) {
+			$courseId = (int) get_post_meta( $postId, PostTypes::META_COURSE_ID, true );
+			if ( $courseId > 0 ) {
+				$lessonBuilderUrl = admin_url(
+					'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&lesson_id=__ID__'
+				);
+			}
+		} elseif ( '' === $ctx['from'] && '' === $ctx['origin'] ) {
+			// Plain WP lesson open (no Mint round-trip): keep Lessons library chrome.
+			$lessonBuilderUrl .= '&from=lessons';
+		}
+		$lessonBuilderUrl   = MintBuilderReturnContext::appendToUrl( $lessonBuilderUrl, $ctx['from'], $ctx['origin'] );
 		$quizBuilderUrl     = admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=__ID__' );
 		$questionBuilderUrl = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=__ID__' );
 		$quizBuilderUrl     = MintBuilderReturnContext::appendToUrl( $quizBuilderUrl, $ctx['from'], $ctx['origin'] );
@@ -92,7 +105,7 @@ final class NativeEditorSaveGuard {
 				'mintOrigin'   => $ctx['origin'],
 				'builderUrls'  => array(
 					PostTypes::COURSE   => admin_url( 'admin.php?page=mint-lms-builder&course_id=__ID__' ),
-					PostTypes::LESSON   => admin_url( 'admin.php?page=mint-lms-lesson-edit&lesson_id=__ID__&from=lessons' ),
+					PostTypes::LESSON   => $lessonBuilderUrl,
 					PostTypes::QUIZ     => $quizBuilderUrl,
 					PostTypes::QUESTION => $questionBuilderUrl,
 				),

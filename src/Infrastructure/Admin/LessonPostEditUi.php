@@ -82,10 +82,24 @@ final class LessonPostEditUi {
 			return PostTypes::listUrl( PostTypes::LESSON );
 		}
 
-		// Always the Lesson interface (Lesson → Quiz → Question). Associating a course
+		$ctx      = MintBuilderReturnContext::read( $lessonId );
+		$courseId = (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true );
+
+		// Course-builder round-trip: restore Course → Lesson Group → Lesson chrome.
+		if ( 'builder' === $ctx['origin'] && $courseId > 0 ) {
+			$url = admin_url(
+				'admin.php?page=mint-lms-builder&course_id=' . $courseId
+				. '&lesson_id=' . $lessonId
+			);
+			return MintBuilderReturnContext::appendToUrl( $url, '', 'builder' );
+		}
+
+		// Default: Lesson interface (Lesson → Quiz → Question). Associating a course
 		// must not switch authors into the Course hierarchy shell.
-		return admin_url(
-			'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $lessonId . '&from=lessons'
-		);
+		$from   = '' !== $ctx['from'] ? $ctx['from'] : 'lessons';
+		$origin = '' !== $ctx['origin'] ? $ctx['origin'] : 'lesson';
+		$url    = admin_url( 'admin.php?page=mint-lms-lesson-edit&lesson_id=' . $lessonId );
+
+		return MintBuilderReturnContext::appendToUrl( $url, $from, $origin );
 	}
 }

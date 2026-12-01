@@ -127,33 +127,44 @@ final class PostTypeRegistrar {
 
 		$contextPostId = $questionId > 0 ? $questionId : $quizId;
 		$ctx           = MintBuilderReturnContext::read( $contextPostId );
-		$defaultFrom   = $questionId > 0 ? 'questions' : 'quizzes';
-		$from          = '' !== $ctx['from'] ? $ctx['from'] : $defaultFrom;
 		$origin        = $ctx['origin'];
+		$from          = $ctx['from'];
+
+		// Course builder round-trip: restore full Course → Group → Lesson chrome.
+		if ( 'builder' === $origin ) {
+			$from = '';
+		} elseif ( '' === $from ) {
+			$from = $questionId > 0 ? 'questions' : 'quizzes';
+		}
 
 		// Keep the author's entry chrome (Lesson → Quiz → Question, etc).
 		// Unattached quizzes use lesson_id = 0 — never invent a disposable host lesson.
 		$courseId = (int) $target['course_id'];
 		$lessonId = (int) $target['lesson_id'];
 
-		if ( $courseId > 0 && $lessonId <= 0 ) {
+		if ( $courseId > 0 ) {
+			// Always reopen Course builder when the quiz/question sits in a course.
 			$args = array(
 				'page'      => 'mint-lms-builder',
 				'course_id' => $courseId,
 				'quiz_id'   => $quizId,
 				'tab'       => 'quiz',
-				'from'      => $from,
 			);
+			if ( $lessonId > 0 ) {
+				$args['lesson_id'] = $lessonId;
+			}
 		} else {
 			$args = array(
 				'page'    => 'mint-lms-lesson-edit',
 				'quiz_id' => $quizId,
 				'tab'     => 'quiz',
-				'from'    => $from,
 			);
 			if ( $lessonId > 0 ) {
 				$args['lesson_id'] = $lessonId;
 			}
+		}
+		if ( '' !== $from ) {
+			$args['from'] = $from;
 		}
 		if ( '' !== $origin ) {
 			$args['origin'] = $origin;
