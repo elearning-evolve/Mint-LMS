@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.75
+Stable tag: 1.1.76
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.76 =
+* Lesson Settings uses the same toggle layout as Quiz Settings (fixed toggle column; on-state help under the label).
 
 = 1.1.75 =
 * Quiz Settings toggles and on-state helper text align in a fixed grid (no drifting switches when options open).

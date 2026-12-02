@@ -11446,6 +11446,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
  */
 #mint-lms-root .mint-cs-page .mint-cs-card__body > .mint-settings-row,
 #mint-lms-root .mint-cs-page .mint-settings-nested > .mint-settings-subrow,
+#mint-lms-root .mint-cs-page .mint-settings-nested .mint-settings-nested > .mint-settings-subrow,
 #mint-lms-root .mint-settings-page .mint-settings-row {
   display: grid;
   grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
@@ -11456,6 +11457,12 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   justify-items: stretch;
   padding: 12px 0;
   border-top: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-subrow > .mint-settings-row__main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
 }
 
 #mint-lms-root .mint-cs-page .mint-settings-row__control,

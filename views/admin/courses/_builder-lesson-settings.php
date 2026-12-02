@@ -72,11 +72,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</header>
 				<div class="mint-cs-card__body">
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.materialsEnabled" x-cloak><?php esc_html_e( 'Shown on the lesson page', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Downloads, notes or links shown with this lesson', 'mint-lms' ); ?>">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.materialsEnabled ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.materialsEnabled ? 'true' : 'false'" @click="selectedLesson.settings.materialsEnabled = !selectedLesson.settings.materialsEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.settings.materialsEnabled" x-cloak><?php esc_html_e( 'Shown on the lesson page', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-nested" x-show="selectedLesson.settings.materialsEnabled" x-cloak>
@@ -88,11 +90,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<div class="mint-settings-divider"></div>
 
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'Video progression', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'Video progression', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.videoProgression" x-cloak><?php esc_html_e( 'Students must watch this self-hosted HTML5 video to progress (YouTube/Vimeo embeds are not tracked).', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Tie a video to course progress', 'mint-lms' ); ?>">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.videoProgression ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.videoProgression ? 'true' : 'false'" @click="selectedLesson.settings.videoProgression = !selectedLesson.settings.videoProgression"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.settings.videoProgression" x-cloak><?php esc_html_e( 'Students must watch this self-hosted HTML5 video to progress (YouTube/Vimeo embeds are not tracked).', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-nested" x-show="selectedLesson.settings.videoProgression" x-cloak>
@@ -116,19 +120,23 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 							</div>
 						</div>
 						<div class="mint-settings-subrow">
-							<div class="mint-settings-subrow__label"><?php esc_html_e( 'Start automatically', 'mint-lms' ); ?></div>
+							<div class="mint-settings-row__main">
+								<div class="mint-settings-subrow__label"><?php esc_html_e( 'Start automatically', 'mint-lms' ); ?></div>
+								<p class="mint-settings-row__hint" x-show="selectedLesson.settings.videoAutoplay" x-cloak><?php esc_html_e( 'Plays as soon as the page opens', 'mint-lms' ); ?></p>
+							</div>
 							<div class="mint-settings-row__control">
 								<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Video starts on page load', 'mint-lms' ); ?>">?</span>
 								<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.videoAutoplay ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.videoAutoplay ? 'true' : 'false'" @click="selectedLesson.settings.videoAutoplay = !selectedLesson.settings.videoAutoplay"><span class="mint-lesson-preview-toggle__knob"></span></button>
-								<span class="mint-settings-hint-text" x-show="selectedLesson.settings.videoAutoplay" x-cloak><?php esc_html_e( 'Plays as soon as the page opens', 'mint-lms' ); ?></span>
 							</div>
 						</div>
 						<div class="mint-settings-subrow">
-							<div class="mint-settings-subrow__label"><?php esc_html_e( 'Show video controls', 'mint-lms' ); ?></div>
+							<div class="mint-settings-row__main">
+								<div class="mint-settings-subrow__label"><?php esc_html_e( 'Show video controls', 'mint-lms' ); ?></div>
+								<p class="mint-settings-row__hint" x-show="selectedLesson.settings.videoControls" x-cloak><?php esc_html_e( 'Students can pause and skip', 'mint-lms' ); ?></p>
+							</div>
 							<div class="mint-settings-row__control">
 								<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Let students pause, rewind and fast-forward', 'mint-lms' ); ?>">?</span>
 								<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.videoControls ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.videoControls ? 'true' : 'false'" @click="selectedLesson.settings.videoControls = !selectedLesson.settings.videoControls"><span class="mint-lesson-preview-toggle__knob"></span></button>
-								<span class="mint-settings-hint-text" x-show="selectedLesson.settings.videoControls" x-cloak><?php esc_html_e( 'Students can pause and skip', 'mint-lms' ); ?></span>
 							</div>
 						</div>
 						<?php if ( SettingsSurface::enabled( 'lesson.video_pause_hidden' ) ) : ?>
@@ -153,11 +161,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<?php if ( SettingsSurface::enabled( 'lesson.assignment_uploads' ) ) : ?>
 					<div class="mint-settings-divider"></div>
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'Assignment uploads', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'Assignment uploads', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.assignmentUploads" x-cloak><?php esc_html_e( 'Students upload a file to finish this lesson', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.assignmentUploads ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.assignmentUploads ? 'true' : 'false'" @click="selectedLesson.settings.assignmentUploads = !selectedLesson.settings.assignmentUploads"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.settings.assignmentUploads" x-cloak><?php esc_html_e( 'Students upload a file to finish this lesson', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-nested" x-show="selectedLesson.settings.assignmentUploads" x-cloak>
@@ -176,15 +186,22 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 							</div>
 						</div>
 						<div class="mint-settings-subrow">
-							<div class="mint-settings-subrow__label"><?php esc_html_e( 'Award points', 'mint-lms' ); ?></div>
+							<div class="mint-settings-row__main">
+								<div class="mint-settings-subrow__label"><?php esc_html_e( 'Award points', 'mint-lms' ); ?></div>
+								<p class="mint-settings-row__hint" x-show="selectedLesson.settings.awardPoints" x-cloak><?php esc_html_e( 'Points given when the assignment is approved', 'mint-lms' ); ?></p>
+							</div>
 							<div class="mint-settings-row__control">
+								<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
 								<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.awardPoints ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.awardPoints ? 'true' : 'false'" @click="selectedLesson.settings.awardPoints = !selectedLesson.settings.awardPoints"><span class="mint-lesson-preview-toggle__knob"></span></button>
-								<template x-if="selectedLesson.settings.awardPoints">
-									<span class="mint-settings-row__control" style="gap:12px">
-										<input type="number" class="mint-settings-input" style="width:90px" x-model.number="selectedLesson.settings.awardPointsValue" placeholder="10" />
-										<span class="mint-settings-hint-text"><?php esc_html_e( 'points', 'mint-lms' ); ?></span>
-									</span>
-								</template>
+							</div>
+						</div>
+						<div class="mint-settings-nested" x-show="selectedLesson.settings.awardPoints" x-cloak>
+							<div class="mint-settings-subrow">
+								<div class="mint-settings-subrow__label"><?php esc_html_e( 'Points', 'mint-lms' ); ?></div>
+								<div class="mint-settings-row__control">
+									<input type="number" class="mint-settings-input" style="width:90px" x-model.number="selectedLesson.settings.awardPointsValue" placeholder="10" />
+									<span class="mint-settings-hint-text"><?php esc_html_e( 'points', 'mint-lms' ); ?></span>
+								</div>
 							</div>
 						</div>
 						<div class="mint-settings-subrow mint-settings-subrow--top">
@@ -222,11 +239,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<?php if ( SettingsSurface::enabled( 'lesson.min_time' ) ) : ?>
 					<div class="mint-settings-divider"></div>
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'Minimum time on lesson', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'Minimum time on lesson', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.minTimeEnabled" x-cloak><?php esc_html_e( 'Students can’t finish before this time', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Forced lesson timer', 'mint-lms' ); ?>">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.minTimeEnabled ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.minTimeEnabled ? 'true' : 'false'" @click="selectedLesson.settings.minTimeEnabled = !selectedLesson.settings.minTimeEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.settings.minTimeEnabled" x-cloak><?php esc_html_e( 'Students can’t finish before this time', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-nested" x-show="selectedLesson.settings.minTimeEnabled" x-cloak>
@@ -256,11 +275,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				</header>
 				<div class="mint-cs-card__body">
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'Sample lesson', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'Sample lesson', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.isPreview" x-cloak><?php esc_html_e( 'Anyone can open this lesson, even without enrolling', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Free preview for visitors', 'mint-lms' ); ?>">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.isPreview ? 'is-on' : ''" :aria-pressed="selectedLesson.isPreview ? 'true' : 'false'" @click="togglePreview(); selectedLesson.settings.sampleLesson = selectedLesson.isPreview"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.isPreview" x-cloak><?php esc_html_e( 'Anyone can open this lesson, even without enrolling', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-divider"></div>
@@ -289,11 +310,13 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<?php if ( SettingsSurface::enabled( 'lesson.external' ) ) : ?>
 					<div class="mint-settings-divider"></div>
 					<div class="mint-settings-row">
-						<div class="mint-settings-row__label"><?php esc_html_e( 'External lesson', 'mint-lms' ); ?></div>
+						<div class="mint-settings-row__main">
+							<div class="mint-settings-row__label"><?php esc_html_e( 'External lesson', 'mint-lms' ); ?></div>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.externalLesson" x-cloak><?php esc_html_e( 'Happens live — on Zoom or in person', 'mint-lms' ); ?></p>
+						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Live or in-person lessons', 'mint-lms' ); ?>">?</span>
 							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="selectedLesson.settings.externalLesson ? 'is-on' : ''" :aria-pressed="selectedLesson.settings.externalLesson ? 'true' : 'false'" @click="selectedLesson.settings.externalLesson = !selectedLesson.settings.externalLesson"><span class="mint-lesson-preview-toggle__knob"></span></button>
-							<span class="mint-settings-hint-text" x-show="selectedLesson.settings.externalLesson" x-cloak><?php esc_html_e( 'Happens live — on Zoom or in person', 'mint-lms' ); ?></span>
 						</div>
 					</div>
 					<div class="mint-settings-nested" x-show="selectedLesson.settings.externalLesson" x-cloak>
