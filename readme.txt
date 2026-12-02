@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.71
+Stable tag: 1.1.72
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.72 =
+* Keep Quizzes/Questions/Lessons Overview refresh on the lesson-edit shell (no redirect to the Lessons CPT list; course-linked redirects keep Overview/Settings/Hierarchy query args).
+* Remove live Overview list adopt/scope after Add/Remove associations from 1.1.69–1.1.71 (and unreleased follow-ups). Associate/Remove still works; Overview reflects links after reload.
 
 = 1.1.71 =
 * After Attach Lesson to Course (or Quiz to Lesson), Overview immediately shows the course’s lessons/quizzes/questions without refresh.
