@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.74  
+**Stable tag:** 1.1.75  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.75
+
+- Quiz Settings toggles and on-state helper text align in a fixed grid (no drifting switches when options open).
+- Settings section cards use a tight 12px stack gap so Progression / Display / Results feel attached.
+- Course Settings on-toggles and Visual/Code active pills use mint-blue (#98FBCB) instead of black.
 
 ### 1.1.74
 

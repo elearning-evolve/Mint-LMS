@@ -193,11 +193,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<?php endif; ?>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Enable quiz saving', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Enable quiz saving', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.quizSavingEnabled" x-cloak><?php esc_html_e( 'Progress is kept in this browser tab only', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Answers are kept in this browser tab only (not on the server). Clearing the tab or switching devices loses progress.', 'mint-lms' ); ?>">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.quizSavingEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.quizSavingEnabled ? 'true' : 'false'" @click="lessonQuiz.settings.quizSavingEnabled = !lessonQuiz.settings.quizSavingEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.quizSavingEnabled" x-cloak><?php esc_html_e( 'Progress is kept in this browser tab only', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested" x-show="lessonQuiz.settings.quizSavingEnabled" x-cloak>
@@ -211,11 +213,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Restrict quiz retakes', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Restrict quiz retakes', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.restrictRetakes" x-cloak><?php esc_html_e( 'Limit how many times students can retry', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.restrictRetakes ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.restrictRetakes ? 'true' : 'false'" @click="lessonQuiz.settings.restrictRetakes = !lessonQuiz.settings.restrictRetakes"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.restrictRetakes" x-cloak><?php esc_html_e( 'Limit how many times students can retry', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested" x-show="lessonQuiz.settings.restrictRetakes" x-cloak>
@@ -263,11 +267,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Time limit', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Time limit', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.timeLimitEnabled" x-cloak><?php esc_html_e( 'Quiz submits itself when time is up', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.timeLimitEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.timeLimitEnabled ? 'true' : 'false'" @click="lessonQuiz.settings.timeLimitEnabled = !lessonQuiz.settings.timeLimitEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.timeLimitEnabled" x-cloak><?php esc_html_e( 'Quiz submits itself when time is up', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested" x-show="lessonQuiz.settings.timeLimitEnabled" x-cloak>
@@ -298,7 +304,10 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-cs-card__body">
 
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.materialsEnabled" x-cloak><?php esc_html_e( 'Any content added below is displayed on the quiz page', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Notes or downloads shown before the quiz', 'mint-lms' ); ?>">?</span>
 					<button
@@ -309,7 +318,6 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 						:aria-pressed="lessonQuiz.settings.materialsEnabled ? 'true' : 'false'"
 						@click="toggleQuizMaterialsEnabled()"
 					><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.materialsEnabled" x-cloak><?php esc_html_e( 'Any content added below is displayed on the quiz page', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested" x-show="lessonQuiz.settings.materialsEnabled" x-cloak>
@@ -477,11 +485,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz title', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz title', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.showQuizTitle" x-cloak><?php esc_html_e( 'The quiz title is shown on the quiz page as well. Best for quizzes added with a shortcode', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Show the quiz title on the quiz page', 'mint-lms' ); ?>">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.showQuizTitle ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.showQuizTitle ? 'true' : 'false'" @click="lessonQuiz.settings.showQuizTitle = !lessonQuiz.settings.showQuizTitle"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.showQuizTitle" x-cloak><?php esc_html_e( 'The quiz title is shown on the quiz page as well. Best for quizzes added with a shortcode', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 
@@ -501,11 +511,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 
 			<?php if ( SettingsSurface::enabled( 'quiz.result_messages' ) ) : ?>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Result message(s)', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Result message(s)', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.resultMessagesEnabled" x-cloak><?php esc_html_e( 'The message below is shown on the quiz results page', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Custom messages shown after the quiz', 'mint-lms' ); ?>">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.resultMessagesEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.resultMessagesEnabled ? 'true' : 'false'" @click="toggleQuizResultMessages()"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.resultMessagesEnabled" x-cloak><?php esc_html_e( 'The message below is shown on the quiz results page', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested mint-settings-nested--stack" x-show="lessonQuiz.settings.resultMessagesEnabled" x-cloak>
@@ -625,11 +637,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
-				<div class="mint-settings-row__label"><?php esc_html_e( 'Custom results display', 'mint-lms' ); ?></div>
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Custom results display', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.customResults" x-cloak><?php esc_html_e( 'Choose what to show on the results page', 'mint-lms' ); ?></p>
+				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
 					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.customResults ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.customResults ? 'true' : 'false'" @click="lessonQuiz.settings.customResults = !lessonQuiz.settings.customResults"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.customResults" x-cloak><?php esc_html_e( 'Choose what to show on the results page', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-nested" x-show="lessonQuiz.settings.customResults" x-cloak>

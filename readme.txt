@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.74
+Stable tag: 1.1.75
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.75 =
+* Quiz Settings toggles and on-state helper text align in a fixed grid (no drifting switches when options open).
+* Settings section cards use a tight 12px stack gap so Progression / Display / Results feel attached.
+* Course Settings on-toggles and Visual/Code active pills use mint-blue (#98FBCB) instead of black.
 
 = 1.1.74 =
 * Standalone Quiz shell keeps Add Quiz visible but disabled (one quiz document — add questions here; create another quiz from Quizzes).

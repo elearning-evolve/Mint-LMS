@@ -9641,6 +9641,13 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-cs-main {
   min-width: 0;
+  display: grid;
+  /* Tight stack: sections feel attached without merging borders. */
+  gap: 12px;
+}
+
+#mint-lms-root .mint-cs-main > .mint-cs-card {
+  margin: 0;
 }
 
 #mint-lms-root .mint-cs-main .mint-cs-form {
@@ -9810,7 +9817,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   border: 1.5px solid #98FBCB;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 8px 24px rgba(152, 251, 203, 0.45);
+  /* Soft shadow so the 12px stack gap stays readable (old heavy shadow looked like a huge gap). */
+  box-shadow: 0 2px 10px rgba(15, 14, 26, 0.04), 0 0 0 1px rgba(152, 251, 203, 0.2);
   overflow: hidden;
 }
 
@@ -10045,7 +10053,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-cs-toggle.is-on {
-  background: #0F0E1A;
+  background: #98FBCB;
 }
 
 #mint-lms-root .mint-cs-toggle:focus-visible {
@@ -10175,8 +10183,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-cs-materials__view-btn.is-active {
-  background: #0F0E1A;
-  color: #fff;
+  background: #98FBCB;
+  color: #0F0E1A;
   font-weight: 600;
 }
 
@@ -10983,6 +10991,16 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-settings-row__main {
   min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__main .mint-settings-row__label {
+  margin: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__main .mint-settings-row__hint {
+  margin: 0;
 }
 
 #mint-lms-root .mint-settings-row__label {
@@ -11113,12 +11131,16 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
     justify-content: flex-start;
   }
 
-  #mint-lms-root .mint-settings-page .mint-settings-row {
+  #mint-lms-root .mint-settings-page .mint-settings-row,
+  #mint-lms-root .mint-cs-page .mint-cs-card__body > .mint-settings-row,
+  #mint-lms-root .mint-cs-page .mint-settings-nested > .mint-settings-subrow {
     grid-template-columns: 1fr;
     justify-content: stretch;
   }
 
-  #mint-lms-root .mint-settings-page .mint-settings-row__control {
+  #mint-lms-root .mint-settings-page .mint-settings-row__control,
+  #mint-lms-root .mint-cs-page .mint-settings-row__control,
+  #mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control {
     justify-content: flex-start;
   }
 }
@@ -11418,10 +11440,117 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   display: grid;
 }
 
-/* Design: label 240px + control column start-aligned (not space-between / flex-end). */
+/*
+ * Quiz / Lesson settings (mint-cs-page) + mint-settings-page:
+ * Fixed label column + fixed toggle column so on-state hint text never shoves toggles around.
+ */
+#mint-lms-root .mint-cs-page .mint-cs-card__body > .mint-settings-row,
+#mint-lms-root .mint-cs-page .mint-settings-nested > .mint-settings-subrow,
 #mint-lms-root .mint-settings-page .mint-settings-row {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  column-gap: 20px;
+  row-gap: 6px;
+  align-items: center;
+  justify-content: stretch;
+  justify-items: stretch;
+  padding: 12px 0;
+  border-top: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control,
+#mint-lms-root .mint-settings-page .mint-settings-row__control {
+  display: grid;
+  grid-template-columns: 18px 48px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  justify-content: start;
+  width: 100%;
+  min-width: 0;
+  flex: initial;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint--spacer,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint--spacer,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint--spacer {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-lesson-preview-toggle,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-lesson-preview-toggle,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-lesson-preview-toggle {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-check,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-quiz-action,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-quiz-action,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-check {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: start;
+  max-width: 100%;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint-text,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint-text,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint-text {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #5C5C77;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control--col,
+#mint-lms-root .mint-settings-page .mint-settings-row__control--col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-nested {
+  margin: 0 0 6px;
+  padding: 2px 0 2px 16px;
+  border: 0;
+  border-left: 2px solid #98FBCB;
+  border-radius: 0;
+  background: transparent;
+  display: grid;
+  gap: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-nested--stack {
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* Design: label column + control column start-aligned (not space-between / flex-end). */
+#mint-lms-root .mint-settings-page .mint-settings-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   justify-content: stretch;
@@ -11442,22 +11571,6 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-settings-page .mint-settings-row__label--pad {
   padding-top: 12px;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-row__control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-  flex: initial;
-  width: 100%;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-row__control--col {
-  flex-direction: column;
-  align-items: flex-start;
 }
 
 #mint-lms-root .mint-settings-page .mint-settings-row__control--col > .mint-settings-select {
@@ -11514,14 +11627,10 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-settings-page .mint-settings-subrow {
   display: grid;
   grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
-  gap: 16px;
+  column-gap: 20px;
   align-items: center;
   justify-content: stretch;
   padding: 10px 0;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-subrow .mint-settings-row__control {
-  justify-content: flex-start;
 }
 
 #mint-lms-root .mint-settings-subrow--top {
@@ -11987,8 +12096,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-rte__view.is-active {
-  background: #0F0E1A;
-  color: #FFFFFF;
+  background: #98FBCB;
+  color: #0F0E1A;
   font-weight: 700;
 }
 
