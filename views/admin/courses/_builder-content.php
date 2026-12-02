@@ -4141,7 +4141,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__check" aria-hidden="true">
 											<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
 										</span>
-										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="breadcrumbCourseTitle() || t('course')"></span>
+										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="breadcrumbCourseTitle() || linkedCourseTitle || t('course')"></span>
 										<button
 											type="button"
 											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"

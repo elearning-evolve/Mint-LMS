@@ -21,6 +21,7 @@ use MintLMS\Application\Progress\ProgressService;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Http\Rest\Response\ApiResponse;
+use MintLMS\Infrastructure\Database\Schema;
 use MintLMS\Infrastructure\Http\RestContentSanitizer;
 use MintLMS\Infrastructure\PostType\PostTypes;
 
@@ -383,8 +384,9 @@ final class QuizController {
 			)
 		);
 
-		$items            = array();
-		$repairedLessons  = array();
+		$items           = array();
+		$repairedLessons = array();
+		$quizIds         = array();
 
 		foreach ( $query->posts as $post ) {
 			if ( ! $post instanceof \WP_Post ) {
@@ -415,9 +417,11 @@ final class QuizController {
 			// Disposable host lessons (courseId 0) are not part of the course tree.
 			$linked        = $lessonId > 0 && $lessonCourseId > 0;
 			$questionShell = (bool) get_post_meta( $post->ID, PostTypes::META_QUESTION_SHELL, true );
+			$quizId        = (int) $post->ID;
+			$quizIds[]     = $quizId;
 
 			$items[] = array(
-				'id'             => (int) $post->ID,
+				'id'             => $quizId,
 				'title'          => '' !== $post->post_title ? $post->post_title : __( 'New Quiz', 'mint-lms' ),
 				'lessonId'       => $lessonId,
 				'lessonTitle'    => $linked ? (string) get_the_title( $lessonId ) : '',
@@ -427,10 +431,65 @@ final class QuizController {
 				'linked'         => $linked,
 				'disposableHost' => PostTypes::isDisposableHostLesson( $lessonId ),
 				'questionShell'  => $questionShell,
+				'questionCount'  => 0,
 			);
 		}
 
+		$questionCounts = $this->questionCountsForQuizIds( $quizIds );
+		foreach ( $items as &$item ) {
+			$qid                   = (int) $item['id'];
+			$item['questionCount'] = (int) ( $questionCounts[ $qid ] ?? 0 );
+		}
+		unset( $item );
+
 		return ApiResponse::success( array( 'items' => $items ) );
+	}
+
+	/**
+	 * Batch question counts for course quiz list / Overview pills (no N+1).
+	 *
+	 * @param list<int> $quizIds Quiz post IDs.
+	 * @return array<int,int> Map of quiz_id => question count.
+	 */
+	private function questionCountsForQuizIds( array $quizIds ): array {
+		$quizIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'absint', $quizIds )
+				)
+			)
+		);
+		if ( array() === $quizIds ) {
+			return array();
+		}
+
+		global $wpdb;
+		$junction     = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$placeholders = implode( ',', array_fill( 0, count( $quizIds ), '%d' ) );
+		$sql          = $wpdb->prepare(
+			"SELECT j.quiz_id AS quiz_id, COUNT(*) AS question_count
+			FROM %i j
+			INNER JOIN {$wpdb->posts} p ON p.ID = j.question_id
+				AND p.post_type = %s
+				AND p.post_status NOT IN ('trash','auto-draft')
+			WHERE j.quiz_id IN ({$placeholders})
+			GROUP BY j.quiz_id",
+			$junction,
+			PostTypes::QUESTION,
+			...$quizIds
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Prepared above; custom junction table for overview counts.
+		$rows = $wpdb->get_results( $sql );
+
+		$out = array();
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				$out[ (int) $row->quiz_id ] = (int) $row->question_count;
+			}
+		}
+
+		return $out;
 	}
 
 	public function createForCourse( \WP_REST_Request $request ): \WP_REST_Response {
