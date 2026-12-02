@@ -309,7 +309,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<span class="mint-builder-nav__count" x-text="navTypeTotal('quiz')" aria-hidden="true"></span>
 				</button>
 				<div class="mint-builder-nav__divider" aria-hidden="true"></div>
-				<button type="button" class="mint-builder-nav__add" :disabled="addingCourseQuiz || quizSaving" @click="navAddQuiz()">
+				<button
+					type="button"
+					class="mint-builder-nav__add"
+					:disabled="quizNavAddDisabled() || addingCourseQuiz || quizSaving"
+					:title="quizNavAddDisabled() ? '<?php echo esc_js( __( 'This quiz cannot contain another quiz. Add questions here, or create a new quiz from Quizzes.', 'mint-lms' ) ); ?>' : ''"
+					@click="navAddQuiz()"
+				>
 					<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10" /></svg>
 					<?php esc_html_e( 'Add Quiz', 'mint-lms' ); ?>
 				</button>

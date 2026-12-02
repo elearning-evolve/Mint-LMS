@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.73  
+**Stable tag:** 1.1.74  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.74
+
+- Standalone Quiz shell keeps Add Quiz visible but disabled (one quiz document — add questions here; create another quiz from Quizzes).
+- Quiz/Lesson Settings open without requiring Save or Publish first (reload quiz/lesson from focus/URL when Overview cleared the editor).
 
 ### 1.1.73
 

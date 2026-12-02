@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.73
+Stable tag: 1.1.74
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.74 =
+* Standalone Quiz shell keeps Add Quiz visible but disabled (one quiz document — add questions here; create another quiz from Quizzes).
+* Quiz/Lesson Settings open without requiring Save or Publish first (reload quiz/lesson from focus/URL when Overview cleared the editor).
 
 = 1.1.73 =
 * Quizzes-library Overview stays on the open quiz only (and that quiz’s questions). Attach/Remove lesson does not load the full library or sibling lesson quizzes.
