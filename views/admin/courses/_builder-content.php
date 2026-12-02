@@ -2488,7 +2488,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy" x-text="isStandaloneQuizSurface() ? t('everyQuizInLibrary') : t('everyQuizInCourse')"></div>
+										<div class="mint-builder-overview__copy" x-text="overviewQuizzesCopy()"></div>
 									</div>
 								</div>
 								<button
@@ -2581,7 +2581,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
 													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteOverviewQuiz(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button
+														type="button"
+														class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove"
+														x-show="!isLibraryQuizOverviewSurface() || Number(item.lessonId) > 0"
+														x-cloak
+														@click.stop="deleteOverviewQuiz(item)"
+													><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2658,7 +2664,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<span class="mint-builder-overview__hero-icon mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Questions', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy"><?php esc_html_e( 'Every question in this course, across all quizzes.', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__copy" x-text="overviewQuestionsCopy()"></div>
 									</div>
 								</div>
 								<button

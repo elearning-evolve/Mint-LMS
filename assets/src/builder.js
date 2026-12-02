@@ -149,6 +149,12 @@ function courseBuilder(courseId, opts = {}) {
     overviewPage: 1,
     overviewPageSize: 10,
     /**
+     * Quizzes-library / standalone quiz Overview focus.
+     * When set, Overview lists only this quiz (+ its questions) — not the full library,
+     * and not sibling quizzes from an attached lesson.
+     */
+    overviewFocusQuizId: 0,
+    /**
      * Last Course Builder place (editor or overview) before Settings / Hierarchy.
      * In-memory SPA restore; mirrored in query args when possible.
      */
@@ -1961,7 +1967,15 @@ function courseBuilder(courseId, opts = {}) {
             (bootView === 'quizzes' || bootView === 'questions') &&
             this.isLibraryQuizOverviewSurface()
           ) {
-            await this.loadLibraryQuizOverviewData();
+            const bootQuizId = parseInt(params.get('quiz_id') || '0', 10) || 0;
+            this.overviewFocusQuizId = bootQuizId;
+            if (bootQuizId > 0) {
+              await this.loadFocusedQuizOverviewData(bootQuizId);
+            } else {
+              // Library shell without a quiz focus: empty list (not the whole library).
+              this.courseQuizzes = [];
+              this.courseQuestions = [];
+            }
           }
         } else {
           await this.selectFromQuery();
@@ -2075,6 +2089,11 @@ function courseBuilder(courseId, opts = {}) {
             url.searchParams.set('view', String(options.view));
           } else {
             url.searchParams.delete('view');
+          }
+          // Keep focused quiz on Quizzes/Questions library Overview (scoped list).
+          const keepQuizId = Number(options.keepQuizId || 0);
+          if (keepQuizId > 0) {
+            url.searchParams.set('quiz_id', String(keepQuizId));
           }
           if (this.isLessonsLibraryFlow()) {
             url.searchParams.set('from', 'lessons');
@@ -2900,6 +2919,7 @@ function courseBuilder(courseId, opts = {}) {
         this.fromBuilderOrigin = false;
         this.fromLessons = false;
         this.standaloneLessonId = lessonId;
+        this.overviewFocusQuizId = linkedQuizId;
         if (courseId > 0) {
           this.linkedCourseId = courseId;
         }
@@ -2910,6 +2930,13 @@ function courseBuilder(courseId, opts = {}) {
 
         const sectionId = this.resolveSectionIdForLesson(lessonId);
         await this.selectQuiz(lessonId, sectionId || 0, linkedQuizId);
+        // Overview stays on THIS quiz only — never adopt the lesson’s other quizzes.
+        if (
+          (this.overviewKind === 'quizzes' || this.overviewKind === 'questions') &&
+          this.isLibraryQuizOverviewSurface()
+        ) {
+          await this.loadFocusedQuizOverviewData(linkedQuizId);
+        }
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not add quiz to lesson.');
       } finally {
@@ -4178,13 +4205,12 @@ function courseBuilder(courseId, opts = {}) {
           body: '{}',
         });
 
-        this.courseQuizzes = (this.courseQuizzes || []).filter(
-          (row) => Number(row.id) !== quizId
-        );
-
         // Option C: if detach started from a lesson/course parent context, stay on that lesson.
         // Do not jump into Quizzes library chrome.
         if (!onQuizzesChrome && parentLessonId > 0) {
+          this.courseQuizzes = (this.courseQuizzes || []).filter(
+            (row) => Number(row.id) !== quizId
+          );
           if (Number(this.lessonQuiz?.id) === quizId) {
             this.lessonQuiz = this.emptyQuizState();
           }
@@ -4198,12 +4224,15 @@ function courseBuilder(courseId, opts = {}) {
         }
 
         // Quizzes library / unattached quiz surface: stay on this quiz (SPA).
+        // Only clear the lesson link — do NOT drop this quiz from Overview memory
+        // or reload the full library (Overview stays on this quiz only).
         this.lessonQuiz = this.normalizeQuiz(quiz);
         this.attach.lessonId = 0;
         this.standaloneLessonId = 0;
         this.fromLessons = false;
         this.fromLessonOrigin = false;
         this.fromQuizzes = true;
+        this.overviewFocusQuizId = quizId;
         this.selected = {
           type: 'quiz',
           id: quizId,
@@ -4216,6 +4245,36 @@ function courseBuilder(courseId, opts = {}) {
           quizId,
           lessonId: 0,
         });
+        if (
+          (this.overviewKind === 'quizzes' || this.overviewKind === 'questions') &&
+          this.isLibraryQuizOverviewSurface()
+        ) {
+          await this.loadFocusedQuizOverviewData(quizId);
+        } else {
+          this.courseQuizzes = (this.courseQuizzes || []).map((row) =>
+            Number(row.id) === quizId
+              ? {
+                  ...row,
+                  lessonId: 0,
+                  lessonTitle: '',
+                  courseId: 0,
+                  linked: false,
+                  disposableHost: true,
+                }
+              : row
+          );
+          this.courseQuestions = (this.courseQuestions || []).map((row) =>
+            Number(row.quizId) === quizId
+              ? {
+                  ...row,
+                  lessonId: 0,
+                  lessonTitle: '',
+                  courseId: 0,
+                  linked: false,
+                }
+              : row
+          );
+        }
         window.MintLMS.toast.success('Lesson removed from quiz.');
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove lesson from quiz.');
@@ -5509,6 +5568,28 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
+    /** Quizzes Overview subtitle: focused quiz vs full library vs course. */
+    overviewQuizzesCopy() {
+      if (this.isLibraryQuizOverviewSurface() && this.resolveFocusedQuizId() > 0) {
+        return this.t('thisQuizOnly');
+      }
+      if (this.isStandaloneQuizSurface() || this.isLibraryQuizOverviewSurface()) {
+        return this.t('everyQuizInLibrary');
+      }
+      return this.t('everyQuizInCourse');
+    },
+
+    /** Questions Overview subtitle when scoped to one quiz. */
+    overviewQuestionsCopy() {
+      if (this.isLibraryQuizOverviewSurface() && this.resolveFocusedQuizId() > 0) {
+        return this.t('thisQuizQuestionsOnly');
+      }
+      if (this.isLibraryQuizOverviewSurface()) {
+        return this.t('everyQuestionInLibrary');
+      }
+      return this.t('everyQuestionInCourse');
+    },
+
     /**
      * Flat quiz list for Quiz navbar / Quiz Overview.
      * Course Overview: linked course quizzes only.
@@ -6007,6 +6088,9 @@ function courseBuilder(courseId, opts = {}) {
 
       // Always SPA — a full reload wiped fromLessonOrigin / fromQuizOrigin / attach
       // parents, so Overview → reopen Quiz/Question dropped Parent Lesson/Quiz.
+      // Capture quiz focus BEFORE enterTypeOverview clears lessonQuiz/selected.
+      const keepQuizId =
+        view === 'quizzes' || view === 'questions' ? this.resolveFocusedQuizId() : 0;
       this.enterTypeOverview(view);
       try {
         const url = new URL(window.location.href);
@@ -6021,6 +6105,10 @@ function courseBuilder(courseId, opts = {}) {
           }
         );
         this.clearPersistedLessonGroupSelection();
+        // Quizzes-library Overview must keep quiz_id or it reloads the full library.
+        if (keepQuizId > 0 && (view === 'quizzes' || view === 'questions')) {
+          url.searchParams.set('quiz_id', String(keepQuizId));
+        }
         // Standalone lesson shell must keep lesson_id or Overview loses the parent context.
         if (this.isStandalone && Number(this.standaloneLessonId) > 0) {
           url.searchParams.set('lesson_id', String(this.standaloneLessonId));
@@ -6028,7 +6116,7 @@ function courseBuilder(courseId, opts = {}) {
           url.searchParams.delete('lesson_id');
         }
         // Questions overview: keep quiz origin so Attach to Quiz restores on Edit.
-        if (view === 'questions' && (this.fromQuizOrigin || this.lessonQuiz?.id)) {
+        if (view === 'questions' && (this.fromQuizOrigin || keepQuizId > 0)) {
           url.searchParams.set('origin', 'quiz');
           if (!url.searchParams.get('from')) {
             url.searchParams.set('from', 'questions');
@@ -6073,6 +6161,8 @@ function courseBuilder(courseId, opts = {}) {
         this.enterShellOverlay(view);
         return;
       }
+      const focusQuizId =
+        view === 'quizzes' || view === 'questions' ? this.resolveFocusedQuizId() : 0;
       this.overviewKind = view;
       this.overviewSearch = '';
       this.overviewQuizFilter = 'all';
@@ -6084,13 +6174,109 @@ function courseBuilder(courseId, opts = {}) {
       this.openQuizEditor = false;
       this.quizSettingsView = false;
       this.lessonSettingsView = false;
-      this.syncBuilderSelectionUrl({ clearContent: true, view });
-      // Quizzes / Questions library Overview needs the full CPT library, not only the open item.
+      // Quizzes library / standalone quiz: Overview is THIS quiz only (LMS practice).
+      // Never load the full library or a linked lesson’s sibling quizzes here.
       if (
         (view === 'quizzes' || view === 'questions') &&
         this.isLibraryQuizOverviewSurface()
       ) {
-        this.loadLibraryQuizOverviewData();
+        this.overviewFocusQuizId = focusQuizId > 0 ? focusQuizId : 0;
+        this.syncBuilderSelectionUrl({
+          clearContent: true,
+          view,
+          keepQuizId: focusQuizId > 0 ? focusQuizId : 0,
+        });
+        if (focusQuizId > 0) {
+          this.loadFocusedQuizOverviewData(focusQuizId);
+        } else {
+          this.courseQuizzes = [];
+          this.courseQuestions = [];
+        }
+        return;
+      }
+      this.overviewFocusQuizId = 0;
+      this.syncBuilderSelectionUrl({ clearContent: true, view });
+    },
+
+    /** Current quiz for scoped Quizzes/Questions library Overview. */
+    resolveFocusedQuizId() {
+      const fromState =
+        Number(this.overviewFocusQuizId) ||
+        Number(this.lessonQuiz?.id) ||
+        Number(this.selected?.quizId) ||
+        Number(this.selected?.type === 'quiz' ? this.selected?.id : 0) ||
+        0;
+      if (fromState > 0) return fromState;
+      try {
+        const params = new URLSearchParams(window.location.search);
+        return parseInt(params.get('quiz_id') || '0', 10) || 0;
+      } catch {
+        return 0;
+      }
+    },
+
+    /**
+     * Quizzes-library Overview: only this quiz + its questions.
+     * Lesson attach/remove must not change which quiz rows appear.
+     */
+    async loadFocusedQuizOverviewData(quizId) {
+      const id = Number(quizId) || 0;
+      if (id <= 0) {
+        this.courseQuizzes = [];
+        this.courseQuestions = [];
+        return;
+      }
+      try {
+        const quiz = await mintApi(`quizzes/${id}`);
+        const normalized = this.normalizeQuiz(quiz);
+        const lessonId = Number(normalized?.lessonId) || 0;
+        const courseId = Number(normalized?.courseId) || 0;
+        const questionShell = !!normalized?.questionShell;
+        const questions = Array.isArray(normalized?.questions) ? normalized.questions : [];
+        this.overviewFocusQuizId = id;
+        this.courseQuizzes = [
+          {
+            id,
+            title: normalized?.title || '',
+            lessonId,
+            lessonTitle: normalized?.lessonTitle || '',
+            courseId,
+            sectionId: Number(normalized?.sectionId) || 0,
+            questionCount: questions.length,
+            linked: lessonId > 0 && courseId > 0,
+            disposableHost: !!normalized?.disposableHost || lessonId <= 0,
+            questionShell,
+            updatedAt: normalized?.updatedAt || '',
+            createdAt: normalized?.createdAt || '',
+          },
+        ].filter((row) => !row.questionShell);
+
+        this.courseQuestions = questions
+          .filter((question) => Number(question?.id || 0) > 0)
+          .map((question) => {
+            const settings =
+              question.settings && typeof question.settings === 'object' ? question.settings : {};
+            const displayTitle = String(settings.displayTitle || question.title || '').trim();
+            return {
+              id: Number(question.id) || 0,
+              title: displayTitle || String(question.prompt || '').trim() || '',
+              prompt: String(question.prompt || '').trim(),
+              quizId: id,
+              quizTitle: normalized?.title || '',
+              lessonId,
+              lessonTitle: normalized?.lessonTitle || '',
+              courseId,
+              sectionId: Number(normalized?.sectionId) || 0,
+              linked: lessonId > 0 && courseId > 0 && !questionShell,
+              questionShell,
+              status: this.normalizeMintContentStatus(question.status),
+              updatedAt: question.updatedAt || '',
+            };
+          });
+      } catch (err) {
+        window.MintLMS?.toast?.error?.(err.message || 'Could not load quiz.');
+        this.courseQuizzes = [];
+        this.courseQuestions = [];
       }
     },
 
@@ -6989,6 +7175,49 @@ function courseBuilder(courseId, opts = {}) {
         '';
       const quizRow =
         item || (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === quizId) || null;
+      const onLibraryQuizSurface = this.isLibraryQuizOverviewSurface();
+      const hasLessonLink = Number(quizRow?.lessonId || item?.lessonId || 0) > 0;
+
+      // Quizzes-library / focused Overview: Remove = unlink lesson only; keep this quiz row.
+      if (onLibraryQuizSurface) {
+        if (!hasLessonLink) {
+          return;
+        }
+        const lessonTitle =
+          quizRow?.lessonTitle || item?.lessonTitle || this.t('selectALesson') || 'Lesson';
+        if (!(await this.confirmDetach(this.detachCopy('lesson', lessonTitle, null, 'quiz')))) {
+          return;
+        }
+        this.clearPersistedQuizAttachLesson(quizId);
+        this.attaching = true;
+        try {
+          await mintApi(`quizzes/${quizId}/detach`, {
+            method: 'POST',
+            body: '{}',
+          });
+          this.overviewFocusQuizId = quizId;
+          await this.loadFocusedQuizOverviewData(quizId);
+          if (Number(this.lessonQuiz?.id) === quizId) {
+            this.lessonQuiz = {
+              ...this.lessonQuiz,
+              lessonId: 0,
+              lessonTitle: '',
+              courseId: 0,
+              linked: false,
+              disposableHost: true,
+            };
+          }
+          this.attach.lessonId = 0;
+          this.standaloneLessonId = 0;
+          window.MintLMS.toast.success('Lesson removed from quiz.');
+        } catch (err) {
+          window.MintLMS.toast.error(err.message || 'Could not remove lesson from quiz.');
+        } finally {
+          this.attaching = false;
+        }
+        return;
+      }
+
       if (!(await this.confirmDetach(this.detachCopy('quiz', title, quizRow, 'course')))) return;
       this.clearPersistedQuizAttachLesson(quizId);
       this.attaching = true;
@@ -7311,6 +7540,7 @@ function courseBuilder(courseId, opts = {}) {
           id: this.lessonQuiz.id,
           quizId: this.lessonQuiz.id,
         };
+        this.overviewFocusQuizId = Number(this.lessonQuiz.id) || 0;
         this.expandQuiz(this.lessonQuiz.id);
         this.rememberQuizLessonAssociation({
           id: this.lessonQuiz.id,
@@ -7319,6 +7549,8 @@ function courseBuilder(courseId, opts = {}) {
           linked: this.lessonQuiz.linked,
           disposableHost: this.lessonQuiz.disposableHost,
         });
+      } else if (preferredQuizId > 0) {
+        this.overviewFocusQuizId = preferredQuizId;
       }
       this.syncCourseQuizTitle();
       this.syncBuilderSelectionUrl({
@@ -7369,7 +7601,10 @@ function courseBuilder(courseId, opts = {}) {
             ];
           }
           this.attach.lessonId = parentLessonId;
-          this.fromLessonOrigin = true;
+          // Quizzes-library entry must stay Quiz → Question (do not flip Lesson origin).
+          if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
+            this.fromLessonOrigin = true;
+          }
         }
       }
     },
