@@ -1540,16 +1540,42 @@ function courseBuilder(courseId, opts = {}) {
       if (!quizId || !lessonId) {
         throw new Error('Missing quiz or lesson.');
       }
-      await mintApi(`quizzes/${quizId}/attach`, {
+      const quiz = await mintApi(`quizzes/${quizId}/attach`, {
         method: 'POST',
         body: JSON.stringify({ lesson_id: lessonId }),
       });
-      if (Number(this.courseId) > 0) {
-        await this.loadCourseQuizzes();
-      }
+      const normalized = this.normalizeQuiz(quiz);
+      await this.refreshQuizzesAfterMutation(normalized, lessonId);
       if (Number(this.lessonQuiz?.id) === quizId) {
-        const quiz = await mintApi(`quizzes/${quizId}`);
-        this.lessonQuiz = this.normalizeQuiz(quiz);
+        this.lessonQuiz = normalized;
+        this.syncSidebarQuestionsFromLessonQuiz();
+      } else if (Array.isArray(normalized.questions) && normalized.questions.length) {
+        // Keep Questions overview / counts live even when that quiz is not open.
+        const sectionId = this.resolveSectionIdForLesson(lessonId) || 0;
+        const lessonTitle =
+          this.selectedLesson?.title ||
+          this.breadcrumbParentLessonTitle() ||
+          '';
+        const rows = normalized.questions
+          .filter((question) => Number(question?.id || 0) > 0)
+          .map((question) => ({
+            id: Number(question.id),
+            title: question.title || question.prompt || 'New Question',
+            prompt: question.prompt || '',
+            type: question.type,
+            quizId,
+            lessonId,
+            lessonTitle,
+            quizTitle: normalized.title || item.title || 'New Quiz',
+            sectionId,
+            linked: Number(normalized.courseId || this.courseId) > 0 || lessonId > 0,
+            questionShell: !!normalized.questionShell,
+            settings: question.settings && typeof question.settings === 'object' ? question.settings : {},
+          }));
+        this.courseQuestions = [
+          ...(this.courseQuestions || []).filter((row) => Number(row.quizId) !== quizId),
+          ...rows,
+        ];
       }
     },
 
@@ -1563,10 +1589,41 @@ function courseBuilder(courseId, opts = {}) {
         method: 'POST',
         body: JSON.stringify({ quiz_id: quizId }),
       });
+      const normalized = this.normalizeQuiz(quiz);
       if (Number(this.lessonQuiz?.id) === quizId) {
-        this.lessonQuiz = this.normalizeQuiz(quiz);
+        this.lessonQuiz = normalized;
+        this.syncSidebarQuestionsFromLessonQuiz();
+      } else {
+        await this.refreshQuizzesAfterMutation(normalized, Number(normalized.lessonId) || 0);
+        if (Array.isArray(normalized.questions)) {
+          this.courseQuestions = [
+            ...(this.courseQuestions || []).filter((row) => Number(row.quizId) !== quizId),
+            ...normalized.questions
+              .filter((question) => Number(question?.id || 0) > 0)
+              .map((question) => ({
+                id: Number(question.id),
+                title: question.title || question.prompt || 'New Question',
+                prompt: question.prompt || '',
+                type: question.type,
+                quizId,
+                lessonId: Number(normalized.lessonId) || 0,
+                lessonTitle: normalized.lessonTitle || '',
+                quizTitle: normalized.title || 'New Quiz',
+                sectionId: Number(normalized.sectionId) || 0,
+                linked: Number(normalized.courseId || this.courseId) > 0,
+                questionShell: !!normalized.questionShell,
+                settings:
+                  question.settings && typeof question.settings === 'object'
+                    ? question.settings
+                    : {},
+              })),
+          ];
+        }
       }
-      if (this.fromQuestions || this.showCourseContentsTree()) {
+      if (
+        (this.fromQuestions || this.showCourseContentsTree()) &&
+        Number(this.courseId) > 0
+      ) {
         await this.loadCourseQuestions();
       }
     },
@@ -1626,7 +1683,7 @@ function courseBuilder(courseId, opts = {}) {
           method: 'POST',
           body: '{}',
         });
-        this.courseQuizzes = (this.courseQuizzes || []).filter((row) => Number(row.id) !== quizId);
+        this.removeQuizAssociationFromMemory(quizId);
         if (Number(this.lessonQuiz?.id) === quizId) {
           this.lessonQuiz = this.emptyQuizState();
         }
@@ -1636,6 +1693,9 @@ function courseBuilder(courseId, opts = {}) {
           if (lessonId > 0) {
             this.selectItem('lesson', lessonId, sectionId);
           }
+        }
+        if (this.overviewKind === 'quizzes' || this.overviewKind === 'questions') {
+          this.enterTypeOverview(this.overviewKind);
         }
         window.MintLMS.toast.success(
           fromHost === 'course'
@@ -2894,9 +2954,8 @@ function courseBuilder(courseId, opts = {}) {
           this.linkedCourseId = courseId;
         }
 
-        if (this.isCourseBuilderSurface() && courseId > 0 && lessonId > 0) {
-          await this.loadCourseQuizzes();
-        }
+        await this.refreshQuizzesAfterMutation(this.lessonQuiz, lessonId);
+        this.syncSidebarQuestionsFromLessonQuiz();
 
         const sectionId = this.resolveSectionIdForLesson(lessonId);
         await this.selectQuiz(lessonId, sectionId || 0, linkedQuizId);
@@ -3089,36 +3148,36 @@ function courseBuilder(courseId, opts = {}) {
           }),
         });
         const lessonId = Number(quiz.lessonId) || 0;
-        const courseId = Number(quiz.courseId) || 0;
+        const courseId = Number(quiz.courseId) || Number(this.courseId) || 0;
         const quizId = Number(quiz.id) || Number(this.attach.quizId) || 0;
+        const wasChanging = !!this.attach.changing;
 
-        let url;
+        this.lessonQuiz = this.normalizeQuiz(quiz);
+        this.attach.quizId = 0;
+        this.attach.changing = false;
+        this.suggestedAttachQuizId = quizId;
+        this.persistQuestionAttachQuiz(questionId, quizId);
+
+        // Stay on Questions chrome — associating a quiz must not jump Course hierarchy.
+        this.fromQuestions = true;
+        this.fromQuizOrigin = true;
+        this.fromBuilderOrigin = false;
         if (courseId > 0) {
-          const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
-          url = new URL(base, window.location.href);
-          url.searchParams.set('course_id', String(courseId));
-          url.searchParams.set('lesson_id', String(lessonId));
-          if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
-          url.searchParams.set('question_id', String(questionId));
-          url.searchParams.set('tab', 'quiz');
-          url.searchParams.set('from', 'questions');
-          url.searchParams.set('origin', 'builder');
-        } else {
-          const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
-          url = new URL(base, window.location.href);
-          url.searchParams.set('lesson_id', String(lessonId));
-          if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
-          url.searchParams.set('question_id', String(questionId));
-          url.searchParams.set('tab', 'quiz');
-          url.searchParams.set('from', 'questions');
-          url.searchParams.set('origin', 'quiz');
+          this.linkedCourseId = courseId;
+        }
+        if (lessonId > 0) {
+          this.standaloneLessonId = lessonId;
         }
 
-        this.persistQuestionAttachQuiz(questionId, quizId);
+        await this.refreshQuizzesAfterMutation(this.lessonQuiz, lessonId);
+        this.syncSidebarQuestionsFromLessonQuiz();
+
+        const sectionId = this.resolveSectionIdForLesson(lessonId) || 0;
+        await this.selectQuestion(questionId, lessonId, sectionId, quizId);
+
         window.MintLMS.toast.success(
-          this.attach.changing ? 'Quiz updated.' : 'Question added to quiz.'
+          wasChanging ? 'Quiz updated.' : 'Question added to quiz.'
         );
-        window.location.href = url.toString();
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not add question to quiz.');
       } finally {
@@ -4168,9 +4227,7 @@ function courseBuilder(courseId, opts = {}) {
           body: '{}',
         });
 
-        this.courseQuizzes = (this.courseQuizzes || []).filter(
-          (row) => Number(row.id) !== quizId
-        );
+        this.removeQuizAssociationFromMemory(quizId);
 
         // Option C: if detach started from a lesson/course parent context, stay on that lesson.
         // Do not jump into Quizzes library chrome.
@@ -4236,6 +4293,21 @@ function courseBuilder(courseId, opts = {}) {
         this.t('newQuestion') ||
         '';
       const leftCourse = this.isCourseBuilderSurface() && Number(this.courseId) > 0;
+      const parentQuizId = Number(
+        this.lessonQuiz?.id || this.selected?.quizId || this.attach.quizId || 0
+      );
+      const parentLessonId = Number(
+        this.lessonQuiz?.lessonId || this.selected?.lessonId || this.standaloneLessonId || 0
+      );
+      const sectionId =
+        Number(this.selected?.sectionId) ||
+        this.resolveSectionIdForLesson(parentLessonId) ||
+        0;
+      // Questions-library chrome: author is removing the quiz from the question — stay on question.
+      const onQuestionsChrome =
+        this.isQuestionsLibraryFlow() ||
+        this.isStandaloneQuestionSurface() ||
+        (this.fromQuestions && !this.fromQuizOrigin && !this.fromLessonOrigin && !this.fromLessons);
       if (
         !(await this.confirmDetach(
           leftCourse
@@ -4250,27 +4322,71 @@ function courseBuilder(courseId, opts = {}) {
       this.fromQuizOrigin = false;
       this.attaching = true;
       try {
-        const quiz = await mintApi(`questions/${questionId}/detach`, {
+        await mintApi(`questions/${questionId}/detach`, {
           method: 'POST',
           body: '{}',
         });
-        const lessonId = Number(quiz.lessonId) || 0;
-        const quizId = Number(quiz.id) || 0;
-        // Detach clears course membership — open Questions library editor (no host lesson).
-        const base = config.urls?.lessonEdit || 'admin.php?page=mint-lms-lesson-edit';
-        const url = new URL(base, window.location.href);
-        if (lessonId > 0) url.searchParams.set('lesson_id', String(lessonId));
-        if (quizId > 0) url.searchParams.set('quiz_id', String(quizId));
-        url.searchParams.set('question_id', String(questionId));
-        url.searchParams.set('tab', 'quiz');
-        url.searchParams.set('from', 'questions');
 
+        if (Array.isArray(this.lessonQuiz?.questions)) {
+          this.lessonQuiz.questions = this.lessonQuiz.questions.filter(
+            (row) => Number(row.id) !== questionId
+          );
+        }
+        this.courseQuestions = (this.courseQuestions || []).filter(
+          (row) => Number(row.id) !== questionId
+        );
+        if (parentQuizId > 0) {
+          const quizRow = (this.courseQuizzes || []).find(
+            (row) => Number(row.id) === parentQuizId
+          );
+          if (quizRow) {
+            quizRow.questionCount = Math.max(0, Number(quizRow.questionCount || 0) - 1);
+          }
+        }
+
+        // Option C: if detach started from a quiz/lesson parent context, stay on that quiz.
+        if (!onQuestionsChrome && parentQuizId > 0 && parentLessonId > 0) {
+          this.activeQuestion = null;
+          this.questionAnswerReady = false;
+          window.MintLMS.toast.success(
+            leftCourse
+              ? 'Question removed from course. It’s now in your Questions library.'
+              : 'Question removed from quiz. Quiz is still in your Quizzes library.'
+          );
+          await this.selectQuiz(parentLessonId, sectionId, parentQuizId);
+          return;
+        }
+
+        // Questions library / unattached question surface: stay on this question (SPA).
+        this.attach.quizId = 0;
+        this.fromQuestions = true;
+        this.fromQuizOrigin = false;
+        this.fromQuizzes = false;
+        this.fromLessons = false;
+        this.fromLessonOrigin = false;
+        this.markQuestionUnassociatedAfterCreate(questionId);
+        this.selected = {
+          type: 'question',
+          id: questionId,
+          questionId,
+          lessonId: 0,
+          quizId: null,
+          sectionId: 0,
+        };
+        this.syncBuilderSelectionUrl({
+          type: 'question',
+          questionId,
+          lessonId: 0,
+          quizId: 0,
+        });
+        if (this.overviewKind === 'questions' || this.overviewKind === 'quizzes') {
+          this.enterTypeOverview(this.overviewKind);
+        }
         window.MintLMS.toast.success(
           leftCourse
             ? 'Question removed from course. It’s now in your Questions library.'
             : 'Quiz removed from question. Question is still in your Questions library.'
         );
-        window.location.href = url.toString();
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove quiz from question.');
       } finally {
@@ -6987,12 +7103,7 @@ function courseBuilder(courseId, opts = {}) {
           method: 'POST',
           body: '{}',
         });
-        this.courseQuizzes = (this.courseQuizzes || []).filter(
-          (quiz) => Number(quiz.id) !== quizId
-        );
-        this.courseQuestions = (this.courseQuestions || []).filter(
-          (question) => Number(question.quizId) !== quizId
-        );
+        this.removeQuizAssociationFromMemory(quizId);
         if (Number(this.lessonQuiz?.id) === quizId) {
           this.lessonQuiz = this.emptyQuizState();
         }
@@ -7002,8 +7113,8 @@ function courseBuilder(courseId, opts = {}) {
         window.MintLMS.toast.success(
           'Quiz removed from course. It’s now in your Quizzes library.'
         );
-        if (this.overviewKind === 'quizzes') {
-          this.enterTypeOverview('quizzes');
+        if (this.overviewKind === 'quizzes' || this.overviewKind === 'questions') {
+          this.enterTypeOverview(this.overviewKind);
         }
       } catch (err) {
         window.MintLMS.toast.error(err.message || 'Could not remove quiz from course.');
@@ -8822,6 +8933,81 @@ function courseBuilder(courseId, opts = {}) {
           row.lessonTitle = this.breadcrumbParentLessonTitle();
         }
       }
+    },
+
+    /**
+     * Global SPA: drop a quiz (+ its questions) from overview/sidebar memory.
+     * Does not clear lessonQuiz — callers decide stay-on-quiz vs leave.
+     */
+    removeQuizAssociationFromMemory(quizId) {
+      const id = Number(quizId) || 0;
+      if (id <= 0) return;
+      this.courseQuizzes = (this.courseQuizzes || []).filter((row) => Number(row.id) !== id);
+      this.courseQuestions = (this.courseQuestions || []).filter(
+        (row) => Number(row.quizId) !== id
+      );
+    },
+
+    /** Upsert one quiz row so Lesson / Overview / nav update without refresh. */
+    upsertCourseQuizRow(row) {
+      const id = Number(row?.id) || 0;
+      if (id <= 0) return;
+      const next = {
+        id,
+        title: row.title || 'New Quiz',
+        lessonId: Number(row.lessonId) || 0,
+        lessonTitle: String(row.lessonTitle || '').trim(),
+        courseId: Number(row.courseId || this.courseId) || 0,
+        sectionId: Number(row.sectionId) || 0,
+        questionCount: Number(row.questionCount) || 0,
+        linked: !!row.linked,
+        disposableHost: !!row.disposableHost,
+        questionShell: !!row.questionShell,
+        sortOrder: Number(row.sortOrder) || 0,
+      };
+      const existing = (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === id);
+      if (existing) {
+        Object.assign(existing, next);
+        return;
+      }
+      this.courseQuizzes = [next, ...(this.courseQuizzes || [])];
+    },
+
+    /**
+     * After attach/create: refresh course quiz list when possible; else patch memory.
+     */
+    async refreshQuizzesAfterMutation(fallbackQuiz = null, lessonId = 0) {
+      if (Number(this.courseId) > 0) {
+        await this.loadCourseQuizzes();
+        return;
+      }
+      if (fallbackQuiz && Number(fallbackQuiz.id) > 0) {
+        const lid = Number(fallbackQuiz.lessonId || lessonId || 0);
+        this.upsertCourseQuizRow({
+          id: Number(fallbackQuiz.id),
+          title: fallbackQuiz.title || 'New Quiz',
+          lessonId: lid,
+          lessonTitle:
+            fallbackQuiz.lessonTitle ||
+            (lid > 0 ? this.selectedLesson?.title || this.breadcrumbParentLessonTitle() || '' : ''),
+          courseId: Number(fallbackQuiz.courseId || this.linkedCourseId || 0),
+          sectionId:
+            Number(fallbackQuiz.sectionId) ||
+            this.resolveSectionIdForLesson(lid) ||
+            0,
+          questionCount: Array.isArray(fallbackQuiz.questions)
+            ? fallbackQuiz.questions.length
+            : Number(fallbackQuiz.questionCount) || 0,
+          linked: lid > 0 && Number(fallbackQuiz.courseId || this.linkedCourseId || 0) > 0,
+          disposableHost: !!fallbackQuiz.disposableHost,
+          questionShell: !!fallbackQuiz.questionShell,
+        });
+        if (Array.isArray(fallbackQuiz.questions) && Number(this.lessonQuiz?.id) === Number(fallbackQuiz.id)) {
+          this.syncSidebarQuestionsFromLessonQuiz();
+        }
+        return;
+      }
+      this.syncCourseQuizSidebarRow();
     },
 
     /** Keep quiz sidebar / library rows in sync when a quiz is first created or opened. */
@@ -11704,7 +11890,7 @@ function courseBuilder(courseId, opts = {}) {
           body: JSON.stringify({ title: 'New Quiz', pass_percent: 80 }),
         });
         const quizId = Number(quiz?.id || 0);
-        await this.loadCourseQuizzes();
+        await this.refreshQuizzesAfterMutation(quiz, id);
         const resolvedSectionId = this.resolveSectionIdForLesson(id, sectionId);
         await this.selectQuiz(id, resolvedSectionId || sectionId || 0, quizId || null);
         if (quizId) {
