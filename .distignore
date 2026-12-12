@@ -4,6 +4,8 @@
 /.github
 /.githooks
 /.distignore
+/.cursor
+/.claude
 /.phpunit.cache
 /.wp-qa
 /phpcs.xml
