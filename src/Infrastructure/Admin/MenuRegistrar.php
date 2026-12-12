@@ -11,7 +11,7 @@ final class MenuRegistrar {
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'registerMenu' ) );
-		add_action( 'admin_head', array( $this, 'printMenuIconStyles' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueueMenuStyles' ) );
 		add_filter( 'parent_file', array( $this, 'keepMintMenuOpen' ) );
 		add_filter( 'submenu_file', array( $this, 'highlightMintCptSubmenu' ) );
 	}
@@ -19,13 +19,19 @@ final class MenuRegistrar {
 	/**
 	 * Submenu icon sizing in wp-admin (outside #mint-lms-root).
 	 */
-	public function printMenuIconStyles(): void {
-		echo '<style id="mint-lms-menu-icons">'
-			. '#adminmenu .mint-lms-menu-icon{display:inline-flex;width:16px;height:16px;margin-right:6px;vertical-align:-3px;align-items:center;justify-content:center;flex:none;color:inherit;}'
+	public function enqueueMenuStyles(): void {
+		$css = '#adminmenu .mint-lms-menu-icon{display:inline-flex;width:16px;height:16px;margin-right:6px;vertical-align:-3px;align-items:center;justify-content:center;flex:none;color:inherit;}'
 			. '#adminmenu .mint-lms-menu-icon svg{width:16px;height:16px;display:block;color:inherit;}'
 			. '#adminmenu .mint-lms-menu-label{vertical-align:middle;}'
 			. '#adminmenu #toplevel_page_mint-lms .wp-submenu a{display:flex;align-items:center;}'
-			. '</style>';
+			. 'body.toplevel_page_mint-lms #wpcontent{padding-bottom:0}'
+			. 'body.toplevel_page_mint-lms #wpbody-content{padding-bottom:0!important;float:none}'
+			. 'body.toplevel_page_mint-lms #wpfooter{display:none}'
+			. 'body.toplevel_page_mint-lms .mint-lms-admin-wrap.wrap{margin:0!important;padding:0!important;max-width:none}';
+
+		wp_register_style( 'mint-lms-menu-icons', false, array(), MINTLMS_VERSION );
+		wp_enqueue_style( 'mint-lms-menu-icons' );
+		wp_add_inline_style( 'mint-lms-menu-icons', $css );
 	}
 
 	/**

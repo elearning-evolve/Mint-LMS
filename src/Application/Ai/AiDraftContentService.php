@@ -131,12 +131,8 @@ final class AiDraftContentService {
 		if ( null !== $lessonId && $lessonId > 0 ) {
 			$quiz = $this->quizzes->create( $lessonId, $dto, $userId );
 		} else {
-			// Standalone quiz: disposable host lesson (course 0), appears in quiz list.
-			$host = $this->lessons->createStandalone(
-				new CreateLessonDto( 'Quiz host', null, '', null, null, false ),
-				$userId
-			);
-			$quiz = $this->quizzes->create( $host->id, $dto, $userId );
+			// Standalone library quiz — no disposable host lesson.
+			$quiz = $this->quizzes->createLibrary( $dto, $userId );
 		}
 
 		return array(

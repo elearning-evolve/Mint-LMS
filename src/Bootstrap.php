@@ -55,6 +55,7 @@ use MintLMS\Infrastructure\Capability\CapabilityRegistrar;
 use MintLMS\Infrastructure\Capability\StudentRoleAssigner;
 use MintLMS\Infrastructure\Cache\WpObjectCache;
 use MintLMS\Infrastructure\Clock\SystemClock;
+use MintLMS\Infrastructure\PostType\LessonTrashHooks;
 use MintLMS\Infrastructure\PostType\PostTypes;
 use MintLMS\Infrastructure\Certificate\CertificateDownloadHandler;
 use MintLMS\Infrastructure\Certificate\WpCertificateTemplateProvider;
@@ -345,6 +346,8 @@ final class Bootstrap {
 			$progressService,
 			$quizService
 		);
+		// Native WP trash of a lesson must cascade quizzes/questions (Mint list trash already does).
+		( new LessonTrashHooks( $quizService ) )->register();
 		$structureService = new CourseStructureService( $courseRepo, $sectionRepo, $authorization );
 		Plugin::registerCourseServices( $courseService, $structureService );
 		Plugin::registerEnrollmentService( $enrollmentService );

@@ -484,6 +484,364 @@
   flex-direction: column;
   background: var(--mint-bg);
 }
+
+/*
+ * Course shell chrome must scroll away with the page (not pin like sticky).
+ * Scroll lives on the shell; settings/body stop being nested scroll panes.
+ */
+#mint-lms-root .mint-builder-shell--page-scroll {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-settings-host {
+  flex: 1 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-body {
+  flex: 1 0 auto;
+  min-height: auto;
+  overflow: visible;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-editor {
+  overflow: visible;
+}
+
+/* Design course shell: topbar + chead + vtabs (Settings | Builder | Hierarchy). */
+#mint-lms-root .mint-builder-shell > .mint-cshell {
+  flex: none;
+}
+
+#mint-lms-root .mint-cshell-topbar {
+  position: relative;
+  z-index: 30;
+  background: #FFFFFF;
+  border-bottom: 1px solid #C9F3DF;
+}
+
+#mint-lms-root .mint-cshell-topbar__in {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+#mint-lms-root .mint-cshell-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.01em;
+  color: #0F0E1A;
+  text-decoration: none;
+}
+
+#mint-lms-root .mint-cshell-brand:hover,
+#mint-lms-root .mint-cshell-brand:focus-visible {
+  color: #0F0E1A;
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-brand__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #98FBCB;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(152, 251, 203, 0.45);
+  flex: none;
+}
+
+#mint-lms-root .mint-cshell-brand__name {
+  line-height: 1;
+}
+
+#mint-lms-root .mint-cshell-topbar__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-cshell-save-state {
+  font-size: 13px;
+  color: #5C5C77;
+  white-space: nowrap;
+}
+
+#mint-lms-root .mint-cshell-btn {
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--mint-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+#mint-lms-root .mint-cshell-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+#mint-lms-root .mint-cshell-btn--mint {
+  background: #98FBCB;
+  color: #0F0E1A;
+  box-shadow: 0 4px 12px rgba(152, 251, 203, 0.35);
+}
+
+#mint-lms-root .mint-cshell-btn--mint:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(152, 251, 203, 0.45);
+}
+
+#mint-lms-root .mint-cshell-btn--mint:focus-visible {
+  outline: 2px solid #3F00FF;
+  outline-offset: 2px;
+}
+
+#mint-lms-root .mint-cshell-wrap {
+  max-width: 1240px;
+  margin: 0 auto;
+  /* Bottom gap keeps chead clearly separate from nav / content (same rhythm as hierarchy). */
+  padding: 20px 24px 24px;
+}
+
+/* When course shell is up, give the progressive nav the same breathing room as hierarchy content. */
+#mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-nav {
+  margin: 0 24px 8px;
+  border-radius: 14px;
+  border: 1px solid rgba(152, 251, 203, 0.55);
+  box-sizing: border-box;
+}
+
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-empty--overview,
+#mint-lms-root .mint-builder-shell--page-scroll .mint-builder-empty--tree {
+  padding-top: 40px;
+}
+
+#mint-lms-root .mint-cshell-chead {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 26px;
+  padding: 24px 30px 26px;
+  border: 1px solid rgba(152, 251, 203, 0.8);
+  background: linear-gradient(120deg, #E6FDF2 0%, #F7FFFB 55%, #FFFFFF 100%);
+  box-shadow: 0 22px 44px -34px rgba(60, 200, 150, 0.6);
+}
+
+#mint-lms-root .mint-cshell-chead::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(152, 251, 203, 0.9) 1.2px, transparent 1.5px);
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(105deg, #000 0%, rgba(0, 0, 0, 0.4) 40%, transparent 70%);
+  mask-image: linear-gradient(105deg, #000 0%, rgba(0, 0, 0, 0.4) 40%, transparent 70%);
+}
+
+#mint-lms-root .mint-cshell-chead::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 18px;
+  bottom: 18px;
+  width: 5px;
+  border-radius: 0 6px 6px 0;
+  z-index: 0;
+  background: linear-gradient(180deg, #98FBCB, rgba(152, 251, 203, 0.2));
+}
+
+#mint-lms-root .mint-cshell-chead__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+#mint-lms-root .mint-cshell-crumbs {
+  font-size: 13px;
+  color: #5C5C77;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+#mint-lms-root .mint-cshell-crumbs a {
+  color: #5C5C77;
+  text-decoration: none;
+}
+
+#mint-lms-root .mint-cshell-crumbs a:hover,
+#mint-lms-root .mint-cshell-crumbs a:focus-visible {
+  color: #0F0E1A;
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-crumbs strong {
+  color: #0F0E1A;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: min(420px, 55vw);
+}
+
+#mint-lms-root .mint-cshell-crumbs__sl {
+  color: #8E8EA6;
+}
+
+#mint-lms-root .mint-cshell-live {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: #E3FAF6;
+  color: #0F0E1A;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #98FBCB;
+  flex: none;
+}
+
+#mint-lms-root .mint-cshell-chead__row {
+  margin-top: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+#mint-lms-root .mint-cshell-chead__txt {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+#mint-lms-root .mint-cshell-chead__title {
+  margin: 0;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: #0F0E1A;
+  font-family: var(--mint-font);
+}
+
+#mint-lms-root .mint-cshell-chead__sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: #5C5C77;
+  max-width: 42rem;
+}
+
+#mint-lms-root .mint-cshell-vtabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(152, 251, 203, 0.8);
+  box-shadow: 0 12px 26px -20px rgba(60, 200, 150, 0.7);
+  flex: none;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-cshell-vtab {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 0;
+  background: transparent;
+  color: #5C5C77;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: var(--mint-font);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease, box-shadow 0.25s ease;
+}
+
+#mint-lms-root a.mint-cshell-vtab:hover,
+#mint-lms-root a.mint-cshell-vtab:focus-visible {
+  color: #0F0E1A;
+  background: rgba(152, 251, 203, 0.28);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+#mint-lms-root .mint-cshell-vtab.is-on {
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-weight: 700;
+  box-shadow: 0 8px 18px -8px rgba(60, 200, 150, 0.9), inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+}
+
+@media (max-width: 900px) {
+  #mint-lms-root .mint-cshell-chead {
+    padding: 20px 18px 22px;
+    border-radius: 20px;
+  }
+
+  #mint-lms-root .mint-cshell-chead__title {
+    font-size: 26px;
+  }
+
+  #mint-lms-root .mint-cshell-topbar__in,
+  #mint-lms-root .mint-cshell-wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  #mint-lms-root .mint-builder-shell--page-scroll > .mint-builder-nav {
+    margin-left: 16px;
+    margin-right: 16px;
+  }
+
+  #mint-lms-root .mint-cshell-vtab {
+    padding: 0 12px;
+    font-size: 13px;
+  }
+}
+
+#mint-lms-root .mint-builder-settings-host {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#mint-lms-root .mint-builder-settings-host .mint-cs-page {
+  padding-top: 8px;
+}
+
 /* Design nav — replaces left contents sidebar on all builders */
 #mint-lms-root .mint-builder-nav {
   flex: none;
@@ -505,6 +863,7 @@
   padding: 0 10px;
   margin: 0 -4px;
   cursor: pointer;
+  color: #3A3948;
   font-size: 14px;
   font-weight: 600;
   outline: none;
@@ -2319,21 +2678,38 @@
   transform: translateY(-2px);
 }
 
-/* Design file: mint border + mint glow box */
+/*
+ * Nested containment cards:
+ * Lesson Group → Lesson → Quiz → Question each sit in their own mint box
+ * so authors can see “what belongs inside what” at a glance.
+ */
 #mint-lms-root .mint-builder-tree-page__list {
   width: 100%;
-  border: 1.5px solid #98FBCB;
-  border-radius: 16px;
-  padding: 6px 18px;
-  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: transparent;
   overflow: visible;
-  box-shadow:
-    0 8px 24px rgba(152, 251, 203, 0.55),
-    0 2px 6px rgba(152, 251, 203, 0.45);
+  box-shadow: none;
 }
 
-#mint-lms-root .mint-builder-tree-page__branch + .mint-builder-tree-page__branch {
-  border-top: 0;
+#mint-lms-root .mint-builder-tree-page__list > [data-ungrouped] .mint-tree-page-lessons {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#mint-lms-root .mint-builder-tree-page__branch {
+  border: 1.5px solid #98FBCB;
+  border-radius: 14px;
+  padding: 8px;
+  background: #FFFFFF;
+  box-shadow:
+    0 6px 18px rgba(152, 251, 203, 0.28),
+    0 1px 3px rgba(15, 14, 26, 0.04);
 }
 
 #mint-lms-root .mint-builder-tree-page__row {
@@ -2341,9 +2717,9 @@
   align-items: center;
   gap: 8px;
   min-height: 0;
-  padding: 8px 6px;
-  border-bottom: 1px solid rgba(15, 14, 26, 0.08);
-  border-radius: 8px;
+  padding: 10px 10px;
+  border-bottom: 0;
+  border-radius: 10px;
   background: transparent;
   transition: background 150ms ease-out, box-shadow 150ms ease-out;
 }
@@ -2351,7 +2727,7 @@
 #mint-lms-root .mint-builder-tree-page__row--section {
   min-height: 0;
   gap: 8px;
-  padding: 8px 6px;
+  padding: 10px 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__identity {
@@ -2361,6 +2737,17 @@
   flex-direction: column;
   gap: 2px;
   justify-content: center;
+}
+
+#mint-lms-root .mint-builder-tree-page__kind {
+  display: block;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: #5C5C77;
 }
 
 #mint-lms-root .mint-builder-tree-page__name {
@@ -2389,7 +2776,7 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__row:last-child {
-  border-bottom: 1px solid rgba(15, 14, 26, 0.08);
+  border-bottom: 0;
 }
 
 /*
@@ -2402,8 +2789,8 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__row--lesson {
-  padding: 7px 6px;
-  margin-left: 28px;
+  padding: 10px 10px;
+  margin-left: 0;
   gap: 10px;
 }
 
@@ -2412,35 +2799,83 @@
   min-height: 36px;
 }
 
+/*
+ * Hierarchy guide lines (Lesson Group → Lesson → Quiz → Question):
+ * each nested children rail gets a mint dashed border-left in the gutter,
+ * so deeper levels show stacked guide lines like an outline tree.
+ */
 #mint-lms-root .mint-builder-tree-page__children {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  margin-top: 8px;
+  margin-left: 14px;
+  padding: 4px 0 2px 16px;
+  border: 0;
+  border-left: 2px dashed #98FBCB;
+  border-radius: 0;
   background: transparent;
 }
 
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__branch {
+  margin: 0;
+  border-color: rgba(15, 14, 26, 0.12);
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 14, 26, 0.04);
+}
+
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__row--lesson {
-  margin-left: 28px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__row--quiz {
-  margin-left: 56px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
   background: transparent;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children {
+  margin-left: 14px;
+  padding-left: 16px;
+  border-left: 2px dashed #7FE8B8;
   background: transparent;
+}
+
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__branch {
+  border-color: rgba(152, 251, 203, 0.75);
+  background: #FFFFFF;
+}
+
+#mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__children {
+  border-left-color: #98FBCB;
+}
+
+#mint-lms-root .mint-tree-page-quizzes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-tree-page-questions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 #mint-lms-root .mint-builder-tree-page__children .mint-builder-tree-page__children .mint-builder-tree-page__row--question {
-  margin-left: 84px;
-  padding: 7px 6px;
+  margin-left: 0;
+  padding: 10px 10px;
   gap: 10px;
-  min-height: 52px;
-  background: transparent;
+  min-height: 0;
+  background: #FFFFFF;
+  border: 1.5px dashed rgba(152, 251, 203, 0.95);
+  border-radius: 10px;
 }
 
 #mint-lms-root .mint-builder-tree-page__row--question .mint-builder-tree-page__identity {
-  min-height: 36px;
+  min-height: 0;
   justify-content: center;
 }
 
@@ -2569,46 +3004,25 @@
   cursor: not-allowed;
 }
 
+/* Compact row actions — sit next to + Add without crowding the hierarchy */
 #mint-lms-root .mint-builder-tree-page__edit,
 #mint-lms-root .mint-builder-tree-page__remove {
   flex: none;
-  display: inline-flex;
-  align-items: center;
+  height: 28px;
+  min-height: 28px;
   margin-left: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  cursor: pointer;
-  box-shadow: none;
-  transition: var(--mint-btn-transition);
+  text-decoration: none;
 }
 
-#mint-lms-root .mint-builder-tree-page__edit {
-  color: #0F0E1A;
-}
-
-#mint-lms-root .mint-builder-tree-page__edit:hover {
-  color: #083D31;
-  text-decoration: underline;
-  background: transparent;
-  transform: translateY(-2px);
-}
-
-#mint-lms-root .mint-builder-tree-page__remove {
-  color: #C22B2B;
-}
-
+#mint-lms-root .mint-builder-tree-page__edit:hover,
 #mint-lms-root .mint-builder-tree-page__remove:hover {
-  color: #A93226;
-  text-decoration: underline;
-  background: transparent;
-  transform: translateY(-2px);
+  text-decoration: none;
 }
 
 #mint-lms-root .mint-builder-tree-page__toggle:hover {
@@ -2626,7 +3040,7 @@
 
 #mint-lms-root .mint-builder-tree-page__meta.mint-count-chip {
   align-self: flex-start;
-  margin-top: 6px;
+  margin-top: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -2649,17 +3063,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 16px 14px 42px;
-  border-bottom: 1px solid #F0EEF6;
-  background: #fff;
+  padding: 10px 12px;
+  border: 1px dashed rgba(152, 251, 203, 0.9);
+  border-radius: 10px;
+  background: #FFFFFF;
 }
 
-#mint-lms-root .mint-builder-tree-page__inline--quiz {
-  padding-left: 56px;
-}
-
+#mint-lms-root .mint-builder-tree-page__inline--quiz,
 #mint-lms-root .mint-builder-tree-page__inline--question {
-  padding-left: 70px;
+  padding-left: 12px;
 }
 
 #mint-lms-root .mint-builder-tree-page__inline-input {
@@ -2745,10 +3157,13 @@
 }
 
 #mint-lms-root .mint-builder-tree-page__empty {
-  padding: 28px 16px;
+  padding: 28px 20px;
   text-align: center;
   font-size: 14px;
   color: #8A879E;
+  border: 1.5px dashed rgba(152, 251, 203, 0.95);
+  border-radius: 14px;
+  background: rgba(152, 251, 203, 0.08);
 }
 
 #mint-lms-root .mint-builder-overview {
@@ -3059,6 +3474,23 @@
   align-items: center;
   gap: 12px;
   margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-builder-overview__filter {
+  flex: none;
+}
+
+#mint-lms-root .mint-builder-overview__filter-select {
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid #D9D7E3;
+  border-radius: 10px;
+  background: #fff;
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 #mint-lms-root .mint-builder-overview__tip {
@@ -3444,21 +3876,21 @@
 #mint-lms-root .mint-builder-overview__card-edit,
 #mint-lms-root .mint-builder-overview__card-remove {
   flex: none;
-  border: 0;
-  background: transparent;
-  padding: 2px 4px;
-  font-family: inherit;
-  font-size: 13px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
 }
 
-#mint-lms-root .mint-builder-overview__card-edit {
-  color: #0F0E1A;
-}
-
-#mint-lms-root .mint-builder-overview__card-remove {
-  color: #C0392B;
+#mint-lms-root .mint-builder-overview__card-edit:hover,
+#mint-lms-root .mint-builder-overview__card-remove:hover {
+  text-decoration: none;
 }
 
 #mint-lms-root .mint-builder-overview__add {
@@ -5153,13 +5585,20 @@
 }
 #mint-lms-root .mint-qeditor__remove,
 #mint-lms-root button.mint-qeditor__remove {
-  font-size: 14px;
-  font-weight: 500;
-  color: #C22B2B !important;
-  background: transparent !important;
-  border: 0;
-  padding: 0;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
+}
+#mint-lms-root .mint-qeditor__remove:hover,
+#mint-lms-root button.mint-qeditor__remove:hover {
+  text-decoration: none;
 }
 #mint-lms-root .mint-qeditor__media-row {
   display: flex;
@@ -9078,9 +9517,153 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 /* Course Settings page (design) */
 #mint-lms-root .mint-cs-page {
-  max-width: 1180px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 14px 8px 56px;
+}
+
+/* Shell already shows course chrome — drop duplicate crumb/title. */
+#mint-lms-root .mint-builder-shell--page-scroll .mint-cs-crumb,
+#mint-lms-root .mint-builder-shell--page-scroll .mint-cs-title {
+  display: none;
+}
+
+/* Sticky settings sections nav + main column. */
+#mint-lms-root .mint-cs-layout {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+
+#mint-lms-root .mint-cs-sidenav {
+  position: sticky;
+  top: 24px;
+  z-index: 5;
+  width: 280px;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #F2FFF9, #FFFFFF);
+  border: 1px solid rgba(152, 251, 203, 0.75);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 0 0 4px rgba(152, 251, 203, 0.12);
+}
+
+#mint-lms-root .mint-cs-sidenav__kicker {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8E8EA6;
+  padding: 6px 10px 10px;
+}
+
+#mint-lms-root .mint-cs-sidenav__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 12px;
+  color: #33334A;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 14px;
+  position: relative;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+#mint-lms-root a.mint-cs-sidenav__link:hover,
+#mint-lms-root a.mint-cs-sidenav__link:focus-visible {
+  background: rgba(152, 251, 203, 0.10);
+  color: #0F0E1A;
+  transform: translateX(2px);
+  outline: none;
+}
+
+#mint-lms-root a.mint-cs-sidenav__link:hover .mint-cs-sidenav__num,
+#mint-lms-root a.mint-cs-sidenav__link:focus-visible .mint-cs-sidenav__num {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on {
+  background: rgba(152, 251, 203, 0.22);
+  color: #0F0E1A;
+  font-weight: 600;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on .mint-cs-sidenav__num {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-cs-sidenav__link.is-on::before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 3px;
+  background: #98FBCB;
+}
+
+#mint-lms-root .mint-cs-sidenav__num {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: #F6F5FA;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5C5C77;
+  flex: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#mint-lms-root .mint-cs-sidenav__foot {
+  margin: 12px 4px 4px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, rgba(152, 251, 203, 0.22), rgba(152, 251, 203, 0.10));
+  font-size: 13px;
+  color: #33334A;
+  line-height: 1.4;
+}
+
+#mint-lms-root .mint-cs-sidenav__foot strong {
+  display: block;
+  color: #0F0E1A;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+
+#mint-lms-root .mint-cs-main {
+  min-width: 0;
+  display: grid;
+  /* Tight stack: sections feel attached without merging borders. */
+  gap: 12px;
+}
+
+#mint-lms-root .mint-cs-main > .mint-cs-card {
+  margin: 0;
+}
+
+#mint-lms-root .mint-cs-main .mint-cs-form {
+  margin: 0;
+}
+
+@media (max-width: 960px) {
+  #mint-lms-root .mint-cs-layout {
+    grid-template-columns: 1fr;
+  }
+
+  #mint-lms-root .mint-cs-sidenav {
+    position: relative;
+    top: auto;
+    width: 100%;
+  }
 }
 
 #mint-lms-root .mint-cs-switcher {
@@ -9234,14 +9817,38 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   border: 1.5px solid #98FBCB;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 8px 24px rgba(152, 251, 203, 0.45);
+  /* Soft shadow so the 12px stack gap stays readable (old heavy shadow looked like a huge gap). */
+  box-shadow: 0 2px 10px rgba(15, 14, 26, 0.04), 0 0 0 1px rgba(152, 251, 203, 0.2);
   overflow: hidden;
 }
 
 #mint-lms-root .mint-cs-card__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
   padding: 16px 20px;
   background: rgba(152, 251, 203, 0.14);
   border-bottom: 1px solid #98FBCB;
+}
+
+#mint-lms-root .mint-cs-card__num {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.06);
+}
+
+#mint-lms-root .mint-cs-card__head-text {
+  min-width: 0;
+  flex: 1;
 }
 
 #mint-lms-root .mint-cs-card__title {
@@ -9446,7 +10053,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-cs-toggle.is-on {
-  background: #0F0E1A;
+  background: #98FBCB;
 }
 
 #mint-lms-root .mint-cs-toggle:focus-visible {
@@ -9576,8 +10183,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-cs-materials__view-btn.is-active {
-  background: #0F0E1A;
-  color: #fff;
+  background: #98FBCB;
+  color: #0F0E1A;
   font-weight: 600;
 }
 
@@ -10384,6 +10991,16 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-settings-row__main {
   min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__main .mint-settings-row__label {
+  margin: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__main .mint-settings-row__hint {
+  margin: 0;
 }
 
 #mint-lms-root .mint-settings-row__label {
@@ -10514,12 +11131,16 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
     justify-content: flex-start;
   }
 
-  #mint-lms-root .mint-settings-page .mint-settings-row {
+  #mint-lms-root .mint-settings-page .mint-settings-row,
+  #mint-lms-root .mint-cs-page .mint-cs-card__body > .mint-settings-row,
+  #mint-lms-root .mint-cs-page .mint-settings-nested > .mint-settings-subrow {
     grid-template-columns: 1fr;
     justify-content: stretch;
   }
 
-  #mint-lms-root .mint-settings-page .mint-settings-row__control {
+  #mint-lms-root .mint-settings-page .mint-settings-row__control,
+  #mint-lms-root .mint-cs-page .mint-settings-row__control,
+  #mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control {
     justify-content: flex-start;
   }
 }
@@ -10631,18 +11252,21 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-quiz-attach__remove {
   flex: 0 0 auto;
   margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #D92D20;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
   font-family: var(--mint-font);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
 }
 #mint-lms-root .mint-quiz-attach__remove:hover:not(:disabled),
 #mint-lms-root .mint-quiz-attach__remove:focus-visible:not(:disabled) {
-  text-decoration: underline;
+  text-decoration: none;
 }
 #mint-lms-root .mint-quiz-attach__remove:disabled {
   opacity: 0.5;
@@ -10816,10 +11440,179 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   display: grid;
 }
 
-/* Design: label 240px + control column start-aligned (not space-between / flex-end). */
+/*
+ * Quiz / Lesson settings (mint-cs-page) + mint-settings-page:
+ * Fixed label column + fixed toggle column so on-state hint text never shoves toggles around.
+ */
+#mint-lms-root .mint-cs-page .mint-cs-card__body > .mint-settings-row,
+#mint-lms-root .mint-cs-page .mint-settings-nested > .mint-settings-subrow,
+#mint-lms-root .mint-cs-page .mint-settings-nested .mint-settings-nested > .mint-settings-subrow,
 #mint-lms-root .mint-settings-page .mint-settings-row {
   display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  column-gap: 20px;
+  row-gap: 6px;
+  align-items: center;
+  justify-content: stretch;
+  justify-items: stretch;
+  padding: 12px 0;
+  border-top: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-subrow > .mint-settings-row__main {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control,
+#mint-lms-root .mint-settings-page .mint-settings-row__control {
+  display: grid;
+  grid-template-columns: 18px 48px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 4px;
+  justify-content: start;
+  width: 100%;
+  min-width: 0;
+  flex: initial;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint--spacer,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint--spacer,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint--spacer {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-lesson-preview-toggle,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-lesson-preview-toggle,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-lesson-preview-toggle {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: start;
+}
+
+/* Full-width fields (e.g. Video URL) — never trap in the 48px toggle slot. */
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: stretch;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input:only-child,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input:only-child,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Compact numeric / short fields keep their natural width in the control slot. */
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--sm,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--md,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--days,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--date,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--time,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--sm,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--md,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--days,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--date,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--time,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--sm,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--md,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--days,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--date,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--time,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input:has(+ .mint-settings-hint-text),
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input:has(+ .mint-settings-hint-text),
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input:has(+ .mint-settings-hint-text) {
+  grid-column: 2;
+  justify-self: start;
+  width: auto;
+  max-width: none;
+}
+
+/* No leading ? — don’t crush compact inputs into the 48px toggle column. */
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--sm:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--md:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--days:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input--date:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-input:first-child:has(+ .mint-settings-hint-text),
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--sm:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--md:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--days:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input--date:first-child,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-input:first-child:has(+ .mint-settings-hint-text),
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--sm:first-child,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--md:first-child,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--days:first-child,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input--date:first-child,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-input:first-child:has(+ .mint-settings-hint-text) {
+  grid-column: 1 / 3;
+  justify-self: start;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-check,
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-quiz-action,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-quiz-action,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-select,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-check {
+  grid-column: 2 / -1;
+  grid-row: 1;
+  justify-self: start;
+  max-width: 100%;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control > .mint-settings-hint-text,
+#mint-lms-root .mint-cs-page .mint-settings-subrow .mint-settings-row__control > .mint-settings-hint-text,
+#mint-lms-root .mint-settings-page .mint-settings-row__control > .mint-settings-hint-text {
+  grid-column: 3;
+  grid-row: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #5C5C77;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-row__control--col,
+#mint-lms-root .mint-settings-page .mint-settings-row__control--col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-nested {
+  margin: 0 0 6px;
+  padding: 2px 0 2px 16px;
+  border: 0;
+  border-left: 2px solid #98FBCB;
+  border-radius: 0;
+  background: transparent;
+  display: grid;
+  gap: 0;
+}
+
+#mint-lms-root .mint-cs-page .mint-settings-nested--stack {
+  gap: 10px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* Design: label column + control column start-aligned (not space-between / flex-end). */
+#mint-lms-root .mint-settings-page .mint-settings-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   justify-content: stretch;
@@ -10840,22 +11633,6 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-settings-page .mint-settings-row__label--pad {
   padding-top: 12px;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-row__control {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-  flex: initial;
-  width: 100%;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-row__control--col {
-  flex-direction: column;
-  align-items: flex-start;
 }
 
 #mint-lms-root .mint-settings-page .mint-settings-row__control--col > .mint-settings-select {
@@ -10912,14 +11689,10 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-settings-page .mint-settings-subrow {
   display: grid;
   grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
-  gap: 16px;
+  column-gap: 20px;
   align-items: center;
   justify-content: stretch;
   padding: 10px 0;
-}
-
-#mint-lms-root .mint-settings-page .mint-settings-subrow .mint-settings-row__control {
-  justify-content: flex-start;
 }
 
 #mint-lms-root .mint-settings-subrow--top {
@@ -11385,8 +12158,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-rte__view.is-active {
-  background: #0F0E1A;
-  color: #FFFFFF;
+  background: #98FBCB;
+  color: #0F0E1A;
   font-weight: 700;
 }
 
@@ -11572,6 +12345,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-secondary,
 #mint-lms-root .mint-editor-rail__actions .mint-builder-btn-save,
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-save,
+#mint-lms-root .mint-editor-rail__actions .mint-builder-btn-publish,
+#mint-lms-root .mint-editor-rail__actions button.mint-builder-btn-publish,
 #mint-lms-root .mint-editor-rail__actions .mint-builder-delete--header,
 #mint-lms-root .mint-editor-rail__actions button.mint-builder-delete--header {
   flex: none;
@@ -11676,13 +12451,68 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-select__trigger--tall {
-  height: 46px;
+  min-height: 46px;
+  height: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
   border-radius: 10px;
 }
 
 #mint-lms-root .mint-settings-select__trigger .is-placeholder,
 #mint-lms-root .mint-settings-select__trigger span.is-placeholder {
   color: #8B889E;
+}
+
+#mint-lms-root .mint-settings-select__trigger-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  text-align: left;
+}
+
+#mint-lms-root .mint-settings-select__trigger-title {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-settings-select__trigger-meta {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5C5C77;
+}
+
+#mint-lms-root .mint-settings-select__option--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+#mint-lms-root .mint-settings-select__option-title {
+  display: block;
+  max-width: 100%;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root .mint-settings-select__option-meta {
+  display: block;
+  max-width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5C5C77;
 }
 
 #mint-lms-root .mint-settings-days {
@@ -11692,10 +12522,31 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   flex-wrap: wrap;
 }
 
+#mint-lms-root .mint-settings-days--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+#mint-lms-root .mint-settings-days__control {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-settings-days__lead {
+  min-width: 2.5rem;
+  font-size: 15px;
+  font-weight: 700;
+  color: #17222B;
+  font-family: var(--mint-font);
+}
+
 #mint-lms-root .mint-settings-days__step,
 #mint-lms-root button.mint-settings-days__step {
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border-radius: 10px;
   border: 1.5px solid #98FBCB;
   background: #FFFFFF;
@@ -11721,8 +12572,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-days__input {
-  width: 96px;
-  height: 46px;
+  width: 72px;
+  height: 44px;
   text-align: center;
   border-radius: 10px;
   border: 1.5px solid #DAD7E6;
@@ -11745,56 +12596,97 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 #mint-lms-root .mint-settings-days__unit {
-  font-size: 15px;
-  font-weight: 600;
-  color: #17222B;
-  font-family: var(--mint-font);
-}
-
-#mint-lms-root .mint-settings-days__chips {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-#mint-lms-root .mint-settings-days__chips-label {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 500;
   color: #5C5C77;
   font-family: var(--mint-font);
 }
 
-#mint-lms-root .mint-settings-days__chip,
-#mint-lms-root button.mint-settings-days__chip {
-  height: 32px;
+#mint-lms-root .mint-settings-days__presets {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#mint-lms-root .mint-settings-days__presets-label,
+#mint-lms-root .mint-settings-days__chips-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #5C5C77;
+  font-family: var(--mint-font);
+}
+
+#mint-lms-root .mint-settings-days__chips,
+#mint-lms-root .mint-settings-days__chip-row {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 10px !important;
+  row-gap: 10px !important;
+  column-gap: 10px !important;
+  width: 100%;
+}
+
+/* Defeat WP admin button float/margin so presets never overlap. */
+#mint-lms-root .mint-settings-days__chip-row > .mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chips > .mint-settings-days__chip,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip {
+  float: none !important;
+  position: static !important;
+  inset: auto !important;
+  margin: 0 !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  max-width: 100%;
+  min-width: 0;
+  height: 36px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1.5px solid #98FBCB;
-  background: rgba(152, 251, 203, 0.14);
+  background: #FFFFFF;
   font-size: 13px;
   font-weight: 700;
+  line-height: 1;
   color: #17222B;
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
+  justify-content: center;
+  white-space: nowrap;
   cursor: pointer;
   outline: none;
+  box-sizing: border-box !important;
+  box-shadow: none;
+  transform: none !important;
   font-family: var(--mint-font);
-  transition: background 120ms ease-out;
+  transition: background 120ms ease-out, border-color 120ms ease-out;
 }
 
-#mint-lms-root button.mint-settings-days__chip:hover,
-#mint-lms-root button.mint-settings-days__chip.is-active {
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip:hover,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip:hover {
+  border-color: #98FBCB;
+  background: rgba(152, 251, 203, 0.22);
+}
+
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip.is-active,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip.is-active {
+  border-color: #98FBCB;
   background: #98FBCB;
 }
 
-#mint-lms-root button.mint-settings-days__chip:focus-visible {
+#mint-lms-root .mint-settings-days__chip-row > button.mint-settings-days__chip:focus-visible,
+#mint-lms-root .mint-settings-days__chips > button.mint-settings-days__chip:focus-visible {
   box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55);
 }
 
 #mint-lms-root .mint-settings-days__note {
   margin: 0;
+  padding-top: 2px;
   font-size: 14px;
+  line-height: 1.45;
   color: #5C5C77;
   font-family: var(--mint-font);
 }
@@ -12443,31 +13335,33 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   border-color: #98FBCB;
   box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55);
 }
+/* Side-by-side in WP admin content (~1000–1400px). Do not stack at 1400px. */
 #mint-lms-root .mint-students-picker__layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: 20px;
   align-items: start;
 }
 #mint-lms-root .mint-students-picker__courses {
   min-width: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
 }
 #mint-lms-root a.mint-students-course-card,
 #mint-lms-root a.mint-students-course-card:visited {
   display: block;
-  height: 112px;
-  padding: 18px;
+  height: 108px;
+  padding: 16px;
   border: 1.5px solid var(--mint-content-border);
-  border-radius: 16px;
+  border-radius: 14px;
   background: #FFFFFF;
   color: #0F0E1A;
   text-decoration: none;
   outline: none;
   cursor: pointer;
   box-sizing: border-box;
+  min-width: 0;
   transform: translateY(0);
   transition: border-color 150ms ease-out, box-shadow 150ms ease-out, background 150ms ease-out, transform 150ms ease-out;
 }
@@ -12478,7 +13372,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   box-shadow: var(--mint-content-hover-shadow);
   color: #0F0E1A;
   text-decoration: none;
-  transform: translateY(-4px);
+  transform: translateY(-2px);
 }
 #mint-lms-root a.mint-students-course-card:focus-visible {
   box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55), 0 8px 22px rgba(152, 251, 203, 0.5);
@@ -12486,17 +13380,17 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-students-course-card__row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  height: 52px;
+  gap: 12px;
+  height: 48px;
 }
 #mint-lms-root .mint-students-course-card__tile {
-  width: 52px;
-  height: 52px;
+  width: 48px;
+  height: 48px;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
   flex: none;
   line-height: 1;
@@ -12506,8 +13400,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   min-width: 0;
 }
 #mint-lms-root .mint-students-course-card__title {
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 700;
   color: #17222B;
   white-space: nowrap;
@@ -12516,8 +13410,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 #mint-lms-root .mint-students-course-card__meta {
   margin-top: 2px;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
   color: #5C5C77;
   white-space: nowrap;
   overflow: hidden;
@@ -12530,14 +13424,14 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: 12px;
   height: 8px;
 }
 #mint-lms-root .mint-students-course-card__track {
   flex: 1;
   height: 8px;
   border-radius: 999px;
-  background: #E7E4F3;
+  background: var(--mint-track);
   overflow: hidden;
   min-width: 0;
 }
@@ -12559,38 +13453,42 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   font-variant-numeric: tabular-nums;
 }
 #mint-lms-root .mint-students-picker__aside {
-  width: 340px;
+  width: auto;
+  min-width: 0;
+  max-width: 340px;
   display: grid;
-  gap: 16px;
+  gap: 14px;
+  justify-self: stretch;
 }
 #mint-lms-root .mint-students-panel {
   border: 1.5px solid #98FBCB;
-  border-radius: 16px;
+  border-radius: 14px;
   background: #FFFFFF;
   box-shadow: 0 8px 24px rgba(152, 251, 203, 0.45);
   overflow: hidden;
 }
 #mint-lms-root .mint-students-panel__head {
-  padding: 14px 18px;
+  padding: 12px 14px;
   background: rgba(152, 251, 203, 0.14);
   border-bottom: 1px solid #98FBCB;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #17222B;
 }
 #mint-lms-root .mint-students-panel__stats {
-  padding: 16px;
+  padding: 12px;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
 }
 #mint-lms-root .mint-students-stat {
-  padding: 14px 16px;
+  padding: 12px 12px;
   border-radius: 12px;
   border: 1.5px solid #98FBCB;
   background: #FFFFFF;
   box-shadow: 0 6px 16px rgba(152, 251, 203, 0.55);
   outline: none;
+  min-width: 0;
   transition: transform 150ms ease-out, box-shadow 150ms ease-out, background 150ms ease-out;
 }
 #mint-lms-root .mint-students-stat:hover,
@@ -12603,19 +13501,20 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55), 0 10px 22px rgba(152, 251, 203, 0.7);
 }
 #mint-lms-root .mint-students-stat__value {
-  font-size: 28px;
-  line-height: 32px;
+  font-size: 24px;
+  line-height: 28px;
   font-weight: 700;
   color: #17222B;
   font-variant-numeric: tabular-nums;
 }
 #mint-lms-root .mint-students-stat__label {
   margin-top: 2px;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 16px;
   color: #33334A;
 }
 #mint-lms-root .mint-students-panel__recent {
-  padding: 4px 18px 10px;
+  padding: 4px 12px 8px;
 }
 #mint-lms-root .mint-students-recent {
   display: flex;
@@ -12676,15 +13575,17 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   font-size: 14px;
   color: #5C5C77;
 }
-@media (max-width: 1100px) {
+/* Stack only on narrow admin content — not at typical WP desktop widths. */
+@media (max-width: 960px) {
   #mint-lms-root .mint-students-picker__layout {
     grid-template-columns: 1fr;
   }
   #mint-lms-root .mint-students-picker__aside {
     width: 100%;
+    max-width: none;
   }
   #mint-lms-root .mint-students-picker__courses {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
 @media (max-width: 720px) {
@@ -12694,7 +13595,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   #mint-lms-root a.mint-students-course-card,
   #mint-lms-root a.mint-students-course-card:visited {
     height: auto;
-    min-height: 112px;
+    min-height: 108px;
   }
 }
 
@@ -12725,7 +13626,11 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   align-items: flex-end;
   justify-content: space-between;
   gap: 20px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+}
+#mint-lms-root .mint-students-course__hero-copy {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 #mint-lms-root .mint-students-course__title {
   margin: 0;
@@ -12734,6 +13639,12 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   font-weight: 600;
   letter-spacing: -0.04em;
   color: #0F0E1A;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 #mint-lms-root .mint-students-course__sub {
   margin: 8px 0 0;
@@ -12744,6 +13655,22 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-students-course__pills {
   display: flex;
   gap: 12px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  align-self: flex-end;
+}
+@media (max-width: 720px) {
+  #mint-lms-root .mint-students-course__hero {
+    flex-wrap: wrap;
+  }
+  #mint-lms-root .mint-students-course__pills {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  #mint-lms-root .mint-students-course__title {
+    font-size: 36px;
+    line-height: 40px;
+  }
 }
 #mint-lms-root .mint-students-course__pill {
   padding: 12px 20px;
@@ -13847,29 +14774,26 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   display: inline-flex;
   align-items: center;
   margin: 0;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 0;
-  background: transparent !important;
-  color: #C22B2B !important;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 11px;
+  border-radius: 7px;
   font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12.5px;
+  font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  box-shadow: none !important;
 }
 
 #mint-lms-root button.mint-section-lessons__remove:hover {
-  color: #A93226 !important;
-  text-decoration: underline;
-  background: transparent !important;
+  text-decoration: none;
 }
 
 #mint-lms-root button.mint-section-lessons__remove:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(194, 43, 43, 0.22) !important;
+  box-shadow: var(--mint-focus-danger);
 }
 
 #mint-lms-root .mint-section-lessons__index {
@@ -13908,6 +14832,13 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   line-height: 1.25;
 }
 
+#mint-lms-root .mint-section-lessons__meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 #mint-lms-root .mint-section-lessons__status.mint-status-chip {
   height: auto;
   min-height: 0;
@@ -13918,6 +14849,15 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   letter-spacing: 0.02em;
   line-height: 1;
   color: #0F0E1A;
+}
+
+#mint-lms-root .mint-section-lessons__quiz-count.mint-count-chip {
+  height: auto;
+  min-height: 22px;
+  padding: 4px 10px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 #mint-lms-root .mint-section-lessons__status.mint-status-chip--published {

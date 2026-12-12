@@ -56,8 +56,8 @@ final class CertificateDownloadHandler {
 			)
 		);
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Certificate HTML is generated from trusted admin template.
-		echo $output;
+		// certificate.php allowlists certificateHtml; outer chrome is plugin-owned markup.
+		echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in student/certificate.php via OutputKses.
 		exit;
 	}
 

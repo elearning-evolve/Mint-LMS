@@ -27,9 +27,15 @@ $materialsHtml    = ! empty( $lessonSettings['materialsEnabled'] )
 	: '';
 $videoProgression = ! empty( $lessonSettings['videoProgression'] ) && str_contains( $videoEmbed, '<video' );
 
-$completedIds = $context->completedLessonIds;
-$lesson       = $context->currentLesson;
-$pct          = (int) round( $context->progressPct );
+$completedIds     = $context->completedLessonIds;
+$lesson           = $context->currentLesson;
+$pct              = (int) round( $context->progressPct );
+$orderedLessonIds = array();
+foreach ( $context->structure->sections as $section ) {
+	foreach ( $section->lessons as $sectionLesson ) {
+		$orderedLessonIds[] = (int) $sectionLesson->id;
+	}
+}
 ?>
 <div
 	x-data="mintCoursePlayer({
@@ -37,8 +43,10 @@ $pct          = (int) round( $context->progressPct );
 		lessonId: <?php echo (int) $lesson->id; ?>,
 		progressPct: <?php echo (float) $context->progressPct; ?>,
 		isComplete: <?php echo $context->isCurrentLessonComplete ? 'true' : 'false'; ?>,
-		completedIds: <?php echo wp_json_encode( $completedIds ); ?>,
+		completedIds: <?php echo wp_json_encode( array_map( 'intval', $completedIds ) ); ?>,
+		orderedLessonIds: <?php echo wp_json_encode( $orderedLessonIds ); ?>,
 		isEnrolled: <?php echo $context->isEnrolled ? 'true' : 'false'; ?>,
+		studentPreview: <?php echo ! empty( $context->isStudentPreview ) ? 'true' : 'false'; ?>,
 		quizRequired: <?php echo $context->quizRequired ? 'true' : 'false'; ?>,
 		hasPassedQuiz: <?php echo $context->hasPassedQuiz ? 'true' : 'false'; ?>,
 		videoProgression: <?php echo $videoProgression ? 'true' : 'false'; ?>,
@@ -46,7 +54,16 @@ $pct          = (int) round( $context->progressPct );
 		autoComplete: <?php echo ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) ? 'true' : 'false'; ?>
 	})"
 >
-	<?php if ( ! empty( $context->isReviewMode ) ) : ?>
+	<?php if ( ! empty( $context->isStudentPreview ) ) : ?>
+		<div class="mint-border-b mint-border-rule mint-bg-bg mint-px-4 sm:mint-px-6 mint-py-2.5">
+			<div class="mint-mx-auto mint-flex mint-max-w-content mint-items-center mint-justify-between mint-gap-3 mint-text-sm">
+				<span class="mint-font-medium mint-text-ink"><?php esc_html_e( 'Student preview', 'mint-lms' ); ?></span>
+				<?php if ( is_string( $leaveUrl ?? null ) && '' !== $leaveUrl ) : ?>
+					<a href="<?php echo esc_url( $leaveUrl ); ?>" class="mint-font-medium mint-text-accent mint-no-underline hover:mint-underline"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a>
+				<?php endif; ?>
+			</div>
+		</div>
+	<?php elseif ( ! empty( $context->isReviewMode ) ) : ?>
 		<div class="mint-border-b mint-border-rule mint-bg-accent-wash mint-px-4 sm:mint-px-6 mint-py-2.5">
 			<div class="mint-mx-auto mint-max-w-content mint-text-sm mint-font-medium mint-text-accent">
 				<?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?>
@@ -60,7 +77,7 @@ $pct          = (int) round( $context->progressPct );
 				<svg class="mint-h-3.5 mint-w-3.5 mint-shrink-0 mint-text-ink-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
 				<span class="mint-truncate mint-font-medium mint-text-ink"><?php echo esc_html( $lesson->title ); ?></span>
 			</div>
-			<?php if ( $context->isEnrolled && empty( $context->isReviewMode ) ) : ?>
+			<?php if ( ( $context->isEnrolled || ! empty( $context->isStudentPreview ) ) && empty( $context->isReviewMode ) ) : ?>
 				<div class="mint-flex mint-min-w-[200px] mint-flex-col mint-gap-1.5 sm:mint-w-48">
 					<span class="mint-text-xs mint-font-medium mint-text-ink-3" x-text="Math.round(progressPct) + '% complete'"></span>
 					<progress
@@ -80,7 +97,7 @@ $pct          = (int) round( $context->progressPct );
 
 			<?php if ( $showVideoBefore ) : ?>
 				<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo $videoEmbed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
 				</div>
 			<?php endif; ?>
 
@@ -103,7 +120,15 @@ $pct          = (int) round( $context->progressPct );
 
 			<?php
 			$isReviewMode = ! empty( $context->isReviewMode );
-			if ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl ) :
+			if ( ! empty( $context->isStudentPreview ) && null !== $context->quiz ) :
+				$quiz          = $context->quiz;
+				$quizRequired  = true;
+				$hasPassedQuiz = false;
+				$isEnrolled    = true;
+				$isReviewMode  = true;
+				$attemptsUsed  = 0;
+				require MINTLMS_PATH . 'templates/student/quiz.php';
+			elseif ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl ) :
 				?>
 				<div class="mint-mt-8 mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-6">
 					<div class="mint-flex mint-flex-col mint-gap-3 sm:mint-flex-row sm:mint-items-center sm:mint-justify-between">
@@ -135,7 +160,7 @@ $pct          = (int) round( $context->progressPct );
 
 			<?php if ( $showVideoAfter ) : ?>
 				<div class="mint-mt-8 mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo $videoEmbed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
 				</div>
 			<?php endif; ?>
 
@@ -158,7 +183,7 @@ $pct          = (int) round( $context->progressPct );
 					<?php endif; ?>
 				</div>
 				<div>
-					<?php if ( $context->isEnrolled && $context->canMarkComplete ) : ?>
+					<?php if ( ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview ) ) : ?>
 						<button
 							type="button"
 							class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-transition-colors mint-duration-hover"
@@ -187,13 +212,11 @@ $pct          = (int) round( $context->progressPct );
 					<div class="mint-space-y-1">
 						<?php
 						foreach ( $section->lessons as $sectionLesson ) :
-							$isCurrent   = $sectionLesson->id === $lesson->id;
-							$isCompleted = in_array( $sectionLesson->id, $completedIds, true );
-							$accessible  = ( $context->isEnrolled || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
-							$hasContent  = $isCurrent || '' !== $sectionLesson->content || null !== $sectionLesson->videoUrl || $sectionLesson->isDripLocked;
-							$lessonId    = (int) $sectionLesson->id;
+							$isCurrent  = $sectionLesson->id === $lesson->id;
+							$accessible = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
+							$lessonId   = (int) $sectionLesson->id;
 							?>
-							<?php if ( $accessible && $hasContent ) : ?>
+							<?php if ( $accessible ) : ?>
 								<a
 									href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
 									class="mint-flex mint-items-center mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-transition-colors mint-duration-hover <?php echo $isCurrent ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"
@@ -225,8 +248,22 @@ $pct          = (int) round( $context->progressPct );
 									$lock_reason,
 									is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
 								);
+								$progression_lock = ForbiddenException::REASON_PROGRESSION === $lock_reason;
 								?>
-								<div class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-opacity-60" title="<?php echo esc_attr( $lock_message ); ?>">
+								<?php if ( $progression_lock ) : ?>
+									<a
+										x-show="lessonUnlocked(<?php echo (int) $lessonId; ?>)"
+										x-cloak
+										href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
+										class="mint-flex mint-items-center mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink mint-transition-colors mint-duration-hover"
+									>
+										<div class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-bg-bg-subtle mint-text-ink-3">
+											<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+										</div>
+										<span class="mint-min-w-0 mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+									</a>
+								<?php endif; ?>
+								<div class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-opacity-60" <?php echo $progression_lock ? 'x-show="!lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?> title="<?php echo esc_attr( $lock_message ); ?>">
 									<div class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-bg-bg-subtle mint-text-ink-3">
 										<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
 									</div>

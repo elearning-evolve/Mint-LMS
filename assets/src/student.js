@@ -31,8 +31,10 @@ document.addEventListener('alpine:init', () => {
     lessonId: config.lessonId,
     progressPct: config.progressPct,
     isComplete: config.isComplete,
-    completedIds: [...config.completedIds],
+    completedIds: [...(config.completedIds || [])].map(Number),
+    orderedLessonIds: [...(config.orderedLessonIds || [])].map(Number),
     isEnrolled: config.isEnrolled,
+    studentPreview: !!config.studentPreview,
     quizRequired: config.quizRequired || false,
     hasPassedQuiz: config.hasPassedQuiz || false,
     videoProgression: !!config.videoProgression,
@@ -42,6 +44,19 @@ document.addEventListener('alpine:init', () => {
     sidebarOpen: false,
     marking: false,
     error: '',
+
+    lessonUnlocked(lessonId) {
+      const index = this.orderedLessonIds.indexOf(Number(lessonId));
+      if (index <= 0) {
+        return 0 === index;
+      }
+      for (let i = 0; i < index; i += 1) {
+        if (!this.completedIds.includes(this.orderedLessonIds[i])) {
+          return false;
+        }
+      }
+      return true;
+    },
 
     init() {
       if (this.autoComplete && this.isEnrolled && !this.isComplete) {
@@ -127,6 +142,11 @@ document.addEventListener('alpine:init', () => {
     },
 
     async markComplete() {
+      if (this.studentPreview) {
+        this.error = mintLmsStudent.i18n.studentPreviewNotSaved || 'Student preview does not save progress.';
+        return;
+      }
+
       if (!this.isEnrolled || this.isComplete || this.marking) {
         return;
       }
@@ -434,6 +454,10 @@ document.addEventListener('alpine:init', () => {
     },
 
     async uploadEssayFile(question, event) {
+      if (this.previewMode) {
+        this.error = mintLmsStudent.i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
+        return;
+      }
       const file = event?.target?.files?.[0];
       if (!file || !question?.id) return;
       this.uploadingQuestionId = question.id;

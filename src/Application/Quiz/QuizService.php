@@ -34,6 +34,7 @@ use MintLMS\Domain\Quiz\QuizAttempt;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
+use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInterface {
 
@@ -75,10 +76,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				}
 				$this->assertCanManageLessonContent( $userId, $lesson );
 			} else {
-				$course = $this->findCourseOrFail( $lesson->courseId );
-				if ( $editorReview || $this->canEditorReviewCourse( $userId, $course->authorId ) ) {
-					$editorReview = true;
-				} else {
+				// editorReview is only the builder Preview button. Start Course uses the student list.
+				if ( ! $editorReview ) {
 					$this->assertStudentQuizAccess( $userId, $lesson->courseId, $lesson->isPreview, $lesson->id );
 				}
 			}
@@ -101,7 +100,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$editorReview = false;
 
 		if ( $forStudent ) {
-			if ( $quiz->courseId <= 0 ) {
+			if ( $quiz->courseId <= 0 || $quiz->lessonId <= 0 ) {
 				throw new NotFoundException( 'Quiz not found.' );
 			}
 			$lesson       = $this->findLessonOrFail( $quiz->lessonId );
@@ -111,8 +110,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$this->assertStudentQuizAccess( $userId, $quiz->courseId, $lesson->isPreview, $lesson->id );
 			}
 		} else {
-			$lesson = $this->findLessonOrFail( $quiz->lessonId );
-			$this->assertCanManageLessonContent( $userId, $lesson );
+			$this->assertCanManageQuiz( $userId, $quiz );
 		}
 
 		$publishedOnly = $forStudent && ! $editorReview;
@@ -162,8 +160,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
-	 * Create a course-scoped quiz without adding a visible course lesson.
-	 * Uses a disposable host lesson (courseId 0); quiz META_COURSE_ID links it to the course.
+	 * Create a course-scoped quiz without attaching it to a lesson (lessonId = 0).
 	 */
 	public function createForCourse( int $courseId, CreateQuizDto $dto, int $userId ): QuizDto {
 		$course = $this->findCourseOrFail( $courseId );
@@ -177,12 +174,11 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$passPercent = $this->normalizePassPercent( $dto->passPercent );
-		$host        = $this->createStandaloneHostLesson();
 
 		$quiz = $this->quizRepository->saveQuiz(
 			new Quiz(
 				0,
-				$host->id,
+				0,
 				$courseId,
 				$title,
 				$passPercent,
@@ -200,8 +196,43 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
+	 * Create a library quiz with no lesson or course (lessonId = 0, courseId = 0).
+	 */
+	public function createLibrary( CreateQuizDto $dto, int $userId ): QuizDto {
+		if ( ! $this->authorization->canCreateCourse( $userId ) ) {
+			throw new ForbiddenException();
+		}
+
+		$title = trim( $dto->title );
+		if ( '' === $title ) {
+			throw new ValidationException( 'Validation failed.', array( 'title' => 'Title is required.' ) );
+		}
+
+		$passPercent = $this->normalizePassPercent( $dto->passPercent );
+
+		$quiz = $this->quizRepository->saveQuiz(
+			new Quiz(
+				0,
+				0,
+				0,
+				$title,
+				$passPercent,
+				0,
+			)
+		);
+
+		if ( null !== $dto->questions ) {
+			foreach ( $dto->questions as $index => $questionData ) {
+				$this->createQuestionFromArray( $quiz->id, $questionData, $index );
+			}
+		}
+
+		return $this->get( $quiz->id, $userId );
+	}
+
+	/**
 	 * Create a course-scoped question without requiring an existing (or visible) quiz.
-	 * Host quiz is disposable until the author links it via attach.
+	 * Shell quiz stays unattached (lessonId = 0) until the author links it via attach.
 	 *
 	 * @return array{quiz: QuizDto, questionId: int}
 	 */
@@ -212,13 +243,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$userId
 		);
 
+		if ( ! get_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, true ) ) {
+			update_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, 1 );
+		}
+
 		$updated = $this->addQuestion(
 			$quiz->id,
 			new CreateQuestionDto(
-				'essay',
-				'New Question',
-				array(),
+				QuizQuestion::TYPE_MCQ,
 				'',
+				array( 'Option 1', 'Option 2' ),
+				'Option 1',
 			),
 			$userId
 		);
@@ -242,9 +277,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function update( int $quizId, UpdateQuizDto $dto, int $userId ): QuizDto {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$title       = null !== $dto->title ? trim( $dto->title ) : $quiz->title;
 		$passPercent = null !== $dto->passPercent ? $this->normalizePassPercent( $dto->passPercent ) : $quiz->passPercent;
@@ -306,9 +340,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function reorderQuestions( int $quizId, ReorderQuestionsDto $dto, int $userId ): void {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		if ( array() === $dto->questionIds ) {
 			throw new ValidationException( 'Validation failed.', array( 'ids' => 'At least one question ID is required.' ) );
@@ -346,12 +379,18 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	/**
 	 * Move a quiz onto an existing lesson (first attach or change).
-	 * Removes only disposable empty host lessons created for Add New Quiz.
+	 * Removes only legacy disposable host lessons when leaving them empty.
 	 */
 	public function attachToLesson( int $quizId, int $targetLessonId, int $userId ): QuizDto {
 		$quiz          = $this->findQuizOrFail( $quizId );
-		$currentLesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $currentLesson );
+		$currentLesson = null;
+
+		if ( $quiz->lessonId > 0 ) {
+			$currentLesson = $this->findLessonOrFail( $quiz->lessonId );
+			$this->assertCanManageLessonContent( $userId, $currentLesson );
+		} else {
+			$this->assertCanManageQuiz( $userId, $quiz );
+		}
 
 		if ( $quiz->lessonId === $targetLessonId ) {
 			return $this->get( $quizId, $userId );
@@ -374,40 +413,53 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			)
 		);
 
-		if ( $previousLessonId > 0 && $previousLessonId !== $targetLessonId && $this->isDisposableHostLesson( $currentLesson ) ) {
+		if (
+			$previousLessonId > 0
+			&& $previousLessonId !== $targetLessonId
+			&& null !== $currentLesson
+			&& $this->isDisposableHostLesson( $currentLesson )
+		) {
 			$this->lessonRepository->delete( $previousLessonId );
 		}
 
-		delete_post_meta( $quizId, \MintLMS\Infrastructure\PostType\PostTypes::META_QUESTION_SHELL );
+		delete_post_meta( $quizId, PostTypes::META_QUESTION_SHELL );
 
 		return $this->get( $quizId, $userId );
 	}
 
 	/**
-	 * Detach quiz from its lesson — places it on a fresh standalone host lesson.
+	 * Detach quiz from its lesson — clears lesson/course so it lives in the Quizzes library.
+	 * Cleans up legacy disposable host lessons when present.
 	 */
 	public function detachFromLesson( int $quizId, int $userId ): QuizDto {
-		$quiz          = $this->findQuizOrFail( $quizId );
-		$currentLesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $currentLesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
-		if ( $currentLesson->courseId <= 0 && $this->isDisposableHostLesson( $currentLesson ) ) {
+		if ( $quiz->lessonId <= 0 && $quiz->courseId <= 0 ) {
 			return $this->get( $quizId, $userId );
 		}
 
-		$host     = $this->createStandaloneHostLesson();
-		$courseId = $quiz->courseId > 0 ? $quiz->courseId : $currentLesson->courseId;
+		$previousLessonId = $quiz->lessonId;
+		$wasDisposable    = false;
+		if ( $previousLessonId > 0 ) {
+			$previousLesson = $this->findLessonOrFail( $previousLessonId );
+			$wasDisposable  = $this->isDisposableHostLesson( $previousLesson );
+		}
 
 		$this->quizRepository->saveQuiz(
 			new Quiz(
 				$quiz->id,
-				$host->id,
-				$courseId,
+				0,
+				0,
 				$quiz->title,
 				$quiz->passPercent,
 				$quiz->sortOrder,
 			)
 		);
+
+		if ( $wasDisposable ) {
+			$this->lessonRepository->delete( $previousLessonId );
+		}
 
 		return $this->get( $quizId, $userId );
 	}
@@ -416,18 +468,16 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Move a question onto an existing quiz (first attach or change).
 	 */
 	public function attachQuestionToQuiz( int $questionId, int $targetQuizId, int $userId ): QuizDto {
-		$question      = $this->findQuestionOrFail( $questionId );
-		$current       = $this->findQuizOrFail( $question->quizId );
-		$currentLesson = $this->findLessonOrFail( $current->lessonId );
-		$this->assertCanManageLessonContent( $userId, $currentLesson );
+		$question = $this->findQuestionOrFail( $questionId );
+		$current  = $this->findQuizOrFail( $question->quizId );
+		$this->assertCanManageQuiz( $userId, $current );
 
 		if ( $question->quizId === $targetQuizId ) {
 			return $this->get( $targetQuizId, $userId );
 		}
 
-		$target       = $this->findQuizOrFail( $targetQuizId );
-		$targetLesson = $this->findLessonOrFail( $target->lessonId );
-		$this->assertCanManageLessonContent( $userId, $targetLesson );
+		$target = $this->findQuizOrFail( $targetQuizId );
+		$this->assertCanManageQuiz( $userId, $target );
 
 		$previousQuizId   = $question->quizId;
 		$previousLessonId = $current->lessonId;
@@ -445,10 +495,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			)
 		);
 
-		$remaining = $this->quizRepository->findQuestionsByQuizId( $previousQuizId );
-		if ( array() === $remaining && $this->isDisposableHostLesson( $currentLesson ) ) {
+		$remaining           = $this->quizRepository->findQuestionsByQuizId( $previousQuizId );
+		$isQuestionShell     = (bool) get_post_meta( $previousQuizId, PostTypes::META_QUESTION_SHELL, true );
+		$wasDisposableLesson = false;
+		if ( $previousLessonId > 0 ) {
+			$previousLesson      = $this->lessonRepository->findById( $previousLessonId );
+			$wasDisposableLesson = null !== $previousLesson && $this->isDisposableHostLesson( $previousLesson );
+		}
+
+		if ( array() === $remaining && ( $isQuestionShell || $wasDisposableLesson ) ) {
 			$this->quizRepository->deleteQuiz( $previousQuizId );
-			if ( $previousLessonId > 0 ) {
+			if ( $previousLessonId > 0 && $wasDisposableLesson ) {
 				$this->lessonRepository->delete( $previousLessonId );
 			}
 		}
@@ -457,36 +514,35 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
-	 * Detach question from its quiz — places it on a fresh standalone host quiz.
+	 * Detach question from its quiz — places it on a library shell quiz (lessonId/courseId = 0).
+	 *
+	 * Real standalone Quizzes-library quizzes also use lessonId/courseId = 0. Only skip when
+	 * the question is already on a question-shell host (already detached / library question).
 	 */
 	public function detachQuestionFromQuiz( int $questionId, int $userId ): QuizDto {
-		$question      = $this->findQuestionOrFail( $questionId );
-		$current       = $this->findQuizOrFail( $question->quizId );
-		$currentLesson = $this->findLessonOrFail( $current->lessonId );
-		$this->assertCanManageLessonContent( $userId, $currentLesson );
+		$question = $this->findQuestionOrFail( $questionId );
+		$current  = $this->findQuizOrFail( $question->quizId );
+		$this->assertCanManageQuiz( $userId, $current );
 
-		if ( $currentLesson->courseId <= 0 && $this->isDisposableHostLesson( $currentLesson ) ) {
-			$others = array_filter(
-				$this->quizRepository->findQuestionsByQuizId( $current->id ),
-				static fn( QuizQuestion $q ): bool => $q->id !== $questionId
-			);
-			if ( array() === $others ) {
-				return $this->get( $current->id, $userId );
-			}
+		$isQuestionShell = (bool) get_post_meta( $current->id, PostTypes::META_QUESTION_SHELL, true );
+
+		// Already a library question (shell host) — nothing to detach.
+		if ( $isQuestionShell && $current->lessonId <= 0 && $current->courseId <= 0 ) {
+			return $this->get( $current->id, $userId );
 		}
 
-		$hostLesson = $this->createStandaloneHostLesson();
-		$courseId   = $current->courseId > 0 ? $current->courseId : $currentLesson->courseId;
-		$hostQuiz   = $this->quizRepository->saveQuiz(
+		$hostQuiz = $this->quizRepository->saveQuiz(
 			new Quiz(
 				0,
-				$hostLesson->id,
-				$courseId,
+				0,
+				0,
 				__( 'New Quiz', 'mint-lms' ),
 				80,
 				0,
 			)
 		);
+
+		update_post_meta( (int) $hostQuiz->id, PostTypes::META_QUESTION_SHELL, 1 );
 
 		$this->quizRepository->saveQuestion(
 			new QuizQuestion(
@@ -504,15 +560,16 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function delete( int $quizId, int $userId ): void {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$hostLessonId = $quiz->lessonId;
+		$lesson       = $hostLessonId > 0 ? $this->findLessonOrFail( $hostLessonId ) : null;
+
 		$this->quizRepository->deleteQuiz( $quizId );
 
-		// Unlinked quizzes sit on disposable host lessons — remove the empty host.
-		if ( $this->isDisposableHostLesson( $lesson ) ) {
+		// Legacy unlinked quizzes may sit on disposable host lessons — remove the empty host.
+		if ( null !== $lesson && $this->isDisposableHostLesson( $lesson ) ) {
 			$remaining = $this->quizRepository->findAllByLessonId( $hostLessonId );
 			if ( array() === $remaining ) {
 				$this->lessonRepository->delete( $hostLessonId );
@@ -521,9 +578,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function addQuestion( int $quizId, CreateQuestionDto $dto, int $userId ): QuizDto {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$this->createQuestion( $quizId, $dto );
 
@@ -532,17 +588,18 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	public function updateQuestion( int $quizId, int $questionId, UpdateQuestionDto $dto, int $userId ): QuizDto {
 		$quiz     = $this->findQuizOrFail( $quizId );
-		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$question = $this->findQuestionOrFail( $questionId );
 
 		if ( $question->quizId !== $quizId ) {
 			throw new NotFoundException( 'Question not found.' );
 		}
 
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$type          = null !== $dto->type ? $dto->type : $question->type;
-		$prompt        = null !== $dto->prompt ? trim( $dto->prompt ) : $question->prompt;
+		$prompt        = null !== $dto->prompt
+			? $this->normalizeStoredQuestionPrompt( $dto->prompt )
+			: $this->normalizeStoredQuestionPrompt( $question->prompt );
 		$options       = null !== $dto->options ? $dto->options : $question->options;
 		$correctAnswer = null !== $dto->correctAnswer ? $dto->correctAnswer : $question->correctAnswer;
 
@@ -572,14 +629,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	public function deleteQuestion( int $quizId, int $questionId, int $userId ): QuizDto {
 		$quiz     = $this->findQuizOrFail( $quizId );
-		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$question = $this->findQuestionOrFail( $questionId );
 
 		if ( $question->quizId !== $quizId ) {
 			throw new NotFoundException( 'Question not found.' );
 		}
 
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$this->quizRepository->deleteQuestion( $questionId );
 
@@ -595,10 +651,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$quiz      = $this->findQuizOrFail( $quizId );
-		$lesson    = $this->findLessonOrFail( $quiz->lessonId );
 		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId );
 
-		$this->assertCanPreviewGrade( $userId, $lesson );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		if ( array() === $questions ) {
 			throw new ValidationException( 'Validation failed.', array( 'quiz' => 'Quiz has no questions.' ) );
@@ -618,15 +673,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$quiz      = $this->findQuizOrFail( $quizId );
 		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId );
 		$lesson    = $this->findLessonOrFail( $quiz->lessonId );
-		$enrolled  = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
+		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
 
-		if ( ! $enrolled ) {
+		if ( ! $enrolled && ! $lesson->isPreview ) {
 			if ( $this->isCourseEditor( $userId, $quiz ) ) {
-				throw new ForbiddenException( 'Preview attempts are not saved. Use quiz preview to try this quiz.' );
+				throw new ForbiddenException( 'Student preview does not save quiz attempts.' );
 			}
-			if ( ! $lesson->isPreview ) {
-				throw new ForbiddenException( 'You must be enrolled to submit this quiz.' );
-			}
+			throw new ForbiddenException( 'You must be enrolled to submit this quiz.' );
 		}
 
 		if ( null !== $this->lessonAccessService ) {
@@ -691,6 +744,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
 
 		if ( ! $enrolled && ! $lesson->isPreview ) {
+			if ( $this->isCourseEditor( $userId, $quiz ) ) {
+				throw new ForbiddenException( 'Student preview does not save quiz attempts.' );
+			}
 			throw new ForbiddenException( 'You must be enrolled to start this quiz.' );
 		}
 
@@ -718,9 +774,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @return list<QuizAttemptDto>
 	 */
 	public function getAttempts( int $quizId, int $userId ): array {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$attempts = $this->quizRepository->findAttemptsByQuizId( $quizId );
 		$dtos     = array();
@@ -738,9 +793,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Intentional quiz-wide wipe — confirm in the builder UI before calling.
 	 */
 	public function resetAttempts( int $quizId, int $userId ): void {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$this->quizRepository->deleteAttemptsByQuizId( $quizId );
 	}
@@ -813,9 +867,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Move a quiz and its questions to WordPress trash (restorable).
 	 */
 	public function trash( int $quizId, int $userId ): void {
-		$quiz   = $this->findQuizOrFail( $quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$this->trashQuizCascade( $quizId );
 	}
@@ -825,14 +878,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 */
 	public function trashQuestion( int $quizId, int $questionId, int $userId ): void {
 		$quiz     = $this->findQuizOrFail( $quizId );
-		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$question = $this->findQuestionOrFail( $questionId );
 
 		if ( $question->quizId !== $quizId ) {
 			throw new NotFoundException( 'Question not found.' );
 		}
 
-		$this->assertCanManageLessonContent( $userId, $lesson );
+		$this->assertCanManageQuiz( $userId, $quiz );
 		$this->quizRepository->trashQuestion( $questionId );
 	}
 
@@ -981,7 +1033,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	private function createQuestion( int $quizId, CreateQuestionDto $dto ): QuizQuestion {
-		$prompt  = trim( $dto->prompt );
+		$prompt  = $this->normalizeStoredQuestionPrompt( $dto->prompt );
 		$type    = $dto->type;
 		$options = QuizQuestion::TYPE_ESSAY === $type ? array() : $dto->options;
 		$correct = QuestionAnswerCodec::normalizeForType( $type, $dto->correctAnswer, $options );
@@ -1006,7 +1058,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 */
 	private function createQuestionFromArray( int $quizId, array $data, int $sortOrder ): void {
 		$type          = (string) ( $data['type'] ?? QuizQuestion::TYPE_MCQ );
-		$prompt        = (string) ( $data['prompt'] ?? '' );
+		$prompt        = $this->normalizeStoredQuestionPrompt( (string) ( $data['prompt'] ?? '' ) );
 		$options       = isset( $data['options'] ) && is_array( $data['options'] )
 			? array_values( array_map( 'strval', $data['options'] ) )
 			: array();
@@ -1027,7 +1079,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				0,
 				$quizId,
 				$type,
-				trim( $prompt ),
+				$prompt,
 				$options,
 				$correctAnswer,
 				$sortOrder,
@@ -1036,12 +1088,24 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
-	 * @param list<string> $options
+	 * Never persist the admin placeholder as student-facing post_content.
+	 */
+	private function normalizeStoredQuestionPrompt( string $prompt ): string {
+		$trimmed = trim( $prompt );
+		if ( '' === $trimmed || 'New Question' === $trimmed ) {
+			return '';
+		}
+
+		return $trimmed;
+	}
+
+	/**
+	 * @param string       $prompt  Student-facing body; empty allowed until the author writes it.
+	 * @param list<string> $options Answer options.
 	 */
 	private function assertValidQuestion( string $type, string $prompt, array $options, string $correctAnswer ): void {
-		if ( '' === trim( $prompt ) ) {
-			throw new ValidationException( 'Validation failed.', array( 'prompt' => 'Prompt is required.' ) );
-		}
+		// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Empty prompt allowed (title/body split).
+		unset( $prompt );
 
 		if ( ! in_array( $type, QuizQuestion::types(), true ) ) {
 			throw new ValidationException( 'Validation failed.', array( 'type' => 'Invalid question type.' ) );
@@ -1103,35 +1167,11 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		return max( 0, min( 100, $passPercent ) );
 	}
 
-	private function createStandaloneHostLesson(): \MintLMS\Domain\Lesson\Lesson {
-		$now  = $this->clock->now();
-		$slug = 'new-lesson-' . bin2hex( random_bytes( 2 ) );
-
-		$lesson = $this->lessonRepository->save(
-			new \MintLMS\Domain\Lesson\Lesson(
-				0,
-				0,
-				0,
-				__( 'New Lesson', 'mint-lms' ),
-				$slug,
-				'',
-				null,
-				null,
-				false,
-				null,
-				0,
-				$now,
-				$now,
-			)
-		);
-
-		\MintLMS\Infrastructure\PostType\PostTypes::markDisposableHostLesson( (int) $lesson->id );
-
-		return $lesson;
-	}
-
+	/**
+	 * Legacy disposable host lessons only — new authoring uses lessonId = 0.
+	 */
 	private function isDisposableHostLesson( \MintLMS\Domain\Lesson\Lesson $lesson ): bool {
-		return \MintLMS\Infrastructure\PostType\PostTypes::isDisposableHostLesson( (int) $lesson->id );
+		return PostTypes::isDisposableHostLesson( (int) $lesson->id );
 	}
 
 	private function findQuizOrFail( int $id ): Quiz {
@@ -1164,6 +1204,36 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		return $lesson;
 	}
 
+	private function assertCanManageQuiz( int $userId, Quiz $quiz ): void {
+		if ( $quiz->lessonId > 0 ) {
+			$lesson = $this->findLessonOrFail( $quiz->lessonId );
+			$this->assertCanManageLessonContent( $userId, $lesson );
+
+			return;
+		}
+
+		if ( $quiz->courseId > 0 ) {
+			$course = $this->findCourseOrFail( $quiz->courseId );
+			if ( ! $this->authorization->canEditCourse( $userId, $course->authorId ) ) {
+				throw new ForbiddenException();
+			}
+
+			return;
+		}
+
+		if ( ! $this->authorization->canCreateCourse( $userId ) ) {
+			throw new ForbiddenException();
+		}
+
+		if ( $this->authorization->canViewAllContent( $userId ) ) {
+			return;
+		}
+
+		if ( ! $this->authorization->ownsPost( $userId, $quiz->id ) ) {
+			throw new ForbiddenException();
+		}
+	}
+
 	private function assertCanManageLessonContent( int $userId, \MintLMS\Domain\Lesson\Lesson $lesson ): void {
 		if ( $lesson->courseId > 0 ) {
 			$course = $this->findCourseOrFail( $lesson->courseId );
@@ -1178,7 +1248,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ForbiddenException();
 		}
 
-		// Standalone host lessons: instructors may only manage their own posts.
+		// Standalone / library lessons: instructors may only manage their own posts.
 		if ( $this->authorization->canViewAllContent( $userId ) ) {
 			return;
 		}
@@ -1203,7 +1273,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ForbiddenException( 'You must be logged in to access this quiz.' );
 		}
 
-		if ( ! $isPreview && ! $this->progressRepository->isUserEnrolled( $userId, $courseId ) ) {
+		$course = $this->courseRepository->findById( $courseId );
+		$staff  = null !== $course && $this->canEditorReviewCourse( $userId, $course->authorId );
+
+		if ( ! $isPreview && ! $this->progressRepository->isUserEnrolled( $userId, $courseId ) && ! $staff ) {
 			throw new ForbiddenException( 'You must be enrolled to access this quiz.' );
 		}
 
@@ -1227,10 +1300,6 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		return $this->canEditorReviewCourse( $userId, $course->authorId );
-	}
-
-	private function assertCanPreviewGrade( int $userId, \MintLMS\Domain\Lesson\Lesson $lesson ): void {
-		$this->assertCanManageLessonContent( $userId, $lesson );
 	}
 
 	/**
@@ -1320,6 +1389,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
 		if ( ! $enrolled && ! $lesson->isPreview ) {
+			if ( $this->isCourseEditor( $userId, $quiz ) ) {
+				throw new ForbiddenException( 'Student preview does not save quiz attempts.' );
+			}
 			throw new ForbiddenException( 'You must be enrolled to upload.' );
 		}
 		if ( null !== $this->lessonAccessService ) {
@@ -1371,9 +1443,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new NotFoundException( 'Essay submission not found.' );
 		}
 
-		$quiz   = $this->findQuizOrFail( $submission->quizId );
-		$lesson = $this->findLessonOrFail( $quiz->lessonId );
-		$this->assertCanManageLessonContent( $graderId, $lesson );
+		$quiz = $this->findQuizOrFail( $submission->quizId );
+		$this->assertCanManageQuiz( $graderId, $quiz );
 
 		$pointsAwarded = max( 0.0, min( (float) $submission->pointsPossible, $pointsAwarded ) );
 		$updated       = $this->essaySubmissionRepository->updateGrade(

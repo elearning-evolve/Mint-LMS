@@ -14,7 +14,7 @@ final class AssetLoader {
 
 	public function register(): void {
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueueAdminAssets' ), self::ENQUEUE_PRIORITY );
-		add_action( 'admin_head', array( $this, 'hideWordPressChrome' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'hideWordPressChrome' ), self::ENQUEUE_PRIORITY + 1 );
 		add_filter( 'admin_body_class', array( $this, 'focusModeBodyClass' ) );
 	}
 
@@ -93,38 +93,24 @@ final class AssetLoader {
 			return;
 		}
 
-		echo '<style>
-			.mint-lms-admin-wrap{margin:0;padding:0}
-			.mint-lms-admin-wrap>.notice{display:none}
-			#wpbody-content{padding-bottom:0}
-		';
+		$css = '.mint-lms-admin-wrap{margin:0;padding:0}'
+			. '.mint-lms-admin-wrap>.notice{display:none}'
+			. '#wpbody-content{padding-bottom:0}';
 
 		if ( $this->isFocusModeScreen() ) {
-			echo '
-			/* LearnDash-style: hide WP admin menu on course builder / edit */
-			body.mint-lms-focus-mode #adminmenuback,
-			body.mint-lms-focus-mode #adminmenuwrap,
-			body.mint-lms-focus-mode #adminmenumain {
-				display: none !important;
-			}
-			body.mint-lms-focus-mode #wpcontent,
-			body.mint-lms-focus-mode #wpfooter {
-				margin-left: 0 !important;
-			}
-			body.mint-lms-focus-mode #wpfooter {
-				display: none !important;
-			}
-			body.mint-lms-focus-mode #wpbody-content {
-				padding-bottom: 0 !important;
-			}
-			body.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
-				margin-left: 0;
-				margin-right: 0;
-			}
-			';
+			$css .= 'body.mint-lms-focus-mode #adminmenuback,'
+				. 'body.mint-lms-focus-mode #adminmenuwrap,'
+				. 'body.mint-lms-focus-mode #adminmenumain{display:none!important}'
+				. 'body.mint-lms-focus-mode #wpcontent,'
+				. 'body.mint-lms-focus-mode #wpfooter{margin-left:0!important}'
+				. 'body.mint-lms-focus-mode #wpfooter{display:none!important}'
+				. 'body.mint-lms-focus-mode #wpbody-content{padding-bottom:0!important}'
+				. 'body.mint-lms-focus-mode .mint-lms-admin-wrap.wrap{margin-left:0;margin-right:0}';
 		}
 
-		echo '</style>';
+		wp_register_style( 'mint-lms-admin-chrome', false, array(), MINTLMS_VERSION );
+		wp_enqueue_style( 'mint-lms-admin-chrome' );
+		wp_add_inline_style( 'mint-lms-admin-chrome', $css );
 	}
 
 	private function isFocusModeScreen(): bool {
@@ -142,11 +128,14 @@ final class AssetLoader {
 	}
 
 	private function enqueueStyles( string $handle ): void {
+		$style   = MINTLMS_PATH . 'assets/dist/main.css';
+		$version = is_readable( $style ) ? (string) filemtime( $style ) : MINTLMS_VERSION;
+
 		wp_enqueue_style(
 			$handle,
 			MINTLMS_URL . 'assets/dist/main.css',
 			array(),
-			MINTLMS_VERSION
+			$version
 		);
 
 		wp_add_inline_style(

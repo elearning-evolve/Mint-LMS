@@ -12,6 +12,7 @@ use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Student\StudentExperienceService;
 use MintLMS\Infrastructure\PostType\PostTypes;
+use MintLMS\Infrastructure\Security\OutputKses;
 use MintLMS\Infrastructure\Setup\PageSettings;
 use MintLMS\Infrastructure\Ui\UiRoot;
 use MintLMS\Infrastructure\WooCommerce\WooCommerceIntegration;
@@ -36,7 +37,6 @@ final class ShortcodeRegistrar {
 		add_shortcode( 'mint_lms_certificate', array( $this, 'renderCertificate' ) );
 		add_filter( 'request', array( $this, 'mapLmsPageRequest' ) );
 		add_action( 'template_redirect', array( $this, 'interceptBuilderPreview' ), 5 );
-		add_action( 'template_redirect', array( $this, 'interceptStudentLessonCanvas' ), 5 );
 		add_action( 'template_redirect', array( $this, 'interceptCourseOverviewChrome' ), 6 );
 	}
 
@@ -95,40 +95,30 @@ final class ShortcodeRegistrar {
 		);
 
 		add_action(
-			'wp_head',
+			'wp_enqueue_scripts',
 			static function (): void {
-				echo '<style id="mint-lms-course-overview-chrome">
-					/* Keep page title visible; only compress oversized hero padding. */
-					body.mint-lms-course-overview .entry-hero,
-					body.mint-lms-course-overview .entry-hero-container-inner,
-					body.mint-lms-course-overview .hero-container,
-					body.mint-lms-course-overview .page-hero-section {
-						min-height: 0 !important;
-						padding-top: 18px !important;
-						padding-bottom: 10px !important;
-					}
-					body.mint-lms-course-overview .entry-hero .entry-header,
-					body.mint-lms-course-overview .entry-hero .page-title,
-					body.mint-lms-course-overview .entry-hero .entry-title,
-					body.mint-lms-course-overview .page-header .page-title {
-						margin-top: 0 !important;
-						margin-bottom: 0 !important;
-					}
-					body.mint-lms-course-overview .content-area,
-					body.mint-lms-course-overview .entry-content-wrap,
-					body.mint-lms-course-overview .entry.content-bg,
-					body.mint-lms-course-overview .content-wrap,
-					body.mint-lms-course-overview #primary,
-					body.mint-lms-course-overview .site-main,
-					body.mint-lms-course-overview .entry-content,
-					body.mint-lms-course-overview .wp-block-post-content {
-						padding-top: 8px !important;
-						margin-top: 0 !important;
-					}
-					body.mint-lms-course-overview #mint-lms-root.mint-lms-student .mint-s3-wrap {
-						padding-top: 12px;
-					}
-				</style>';
+				$css = 'body.mint-lms-course-overview .entry-hero,'
+					. 'body.mint-lms-course-overview .entry-hero-container-inner,'
+					. 'body.mint-lms-course-overview .hero-container,'
+					. 'body.mint-lms-course-overview .page-hero-section{'
+					. 'min-height:0!important;padding-top:18px!important;padding-bottom:10px!important}'
+					. 'body.mint-lms-course-overview .entry-hero .entry-header,'
+					. 'body.mint-lms-course-overview .entry-hero .page-title,'
+					. 'body.mint-lms-course-overview .entry-hero .entry-title,'
+					. 'body.mint-lms-course-overview .page-header .page-title{margin-top:0!important;margin-bottom:0!important}'
+					. 'body.mint-lms-course-overview .content-area,'
+					. 'body.mint-lms-course-overview .entry-content-wrap,'
+					. 'body.mint-lms-course-overview .entry.content-bg,'
+					. 'body.mint-lms-course-overview .content-wrap,'
+					. 'body.mint-lms-course-overview #primary,'
+					. 'body.mint-lms-course-overview .site-main,'
+					. 'body.mint-lms-course-overview .entry-content,'
+					. 'body.mint-lms-course-overview .wp-block-post-content{padding-top:8px!important;margin-top:0!important}'
+					. 'body.mint-lms-course-overview #mint-lms-root.mint-lms-student .mint-s3-wrap{padding-top:12px}';
+
+				wp_register_style( 'mint-lms-course-overview-chrome', false, array(), MINTLMS_VERSION );
+				wp_enqueue_style( 'mint-lms-course-overview-chrome' );
+				wp_add_inline_style( 'mint-lms-course-overview-chrome', $css );
 			},
 			99
 		);
@@ -162,41 +152,6 @@ final class ShortcodeRegistrar {
 		}
 
 		$this->sendStudentCanvas( $html, $mode );
-	}
-
-	/**
-	 * Student lesson links (?mint_course=&mint_lesson=) use the real lesson player
-	 * (mark complete / video / attachments) inside a chrome-free canvas — not builder preview.
-	 */
-	public function interceptStudentLessonCanvas(): void {
-		$previewMode = isset( $_GET['mint_preview'] ) ? sanitize_key( (string) wp_unslash( $_GET['mint_preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-		if ( in_array( $previewMode, array( 'lesson', 'quiz', 'question' ), true ) ) {
-			return;
-		}
-
-		// Builder-only surfaces — leave alone.
-		if ( $this->queryInt( 'mint_question' ) > 0 ) {
-			return;
-		}
-
-		$courseId = $this->queryInt( PageSettings::COURSE_QUERY_ARG );
-		if ( $courseId <= 0 ) {
-			$courseId = $this->queryInt( 'mint_course' );
-		}
-
-		$lessonId = $this->queryInt( 'mint_lesson' );
-		if ( $lessonId <= 0 || $courseId <= 0 ) {
-			return;
-		}
-
-		// Quizzes live inside the lesson player for enrolled students (not S3 builder preview).
-		$html = $this->renderLessonPlayerPreview( $courseId, $lessonId, get_current_user_id() );
-		if ( '' === $html ) {
-			return;
-		}
-
-		$this->sendStudentCanvas( $html, 'lesson', false );
 	}
 
 	/**
@@ -239,6 +194,7 @@ final class ShortcodeRegistrar {
 			}
 		);
 
+		add_action( 'wp_enqueue_scripts', array( $this, 'enqueueCanvasChrome' ), 5 );
 		add_action( 'wp_footer', array( $this, 'startFooterCapture' ), 0 );
 		add_action( 'wp_footer', array( $this, 'flushFooterCapture' ), PHP_INT_MAX );
 
@@ -250,6 +206,18 @@ final class ShortcodeRegistrar {
 			)
 		);
 		exit;
+	}
+
+	/**
+	 * Canvas-only chrome (no theme header/footer). Enqueued before wp_head().
+	 */
+	public function enqueueCanvasChrome(): void {
+		$css = 'html,body.mint-lms-canvas{margin:0;background:#f3f1fb}'
+			. 'body.mint-lms-canvas{min-height:100vh}';
+
+		wp_register_style( 'mint-lms-canvas-chrome', false, array(), MINTLMS_VERSION );
+		wp_enqueue_style( 'mint-lms-canvas-chrome' );
+		wp_add_inline_style( 'mint-lms-canvas-chrome', $css );
 	}
 
 	public function startFooterCapture(): void {
@@ -777,6 +745,7 @@ final class ShortcodeRegistrar {
 					'attachmentUrl'  => $attachmentUrl,
 					'videoEmbed'     => $this->videoEmbed( $this->lessonVideoUrl( $context->currentLesson->videoUrl, $lessonSettings ), $lessonSettings ),
 					'lessonSettings' => $lessonSettings,
+					'leaveUrl'       => $this->overviewUrl( $courseId, (string) $atts['overview_page'] ),
 				)
 			)
 		);
@@ -875,51 +844,6 @@ final class ShortcodeRegistrar {
 
 	private function wrap( string $content ): string {
 		return UiRoot::open( 'student' ) . $content . UiRoot::close();
-	}
-
-	private function renderLessonPlayerPreview( int $courseId, int $lessonId, int $userId ): string {
-		$settings        = $this->settings();
-		$preferredQuizId = $this->queryInt( 'mint_quiz' );
-
-		try {
-			$context = $this->studentExperience->getPlayerContext( $courseId, $lessonId, $userId, $preferredQuizId );
-		} catch ( NotFoundException $exception ) {
-			return $this->wrap(
-				$this->errorMessage( __( 'Lesson not found.', 'mint-lms' ) )
-			);
-		} catch ( ForbiddenException $exception ) {
-			return $this->wrap(
-				$this->renderGatedLesson( $exception, $courseId, '', $userId )
-			);
-		}
-
-		$attachmentUrl  = $this->attachmentUrl( $context->currentLesson->attachmentId );
-		$isReview       = ! empty( $context->isReviewMode );
-		$lessonUrl      = $isReview
-			? fn( int $id ): string => $this->previewLessonUrl( $courseId, $id )
-			: fn( int $id ): string => $this->lessonUrl( $courseId, $id );
-		$quizPreviewUrl = '';
-		if ( $isReview && null !== $context->quiz ) {
-			$quizPreviewUrl = $this->previewQuizUrl( $courseId, $lessonId, (int) $context->quiz->id );
-		}
-
-		$lessonSettings = $this->lessonPlayerSettings( (int) $context->currentLesson->id );
-
-		return $this->wrap(
-			$this->templateLoader->render(
-				'student/player.php',
-				array(
-					'context'        => $context,
-					'playerBaseUrl'  => $settings->resolvePlayerUrl( '' ),
-					'dashboardUrl'   => $settings->resolveDashboardUrl( '' ),
-					'lessonUrl'      => $lessonUrl,
-					'attachmentUrl'  => $attachmentUrl,
-					'videoEmbed'     => $this->videoEmbed( $this->lessonVideoUrl( $context->currentLesson->videoUrl, $lessonSettings ), $lessonSettings ),
-					'quizPreviewUrl' => $quizPreviewUrl,
-					'lessonSettings' => $lessonSettings,
-				)
-			)
-		);
 	}
 
 	private function renderGatedLesson(
@@ -1203,7 +1127,7 @@ final class ShortcodeRegistrar {
 		$embed = wp_oembed_get( $videoUrl );
 
 		if ( is_string( $embed ) && '' !== $embed ) {
-			return $embed;
+			return OutputKses::embed( $embed );
 		}
 
 		$attrs = $controls ? ' controls' : '';
@@ -1211,11 +1135,13 @@ final class ShortcodeRegistrar {
 			$attrs .= ' autoplay playsinline';
 		}
 
-		return sprintf(
+		$video = sprintf(
 			'<video class="mint-w-full mint-rounded-lg" %s src="%s"%s></video>',
 			trim( $attrs ),
 			esc_url( $videoUrl ),
 			! empty( $settings['videoProgression'] ) ? ' x-on:ended="onVideoEnded()"' : ''
 		);
+
+		return OutputKses::embed( $video );
 	}
 }

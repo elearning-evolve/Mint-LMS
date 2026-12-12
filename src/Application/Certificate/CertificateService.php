@@ -42,9 +42,9 @@ final class CertificateService {
 			: $this->clock->now()->format( $dateFormat );
 
 		$replacements = array(
-			'{{student_name}}'    => $this->resolveStudentName( $userId ),
-			'{{course_name}}'     => $course->title,
-			'{{completion_date}}' => $date,
+			'{{student_name}}'    => esc_html( $this->resolveStudentName( $userId ) ),
+			'{{course_name}}'     => esc_html( $course->title ),
+			'{{completion_date}}' => esc_html( $date ),
 		);
 
 		$template = $this->templateProvider->getTemplate();
