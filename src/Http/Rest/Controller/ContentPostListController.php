@@ -316,7 +316,7 @@ final class ContentPostListController {
 				sprintf(
 					/* translators: %d: number of questions */
 					_n(
-						'Choose an answer type for the incomplete question before publishing.',
+						'Choose an answer type for %d incomplete question before publishing.',
 						'Choose an answer type for %d incomplete questions before publishing.',
 						$incomplete,
 						'mint-lms'

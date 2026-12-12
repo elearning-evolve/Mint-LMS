@@ -5,6 +5,8 @@
  * @package MintLMS
  */
 
+// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
+
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Infrastructure\Admin\SettingsSurface;

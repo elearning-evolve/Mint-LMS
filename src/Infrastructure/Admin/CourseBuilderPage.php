@@ -174,10 +174,11 @@ final class CourseBuilderPage {
 			if ( $quizId > 0 || $questionId > 0 || $isOverview ) {
 				return;
 			}
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only chrome.
+			// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only chrome.
 			$from = isset( $_GET['from'] )
-				? MintBuilderReturnContext::sanitizeFrom( wp_unslash( (string) $_GET['from'] ) )
+				? MintBuilderReturnContext::sanitizeFrom( sanitize_text_field( wp_unslash( $_GET['from'] ) ) )
 				: '';
+			// phpcs:enable WordPress.Security.NonceVerification.Recommended
 			if ( 'quizzes' === $from ) {
 				wp_safe_redirect( PostTypes::listUrl( PostTypes::QUIZ ) );
 			} elseif ( 'questions' === $from ) {
@@ -199,10 +200,10 @@ final class CourseBuilderPage {
 		$origin = $ctx['origin'];
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only redirect chrome.
 		if ( '' === $from && isset( $_GET['from'] ) ) {
-			$from = MintBuilderReturnContext::sanitizeFrom( wp_unslash( (string) $_GET['from'] ) );
+			$from = MintBuilderReturnContext::sanitizeFrom( sanitize_text_field( wp_unslash( $_GET['from'] ) ) );
 		}
 		if ( '' === $origin && isset( $_GET['origin'] ) ) {
-			$origin = MintBuilderReturnContext::sanitizeOrigin( wp_unslash( (string) $_GET['origin'] ) );
+			$origin = MintBuilderReturnContext::sanitizeOrigin( sanitize_text_field( wp_unslash( $_GET['origin'] ) ) );
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 

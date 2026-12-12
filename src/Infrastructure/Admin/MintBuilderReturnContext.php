@@ -50,15 +50,15 @@ final class MintBuilderReturnContext {
 
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only return chrome on authorized admin screens.
 		if ( isset( $_GET['mint_from'] ) ) {
-			$from = self::sanitizeFrom( wp_unslash( (string) $_GET['mint_from'] ) );
+			$from = self::sanitizeFrom( sanitize_text_field( wp_unslash( $_GET['mint_from'] ) ) );
 		} elseif ( isset( $_GET['from'] ) ) {
-			$from = self::sanitizeFrom( wp_unslash( (string) $_GET['from'] ) );
+			$from = self::sanitizeFrom( sanitize_text_field( wp_unslash( $_GET['from'] ) ) );
 		}
 
 		if ( isset( $_GET['mint_origin'] ) ) {
-			$origin = self::sanitizeOrigin( wp_unslash( (string) $_GET['mint_origin'] ) );
+			$origin = self::sanitizeOrigin( sanitize_text_field( wp_unslash( $_GET['mint_origin'] ) ) );
 		} elseif ( isset( $_GET['origin'] ) ) {
-			$origin = self::sanitizeOrigin( wp_unslash( (string) $_GET['origin'] ) );
+			$origin = self::sanitizeOrigin( sanitize_text_field( wp_unslash( $_GET['origin'] ) ) );
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 

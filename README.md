@@ -3,9 +3,9 @@
 **Contributors:** mintlms  
 **Tags:** lms, elearning, courses, lessons, quizzes, education, learning management  
 **Requires at least:** WordPress 6.2  
-**Tested up to:** 7.1  
+**Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.79  
+**Stable tag:** 1.1.80  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.80
+
+- Plugin Check: plural i18n placeholder, replace WooCommerce heredoc inline JS, Tested up to 7.2, sanitize builder return query args, prefix-scope quiz settings view vars.
 
 ### 1.1.79
 
