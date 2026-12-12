@@ -80,7 +80,10 @@ final class NativeEditorSaveGuard {
 		}
 		$lessonBuilderUrl   = MintBuilderReturnContext::appendToUrl( $lessonBuilderUrl, $ctx['from'], $ctx['origin'] );
 		$quizBuilderUrl     = admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=__ID__' );
-		$questionBuilderUrl = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=__ID__' );
+		$questionBuilderUrl = wp_nonce_url(
+			admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=__ID__' ),
+			'mintlms_builder_ensure_question'
+		);
 		$quizBuilderUrl     = MintBuilderReturnContext::appendToUrl( $quizBuilderUrl, $ctx['from'], $ctx['origin'] );
 		$questionBuilderUrl = MintBuilderReturnContext::appendToUrl( $questionBuilderUrl, $ctx['from'], $ctx['origin'] );
 

@@ -97,7 +97,7 @@ foreach ( $context->structure->sections as $section ) {
 
 			<?php if ( $showVideoBefore ) : ?>
 				<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo $videoEmbed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
 				</div>
 			<?php endif; ?>
 
@@ -160,7 +160,7 @@ foreach ( $context->structure->sections as $section ) {
 
 			<?php if ( $showVideoAfter ) : ?>
 				<div class="mint-mt-8 mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo $videoEmbed; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
 				</div>
 			<?php endif; ?>
 

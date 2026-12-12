@@ -1,11 +1,11 @@
-=== Mint LMS - A simpler LMS, fully manageable through your AI tool ===
+=== Mint LMS by Evolve ===
 Contributors: elearningevolve
 Donate link: https://elearningevolve.com/products/mint-lms/
 Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 8.2
-Stable tag: 1.1.77
+Stable tag: 1.1.78
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,13 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.78 =
+* Display name set to Mint LMS by Evolve (slug mint-lms unchanged).
+* Enqueue inline admin/student CSS and WooCommerce product-type JS via wp_enqueue / wp_add_inline_*.
+* Escape student canvas, video embeds, and certificate HTML through allowlists.
+* Require a nonce before creating a host quiz for an unlinked question (CSRF).
+* Uninstall wipe deletes student pages only when they are Mint-owned shortcode-only pages.
 
 = 1.1.77 =
 * Lesson Settings Video URL (and other full-width fields) no longer shrink into the toggle column.

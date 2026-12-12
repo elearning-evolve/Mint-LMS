@@ -21,6 +21,6 @@ $downloadUrl     = $downloadUrl ?? '';
 	</div>
 
 	<div class="mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-8 sm:mint-p-12 mint-text-center print:mint-mx-auto print:mint-max-w-[800px] print:mint-rounded-none print:mint-border-2 print:mint-border-ink print:mint-p-12">
-		<?php echo $certificateHtml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Admin-controlled template with escaped placeholders. ?>
+		<?php echo \MintLMS\Infrastructure\Security\OutputKses::certificate( (string) $certificateHtml ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted certificate HTML. ?>
 	</div>
 </div>

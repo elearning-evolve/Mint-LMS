@@ -87,13 +87,21 @@ final class PostTypeRegistrar {
 			wp_die( esc_html__( 'You do not have permission to edit content.', 'mint-lms' ) );
 		}
 
-		$quizId     = isset( $_GET['quiz_id'] ) ? absint( $_GET['quiz_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect gate.
-		$questionId = isset( $_GET['question_id'] ) ? absint( $_GET['question_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only redirect gate.
+		$quizId     = isset( $_GET['quiz_id'] ) ? absint( wp_unslash( $_GET['quiz_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated below when writes happen.
+		$questionId = isset( $_GET['question_id'] ) ? absint( wp_unslash( $_GET['question_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated below when writes happen.
 
 		// WP-native Add New Question creates a bare CPT with no quiz junction — attach a shell quiz.
 		if ( $questionId > 0 ) {
+			$resolver     = new QuestionLinkResolver();
+			$existingQuiz = $resolver->findQuizId( $questionId );
+
+			// Creating / linking a host quiz is a state change — require a nonce (CSRF).
+			if ( $existingQuiz <= 0 ) {
+				check_admin_referer( 'mintlms_builder_ensure_question' );
+			}
+
 			try {
-				$quizId = ( new QuestionLinkResolver() )->ensureForBuilder(
+				$quizId = $resolver->ensureForBuilder(
 					$questionId,
 					fn (): array => $this->createNewQuizStarter()
 				);
@@ -213,6 +221,8 @@ final class PostTypeRegistrar {
 		if ( ! current_user_can( 'edit_mintlms_courses' ) ) {
 			wp_die( esc_html__( 'You do not have permission to create content.', 'mint-lms' ) );
 		}
+
+		check_admin_referer( 'mintlms_builder_new_' . $type );
 
 		try {
 			if ( 'quiz' === $type ) {

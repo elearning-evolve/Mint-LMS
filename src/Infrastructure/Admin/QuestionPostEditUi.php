@@ -259,7 +259,10 @@ final class QuestionPostEditUi {
 		$quizId = ( new QuestionLinkResolver() )->findQuizId( $questionId );
 
 		if ( $quizId <= 0 ) {
-			$url = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId );
+			$url = wp_nonce_url(
+				admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId ),
+				'mintlms_builder_ensure_question'
+			);
 			return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 		}
 

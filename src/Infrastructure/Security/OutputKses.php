@@ -1,0 +1,317 @@
+<?php
+declare(strict_types=1);
+
+namespace MintLMS\Infrastructure\Security;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Late-output allowlists for Mint student / embed HTML (wp.org review).
+ */
+final class OutputKses {
+
+	/**
+	 * Filter provider oEmbed / embed markup before echo.
+	 */
+	public static function embed( string $html ): string {
+		if ( '' === $html ) {
+			return '';
+		}
+
+		return wp_kses( $html, self::embedAllowedHtml() );
+	}
+
+	/**
+	 * Certificate body HTML (admin template + escaped placeholders).
+	 */
+	public static function certificate( string $html ): string {
+		if ( '' === $html ) {
+			return '';
+		}
+
+		return wp_kses_post( $html );
+	}
+
+	/**
+	 * Full student canvas (Alpine UI + embeds). Strips foreign scripts.
+	 */
+	public static function studentCanvas( string $html ): string {
+		if ( '' === $html ) {
+			return '';
+		}
+
+		return wp_kses( $html, self::studentCanvasAllowedHtml() );
+	}
+
+	/**
+	 * @return array<string, array<string, bool>>
+	 */
+	private static function embedAllowedHtml(): array {
+		return array(
+			'iframe'     => array(
+				'src'             => true,
+				'width'           => true,
+				'height'          => true,
+				'frameborder'     => true,
+				'allow'           => true,
+				'allowfullscreen' => true,
+				'loading'         => true,
+				'title'           => true,
+				'style'           => true,
+				'class'           => true,
+				'referrerpolicy'  => true,
+				'sandbox'         => true,
+			),
+			'video'      => array(
+				'src'         => true,
+				'controls'    => true,
+				'autoplay'    => true,
+				'playsinline' => true,
+				'muted'       => true,
+				'loop'        => true,
+				'poster'      => true,
+				'class'       => true,
+				'width'       => true,
+				'height'      => true,
+				'preload'     => true,
+				'x-on:ended'  => true,
+			),
+			'source'     => array(
+				'src'  => true,
+				'type' => true,
+			),
+			'blockquote' => array(
+				'class' => true,
+				'cite'  => true,
+			),
+			'a'          => array(
+				'href'   => true,
+				'class'  => true,
+				'target' => true,
+				'rel'    => true,
+			),
+			'div'        => array(
+				'class' => true,
+				'id'    => true,
+				'style' => true,
+			),
+			'span'       => array(
+				'class' => true,
+			),
+			'p'          => array(
+				'class' => true,
+			),
+			'img'        => array(
+				'src'    => true,
+				'alt'    => true,
+				'width'  => true,
+				'height' => true,
+				'class'  => true,
+			),
+		);
+	}
+
+	/**
+	 * @return array<string, array<string, bool>>
+	 */
+	private static function studentCanvasAllowedHtml(): array {
+		$allowed = wp_kses_allowed_html( 'post' );
+		$alpine  = self::alpineAttributes();
+
+		$tags = array(
+			'div',
+			'span',
+			'section',
+			'main',
+			'nav',
+			'header',
+			'footer',
+			'aside',
+			'article',
+			'button',
+			'a',
+			'p',
+			'ul',
+			'ol',
+			'li',
+			'label',
+			'input',
+			'textarea',
+			'select',
+			'option',
+			'progress',
+			'template',
+			'svg',
+			'path',
+			'polyline',
+			'line',
+			'circle',
+			'rect',
+			'g',
+			'form',
+			'h1',
+			'h2',
+			'h3',
+			'h4',
+			'h5',
+			'h6',
+			'strong',
+			'em',
+			'br',
+			'hr',
+			'img',
+			'video',
+			'source',
+			'iframe',
+		);
+
+		foreach ( $tags as $tag ) {
+			$base            = isset( $allowed[ $tag ] ) && is_array( $allowed[ $tag ] ) ? $allowed[ $tag ] : array();
+			$allowed[ $tag ] = array_merge( $base, $alpine, self::commonUiAttributes() );
+		}
+
+		$allowed['iframe'] = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
+		$allowed['video']  = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
+		$allowed['svg']    = array_merge(
+			$allowed['svg'] ?? array(),
+			array(
+				'viewbox'       => true,
+				'fill'          => true,
+				'stroke'        => true,
+				'stroke-width'  => true,
+				'stroke-linecap' => true,
+				'stroke-linejoin' => true,
+				'aria-hidden'   => true,
+				'width'         => true,
+				'height'        => true,
+				'class'         => true,
+			),
+			$alpine
+		);
+		$allowed['path']   = array_merge(
+			$allowed['path'] ?? array(),
+			array(
+				'd'               => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
+			)
+		);
+		$allowed['polyline'] = array_merge(
+			$allowed['polyline'] ?? array(),
+			array(
+				'points'          => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
+			)
+		);
+		$allowed['line'] = array_merge(
+			$allowed['line'] ?? array(),
+			array(
+				'x1' => true,
+				'y1' => true,
+				'x2' => true,
+				'y2' => true,
+				'stroke' => true,
+				'stroke-width' => true,
+				'stroke-linecap' => true,
+			)
+		);
+		$allowed['progress'] = array_merge(
+			$allowed['progress'] ?? array(),
+			array(
+				'value'      => true,
+				'max'        => true,
+				'aria-label' => true,
+				'class'      => true,
+			),
+			$alpine
+		);
+		$allowed['input'] = array_merge(
+			$allowed['input'] ?? array(),
+			array(
+				'type'        => true,
+				'name'        => true,
+				'value'       => true,
+				'checked'     => true,
+				'disabled'    => true,
+				'placeholder' => true,
+				'class'       => true,
+				'id'          => true,
+				'min'         => true,
+				'max'         => true,
+				'step'        => true,
+			),
+			$alpine
+		);
+		$allowed['button'] = array_merge(
+			$allowed['button'] ?? array(),
+			array(
+				'type'     => true,
+				'disabled' => true,
+				'class'    => true,
+				'id'       => true,
+			),
+			$alpine
+		);
+		$allowed['template'] = array_merge( $allowed['template'] ?? array(), $alpine );
+
+		return $allowed;
+	}
+
+	/**
+	 * @return array<string, bool>
+	 */
+	private static function alpineAttributes(): array {
+		return array(
+			'x-data'          => true,
+			'x-show'          => true,
+			'x-cloak'         => true,
+			'x-text'          => true,
+			'x-html'          => true,
+			'x-model'         => true,
+			'x-ref'           => true,
+			'x-bind'          => true,
+			'x-effect'        => true,
+			'x-init'          => true,
+			'x-if'            => true,
+			'x-for'           => true,
+			'x-transition'    => true,
+			'x-on:click'      => true,
+			'x-on:ended'      => true,
+			'x-on:submit'     => true,
+			'x-on:change'     => true,
+			'x-on:input'      => true,
+			'@click'          => true,
+			'@click.stop'     => true,
+			':class'          => true,
+			':value'          => true,
+			':disabled'       => true,
+			':href'           => true,
+			':aria-pressed'   => true,
+		);
+	}
+
+	/**
+	 * @return array<string, bool>
+	 */
+	private static function commonUiAttributes(): array {
+		return array(
+			'class'       => true,
+			'id'          => true,
+			'style'       => true,
+			'role'        => true,
+			'title'       => true,
+			'aria-label'  => true,
+			'aria-hidden' => true,
+			'aria-pressed' => true,
+			'tabindex'    => true,
+			'data-mint'   => true,
+		);
+	}
+}

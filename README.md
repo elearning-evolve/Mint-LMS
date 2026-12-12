@@ -1,11 +1,11 @@
-# Mint LMS
+# Mint LMS by Evolve
 
 **Contributors:** mintlms  
 **Tags:** lms, elearning, courses, lessons, quizzes, education, learning management  
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.77  
+**Stable tag:** 1.1.78  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,14 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.78
+
+- Display name set to Mint LMS by Evolve (slug mint-lms unchanged).
+- Enqueue inline admin/student CSS and WooCommerce product-type JS via wp_enqueue / wp_add_inline_*.
+- Escape student canvas, video embeds, and certificate HTML through allowlists.
+- Require a nonce before creating a host quiz for an unlinked question (CSRF).
+- Uninstall wipe deletes student pages only when they are Mint-owned shortcode-only pages.
 
 ### 1.1.77
 
