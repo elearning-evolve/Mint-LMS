@@ -74,21 +74,19 @@ final class CourseProductType {
 		}
 
 		$type = self::TYPE;
-		$js   = <<<JS
-jQuery(function($){
-	$(document.body).on('woocommerce-product-type-change', function(e, type){
-		if (type === '{$type}') {
-			$('.show_if_simple').show();
-			$('#_virtual').prop('checked', true).trigger('change');
-			$('#_downloadable').prop('checked', false).trigger('change');
-		}
-	});
-	if ($('#product-type').val() === '{$type}') {
-		$('.show_if_simple').show();
-		$('#_virtual').prop('checked', true);
-	}
-});
-JS;
+		$js   = 'jQuery(function($){'
+			. "$(document.body).on('woocommerce-product-type-change', function(e, type){"
+			. "if (type === '" . esc_js( $type ) . "') {"
+			. "$('.show_if_simple').show();"
+			. "$('#_virtual').prop('checked', true).trigger('change');"
+			. "$('#_downloadable').prop('checked', false).trigger('change');"
+			. '}'
+			. '});'
+			. "if ($('#product-type').val() === '" . esc_js( $type ) . "') {"
+			. "$('.show_if_simple').show();"
+			. "$('#_virtual').prop('checked', true);"
+			. '}'
+			. '});';
 
 		wp_register_script( 'mint-lms-wc-course-type', false, array( 'jquery' ), MINTLMS_VERSION, true );
 		wp_enqueue_script( 'mint-lms-wc-course-type' );
