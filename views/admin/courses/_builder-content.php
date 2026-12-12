@@ -19,6 +19,16 @@ $lessonsUrl   = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\In
 $quizzesUrl   = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\Infrastructure\PostType\PostTypes::QUIZ );
 $questionsUrl = \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\Infrastructure\PostType\PostTypes::QUESTION );
 
+$builderUrl  = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId )
+	: '';
+$settingsUrl = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&view=settings' )
+	: '';
+$treeUrl     = $courseId > 0
+	? admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId . '&view=tree' )
+	: '';
+
 $inputClass    = 'mint-settings-input mint-block mint-w-full mint-rounded-md mint-border-[1.5px] mint-border-[#B9B6CE] mint-bg-white mint-px-[14px] mint-text-[17px] mint-leading-7 mint-text-ink focus:mint-outline-none';
 $textareaClass = $inputClass . ' mint-min-h-[110px] mint-resize-y mint-py-[13px]';
 $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-uppercase mint-tracking-[0.08em] mint-text-ink-2';
@@ -26,9 +36,193 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 <div
 	id="mint-course-builder"
 	class="mint-builder-shell"
+	:class="showDesignShell() ? 'mint-builder-shell--page-scroll' : ''"
 	x-data="courseBuilder(<?php echo (int) $courseId; ?>, { lessonId: <?php echo (int) $lessonId; ?> })"
 	x-init="init()"
 >
+	<div class="mint-cshell" x-show="showDesignShell()" x-cloak>
+		<header class="mint-cshell-topbar">
+			<div class="mint-cshell-topbar__in">
+				<a
+					class="mint-cshell-brand"
+					:href="showQuizShellSwitcher() ? listDashboardUrl('quizzes') : (showLessonShellSwitcher() ? listDashboardUrl('lessons') : listDashboardUrl('courses'))"
+					@click="rememberOriginTab()"
+				>
+					<span class="mint-cshell-brand__mark" aria-hidden="true">
+						<svg width="18" height="18" viewBox="0 0 20 20" fill="none"><rect x="2.5" y="4" width="15" height="2.6" rx="1.3" fill="#0F0E1A"/><rect x="2.5" y="8.7" width="10.5" height="2.6" rx="1.3" fill="#0F0E1A"/><rect x="2.5" y="13.4" width="6.5" height="2.6" rx="1.3" fill="#0F0E1A"/></svg>
+					</span>
+					<span class="mint-cshell-brand__name"><?php esc_html_e( 'Mint LMS', 'mint-lms' ); ?></span>
+				</a>
+				<div class="mint-cshell-topbar__actions">
+					<span
+						class="mint-cshell-save-state"
+						x-text="saveStateLabel()"
+						x-show="saveStateLabel()"
+						x-cloak
+					></span>
+					<button
+						type="button"
+						class="mint-cshell-btn mint-cshell-btn--mint"
+						@click="headerSaveAction()"
+						:disabled="headerSaveDisabled()"
+					>
+						<span x-show="saveStatus !== 'saving' && !quizSaving"><?php esc_html_e( 'Save changes', 'mint-lms' ); ?></span>
+						<span x-show="saveStatus === 'saving' || quizSaving" x-cloak><?php esc_html_e( 'Saving…', 'mint-lms' ); ?></span>
+					</button>
+					<button
+						type="button"
+						class="mint-cshell-btn mint-cshell-btn--mint"
+						x-show="headerShowsLive()"
+						x-cloak
+						@click="headerLiveAction()"
+						:disabled="headerLiveDisabled()"
+					>
+						<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
+						<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
+					</button>
+				</div>
+			</div>
+		</header>
+
+		<div class="mint-cshell-wrap">
+			<header class="mint-cshell-chead">
+				<div class="mint-cshell-chead__top">
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showCourseShellSwitcher()" x-cloak>
+						<a
+							:href="listDashboardUrl('courses')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Courses', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="course.title || t('untitledCourse')"></strong>
+					</nav>
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showLessonShellSwitcher()" x-cloak>
+						<a
+							:href="listDashboardUrl('lessons')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="lessonIdentityName()"></strong>
+					</nav>
+					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showQuizShellSwitcher()" x-cloak>
+						<a
+							:href="listDashboardUrl('quizzes')"
+							@click="rememberOriginTab()"
+						><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></a>
+						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
+						<strong x-text="quizIdentityName()"></strong>
+					</nav>
+					<span
+						class="mint-cshell-live"
+						x-show="showCourseShellSwitcher() && course.status"
+						x-cloak
+						x-text="statusLabel(course.status)"
+					></span>
+					<span
+						class="mint-cshell-live"
+						x-show="showLessonShellSwitcher()"
+						x-cloak
+						x-text="statusLabel(lessonIdentityStatus())"
+					></span>
+					<span
+						class="mint-cshell-live"
+						x-show="showQuizShellSwitcher()"
+						x-cloak
+						x-text="statusLabel(quizIdentityStatus())"
+					></span>
+				</div>
+				<div class="mint-cshell-chead__row">
+					<div class="mint-cshell-chead__txt">
+						<h1 class="mint-cshell-chead__title" x-text="designShellTitle()"></h1>
+						<p class="mint-cshell-chead__sub" x-text="designShellSubtitle()"></p>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Course views', 'mint-lms' ); ?>" x-show="showCourseShellSwitcher()" x-cloak>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $settingsUrl ); ?>"
+							:class="courseShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goCourseShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Course settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $builderUrl ); ?>"
+							:class="courseShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goCourseShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Course builder', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="<?php echo esc_url( $treeUrl ); ?>"
+							:class="courseShellTab() === 'hierarchy' ? 'is-on' : ''"
+							:aria-selected="courseShellTab() === 'hierarchy' ? 'true' : 'false'"
+							@click="goCourseShellHierarchy($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7.5" y="2.5" width="5" height="4" rx="1"/><rect x="2.5" y="13.5" width="5" height="4" rx="1"/><rect x="12.5" y="13.5" width="5" height="4" rx="1"/><path d="M10 6.5v3.5M5 13.5v-3.5h10v3.5"/></svg>
+							<?php esc_html_e( 'Course hierarchy', 'mint-lms' ); ?>
+						</a>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Lesson views', 'mint-lms' ); ?>" x-show="showLessonShellSwitcher()" x-cloak>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="lessonShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="lessonShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goLessonShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Lesson settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="lessonShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="lessonShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goLessonShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Lesson builder', 'mint-lms' ); ?>
+						</a>
+					</div>
+					<div class="mint-cshell-vtabs" role="tablist" aria-label="<?php echo esc_attr__( 'Quiz views', 'mint-lms' ); ?>" x-show="showQuizShellSwitcher()" x-cloak>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="quizShellTab() === 'settings' ? 'is-on' : ''"
+							:aria-selected="quizShellTab() === 'settings' ? 'true' : 'false'"
+							@click="goQuizShellSettings($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>
+							<?php esc_html_e( 'Quiz settings', 'mint-lms' ); ?>
+						</a>
+						<a
+							class="mint-cshell-vtab"
+							role="tab"
+							href="#"
+							:class="quizShellTab() === 'builder' ? 'is-on' : ''"
+							:aria-selected="quizShellTab() === 'builder' ? 'true' : 'false'"
+							@click="goQuizShellBuilder($event)"
+						>
+							<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5.5h12M4 10h12M4 14.5h7"/></svg>
+							<?php esc_html_e( 'Quiz builder', 'mint-lms' ); ?>
+						</a>
+					</div>
+				</div>
+			</header>
+		</div>
+	</div>
+
 	<nav
 		class="mint-builder-nav"
 		aria-label="<?php echo esc_attr__( 'Builder contents', 'mint-lms' ); ?>"
@@ -115,7 +309,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<span class="mint-builder-nav__count" x-text="navTypeTotal('quiz')" aria-hidden="true"></span>
 				</button>
 				<div class="mint-builder-nav__divider" aria-hidden="true"></div>
-				<button type="button" class="mint-builder-nav__add" :disabled="addingCourseQuiz || quizSaving" @click="navAddQuiz()">
+				<button
+					type="button"
+					class="mint-builder-nav__add"
+					:disabled="quizNavAddDisabled() || addingCourseQuiz || quizSaving"
+					:title="quizNavAddDisabled() ? '<?php echo esc_js( __( 'This quiz cannot contain another quiz. Add questions here, or create a new quiz from Quizzes.', 'mint-lms' ) ); ?>' : ''"
+					@click="navAddQuiz()"
+				>
 					<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10" /></svg>
 					<?php esc_html_e( 'Add Quiz', 'mint-lms' ); ?>
 				</button>
@@ -183,9 +383,9 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</nav>
 
-	<header class="mint-builder-toolbar">
+	<header class="mint-builder-toolbar" x-show="showBuilderToolbar()" x-cloak>
 		<div class="mint-flex mint-min-w-0 mint-items-center mint-gap-[14px]">
-			<template x-if="!showCourseSettingsButton() && fromQuestions && !fromBuilderOrigin">
+			<template x-if="!showCourseSettingsButton() && fromQuestions && !fromBuilderOrigin && !showQuestionIdentityHeader()">
 				<a
 					:href="listDashboardUrl('questions')"
 					class="mint-builder-back-lessons mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2 mint-rounded-lg mint-px-2 mint-py-1.5 mint-no-underline mint-text-ink hover:mint-bg-[#F4F3F8]"
@@ -195,6 +395,35 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="mint-shrink-0"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
 					<span class="mint-truncate mint-text-base mint-font-semibold mint-tracking-[-0.015em]"><?php esc_html_e( 'Back to questions', 'mint-lms' ); ?></span>
 				</a>
+			</template>
+			<template x-if="showQuestionIdentityHeader()">
+				<div class="mint-builder-identity">
+					<a
+						:href="questionIdentityBackUrl()"
+						class="mint-builder-back"
+						:aria-label="isCourseBuilderSurface() ? '<?php echo esc_js( __( 'Back to courses', 'mint-lms' ) ); ?>' : (fromQuizOrigin || (fromQuizzes && !isQuestionsLibraryFlow()) ? '<?php echo esc_js( __( 'Back to quizzes', 'mint-lms' ) ); ?>' : (fromLessonOrigin || (fromLessons && !isQuestionsLibraryFlow()) ? '<?php echo esc_js( __( 'Back to lessons', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Back to questions', 'mint-lms' ) ); ?>'))"
+						@click="rememberOriginTab()"
+					>
+						<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5"/></svg>
+					</a>
+					<div class="mint-builder-identity__body">
+						<div class="mint-builder-identity__meta">
+							<span class="mint-builder-identity__kicker"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
+							<span
+								class="mint-status-chip"
+								:class="questionStatusChipClass()"
+								x-text="statusLabel(questionIdentityStatus())"
+							></span>
+						</div>
+						<a
+							class="mint-builder-identity__title"
+							:href="nativePostEditUrl(standaloneQuestionEditId())"
+							@click.prevent="goToStandaloneQuestionHome($event)"
+							:title="questionIdentityTitle() + ' — <?php echo esc_js( __( 'Edit content in WordPress', 'mint-lms' ) ); ?>'"
+							x-text="questionIdentityName()"
+						></a>
+					</div>
+				</div>
 			</template>
 			<template x-if="showQuizIdentityHeader()">
 				<div class="mint-builder-identity">
@@ -288,13 +517,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 
 		<div class="mint-flex mint-shrink-0 mint-items-center mint-gap-2.5">
-			<div class="mint-mr-1 mint-text-[15px] mint-text-ink-2" x-text="saveStateLabel()" x-show="saveStateLabel() && !showEditorRailActions()" x-cloak></div>
+			<div class="mint-mr-1 mint-text-[15px] mint-text-ink-2" x-text="saveStateLabel()" x-show="saveStateLabel() && !showEditorRailActions() && !showCourseShellSwitcher()" x-cloak></div>
 			<a
 				href="#"
 				class="mint-quiz-settings-btn"
-				x-show="showCourseSettingsButton()"
+				x-show="showCourseSettingsButton() && !showCourseShellSwitcher()"
 				x-cloak
-				@click.prevent="goToCourseSettings($event)"
+				@click.prevent="goCourseShellSettings($event)"
 			>
 				<img
 					class="mint-quiz-settings-btn__icon"
@@ -316,7 +545,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<button
 				type="button"
 				class="mint-builder-btn-save"
-				x-show="!showEditorRailActions()"
+				x-show="!showEditorRailActions() && !showCourseShellSwitcher()"
 				x-cloak
 				@click="headerSaveAction()"
 				:disabled="headerSaveDisabled()"
@@ -327,12 +556,12 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			<button
 				type="button"
 				class="mint-builder-btn-publish"
-				x-show="headerShowsLive() && !showEditorRailActions()"
+				x-show="headerShowsLive() && !showEditorRailActions() && !showCourseShellSwitcher()"
 				x-cloak
 				@click="headerLiveAction()"
 				:disabled="headerLiveDisabled()"
 			>
-				<span x-show="!publishing"><?php esc_html_e( 'Published', 'mint-lms' ); ?></span>
+				<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
 				<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
 			</button>
 		</div>
@@ -358,7 +587,48 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</div>
 
-	<div x-show="!loading && !error" x-cloak class="mint-builder-body">
+	<?php
+	/*
+	 * Settings panel: keep x-show on the parent (courseBuilder scope).
+	 * Nested courseEdit x-data must be an inner element — never on the same node as
+	 * parent expressions. Do not wrap in <template x-if>: the form uses <template> tags
+	 * and would close an outer template early during HTML parsing.
+	 */
+	?>
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isCourseSettingsShell()"
+		x-cloak
+	>
+		<div
+			class="mint-cs-page"
+			x-data="courseEdit(<?php echo (int) $courseId; ?>)"
+			x-init="init()"
+		>
+			<?php
+			$inputClass = 'mint-cs-input';
+			require MINTLMS_PATH . 'views/admin/courses/_edit-settings-body.php';
+			?>
+		</div>
+	</div>
+
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isLessonSettingsShell()"
+		x-cloak
+	>
+		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
+	</div>
+
+	<div
+		class="mint-builder-settings-host"
+		x-show="!loading && !error && isQuizSettingsShell()"
+		x-cloak
+	>
+		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-quiz-settings.php'; ?>
+	</div>
+
+	<div x-show="!loading && !error && !isCourseSettingsShell() && !isLessonSettingsShell() && !isQuizSettingsShell()" x-cloak class="mint-builder-body">
 		<aside class="mint-builder-tree">
 			<template x-if="fromQuestions && !showCourseContentsTree()">
 				<div class="mint-flex mint-h-full mint-min-h-0 mint-flex-col">
@@ -1570,6 +1840,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 														<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 													</span>
 													<div class="mint-builder-tree-page__identity">
+														<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 														<span class="mint-builder-tree-page__name mint-truncate" x-text="lesson.title || t('untitledLesson')"></span>
 														<span class="mint-builder-tree-page__meta mint-count-chip" x-text="lessonChildCountLabel(lesson)"></span>
 													</div>
@@ -1577,8 +1848,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 														<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg>
 														<?php esc_html_e( 'Add Quiz', 'mint-lms' ); ?>
 													</button>
-													<button type="button" class="mint-builder-tree-page__edit" @click.stop="editTreeLesson(lesson)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteLesson(lesson.id, 0)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="editTreeLesson(lesson)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteLesson(lesson.id, 0)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 												<div class="mint-builder-tree-page__children" x-show="isLessonExpanded(lesson.id) || treePageInlineQuizOpen(lesson.id)">
 													<div class="mint-tree-page-quizzes" :data-lesson-id="lesson.id">
@@ -1595,6 +1866,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																	<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 																</span>
 																<div class="mint-builder-tree-page__identity">
+																	<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 																	<span class="mint-builder-tree-page__name mint-truncate" x-text="quiz.title || t('untitledQuiz')"></span>
 																	<span class="mint-builder-tree-page__meta mint-count-chip" x-text="quizChildCountLabel(quiz)"></span>
 																</div>
@@ -1602,8 +1874,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																	<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg>
 																	<?php esc_html_e( 'Add Question', 'mint-lms' ); ?>
 																</button>
-																<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuiz(quiz)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-																<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteOverviewQuiz(quiz)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+																<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="selectNavQuiz(quiz)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+																<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteOverviewQuiz(quiz)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 															</div>
 															<div class="mint-builder-tree-page__children" x-show="isQuizExpanded(quiz.id) || treePageInlineQuestionOpen(quiz.id)">
 																<div class="mint-tree-page-questions" :data-quiz-id="quiz.id">
@@ -1615,10 +1887,11 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																		<span class="mint-builder-tree-page__toggle mint-builder-tree-page__toggle--spacer" aria-hidden="true"></span>
 																		<span class="mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 																		<div class="mint-builder-tree-page__identity">
+																			<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
 																			<span class="mint-builder-tree-page__name mint-truncate" x-text="question.title || t('untitledQuestion')"></span>
 																		</div>
-																		<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: 0 })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-																		<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteOverviewQuestion({ id: question.id, quizId: quiz.id })"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+																		<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: 0 })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+																		<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteOverviewQuestion({ id: question.id, quizId: quiz.id })"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 																	</div>
 																</template>
 																</div>
@@ -1704,6 +1977,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#5B2BFF" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M4 10h12M4 14.5h8"/></svg>
 											</span>
 											<div class="mint-builder-tree-page__identity">
+												<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson Group', 'mint-lms' ); ?></span>
 												<span class="mint-builder-tree-page__name mint-truncate" x-text="section.title || t('untitledLessonGroup')"></span>
 												<span class="mint-builder-tree-page__meta mint-count-chip" x-text="sectionChildCountLabel(section)"></span>
 											</div>
@@ -1711,8 +1985,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg>
 												<?php esc_html_e( 'Add Lesson', 'mint-lms' ); ?>
 											</button>
-											<button type="button" class="mint-builder-tree-page__edit" @click="editTreeSection(section)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-											<button type="button" class="mint-builder-tree-page__remove" @click="deleteSection(section.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+											<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click="editTreeSection(section)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+											<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click="deleteSection(section.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 										</div>
 
 										<div class="mint-builder-tree-page__children mint-tree-page-lessons" :data-section-id="section.id" x-show="isExpanded(section.id) || treePageInlineLessonOpen(section.id)">
@@ -1729,6 +2003,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 														</span>
 														<div class="mint-builder-tree-page__identity">
+															<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 															<span class="mint-builder-tree-page__name mint-truncate" x-text="lesson.title || t('untitledLesson')"></span>
 															<span class="mint-builder-tree-page__meta mint-count-chip" x-text="lessonChildCountLabel(lesson)"></span>
 														</div>
@@ -1736,8 +2011,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg>
 															<?php esc_html_e( 'Add Quiz', 'mint-lms' ); ?>
 														</button>
-														<button type="button" class="mint-builder-tree-page__edit" @click.stop="editTreeLesson({ ...lesson, sectionId: section.id })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-														<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteLesson(lesson.id, section.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+														<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="editTreeLesson({ ...lesson, sectionId: section.id })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+														<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteLesson(lesson.id, section.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 													</div>
 
 													<div class="mint-builder-tree-page__children" x-show="isLessonExpanded(lesson.id) || treePageInlineQuizOpen(lesson.id)">
@@ -1755,6 +2030,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																		<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 																	</span>
 																	<div class="mint-builder-tree-page__identity">
+																		<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 																		<span class="mint-builder-tree-page__name mint-truncate" x-text="quiz.title || t('untitledQuiz')"></span>
 																		<span class="mint-builder-tree-page__meta mint-count-chip" x-text="quizChildCountLabel(quiz)"></span>
 																	</div>
@@ -1762,8 +2038,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																		<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 5v10M5 10h10"/></svg>
 																		<?php esc_html_e( 'Add Question', 'mint-lms' ); ?>
 																	</button>
-																	<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuiz(quiz)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-																	<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteOverviewQuiz(quiz)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+																	<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="selectNavQuiz(quiz)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+																	<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteOverviewQuiz(quiz)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 																</div>
 																<div class="mint-builder-tree-page__children" x-show="isQuizExpanded(quiz.id) || treePageInlineQuestionOpen(quiz.id)">
 																	<div class="mint-tree-page-questions" :data-quiz-id="quiz.id">
@@ -1775,10 +2051,11 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																			<span class="mint-builder-tree-page__toggle mint-builder-tree-page__toggle--spacer" aria-hidden="true"></span>
 																			<span class="mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 																			<div class="mint-builder-tree-page__identity">
+																				<span class="mint-builder-tree-page__kind"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
 																				<span class="mint-builder-tree-page__name mint-truncate" x-text="question.title || t('untitledQuestion')"></span>
 																			</div>
-																			<button type="button" class="mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: section.id })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-																			<button type="button" class="mint-builder-tree-page__remove" @click.stop="deleteOverviewQuestion({ id: question.id, quizId: quiz.id })"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+																			<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-tree-page__edit" @click.stop="selectNavQuestion({ ...question, quizId: quiz.id, lessonId: quiz.lessonId, sectionId: section.id })"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+																			<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-tree-page__remove" @click.stop="deleteOverviewQuestion({ id: question.id, quizId: quiz.id })"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 																		</div>
 																	</template>
 																	</div>
@@ -1975,8 +2252,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteSection(item.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteSection(item.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2135,8 +2412,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteLesson(item.id, item.sectionId)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteLesson(item.id, item.sectionId)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2217,7 +2494,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy" x-text="isStandaloneQuizSurface() ? t('everyQuizInLibrary') : t('everyQuizInCourse')"></div>
+										<div class="mint-builder-overview__copy" x-text="overviewQuizzesCopy()"></div>
 									</div>
 								</div>
 								<button
@@ -2258,6 +2535,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												autocomplete="off"
 											/>
 										</label>
+										<label class="mint-builder-overview__filter">
+											<span class="mint-sr-only"><?php esc_html_e( 'Filter quizzes', 'mint-lms' ); ?></span>
+											<select
+												class="mint-builder-overview__filter-select"
+												x-model="overviewQuizFilter"
+												@change="overviewResetPage()"
+											>
+												<option value="all"><?php esc_html_e( 'All quizzes', 'mint-lms' ); ?></option>
+												<option value="empty"><?php esc_html_e( 'Empty quizzes', 'mint-lms' ); ?></option>
+												<option value="with_questions"><?php esc_html_e( 'With questions', 'mint-lms' ); ?></option>
+											</select>
+										</label>
 									</div>
 
 									<div class="mint-builder-overview__table" role="table" aria-label="<?php echo esc_attr__( 'Quizzes', 'mint-lms' ); ?>">
@@ -2275,6 +2564,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<template x-for="item in overviewPagedItems()" :key="'ov-quiz-' + item.id">
 											<div
 												class="mint-builder-overview__table-row"
+												:class="{ 'mint-builder-overview__table-row--empty': item.isEmpty }"
 												role="row"
 												tabindex="0"
 												@click="openOverviewItem(item)"
@@ -2288,6 +2578,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledQuiz')"></div>
 														<span class="mint-count-chip" x-text="item.countLabel || item.meta"></span>
+														<span class="mint-builder-overview__badge" x-show="item.isEmpty" x-cloak><?php esc_html_e( 'Empty', 'mint-lms' ); ?></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Questions', 'mint-lms' ); ?>">
@@ -2295,8 +2586,14 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteOverviewQuiz(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button
+														type="button"
+														class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove"
+														x-show="!isLibraryQuizOverviewSurface() || Number(item.lessonId) > 0"
+														x-cloak
+														@click.stop="deleteOverviewQuiz(item)"
+													><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2373,7 +2670,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<span class="mint-builder-overview__hero-icon mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Questions', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy"><?php esc_html_e( 'Every question in this course, across all quizzes.', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__copy" x-text="overviewQuestionsCopy()"></div>
 									</div>
 								</div>
 								<button
@@ -2447,8 +2744,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-builder-overview__td mint-builder-overview__td--count mint-builder-overview__td--dash" role="cell">—</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-builder-overview__card-remove" @click.stop="deleteOverviewQuestion(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteOverviewQuestion(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2627,11 +2924,17 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													class="mint-section-lessons__row-title"
 													x-text="lesson.title || t('untitledLesson')"
 												></span>
-												<span
-													class="mint-status-chip mint-section-lessons__status"
-													:class="sectionLessonStatusChipClass(lesson)"
-													x-text="statusLabel(sectionLessonStatus(lesson))"
-												></span>
+												<span class="mint-section-lessons__meta">
+													<span
+														class="mint-status-chip mint-section-lessons__status"
+														:class="sectionLessonStatusChipClass(lesson)"
+														x-text="statusLabel(sectionLessonStatus(lesson))"
+													></span>
+													<span
+														class="mint-count-chip mint-section-lessons__quiz-count"
+														x-text="sectionLessonQuizCountLabel(lesson)"
+													></span>
+												</span>
 											</span>
 											<span class="mint-section-lessons__open">
 												<?php esc_html_e( 'Open lesson', 'mint-lms' ); ?>
@@ -2640,7 +2943,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										</button>
 										<button
 											type="button"
-											class="mint-section-lessons__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-section-lessons__remove"
 											@click.stop="removeLessonFromGroupList(lesson)"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 									</div>
@@ -2705,8 +3008,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<div class="mint-quiz-editor-layout">
 								<div class="mint-quiz-editor-layout__main">
 
-								<?php require MINTLMS_PATH . 'views/admin/courses/_builder-quiz-settings.php'; ?>
-
 								<!-- Quiz builder -->
 								<div x-show="!quizSettingsView">
 								<nav
@@ -2745,7 +3046,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && !isQuizzesLibraryFlow()">
+									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
@@ -2753,12 +3054,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
-											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
-										</span>
-									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && isQuizzesLibraryFlow()">
-										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<span class="mint-truncate" x-text="breadcrumbParentLessonTitle()"></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -2841,7 +3136,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										class="mint-lesson-quizzes__empty"
 										x-show="!quizQuestionDraftOpen && (!lessonQuiz.questions || lessonQuiz.questions.length === 0)"
 										x-cloak
-									><?php esc_html_e( 'No questions yet.', 'mint-lms' ); ?></div>
+									><?php esc_html_e( 'No questions yet. Add a question to this quiz.', 'mint-lms' ); ?></div>
 
 									<div class="mint-lesson-quizzes__list" x-show="lessonQuiz.questions && lessonQuiz.questions.length > 0" x-cloak>
 										<template x-for="question in lessonQuiz.questions" :key="'quiz-question-' + (question.id || question._key)">
@@ -2932,7 +3227,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="quizAttachSelectedLabel()"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="clearQuizAttachSelection()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -2945,9 +3240,20 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									>
 										<button type="button" class="mint-settings-select__trigger mint-settings-select__trigger--tall" @click="openQuizLessonAttachMenu()">
 											<span
+												class="mint-settings-select__trigger-stack"
 												:class="!attach.lessonId ? 'is-placeholder' : ''"
-												x-text="attachLessonLabel() || t('selectALesson')"
-											></span>
+											>
+												<span
+													class="mint-settings-select__trigger-title"
+													x-text="attachLessonLabel() || t('selectALesson')"
+												></span>
+												<span
+													class="mint-settings-select__trigger-meta"
+													x-show="attachLessonGroupLabel()"
+													x-cloak
+													x-text="attachLessonGroupLabel()"
+												></span>
+											</span>
 											<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#17222B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 										</button>
 										<div class="mint-settings-select__menu" x-show="quizAttachMenuOpen" x-cloak @click.stop>
@@ -2972,11 +3278,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<template x-for="l in filteredAttachLessons()" :key="'quiz-att-' + l.id">
 												<button
 													type="button"
-													class="mint-settings-select__option"
+													class="mint-settings-select__option mint-settings-select__option--stack"
 													:class="Number(attach.lessonId) === Number(l.id) ? 'is-active' : ''"
 													@click="pickAttachLesson(l.id); quizAttachMenuOpen = false; attachLessonSearch = ''"
-													x-text="l.title"
-												></button>
+												>
+													<span class="mint-settings-select__option-title" x-text="l.lessonTitle || l.title"></span>
+													<span
+														class="mint-settings-select__option-meta"
+														x-show="l.sectionTitle"
+														x-cloak
+														x-text="'<?php echo esc_js( __( 'Lesson group:', 'mint-lms' ) ); ?> ' + l.sectionTitle"
+													></span>
+												</button>
 											</template>
 											<div
 												class="mint-settings-select__empty"
@@ -3050,7 +3363,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && !isQuizzesLibraryFlow() && !isQuestionsLibraryFlow()">
+									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
@@ -3058,12 +3371,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
-											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
-										</span>
-									</template>
-									<template x-if="showSidebarLessonParent() && breadcrumbParentLessonTitle() && isQuizzesLibraryFlow()">
-										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<span class="mint-truncate" x-text="breadcrumbParentLessonTitle()"></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -3098,6 +3405,30 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<?php esc_html_e( 'Question', 'mint-lms' ); ?>
 								</div>
 
+								<a
+									class="mint-wp-content-link"
+									x-show="standaloneQuestionEditId()"
+									x-cloak
+									:href="nativePostEditUrl(standaloneQuestionEditId())"
+									@click.prevent="goToStandaloneQuestionHome($event)"
+								>
+									<span class="mint-wp-content-link__icon" aria-hidden="true">
+										<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+											<path d="M5.2 3.8h6.2L14.8 7.2v9a1 1 0 0 1-1 1H5.2a1 1 0 0 1-1-1V4.8a1 1 0 0 1 1-1Z"/>
+											<path d="M11.3 3.8V7.2h3.4"/>
+											<path d="M7 11.2h4.8M7 13.8h3.2"/>
+											<path d="M12.6 15.2 16.1 11.7a1.1 1.1 0 0 1 1.6 1.6l-3.5 3.5H12.6v-1.6Z"/>
+										</svg>
+									</span>
+									<span class="mint-wp-content-link__copy">
+										<span class="mint-wp-content-link__title"><?php esc_html_e( 'Edit content in WordPress', 'mint-lms' ); ?></span>
+										<span class="mint-wp-content-link__hint"><?php esc_html_e( 'Add question text, images, and media.', 'mint-lms' ); ?></span>
+									</span>
+									<span class="mint-wp-content-link__arrow" aria-hidden="true">
+										<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10h11M11 5.5 15.5 10 11 14.5"/></svg>
+									</span>
+								</a>
+
 								<div class="mint-mt-[22px] mint-text-[13px] mint-font-bold mint-uppercase mint-tracking-[0.08em] mint-text-ink-2"><?php esc_html_e( 'Answer Type', 'mint-lms' ); ?></div>
 								<div class="mint-mt-3 mint-flex mint-flex-wrap mint-gap-2.5">
 									<button type="button" class="mint-question-type-btn" :class="questionAnswerReady && activeQuestion.type === 'mcq_multi' ? 'is-active' : ''" @click="setQuestionAnswerType('mcq_multi')"><?php esc_html_e( '+ Add MCQ (Multiple Choice)', 'mint-lms' ); ?></button>
@@ -3109,7 +3440,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<div class="mint-quiz-question mint-mt-[22px]" x-show="questionAnswerReady" x-cloak>
 									<div class="mint-qeditor__head">
 										<div class="mint-qeditor__label" x-text="t('question') + ' · ' + questionTypeLabel(activeQuestion)"></div>
-										<button type="button" class="mint-qeditor__remove" @click="deleteActiveQuestion()"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+										<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-qeditor__remove" @click="deleteActiveQuestion()"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 									</div>
 
 									<div class="mint-qeditor__media-row">
@@ -3383,7 +3714,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="questionAttachSelectedLabel()"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="clearQuestionAttachSelection()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -3462,8 +3793,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					<div class="mint-builder-editor__canvas">
 						<div class="mint-quiz-editor-layout" x-show="selectedLesson" x-cloak>
 							<div class="mint-quiz-editor-layout__main">
-							<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
-							<div x-show="!lessonSettingsView">
+							<div>
 						<nav
 							class="mint-flex mint-items-center mint-gap-2.5 mint-text-[15px] mint-text-ink-2"
 							aria-label="<?php echo esc_attr__( 'Lesson location', 'mint-lms' ); ?>"
@@ -3635,7 +3965,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<?php esc_html_e( 'Add existing quiz', 'mint-lms' ); ?>
 							</button>
 						</div>
-							</div><!-- /!lessonSettingsView -->
+							</div><!-- /lesson editor main -->
 							</div><!-- /.mint-quiz-editor-layout__main -->
 
 							<div class="mint-editor-rail" x-show="!lessonSettingsView" x-cloak>
@@ -3655,7 +3985,23 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</div>
 								</div>
 								<div class="mint-settings-featured__body">
-									<div class="mint-settings-featured__field">
+									<div
+										class="mint-quiz-attach__selected mint-mb-3"
+										x-show="lessonCourseIsLinked() && !attach.changing"
+										x-cloak
+									>
+										<span class="mint-quiz-attach__check" aria-hidden="true">
+											<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+										</span>
+										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="lessonCourseAttachLabel()"></span>
+										<button
+											type="button"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
+											:disabled="attaching"
+											@click="detachLessonFromCourse()"
+										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+									</div>
+									<div class="mint-settings-featured__field" x-show="!lessonCourseIsLinked() || attach.changing" x-cloak>
 										<label class="mint-settings-featured__label"><?php esc_html_e( 'Course', 'mint-lms' ); ?></label>
 										<div
 											class="mint-settings-select"
@@ -3705,7 +4051,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</div>
 										</div>
 									</div>
-									<div class="mint-settings-featured__field">
+									<div class="mint-settings-featured__field" x-show="!lessonCourseIsLinked() || attach.changing" x-cloak>
 										<label class="mint-settings-featured__label"><?php esc_html_e( 'Lesson group (optional)', 'mint-lms' ); ?></label>
 										<div
 											class="mint-settings-select"
@@ -3755,16 +4101,32 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</div>
 										</div>
 									</div>
+									<div class="mint-flex mint-flex-wrap mint-gap-2" x-show="lessonCourseIsLinked() && !attach.changing" x-cloak>
+										<button
+											type="button"
+											class="mint-lesson-choose-file"
+											:disabled="attaching"
+											@click="startChangeCourse()"
+										><?php esc_html_e( 'Change', 'mint-lms' ); ?></button>
+									</div>
 									<button
 										type="button"
 										class="mint-builder-btn-publish"
-										x-show="attach.courseId"
+										x-show="attach.courseId && (!lessonCourseIsLinked() || attach.changing)"
 										x-cloak
 										@click="attachStandaloneToCourse()"
 										:disabled="!attach.courseId || attaching"
 									>
-										<span x-text="attaching ? t('adding') : t('addToCourse')"></span>
+										<span x-text="attaching ? t('adding') : (attach.changing ? t('save') : t('addToCourse'))"></span>
 									</button>
+									<button
+										type="button"
+										class="mint-assoc-card__cancel"
+										x-show="attach.changing"
+										x-cloak
+										:disabled="attaching"
+										@click="cancelChangeAssociation()"
+									><?php esc_html_e( 'Cancel', 'mint-lms' ); ?></button>
 								</div>
 							</aside>
 
@@ -3794,7 +4156,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-quiz-attach__selected-title mint-truncate" x-text="breadcrumbCourseTitle() || t('course')"></span>
 										<button
 											type="button"
-											class="mint-quiz-attach__remove"
+											class="mint-btn mint-btn--xs mint-btn--danger-outline mint-quiz-attach__remove"
 											:disabled="attaching"
 											@click="detachLessonFromCourse()"
 										><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -4215,7 +4577,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<path d="M11.8 8.2a3.2 3.2 0 0 1 0 4.5l-1.2 1.2a3.2 3.2 0 1 1-4.5-4.5l.6-.6"/>
 						<path d="M4.5 4.5l11 11"/>
 					</svg>
-					<?php esc_html_e( 'Detach', 'mint-lms' ); ?>
+					<span x-text="detachConfirm.confirmLabel || '<?php echo esc_js( __( 'Detach', 'mint-lms' ) ); ?>'"></span>
 				</button>
 			</div>
 		</div>

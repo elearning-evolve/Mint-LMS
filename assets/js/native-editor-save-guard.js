@@ -102,7 +102,26 @@
     if (!template || id <= 0) {
       return '';
     }
-    return String(template).split('__ID__').join(String(id));
+    let url = String(template).split('__ID__').join(String(id));
+    const mintFrom = String(cfg.mintFrom || '').trim();
+    const mintOrigin = String(cfg.mintOrigin || '').trim();
+    if (mintFrom || mintOrigin) {
+      try {
+        const parsed = new URL(url, window.location.href);
+        if (mintFrom) {
+          parsed.searchParams.set('mint_from', mintFrom);
+          parsed.searchParams.set('from', mintFrom);
+        }
+        if (mintOrigin) {
+          parsed.searchParams.set('mint_origin', mintOrigin);
+          parsed.searchParams.set('origin', mintOrigin);
+        }
+        url = parsed.pathname + parsed.search;
+      } catch (err) {
+        // Keep template URL.
+      }
+    }
+    return url;
   }
 
   /**

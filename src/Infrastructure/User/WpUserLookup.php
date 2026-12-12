@@ -6,6 +6,7 @@ namespace MintLMS\Infrastructure\User;
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Contract\UserLookupInterface;
+use MintLMS\Infrastructure\Capability\Roles;
 
 final class WpUserLookup implements UserLookupInterface {
 
@@ -64,7 +65,7 @@ final class WpUserLookup implements UserLookupInterface {
 		$perPage = max( 1, min( 200, $perPage ) );
 		$search  = trim( $search );
 
-		// Unscoped directory listing leaks emails; enroll UI must search.
+		// Unscoped directory listing leaks emails; require a real search term.
 		if ( strlen( $search ) < 2 && ! ctype_digit( $search ) ) {
 			return array(
 				'users' => array(),
@@ -72,21 +73,60 @@ final class WpUserLookup implements UserLookupInterface {
 			);
 		}
 
-		$args = array(
-			'number'  => $perPage,
-			'paged'   => $page,
-			'orderby' => 'display_name',
-			'order'   => 'ASC',
-			'fields'  => 'all',
+		return $this->runUserQuery( $page, $perPage, $search, array() );
+	}
+
+	public function listEnrollCandidates( int $page = 1, int $perPage = 100, string $search = '' ): array {
+		$page    = max( 1, $page );
+		$perPage = max( 1, min( 200, $perPage ) );
+		$search  = trim( $search );
+
+		// Typed search: any matching WP user (same privacy gate as listUsers).
+		if ( strlen( $search ) >= 2 || ctype_digit( $search ) ) {
+			return $this->runUserQuery( $page, $perPage, $search, array() );
+		}
+
+		// Default dual-list pool: learner-like roles only — not admins/instructors dump.
+		$roles = array( Roles::STUDENT, 'subscriber' );
+		if ( get_role( 'customer' ) ) {
+			$roles[] = 'customer';
+		}
+
+		return $this->runUserQuery(
+			$page,
+			$perPage,
+			'',
+			array(
+				'role__in' => $roles,
+			)
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $extraArgs
+	 * @return array{users: list<array{id: int, email: string, display_name: string}>, total: int}
+	 */
+	private function runUserQuery( int $page, int $perPage, string $search, array $extraArgs ): array {
+		$args = array_merge(
+			array(
+				'number'  => $perPage,
+				'paged'   => $page,
+				'orderby' => 'display_name',
+				'order'   => 'ASC',
+				'fields'  => 'all',
+			),
+			$extraArgs
 		);
 
-		$wpdb = mintlms_wpdb();
-		$like = null !== $wpdb
-			? '*' . $wpdb->esc_like( $search ) . '*'
-			: '*' . $search . '*';
+		if ( '' !== $search ) {
+			$wpdb = mintlms_wpdb();
+			$like = null !== $wpdb
+				? '*' . $wpdb->esc_like( $search ) . '*'
+				: '*' . $search . '*';
 
-		$args['search']         = $like;
-		$args['search_columns'] = array( 'user_login', 'user_email', 'user_nicename', 'display_name' );
+			$args['search']         = $like;
+			$args['search_columns'] = array( 'user_login', 'user_email', 'user_nicename', 'display_name' );
+		}
 
 		$query = new \WP_User_Query( $args );
 		$users = array();

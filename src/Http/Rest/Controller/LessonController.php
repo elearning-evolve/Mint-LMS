@@ -587,6 +587,13 @@ final class LessonController {
 	private function lessonPayload( \MintLMS\Application\Lesson\Dto\LessonDto $lesson ): array {
 		$data             = $lesson->toArray();
 		$data['settings'] = $this->readLessonSettings( $lesson->id );
+		$wp_status        = function_exists( 'get_post_status' ) ? (string) get_post_status( $lesson->id ) : 'draft';
+		$data['status']   = match ( $wp_status ) {
+			'publish' => 'published',
+			'private', \MintLMS\Infrastructure\PostType\PostTypes::STATUS_ARCHIVED => 'archived',
+			'trash' => 'trashed',
+			default => 'draft',
+		};
 
 		return $data;
 	}

@@ -54,6 +54,42 @@ final class StudentExperienceService {
 	/**
 	 * @return list<StudentCourseItemDto>
 	 */
+	/**
+	 * Course to open when the player URL has no course id.
+	 * Only when the learner has exactly one visible enrollment, so we never
+	 * guess between courses.
+	 */
+	public function resolveEnrolledCourseId( int $userId ): int {
+		if ( $userId <= 0 ) {
+			return 0;
+		}
+
+		$result    = $this->enrollmentRepository->listByUser( $userId, 1, self::MAX_COURSES, null );
+		$courseIds = array();
+
+		foreach ( $result['enrollments'] as $enrollment ) {
+			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
+				continue;
+			}
+
+			$course = $this->courseRepository->findById( $enrollment->courseId );
+			if ( null === $course || ! $this->isCourseVisibleInStudentLibrary( $course->status ) ) {
+				continue;
+			}
+
+			$courseIds[ $course->id ] = $course->id;
+		}
+
+		if ( 1 !== count( $courseIds ) ) {
+			return 0;
+		}
+
+		return (int) array_key_first( $courseIds );
+	}
+
+	/**
+	 * @return list<StudentCourseItemDto>
+	 */
 	public function getDashboardCourses( int $userId ): array {
 		if ( $userId <= 0 ) {
 			return array();
@@ -133,12 +169,19 @@ final class StudentExperienceService {
 			throw new NotFoundException( 'Course not found.' );
 		}
 
-		$isEditorPreview = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
-		$publicBrowse    = $course->enrollmentType->allowsPublicBrowse();
-		$isEnrolled      = ( $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId ) ) || $isEditorPreview;
-		$canBrowse       = $isEnrolled || $publicBrowse;
-		$showCurriculum  = $canBrowse || $course->settings->lessonListVisibleToGuests();
-		$structure       = $this->loadGatedStructure( $courseId, $canBrowse, $userId, $isEditorPreview, $isEnrolled );
+		$canEdit        = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
+		$publicBrowse   = $course->enrollmentType->allowsPublicBrowse();
+		$isEnrolled     = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
+		$studentPreview = $canEdit && ! $isEnrolled;
+		$canBrowse      = $isEnrolled || $studentPreview || $publicBrowse;
+		$showCurriculum = $canBrowse || $course->settings->lessonListVisibleToGuests();
+		if ( $isEnrolled ) {
+			$structure = $this->loadGatedStructure( $courseId, true, $userId, false, true, false );
+		} elseif ( $studentPreview ) {
+			$structure = $this->loadGatedStructure( $courseId, true, $userId, false, false, true );
+		} else {
+			$structure = $this->loadGatedStructure( $courseId, $canBrowse, $userId, false, false, false );
+		}
 		$flat            = $this->flattenLessons( $structure );
 
 		$progressPct        = null;
@@ -182,8 +225,8 @@ final class StudentExperienceService {
 			$course->status->value,
 			$authorName,
 			$lastActivityLabel,
-			$isEditorPreview,
-			$showCurriculum ? $this->buildContentOutline( $structure, $userId, $isEditorPreview, $canBrowse ) : array(),
+			$studentPreview,
+			$showCurriculum ? $this->buildContentOutline( $structure, $userId, false, $canBrowse ) : array(),
 			$showCurriculum,
 		);
 	}
@@ -652,15 +695,26 @@ final class StudentExperienceService {
 			throw new NotFoundException( 'Course not found.' );
 		}
 
-		$isEditorPreview = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
-		$publicBrowse    = $course->enrollmentType->allowsPublicBrowse();
-		$isEnrolled      = ( $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId ) ) || $isEditorPreview;
+		$canEdit        = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
+		$publicBrowse   = $course->enrollmentType->allowsPublicBrowse();
+		$enrolled       = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
+		// Enrolled staff learn for real. Unenrolled editors get a student preview:
+		// published lessons and the same locks, with nothing saved. Builder Preview
+		// (mint_preview) is a separate page and still shows drafts with locks off.
+		$studentPreview = $canEdit && ! $enrolled;
 
-		if ( $isEnrolled && ! $isEditorPreview ) {
+		if ( $enrolled || $studentPreview ) {
 			$this->assertCourseAccessWindow( $course, $userId );
 		}
 
-		$structure = $this->loadGatedStructure( $courseId, $isEnrolled || $publicBrowse, $userId, $isEditorPreview, $isEnrolled );
+		$structure = $this->loadGatedStructure(
+			$courseId,
+			$enrolled || $studentPreview || $publicBrowse,
+			$userId,
+			false,
+			$enrolled,
+			$studentPreview
+		);
 		$flat      = $this->flattenLessons( $structure );
 		$current   = $this->findLessonInStructure( $structure, $lessonId );
 
@@ -668,7 +722,7 @@ final class StudentExperienceService {
 			throw new NotFoundException( 'Lesson not found.' );
 		}
 
-		if ( ! $isEnrolled && ! $current->isPreview && ! $publicBrowse ) {
+		if ( ! $enrolled && ! $studentPreview && ! $current->isPreview && ! $publicBrowse ) {
 			$exception = new ForbiddenException( 'Enroll in this course to access this lesson.' );
 			$exception->forReason( ForbiddenException::REASON_ENROLLMENT );
 			throw $exception;
@@ -690,7 +744,7 @@ final class StudentExperienceService {
 			// phpcs:enable WordPress.Security.EscapeOutput.ExceptionNotEscaped
 		}
 
-		if ( ! $this->lessonHasAccessibleContent( $current, $isEnrolled || $publicBrowse ) ) {
+		if ( ! $this->lessonHasAccessibleContent( $current, $enrolled || $studentPreview || $publicBrowse ) ) {
 			$exception = new ForbiddenException( 'This lesson is not available.' );
 			$exception->forReason( ForbiddenException::REASON_UNAVAILABLE );
 			throw $exception;
@@ -701,7 +755,7 @@ final class StudentExperienceService {
 		$completedLessonIds = array();
 		$isCurrentComplete  = false;
 
-		if ( $isEnrolled ) {
+		if ( $enrolled ) {
 			$summary = $this->progressRepository->getSummary( $userId, $courseId );
 
 			if ( null !== $summary ) {
@@ -721,8 +775,8 @@ final class StudentExperienceService {
 		$quizAttemptsUsed = 0;
 
 		if ( null !== $this->quizService && $userId > 0 ) {
-			// Builder allows multiple quizzes per lesson; completion requires all published ones.
-			$quizDtos = $this->quizService->listByLessonId( $lessonId, $userId, true, $isEditorPreview );
+			// Same published quizzes as a student. Builder preview passes editorReview separately.
+			$quizDtos      = $this->quizService->listByLessonId( $lessonId, $userId, true, false );
 			$withQuestions = array();
 			foreach ( $quizDtos as $quizDto ) {
 				if ( array() !== $quizDto->questions ) {
@@ -731,28 +785,19 @@ final class StudentExperienceService {
 			}
 
 			if ( array() !== $withQuestions ) {
-				$selected = $this->selectPlayerQuiz( $withQuestions, $preferredQuizId, $userId, $isEditorPreview );
-				$quiz     = $selected;
-
-				if ( $isEditorPreview ) {
-					// Review mode: show the live quiz, but don't block navigation / completion.
-					$quizRequired  = false;
-					$hasPassedQuiz = false;
-				} else {
-					$quizRequired     = true;
-					$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
-					$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
-				}
+				$selected         = $this->selectPlayerQuiz( $withQuestions, $preferredQuizId, $userId, false );
+				$quiz             = $selected;
+				$quizRequired     = true;
+				$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
+				$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
 			}
 		}
-
-		$reallyEnrolled = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
 
 		return new StudentPlayerContextDto(
 			$course->id,
 			$course->title,
 			$progressPct,
-			$isEnrolled,
+			$enrolled,
 			$isCourseComplete,
 			$structure,
 			$current,
@@ -763,9 +808,10 @@ final class StudentExperienceService {
 			$quiz,
 			$quizRequired,
 			$hasPassedQuiz,
-			$course->settings->studentComplete && $reallyEnrolled && ! $isEditorPreview,
-			$isEditorPreview,
+			$course->settings->studentComplete && $enrolled,
+			false,
 			$quizAttemptsUsed,
+			$studentPreview,
 		);
 	}
 
@@ -838,7 +884,7 @@ final class StudentExperienceService {
 		$progressPct  = null !== $summary ? $summary->pctComplete : 0.0;
 		$lastLessonId = null !== $summary ? $summary->lastLessonId : null;
 		$isComplete   = null !== $summary && $summary->isCourseComplete();
-		$structure    = $this->loadGatedStructure( $course->id, true, $userId );
+		$structure    = $this->loadGatedStructure( $course->id, true, $userId, false, true );
 		$flat         = $this->flattenLessons( $structure );
 		$completedIds = $this->progressRepository->getCompletedLessonIds( $userId, $course->id );
 
@@ -892,7 +938,7 @@ final class StudentExperienceService {
 		}
 	}
 
-	private function loadGatedStructure( int $courseId, bool $canBrowseContent, int $userId, bool $skipDrip = false, ?bool $isReallyEnrolled = null ): CourseStructureDto {
+	private function loadGatedStructure( int $courseId, bool $canBrowseContent, int $userId, bool $skipDrip = false, ?bool $isReallyEnrolled = null, bool $lockLikeLearner = false ): CourseStructureDto {
 		$course = $this->courseRepository->findById( $courseId );
 
 		if ( null === $course ) {
@@ -901,9 +947,20 @@ final class StudentExperienceService {
 
 		$reallyEnrolled = null !== $isReallyEnrolled ? $isReallyEnrolled : $canBrowseContent;
 		$enrolledAt     = $this->resolveEnrollmentDate( $userId, $courseId, $reallyEnrolled );
-		// Students: published lessons only. Instructor preview ($skipDrip): include drafts.
-		$publishedOnly = ! $skipDrip;
-		$rows          = $this->sectionRepository->loadStructureRows( $courseId, $publishedOnly );
+		// Student preview has no enrollment row. Drip uses "enrolled just now",
+		// the same clock a new learner would have. Drafts stay hidden.
+		if ( null === $enrolledAt && $lockLikeLearner && ! $reallyEnrolled ) {
+			$enrolledAt = $this->clock->now();
+		}
+		$locksApply = $reallyEnrolled || $lockLikeLearner;
+		// Guests see published lessons only. An enrolled student must see lessons the
+		// author already attached, including drafts — otherwise Start course has no
+		// lesson id and the player opens with no course id. Instructor preview
+		// ($skipDrip) includes drafts as well. $isReallyEnrolled is the explicit
+		// enrollment flag; public browse must not be treated as enrolled.
+		$includeDraftLessons = $skipDrip || true === $isReallyEnrolled;
+		$publishedOnly       = ! $includeDraftLessons;
+		$rows                = $this->sectionRepository->loadStructureRows( $courseId, $publishedOnly );
 		// Same order as LessonAccessService / curriculum display (ungrouped first).
 		$orderedLessonIds = CourseLessonSequence::orderedLessonIds( $rows );
 
@@ -942,7 +999,7 @@ final class StudentExperienceService {
 				$course,
 				$orderedLessonIds,
 				$completedLessonIds,
-				$reallyEnrolled,
+				$locksApply,
 			);
 
 			$sectionsById[ $section->id ] = new CourseStructureSectionDto(

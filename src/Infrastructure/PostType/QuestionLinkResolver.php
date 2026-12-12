@@ -61,7 +61,7 @@ final class QuestionLinkResolver {
 
 	/**
 	 * Ensure a WP-native (or orphan) question can open in the Mint builder.
-	 * Creates a disposable host quiz when the question is not linked yet.
+	 * Creates a library shell quiz (lesson_id = 0) when the question is not linked yet.
 	 * Does not overwrite the question post_title.
 	 *
 	 * @param callable(): array{course_id: int, lesson_id: int, quiz_id: int} $hostQuizFactory

@@ -82,6 +82,9 @@ final class QuizPostEditUi {
 			return PostTypes::listUrl( PostTypes::QUIZ );
 		}
 
-		return admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId );
+		$ctx = MintBuilderReturnContext::read( $quizId );
+		$url = admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId );
+
+		return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 	}
 }

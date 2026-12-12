@@ -383,14 +383,33 @@ final class QuizController {
 			)
 		);
 
-		$items = array();
+		$items            = array();
+		$repairedLessons  = array();
 
 		foreach ( $query->posts as $post ) {
 			if ( ! $post instanceof \WP_Post ) {
 				continue;
 			}
 
-			$lessonId       = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
+			$lessonId = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
+
+			// Host lesson already in trash (e.g. native WP trash skipped Mint cascade):
+			// hide from the course and repair by cascading quiz/question trash once.
+			if ( $lessonId > 0 ) {
+				$lessonPost = get_post( $lessonId );
+				if ( $lessonPost instanceof \WP_Post && PostTypes::LESSON === $lessonPost->post_type && 'trash' === $lessonPost->post_status ) {
+					if ( ! isset( $repairedLessons[ $lessonId ] ) ) {
+						$repairedLessons[ $lessonId ] = true;
+						$this->quizService->onLessonTrashed( $lessonId );
+					}
+					continue;
+				}
+				// Quiz may already have been trashed earlier in this loop.
+				if ( 'trash' === get_post_status( $post->ID ) ) {
+					continue;
+				}
+			}
+
 			$sectionId      = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_SECTION_ID, true ) : 0;
 			$lessonCourseId = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true ) : 0;
 			// Disposable host lessons (courseId 0) are not part of the course tree.
@@ -452,7 +471,8 @@ final class QuizController {
 				$questionId,
 				array(
 					'displayTitle'      => 'New Question',
-					'answerTypePending' => true,
+					'answerTypePending' => false,
+					'allowHtml'         => array( false, false ),
 				)
 			);
 
@@ -1158,6 +1178,7 @@ final class QuizController {
 		$lessonCourseId           = $lessonId > 0 ? (int) get_post_meta( $lessonId, PostTypes::META_COURSE_ID, true ) : 0;
 		$data['linked']           = $lessonId > 0 && $lessonCourseId > 0;
 		$data['disposableHost']   = PostTypes::isDisposableHostLesson( $lessonId );
+		$data['questionShell']    = (bool) get_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, true );
 
 		$thumbId = (int) get_post_thumbnail_id( $quiz->id );
 		if ( $thumbId > 0 ) {
@@ -1600,5 +1621,9 @@ final class QuizController {
 		}
 
 		update_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, $clean );
+
+		if ( array_key_exists( 'displayTitle', $settings ) ) {
+			PostTypes::syncQuestionAdminTitle( $questionId );
+		}
 	}
 }

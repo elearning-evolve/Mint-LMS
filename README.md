@@ -1,11 +1,11 @@
-# Mint LMS
+# Mint LMS by Evolve
 
 **Contributors:** mintlms  
 **Tags:** lms, elearning, courses, lessons, quizzes, education, learning management  
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.1  
-**Requires PHP:** 8.1  
-**Stable tag:** 1.0.130  
+**Requires PHP:** 8.2  
+**Stable tag:** 1.1.79  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -112,6 +112,248 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.79
+
+- Keep student canvas Alpine bindings (:key, :checked, @change, etc.) after OutputKses filtering.
+
+### 1.1.78
+
+- Display name set to Mint LMS by Evolve (slug mint-lms unchanged).
+- Enqueue inline admin/student CSS and WooCommerce product-type JS via wp_enqueue / wp_add_inline_*.
+- Escape student canvas, video embeds, and certificate HTML through allowlists.
+- Require a nonce before creating a host quiz for an unlinked question (CSRF).
+- Uninstall wipe deletes student pages only when they are Mint-owned shortcode-only pages.
+
+### 1.1.77
+
+- Lesson Settings Video URL (and other full-width fields) no longer shrink into the toggle column.
+
+### 1.1.76
+
+- Lesson Settings uses the same toggle layout as Quiz Settings (fixed toggle column; on-state help under the label).
+
+### 1.1.75
+
+- Quiz Settings toggles and on-state helper text align in a fixed grid (no drifting switches when options open).
+- Settings section cards use a tight 12px stack gap so Progression / Display / Results feel attached.
+- Course Settings on-toggles and Visual/Code active pills use mint-blue (#98FBCB) instead of black.
+
+### 1.1.74
+
+- Standalone Quiz shell keeps Add Quiz visible but disabled (one quiz document — add questions here; create another quiz from Quizzes).
+- Quiz/Lesson Settings open without requiring Save or Publish first (reload quiz/lesson from focus/URL when Overview cleared the editor).
+
+### 1.1.73
+
+- Quizzes-library Overview stays on the open quiz only (and that quiz’s questions). Attach/Remove lesson does not load the full library or sibling lesson quizzes.
+
+### 1.1.72
+
+- Keep Quizzes/Questions/Lessons Overview refresh on the lesson-edit shell (no redirect to the Lessons CPT list; course-linked redirects keep Overview/Settings/Hierarchy query args).
+- Remove live Overview list adopt/scope after Add/Remove associations from 1.1.69–1.1.71 (and unreleased follow-ups). Associate/Remove still works; Overview reflects links after reload.
+
+### 1.1.71
+
+- After Attach Lesson to Course (or Quiz to Lesson), Overview immediately shows the course’s lessons/quizzes/questions without refresh.
+
+### 1.1.70
+
+- Standalone lesson → Attach to Course then Add Quiz updates the lesson/overview quiz list live (uses linked course id).
+
+### 1.1.69
+
+- Add/Remove associations update Lesson, Quiz, Question, and Overview views live without a page refresh.
+
+### 1.1.68
+
+- WP editor → Mint return keeps Lesson/Quiz/Question entry chrome even when the item is course-linked (no forced Course → Lesson Group shell).
+
+### 1.1.67
+
+- After Add to course on a standalone lesson, Remove appears immediately without a page refresh.
+
+### 1.1.66
+
+- Standalone quiz shell hides the duplicate Quiz Settings rail button (header already has it).
+
+### 1.1.65
+
+- After removing a course from a lesson, keep the lesson editor visible (no blank Lesson builder view).
+
+### 1.1.64
+
+- Removing a course from a lesson updates the page in place (no full refresh).
+
+### 1.1.63
+
+- Builder nav inactive tabs use a darker ink so Lesson / Quiz / Question stay readable next to the selected tab.
+
+### 1.1.62
+
+- Preview stays on Course builder lesson/quiz edit only; standalone/library shells, question editor, and settings/overview/hierarchy hide it. Standalone lesson rail no longer duplicates Lesson Settings.
+
+### 1.1.61
+
+- Course builder Overview, lesson-group list, attach, and question editor Edit/Remove use the same compact outline buttons.
+
+### 1.1.60
+
+- Course hierarchy Edit / Remove are compact outline buttons instead of text links.
+
+### 1.1.59
+
+- Course hierarchy shows mint dashed guide lines beside nested Lesson, Quiz, and Question levels.
+
+### 1.1.58
+
+- Course hierarchy uses nested boxes with type labels so group → lesson → quiz → question containment is clearer.
+
+### 1.1.57
+
+- Returning from the WordPress editor into a course keeps Course → Lesson Group → Lesson chrome (no forced Lessons library shell).
+
+### 1.1.56
+
+- Lesson Group Remove detaches the lesson from the course into the Lessons library.
+- Attach to Lesson picker shows lesson title and lesson group on separate lines.
+- Opening WordPress question editor saves answer type/options first; return restores the type editor.
+
+### 1.1.55
+
+- After removing a question from a quiz, toast notes the quiz stays in the Quizzes library; Quizzes Overview can filter empty quizzes; empty quiz editor copy clarified.
+
+### 1.1.54
+
+- After removing a quiz from a lesson or course, stay on the lesson and note that the quiz remains in the Quizzes library (no jump to Quizzes chrome).
+
+### 1.1.53
+
+- Attach to Lesson Remove on the Quizzes library quiz editor now detaches the lesson in the database so the association stays cleared after refresh.
+- Detaching a question from a standalone (lesson_id 0) quiz now moves it to a library shell instead of no-oping when it was the only question.
+- Remove / detach confirm copy matches the current interface (e.g. “Remove this lesson from Quiz?”).
+
+### 1.1.52
+
+- Quizzes library Overview lists unattached quizzes (lesson_id 0) and their questions instead of showing an empty linked-only list.
+
+### 1.1.49
+
+- Standalone quizzes no longer invent a disposable “New Lesson” host — library quizzes use lesson_id 0 until Attach to Lesson.
+
+### 1.1.48
+
+- Keep Lesson → Quiz → Question nav after WordPress editor round-trips; show parent Lesson/Quiz tabs when those parents exist.
+- Course Overview Remove detaches items from the course (library keeps them); detached quizzes/questions no longer appear in course overviews.
+
+### 1.1.47
+
+- Standalone Quiz → Question uses a Quiz settings / Quiz builder shell (no Course hierarchy); Quiz Settings gets a numbered sections sidebar.
+
+### 1.1.46
+
+- Standalone Lesson → Quiz → Question uses a Lesson settings / Lesson builder shell (no Course hierarchy); Lesson Settings gets a numbered sections sidebar.
+
+### 1.1.45
+
+- Hide Publish in Mint Builder when a Lesson, Quiz, or Question is already published (including after WP editor Publish).
+
+### 1.1.44
+
+- Course Settings student assigner lists learner-role users by default and searches the site directory by name/email.
+
+### 1.1.43
+
+- Course Settings sticky sections sidebar with scroll-spy and click-to-section navigation.
+
+### 1.1.42
+
+- Course builder shell uses the design header: Mint LMS top bar with Save, course hero card, and icon tabs for Settings, Builder, and Hierarchy (same-page SPA).
+- Returning to Course Builder from Settings or Hierarchy restores the last lesson, quiz, question, or overview (URL query args + in-memory/session snapshot).
+
+### 1.1.40
+
+- Course Settings, Builder, and Hierarchy switch on the same builder page without a full reload; Settings opens as a panel (?view=settings).
+
+### 1.1.39
+
+- Course Builder shows the same Course Settings / Builder / Hierarchy switcher with active states; Builder keeps overview logic, Hierarchy stays on-page.
+
+### 1.1.38
+
+- Save changes and Course Settings Save/Publish stay on the page — success toast only, no full reload.
+
+### 1.1.37
+
+- Lesson Group lesson rows show a live quiz count next to the status chip (0 Quiz when none).
+
+### 1.1.36
+
+- Quiz Publish no longer requires adding a question first. Empty quizzes can go live; attached questions still need an answer type chosen.
+
+### 1.1.35
+
+- Trashed lessons no longer leave their quizzes on the course: native WordPress trash cascades quizzes/questions, course quiz lists skip trash hosts, and the builder refuses empty lesson chrome for out-of-tree (trashed) lesson ids.
+
+### 1.1.34
+
+- Questions overview Add Question no longer auto-associates with a disposable “New Quiz” shell. Attach stays empty until the author picks a real quiz.
+- Question Publish requires question text first — shows “Write your question” instead of a false “Question is published” toast.
+- Question hierarchy / Attach always follow the quiz that currently owns the question (live membership), so a stale prior quiz name no longer appears after Edit.
+
+### 1.1.33
+
+- Question body stays empty in the WordPress editor until the author writes it (no more auto-filled “New Question” placeholder). Matches LearnDash-style title vs content split.
+
+### 1.1.32
+
+- Course builder right rail: Publish button for draft Lesson, Quiz, and Question (same mint Publish control and hover as the header). Status chip moves from Draft to Published after a successful publish.
+- Add Question defaults to MCQ (Single Choice) selected so the editor opens immediately (most common LMS pattern).
+
+### 1.1.31
+
+- WordPress question editor shows always-visible labels above the title and question text (not only empty-field placeholders), so non-technical authors know which field students see.
+
+### 1.1.30
+
+- Question title name is the admin label everywhere: Mint lists, WP Questions table, and the WP editor title (LearnDash-style). The question box text stays in the editor body for students. Existing questions are repaired when you open the list or editor.
+
+### 1.1.29
+
+- Question builder: top identity title and “Edit content in WordPress” open the native WordPress editor, same as Lesson and Quiz.
+
+### 1.1.28
+
+- Course player lists an unlocked lesson as a link even when that lesson has no text or video yet. A lock icon is only for drip or “finish the previous lesson” locks.
+
+### 1.1.27
+
+- After Mark complete, the next lesson in a linear course becomes a link in the curriculum so the learner can open it without reloading.
+
+### 1.1.26
+
+- Start Course: enrolled Admin, Instructor, and Manager learn for real (progress saved, locks on). Unenrolled editors get a student preview of published lessons with the same locks. Progress, quizzes, and certificates are not saved. Builder Preview still shows drafts with locks off.
+
+### 1.1.25
+
+- Students course desk: Enrolled / Finished pills stay on the right when the course title is very long (hero flex no-wrap + title clamp).
+
+### 1.1.24
+
+- Students course picker: side-by-side layout in WP admin (stack only below 960px); model-matched card size; progress fill mint-blue `#98FBCB`; compact Across all courses / Recently joined aside.
+- Admin CSS enqueue uses `filemtime` for reliable cache-busting after UI asset updates.
+
+### 1.1.23
+
+- Students picker denser card spacing; asset version refresh.
+
+### 1.1.22
+
+- Students picker: fix course cards overlapping the Across all courses aside (`minmax(0,1fr)` + `min-width: 0`).
+
+### 1.1.21
+
+- Replace General Sans with self-hosted Inter (SIL OFL); GitHub source link and Privacy section in `readme.txt`.
+
 ### 1.0.130
 
 - Instructor previews aligned: lesson and quiz previews share the same student-style layout (hero, progress, expandable cards).
@@ -160,6 +402,38 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Upgrade Notice
+
+### 1.1.31
+
+Recommended update: Question WP editor shows clear on-canvas labels for title vs student question text.
+
+### 1.1.30
+
+Recommended update: WP editor and Questions table show the question title name (like LearnDash). The question box text remains the student prompt.
+
+### 1.1.29
+
+Recommended update: Question screens match Lesson/Quiz — click the question name or Edit content in WordPress to open the WP editor.
+
+### 1.1.28
+
+Recommended update: an open lesson in the player sidebar is clickable even if its body is still empty.
+
+### 1.1.27
+
+Recommended update: finishing a lesson unlocks the next lesson in the course player sidebar.
+
+### 1.1.26
+
+Recommended update: Start Course follows enrollment. Enrolled staff learn for real. Unenrolled editors get a student preview that does not save progress. Builder Preview is unchanged.
+
+### 1.1.25
+
+Recommended update: Students course hero keeps Enrolled / Finished pills on the right for long titles. Hard-refresh admin after updating.
+
+### 1.1.24
+
+Recommended update: Students course picker layout aligned with design (side-by-side cards + aside). Hard-refresh admin after updating.
 
 ### 1.0.130
 

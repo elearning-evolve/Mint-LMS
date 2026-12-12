@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 	<button
 		type="button"
 		class="mint-quiz-settings-btn"
-		x-show="selected?.type === 'lesson' && selectedLesson?.id"
+		x-show="selected?.type === 'lesson' && selectedLesson?.id && !showLessonShellSwitcher()"
 		x-cloak
 		@click="openLessonSettings()"
 		:disabled="!selectedLesson?.id"
@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
 	<button
 		type="button"
 		class="mint-quiz-settings-btn"
-		x-show="selected?.type === 'quiz' && lessonQuiz?.id"
+		x-show="selected?.type === 'quiz' && lessonQuiz?.id && !showQuizShellSwitcher()"
 		x-cloak
 		@click="openQuizSettings()"
 		:disabled="!lessonQuiz?.id"
@@ -50,6 +50,17 @@ defined( 'ABSPATH' ) || exit;
 	>
 		<span x-show="saveStatus !== 'saving' && !quizSaving"><?php esc_html_e( 'Save changes', 'mint-lms' ); ?></span>
 		<span x-show="saveStatus === 'saving' || quizSaving" x-cloak><?php esc_html_e( 'Saving…', 'mint-lms' ); ?></span>
+	</button>
+	<button
+		type="button"
+		class="mint-builder-btn-publish"
+		x-show="railShowsPublish()"
+		x-cloak
+		@click="headerLiveAction()"
+		:disabled="headerLiveDisabled()"
+	>
+		<span x-show="!publishing"><?php esc_html_e( 'Publish', 'mint-lms' ); ?></span>
+		<span x-show="publishing" x-cloak><?php esc_html_e( 'Publishing…', 'mint-lms' ); ?></span>
 	</button>
 	<button
 		type="button"

@@ -69,20 +69,48 @@ function mintlms_uninstall_delete_content_posts(): void {
 }
 
 /**
- * Delete configured student pages when wiping data.
+ * Delete Mint-owned student pages when wiping data.
+ *
+ * Only deletes a page when it still carries Mint page-role meta and its content
+ * is solely the Mint shortcode — never wipe a page that may hold unrelated content.
  */
 function mintlms_uninstall_delete_student_pages(): void {
-	$page_ids = array_unique(
-		array_filter(
-			array(
-				(int) get_option( PageSettings::OPTION_DASHBOARD, 0 ),
-				(int) get_option( PageSettings::OPTION_CATALOG, 0 ),
-				(int) get_option( PageSettings::OPTION_PLAYER, 0 ),
-			)
-		)
+	$pages = array(
+		PageSettings::OPTION_DASHBOARD => array(
+			'role'      => 'dashboard',
+			'shortcode' => '[mint_lms_dashboard]',
+		),
+		PageSettings::OPTION_CATALOG   => array(
+			'role'      => 'catalog',
+			'shortcode' => '[mint_lms_catalog]',
+		),
+		PageSettings::OPTION_PLAYER    => array(
+			'role'      => 'player',
+			'shortcode' => '[mint_lms_player]',
+		),
 	);
 
-	foreach ( $page_ids as $page_id ) {
+	foreach ( $pages as $option => $config ) {
+		$page_id = (int) get_option( $option, 0 );
+		if ( $page_id <= 0 ) {
+			continue;
+		}
+
+		$post = get_post( $page_id );
+		if ( ! $post instanceof \WP_Post || 'page' !== $post->post_type ) {
+			continue;
+		}
+
+		$role = (string) get_post_meta( $page_id, '_mintlms_page_role', true );
+		if ( $role !== $config['role'] ) {
+			continue;
+		}
+
+		$content = trim( (string) $post->post_content );
+		if ( $content !== $config['shortcode'] ) {
+			continue;
+		}
+
 		wp_delete_post( $page_id, true );
 	}
 }
