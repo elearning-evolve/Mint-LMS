@@ -319,6 +319,9 @@ final class StudentExperienceServiceTest extends TestCase
         $quizQuery->method('listByLessonId')->with(100, $userId, true, false)->willReturn([$quizDto]);
         $quizQuery->method('hasPassed')->with($userId, 55)->willReturn(false);
         $quizQuery->method('hasPassedLessonQuiz')->with($userId, 100)->willReturn(false);
+        $quizQuery->method('lessonRequiresQuizPass')->willReturnCallback(
+            static fn( int $lessonId ): bool => 100 === $lessonId
+        );
         $quizQuery->method('countUserAttempts')->with(55, $userId)->willReturn(0);
 
         $service = new StudentExperienceService(
@@ -336,6 +339,7 @@ final class StudentExperienceServiceTest extends TestCase
         $this->assertFalse($context->hasPassedQuiz);
         $this->assertNotNull($context->quiz);
         $this->assertSame(55, $context->quiz->id);
+        $this->assertTrue($context->currentLesson->hasQuiz);
     }
 
     public function test_player_context_honors_preferred_quiz_and_lesson_pass_gate(): void
@@ -376,6 +380,9 @@ final class StudentExperienceServiceTest extends TestCase
         ]);
         // Completion gate is lesson-wide (all quizzes), not the displayed one only.
         $quizQuery->method('hasPassedLessonQuiz')->with($userId, 100)->willReturn(false);
+        $quizQuery->method('lessonRequiresQuizPass')->willReturnCallback(
+            static fn( int $lessonId ): bool => 100 === $lessonId
+        );
         $quizQuery->method('countUserAttempts')->with(66, $userId)->willReturn(1);
 
         $service = new StudentExperienceService(

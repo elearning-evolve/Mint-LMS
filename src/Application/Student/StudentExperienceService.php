@@ -1095,6 +1095,7 @@ final class StudentExperienceService {
 			$lockReason = ForbiddenException::REASON_PROGRESSION;
 		}
 		$canAccess = ( ( $canBrowseContent || $lesson->isPreview ) && ! $locked );
+		$hasQuiz   = null !== $this->quizService && $this->quizService->lessonRequiresQuizPass( $lesson->id );
 
 		return new CourseStructureLessonDto(
 			$lesson->id,
@@ -1114,6 +1115,7 @@ final class StudentExperienceService {
 			$canAccess ? $lesson->featuredImageId : null,
 			'',
 			$lockReason,
+			$hasQuiz,
 		);
 	}
 

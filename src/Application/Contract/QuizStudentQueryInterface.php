@@ -42,5 +42,10 @@ interface QuizStudentQueryInterface {
 	 */
 	public function hasPassedLessonQuiz( int $userId, int $lessonId ): bool;
 
+	/**
+	 * True when the lesson has at least one published quiz with published questions.
+	 */
+	public function lessonRequiresQuizPass( int $lessonId ): bool;
+
 	public function countUserAttempts( int $quizId, int $userId ): int;
 }

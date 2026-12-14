@@ -26,6 +26,8 @@ final readonly class CourseStructureLessonDto {
 		public string $featuredImageUrl = '',
 		/** @var string|null One of ForbiddenException::REASON_* when locked. */
 		public ?string $lockReason = null,
+		/** True when the lesson has a published quiz with published questions (student player). */
+		public bool $hasQuiz = false,
 	) {
 	}
 
@@ -48,6 +50,7 @@ final readonly class CourseStructureLessonDto {
 			'isDripLocked'       => $this->isDripLocked,
 			'dripMessage'        => $this->dripMessage,
 			'lockReason'         => $this->lockReason,
+			'hasQuiz'            => $this->hasQuiz,
 			'sortOrder'          => $this->sortOrder,
 			'createdAt'          => $this->createdAt,
 			'updatedAt'          => $this->updatedAt,

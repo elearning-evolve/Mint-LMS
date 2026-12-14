@@ -216,10 +216,11 @@ foreach ( $context->structure->sections as $section ) {
 							$accessible = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
 							$lessonId   = (int) $sectionLesson->id;
 							?>
+							<?php $lesson_has_quiz = ! empty( $sectionLesson->hasQuiz ); ?>
 							<?php if ( $accessible ) : ?>
 								<a
 									href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
-									class="mint-flex mint-items-center mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-transition-colors mint-duration-hover <?php echo $isCurrent ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"
+									class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-transition-colors mint-duration-hover <?php echo $isCurrent ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"
 									<?php echo $isCurrent ? 'aria-current="page"' : ''; ?>
 								>
 									<div
@@ -237,7 +238,12 @@ foreach ( $context->structure->sections as $section ) {
 											<?php endif; ?>
 										</template>
 									</div>
-									<span class="mint-min-w-0 mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+									<span class="mint-min-w-0 mint-flex-1">
+										<span class="mint-block mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+										<?php if ( $lesson_has_quiz ) : ?>
+											<span class="mint-mt-0.5 mint-block mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
+										<?php endif; ?>
+									</span>
 								</a>
 							<?php else : ?>
 								<?php
@@ -255,12 +261,17 @@ foreach ( $context->structure->sections as $section ) {
 										x-show="lessonUnlocked(<?php echo (int) $lessonId; ?>)"
 										x-cloak
 										href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
-										class="mint-flex mint-items-center mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink mint-transition-colors mint-duration-hover"
+										class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink mint-transition-colors mint-duration-hover"
 									>
 										<div class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-bg-bg-subtle mint-text-ink-3">
 											<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
 										</div>
-										<span class="mint-min-w-0 mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+										<span class="mint-min-w-0 mint-flex-1">
+											<span class="mint-block mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+											<?php if ( $lesson_has_quiz ) : ?>
+												<span class="mint-mt-0.5 mint-block mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
+											<?php endif; ?>
+										</span>
 									</a>
 								<?php endif; ?>
 								<div class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-opacity-60" <?php echo $progression_lock ? 'x-show="!lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?> title="<?php echo esc_attr( $lock_message ); ?>">
@@ -269,6 +280,9 @@ foreach ( $context->structure->sections as $section ) {
 									</div>
 									<div class="mint-min-w-0">
 										<span class="mint-block mint-truncate mint-text-sm mint-font-medium mint-text-ink-2"><?php echo esc_html( $sectionLesson->title ); ?></span>
+										<?php if ( $lesson_has_quiz ) : ?>
+											<span class="mint-mt-0.5 mint-block mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
+										<?php endif; ?>
 										<?php if ( $sectionLesson->isDripLocked && '' !== $lock_message ) : ?>
 											<span class="mint-mt-0.5 mint-block mint-text-xs mint-text-ink-3"><?php echo esc_html( $lock_message ); ?></span>
 										<?php endif; ?>
