@@ -812,8 +812,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function lessonRequiresQuizPass( int $lessonId ): bool {
-		foreach ( $this->quizRepository->findAllByLessonId( $lessonId ) as $quiz ) {
-			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id );
+		// Match the student player: only published quizzes with published questions.
+		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, true ) as $quiz ) {
+			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
 			if ( array() !== $questions ) {
 				return true;
 			}
@@ -823,9 +824,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function hasPassedLessonQuiz( int $userId, int $lessonId ): bool {
-		// Students only need published quizzes; drafts never gate completion.
+		// Same surface as the player UI: published quizzes + published questions only.
+		// Draft questions must not block Mark complete when students cannot see/attempt them.
 		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, true ) as $quiz ) {
-			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id );
+			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
 			if ( array() === $questions ) {
 				continue;
 			}
