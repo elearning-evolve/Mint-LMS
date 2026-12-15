@@ -87,18 +87,21 @@ final class PostTypeRegistrar {
 			wp_die( esc_html__( 'You do not have permission to edit content.', 'mint-lms' ) );
 		}
 
-		$quizId     = isset( $_GET['quiz_id'] ) ? absint( wp_unslash( $_GET['quiz_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated below when writes happen.
-		$questionId = isset( $_GET['question_id'] ) ? absint( wp_unslash( $_GET['question_id'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Validated below when writes happen.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below before any writes.
+		$quizId = isset( $_GET['quiz_id'] ) ? absint( wp_unslash( $_GET['quiz_id'] ) ) : 0;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce verified below before any writes.
+		$questionId = isset( $_GET['question_id'] ) ? absint( wp_unslash( $_GET['question_id'] ) ) : 0;
 
 		// WP-native Add New Question creates a bare CPT with no quiz junction — attach a shell quiz.
 		if ( $questionId > 0 ) {
-			$resolver     = new QuestionLinkResolver();
-			$existingQuiz = $resolver->findQuizId( $questionId );
-
-			// Creating / linking a host quiz is a state change — require a nonce (CSRF).
-			if ( $existingQuiz <= 0 ) {
-				check_admin_referer( 'mintlms_builder_ensure_question' );
+			if ( ! current_user_can( 'edit_post', $questionId ) ) {
+				wp_die( esc_html__( 'You do not have permission to edit this question.', 'mint-lms' ) );
 			}
+
+			// Linking / seeding meta is a state change — always require a nonce (CSRF).
+			check_admin_referer( 'mintlms_builder_ensure_question' );
+
+			$resolver = new QuestionLinkResolver();
 
 			try {
 				$quizId = $resolver->ensureForBuilder(
@@ -109,6 +112,13 @@ final class PostTypeRegistrar {
 				Logger::error( 'Mint LMS ensure question for builder failed: ' . $e->getMessage() );
 				$quizId = 0;
 			}
+		} elseif ( $quizId > 0 ) {
+			if ( ! current_user_can( 'edit_post', $quizId ) ) {
+				wp_die( esc_html__( 'You do not have permission to edit this quiz.', 'mint-lms' ) );
+			}
+
+			// Quiz meta repair in resolveQuizBuilderTarget is a write — require a nonce (CSRF).
+			check_admin_referer( 'mintlms_builder_edit_quiz' );
 		}
 
 		if ( $quizId <= 0 ) {
@@ -118,6 +128,10 @@ final class PostTypeRegistrar {
 					: PostTypes::listUrl( PostTypes::QUIZ )
 			);
 			exit;
+		}
+
+		if ( ! current_user_can( 'edit_post', $quizId ) ) {
+			wp_die( esc_html__( 'You do not have permission to edit this quiz.', 'mint-lms' ) );
 		}
 
 		try {

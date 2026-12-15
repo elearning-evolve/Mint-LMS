@@ -83,7 +83,10 @@ final class QuizPostEditUi {
 		}
 
 		$ctx = MintBuilderReturnContext::read( $quizId );
-		$url = admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId );
+		$url = wp_nonce_url(
+			admin_url( 'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId ),
+			'mintlms_builder_edit_quiz'
+		);
 
 		return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 	}
