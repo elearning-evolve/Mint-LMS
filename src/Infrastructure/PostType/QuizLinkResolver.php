@@ -46,8 +46,15 @@ final class QuizLinkResolver {
 			return null;
 		}
 
-		$courseId = (int) get_post_meta( $quizId, PostTypes::META_COURSE_ID, true );
-		$lessonId = (int) get_post_meta( $quizId, PostTypes::META_LESSON_ID, true );
+		// Object-level cap before any meta repair writes.
+		if ( ! current_user_can( 'edit_post', $quizId ) ) {
+			return null;
+		}
+
+		$storedCourseId = (int) get_post_meta( $quizId, PostTypes::META_COURSE_ID, true );
+		$storedLessonId = (int) get_post_meta( $quizId, PostTypes::META_LESSON_ID, true );
+		$courseId       = $storedCourseId;
+		$lessonId       = $storedLessonId;
 
 		if ( $lessonId > 0 ) {
 			$lesson = get_post( $lessonId );
@@ -63,10 +70,14 @@ final class QuizLinkResolver {
 			}
 		}
 
-		// Real lesson parent (course optional) — persist and return.
+		// Real lesson parent (course optional) — persist only when values change.
 		if ( $lessonId > 0 ) {
-			update_post_meta( $quizId, PostTypes::META_LESSON_ID, $lessonId );
-			update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
+			if ( $storedLessonId !== $lessonId ) {
+				update_post_meta( $quizId, PostTypes::META_LESSON_ID, $lessonId );
+			}
+			if ( $storedCourseId !== $courseId ) {
+				update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
+			}
 
 			return array(
 				'course_id' => $courseId,
@@ -75,8 +86,12 @@ final class QuizLinkResolver {
 		}
 
 		// Unattached quiz: keep course membership if any; never create a fake lesson.
-		update_post_meta( $quizId, PostTypes::META_LESSON_ID, 0 );
-		update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
+		if ( 0 !== $storedLessonId ) {
+			update_post_meta( $quizId, PostTypes::META_LESSON_ID, 0 );
+		}
+		if ( $storedCourseId !== $courseId ) {
+			update_post_meta( $quizId, PostTypes::META_COURSE_ID, $courseId );
+		}
 
 		return array(
 			'course_id' => $courseId,

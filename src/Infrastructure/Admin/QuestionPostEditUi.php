@@ -139,7 +139,7 @@ final class QuestionPostEditUi {
 	 * Before WP editor loads, force post_title to the Mint title name (LearnDash-style).
 	 */
 	public function repairAdminTitleBeforeEdit(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only post ID on already-authorized edit screen.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen load; capability checked before write.
 		$postId = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
 		if ( $postId <= 0 ) {
 			return;
@@ -147,6 +147,11 @@ final class QuestionPostEditUi {
 
 		$post = get_post( $postId );
 		if ( ! $post instanceof \WP_Post || PostTypes::QUESTION !== $post->post_type ) {
+			return;
+		}
+
+		// Object-level cap before wp_update_post in syncQuestionAdminTitle.
+		if ( ! current_user_can( 'edit_post', $postId ) ) {
 			return;
 		}
 
@@ -189,7 +194,11 @@ final class QuestionPostEditUi {
 		);
 
 		foreach ( $query->posts as $questionId ) {
-			PostTypes::syncQuestionAdminTitle( (int) $questionId );
+			$questionId = (int) $questionId;
+			if ( $questionId <= 0 || ! current_user_can( 'edit_post', $questionId ) ) {
+				continue;
+			}
+			PostTypes::syncQuestionAdminTitle( $questionId );
 		}
 	}
 
@@ -258,18 +267,13 @@ final class QuestionPostEditUi {
 		$ctx    = MintBuilderReturnContext::read( $questionId );
 		$quizId = ( new QuestionLinkResolver() )->findQuizId( $questionId );
 
-		if ( $quizId <= 0 ) {
-			$url = wp_nonce_url(
-				admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId ),
-				'mintlms_builder_ensure_question'
-			);
-			return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
+		$url = admin_url( 'admin.php?page=mint-lms-edit-quiz&question_id=' . $questionId );
+		if ( $quizId > 0 ) {
+			$url = add_query_arg( 'quiz_id', $quizId, $url );
 		}
 
-		$url = admin_url(
-			'admin.php?page=mint-lms-edit-quiz&quiz_id=' . $quizId
-			. '&question_id=' . $questionId
-		);
+		// Always nonce: ensureForBuilder / quiz meta repair may write even when already linked.
+		$url = wp_nonce_url( $url, 'mintlms_builder_ensure_question' );
 
 		return MintBuilderReturnContext::appendToUrl( $url, $ctx['from'], $ctx['origin'] );
 	}

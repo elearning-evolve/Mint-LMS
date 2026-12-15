@@ -72,6 +72,11 @@ final class QuestionLinkResolver {
 			return 0;
 		}
 
+		// Object-level cap: do not link or mutate another author's question with only a general nonce.
+		if ( ! current_user_can( 'edit_post', $questionId ) ) {
+			return 0;
+		}
+
 		$quizId = $this->findQuizId( $questionId );
 		if ( $quizId > 0 ) {
 			$this->seedDisplayTitleIfMissing( $questionId, (string) $post->post_title );
@@ -81,6 +86,10 @@ final class QuestionLinkResolver {
 		$created = $hostQuizFactory();
 		$quizId  = (int) ( $created['quiz_id'] ?? 0 );
 		if ( $quizId <= 0 ) {
+			return 0;
+		}
+
+		if ( ! current_user_can( 'edit_post', $quizId ) ) {
 			return 0;
 		}
 
