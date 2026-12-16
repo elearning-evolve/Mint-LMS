@@ -112,6 +112,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.100
+
+- My Learning (Back to my courses) matches Mint Student Dashboard Simple Design v2 on a Mint canvas, with real attempt-based continue hero, stats, weekly chart, course cards, next steps, and coming up.
+- Dashboard aggregates lessons finished, average quiz score, and study days from the learner’s completions and passed quiz attempts.
+
 ### 1.1.99
 
 - Student course-complete screen matches Mint Course Complete Design with real attempt-based stats, progress bars, catalog/review actions, and optional certificate.

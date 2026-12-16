@@ -37,6 +37,7 @@ final class ShortcodeRegistrar {
 		add_shortcode( 'mint_lms_certificate', array( $this, 'renderCertificate' ) );
 		add_filter( 'request', array( $this, 'mapLmsPageRequest' ) );
 		add_action( 'template_redirect', array( $this, 'interceptBuilderPreview' ), 5 );
+		add_action( 'template_redirect', array( $this, 'interceptStudentDashboard' ), 5 );
 		add_action( 'template_redirect', array( $this, 'interceptStudentCourseOverview' ), 6 );
 		add_action( 'template_redirect', array( $this, 'interceptStudentPlayer' ), 7 );
 	}
@@ -67,6 +68,45 @@ final class ShortcodeRegistrar {
 		unset( $queryVars['error'] );
 
 		return $queryVars;
+	}
+
+	/**
+	 * Serve My Learning dashboard as theme-independent Mint canvas.
+	 */
+	public function interceptStudentDashboard(): void {
+		if ( is_admin() || wp_doing_ajax() || is_embed() || is_feed() ) {
+			return;
+		}
+
+		if ( ! $this->isStudentDashboardRequest() ) {
+			return;
+		}
+
+		$html = $this->renderDashboard( array() );
+		if ( '' === $html ) {
+			return;
+		}
+
+		$this->sendStudentCanvas( $html, 'dashboard', false );
+	}
+
+	/**
+	 * True when the current front-end request should render the Mint dashboard shell.
+	 */
+	private function isStudentDashboardRequest(): bool {
+		$dashboardPageId = $this->settings()->getDashboardPageId();
+		if ( $dashboardPageId > 0 && is_page( $dashboardPageId ) ) {
+			return true;
+		}
+
+		$post = get_post();
+		if ( null === $post ) {
+			return false;
+		}
+
+		$content = (string) $post->post_content;
+
+		return has_shortcode( $content, 'mint_lms_dashboard' ) || str_contains( $content, '[mint_lms_dashboard' );
 	}
 
 	/**
@@ -248,6 +288,8 @@ final class ShortcodeRegistrar {
 						: __( 'Quiz preview', 'mint-lms' );
 				} elseif ( 'overview' === $mode ) {
 					$parts['title'] = __( 'Course', 'mint-lms' );
+				} elseif ( 'dashboard' === $mode ) {
+					$parts['title'] = __( 'My learning', 'mint-lms' );
 				} else {
 					$parts['title'] = __( 'Lesson', 'mint-lms' );
 				}
@@ -276,6 +318,7 @@ final class ShortcodeRegistrar {
 	public function enqueueCanvasChrome(): void {
 		$css = 'html,body.mint-lms-canvas{margin:0;background:#F7F9F8}'
 			. 'body.mint-lms-canvas.mint-lms-student-canvas--overview{background:#F6FBF9}'
+			. 'body.mint-lms-canvas.mint-lms-student-canvas--dashboard{background:#F3FBF7}'
 			. 'body.mint-lms-canvas{min-height:100vh}'
 			. 'body.mint-lms-canvas #mint-lms-root.mint-lms-student{min-height:100vh}';
 
@@ -314,7 +357,8 @@ final class ShortcodeRegistrar {
 	public function renderDashboard( array $atts = array() ): string {
 		$atts = shortcode_atts(
 			array(
-				'player_page' => '',
+				'player_page'  => '',
+				'catalog_page' => '',
 			),
 			$atts,
 			'mint_lms_dashboard'
@@ -333,17 +377,53 @@ final class ShortcodeRegistrar {
 			);
 		}
 
-		$courses = $this->studentExperience->getDashboardCourses( $userId );
+		$settings  = $this->settings();
+		$dashboard = $this->studentExperience->getStudentDashboard(
+			$userId,
+			$settings->resolvePlayerUrl( $atts['player_page'] ),
+			$settings->resolveCatalogUrl( $atts['catalog_page'] ),
+			$this->resolveMyCoursesPageUrl(),
+		);
 
 		return $this->wrap(
 			$this->templateLoader->render(
 				'student/dashboard.php',
 				array(
-					'courses'   => $courses,
-					'playerUrl' => $this->settings()->resolvePlayerUrl( $atts['player_page'] ),
+					'dashboard' => $dashboard,
 				)
 			)
 		);
+	}
+
+	/**
+	 * Permalink for a page that hosts [mint_lms_my_courses], if one exists.
+	 */
+	private function resolveMyCoursesPageUrl(): ?string {
+		$pages = get_posts(
+			array(
+				'post_type'              => 'page',
+				'post_status'            => 'publish',
+				'posts_per_page'         => 20,
+				'orderby'                => 'date',
+				'order'                  => 'DESC',
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		foreach ( $pages as $page ) {
+			if ( ! $page instanceof \WP_Post ) {
+				continue;
+			}
+			$content = (string) $page->post_content;
+			if ( has_shortcode( $content, 'mint_lms_my_courses' ) || str_contains( $content, '[mint_lms_my_courses' ) ) {
+				$url = get_permalink( $page );
+				return is_string( $url ) && '' !== $url ? $url : null;
+			}
+		}
+
+		return null;
 	}
 
 	/**

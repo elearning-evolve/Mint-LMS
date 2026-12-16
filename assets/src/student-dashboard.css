@@ -1,0 +1,803 @@
+/* Mint Student Dashboard v2 — scoped under #mint-lms-root.mint-lms-student */
+
+#mint-lms-root.mint-lms-student .mint-sd.cv-frame {
+  padding: 0;
+  background: #F3FBF7;
+  min-height: 100vh;
+  box-sizing: border-box;
+  color: #0F0E1A;
+  font-family: "General Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 30px 26px 72px;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__k {
+  font-size: 13px;
+  font-weight: 600;
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hello h1 {
+  margin: 6px 0 0;
+  font-size: 40px;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #FFFFFF;
+  border: 1px solid #D5F5E6;
+  border-radius: 999px;
+  padding: 6px 18px 6px 6px;
+  box-shadow: 0 18px 30px -26px rgba(60, 200, 150, 0.9);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__av {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #98FBCB, #5FE6AE);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 14px;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__who b {
+  display: block;
+  font-size: 14px;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__who small {
+  font-size: 12px;
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero {
+  margin-top: 24px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  padding: 34px 36px;
+  background: linear-gradient(118deg, #98FBCB 0%, #C9FCE4 42%, #EEFDF6 75%, #FFFFFF 100%);
+  border: 1px solid #D5F5E6;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 30px;
+  align-items: center;
+  box-shadow: 0 40px 70px -52px rgba(60, 200, 150, 1);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero--empty {
+  grid-template-columns: 1fr;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero::before {
+  content: "";
+  position: absolute;
+  right: -80px;
+  top: -80px;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.7), transparent 65%);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(60, 200, 150, 0.22) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #33334A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__pill i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3CC998;
+  box-shadow: 0 0 0 4px rgba(60, 200, 150, 0.2);
+  display: inline-block;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero h2 {
+  margin: 16px 0 0;
+  font-size: 34px;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__nx {
+  margin-top: 12px;
+  font-size: 16px;
+  color: #33334A;
+  line-height: 1.55;
+  max-width: 520px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__nx b {
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__facts {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__fact {
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-size: 13px;
+  color: #33334A;
+  font-weight: 600;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__fact b {
+  color: #0F0E1A;
+  font-size: 15px;
+  margin-right: 4px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__btn {
+  margin-top: 24px;
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 16px;
+  border: 1px solid #CFEFE6;
+  background: #FFFFFF;
+  color: #0F0E1A;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 20px 34px -26px rgba(60, 200, 150, 0.9);
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__btn--mint {
+  background: #98FBCB;
+  color: #0F0E1A;
+  box-shadow: 0 20px 36px -20px rgba(60, 200, 150, 1);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__btn--line {
+  background: #FFFFFF;
+  color: #0F0E1A;
+  border: 1px solid #CFEFE6;
+  box-shadow: none;
+  margin-top: 0;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__btn svg {
+  width: 17px;
+  height: 17px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring {
+  width: 230px;
+  height: 230px;
+  position: relative;
+  justify-self: center;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring svg {
+  width: 230px;
+  height: 230px;
+  transform: rotate(-90deg);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring-c {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring-c b {
+  display: block;
+  font-size: 50px;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring-c small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #5C5C77;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ring-c em {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-size: 13px;
+  color: #33334A;
+  font-weight: 600;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__stats {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__stat {
+  position: relative;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #D5F5E6;
+  border-radius: 22px;
+  padding: 22px 22px 20px;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__stat:hover {
+  transform: translateY(-3px);
+  border-color: #98FBCB;
+  box-shadow: 0 26px 44px -32px rgba(60, 200, 150, 0.95);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__stat::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #98FBCB, #5FE6AE);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ic {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: #E3FAF6;
+  box-shadow: inset 0 0 0 1px #CFEFE6;
+  display: grid;
+  place-items: center;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ic svg {
+  width: 20px;
+  height: 20px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__t {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #33334A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__n {
+  margin-top: 6px;
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__d {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #5C5C77;
+  line-height: 1.5;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__grid {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card {
+  background: #FFFFFF;
+  border: 1px solid #D5F5E6;
+  border-radius: 24px;
+  padding: 24px;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card-h h2 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card-h h2::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #3CC998;
+  box-shadow: 0 0 0 4px #E3FAF6;
+  flex: none;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card-h p {
+  margin: 6px 0 0 18px;
+  font-size: 13.5px;
+  color: #5C5C77;
+  line-height: 1.5;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 14px;
+  background: #EEFDF6;
+  border: 1px solid #D5F5E6;
+  gap: 2px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__seg button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #5C5C77;
+  cursor: pointer;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__seg button.on {
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-weight: 700;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__chart {
+  width: 100%;
+  height: 250px;
+  display: block;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__lbl {
+  font-size: 12.5px;
+  fill: #8E8EA6;
+  font-weight: 600;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__day {
+  font-size: 13px;
+  fill: #5C5C77;
+  font-weight: 600;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__val {
+  font-size: 13px;
+  fill: #0F0E1A;
+  font-weight: 700;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__foot-row {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__foot-row b {
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__courses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__course {
+  border: 1px solid #D5F5E6;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__course:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 28px 44px -32px rgba(60, 200, 150, 0.95);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__th {
+  height: 84px;
+  position: relative;
+  background: linear-gradient(120deg, #98FBCB, #D2FCE8);
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  gap: 14px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__th::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1.2px);
+  background-size: 14px 14px;
+  opacity: 0.7;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ltr {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #FFFFFF;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 12px 20px -14px rgba(15, 14, 26, 0.4);
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__th span {
+  position: relative;
+  z-index: 1;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #33334A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__bd {
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__bd h3 {
+  margin: 0;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__by {
+  font-size: 12.5px;
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__pr {
+  margin-top: 10px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: #33334A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__pr b {
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__bar {
+  height: 10px;
+  border-radius: 10px;
+  background: #E8F7F0;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #98FBCB, #5FE6AE);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__go {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__course-btn {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid #CFEFE6;
+  background: #FFFFFF;
+  color: #0F0E1A;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__course-btn--mint {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__all {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__next {
+  background: linear-gradient(165deg, #EEFDF6 0%, #FFFFFF 70%);
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__big {
+  margin-top: 14px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__s {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: #5C5C77;
+  line-height: 1.5;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__steps {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  position: relative;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__steps::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: #D5F5E6;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 9px 0;
+  font-size: 14px;
+  color: #33334A;
+  font-weight: 600;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step-n {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: #FFFFFF;
+  box-shadow: inset 0 0 0 2px #CFEFE6;
+  flex: none;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step--done .mint-sd__step-n {
+  background: #98FBCB;
+  box-shadow: none;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step--now .mint-sd__step-n {
+  box-shadow: inset 0 0 0 2px #3CC998, 0 0 0 5px #E3FAF6;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step--now {
+  color: #0F0E1A;
+  font-weight: 700;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__step--done {
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ev {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 18px;
+  background: #F6FFFB;
+  border: 1px solid #E6F8EF;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ev + .mint-sd__ev {
+  margin-top: 10px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__date {
+  flex: none;
+  width: 60px;
+  text-align: center;
+  background: #FFFFFF;
+  border-radius: 14px;
+  padding: 9px 4px;
+  box-shadow: inset 0 0 0 1px #CFEFE6;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__date b {
+  display: block;
+  font-size: 20px;
+  line-height: 1;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__date small {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #5C5C77;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ev > div:last-child b {
+  display: block;
+  font-size: 14.5px;
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__ev > div:last-child span {
+  display: block;
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: #5C5C77;
+  line-height: 1.45;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__empty {
+  margin: 0;
+  font-size: 14px;
+  color: #5C5C77;
+  line-height: 1.5;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__foot-note {
+  margin-top: 20px;
+  font-size: 12.5px;
+  color: #8E8EA6;
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  #mint-lms-root.mint-lms-student .mint-sd__hero {
+    grid-template-columns: 1fr;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__ring {
+    justify-self: start;
+    width: 190px;
+    height: 190px;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__ring svg {
+    width: 190px;
+    height: 190px;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__grid {
+    grid-template-columns: 1fr;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__courses {
+    grid-template-columns: 1fr;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-sd__hello h1 {
+    font-size: 32px;
+  }
+}

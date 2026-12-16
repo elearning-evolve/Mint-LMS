@@ -148,6 +148,11 @@ final class OutputKses {
 			'circle',
 			'rect',
 			'g',
+			'defs',
+			'linearGradient',
+			'stop',
+			'filter',
+			'feDropShadow',
 			'form',
 			'h1',
 			'h2',
@@ -259,6 +264,64 @@ final class OutputKses {
 				'class'              => true,
 			)
 		);
+		$allowed['defs'] = array_merge( $allowed['defs'] ?? array(), $alpine );
+		$allowed['linearGradient'] = array_merge(
+			$allowed['linearGradient'] ?? array(),
+			array(
+				'id' => true,
+				'x1' => true,
+				'y1' => true,
+				'x2' => true,
+				'y2' => true,
+			),
+			$alpine
+		);
+		$allowed['stop'] = array_merge(
+			$allowed['stop'] ?? array(),
+			array(
+				'offset'     => true,
+				'stop-color' => true,
+			)
+		);
+		$allowed['filter'] = array_merge(
+			$allowed['filter'] ?? array(),
+			array(
+				'id'     => true,
+				'x'      => true,
+				'y'      => true,
+				'width'  => true,
+				'height' => true,
+			)
+		);
+		$allowed['feDropShadow'] = array_merge(
+			$allowed['feDropShadow'] ?? array(),
+			array(
+				'dx'             => true,
+				'dy'             => true,
+				'stdDeviation'   => true,
+				'flood-color'    => true,
+				'flood-opacity'  => true,
+			)
+		);
+		$allowed['text'] = array_merge(
+			$allowed['text'] ?? array(),
+			array(
+				'x'           => true,
+				'y'           => true,
+				'fill'        => true,
+				'class'       => true,
+				'text-anchor' => true,
+			),
+			$alpine
+		);
+		$allowed['g'] = array_merge( $allowed['g'] ?? array(), $alpine );
+		$allowed['rect'] = array_merge(
+			$allowed['rect'] ?? array(),
+			array(
+				'filter' => true,
+			),
+			$alpine
+		);
 		$allowed['progress'] = array_merge(
 			$allowed['progress'] ?? array(),
 			array(
@@ -344,6 +407,13 @@ final class OutputKses {
 			':key'                 => true,
 			':name'                => true,
 			':style'               => true,
+			':x'                   => true,
+			':y'                   => true,
+			':cx'                  => true,
+			':width'               => true,
+			':height'              => true,
+			':fill'                => true,
+			':filter'              => true,
 		);
 	}
 

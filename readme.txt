@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.99
+Stable tag: 1.1.100
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.100 =
+* My Learning (Back to my courses) matches Mint Student Dashboard Simple Design v2 on a Mint canvas, with real attempt-based continue hero, stats, weekly chart, course cards, next steps, and coming up.
+* Dashboard aggregates lessons finished, average quiz score, and study days from the learner’s completions and passed quiz attempts.
 
 = 1.1.99 =
 * Student course-complete screen matches Mint Course Complete Design with real attempt-based stats, progress bars, catalog/review actions, and optional certificate.

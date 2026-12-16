@@ -42,5 +42,16 @@ interface ProgressRepositoryInterface {
 	 */
 	public function getCompletedLessonIds( int $userId, int $courseId ): array;
 
+	/**
+	 * Lesson completions per calendar day for a learner (inclusive start, exclusive end).
+	 *
+	 * @return array<string, int> Map of Y-m-d => completion count.
+	 */
+	public function countLessonCompletionsByDay(
+		int $userId,
+		\DateTimeImmutable $fromInclusive,
+		\DateTimeImmutable $toExclusive,
+	): array;
+
 	public function onLessonDeleted( int $lessonId, \DateTimeImmutable $updatedAt ): void;
 }

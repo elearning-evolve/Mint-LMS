@@ -222,6 +222,54 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 		return array_map( 'intval', $rows );
 	}
 
+	/**
+	 * @return array<string, int>
+	 */
+	public function countLessonCompletionsByDay(
+		int $userId,
+		\DateTimeImmutable $fromInclusive,
+		\DateTimeImmutable $toExclusive,
+	): array {
+		if ( $userId <= 0 ) {
+			return array();
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				'SELECT DATE(completed_at) AS day_key, COUNT(*) AS lesson_count
+				FROM %i
+				WHERE user_id = %d
+					AND completed_at >= %s
+					AND completed_at < %s
+				GROUP BY DATE(completed_at)
+				ORDER BY day_key ASC',
+				$table,
+				$userId,
+				$fromInclusive->format( 'Y-m-d H:i:s' ),
+				$toExclusive->format( 'Y-m-d H:i:s' )
+			)
+		);
+
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $rows as $row ) {
+			$key = isset( $row->day_key ) ? (string) $row->day_key : '';
+			if ( '' === $key ) {
+				continue;
+			}
+			$out[ $key ] = (int) ( $row->lesson_count ?? 0 );
+		}
+
+		return $out;
+	}
+
 	public function countLessonsInCourse( int $courseId ): int {
 		$query = new \WP_Query(
 			array(

@@ -18,6 +18,12 @@ use MintLMS\Application\Student\Dto\StudentCatalogCourseDto;
 use MintLMS\Application\Student\Dto\StudentCourseCompletionStatsDto;
 use MintLMS\Application\Student\Dto\StudentCourseItemDto;
 use MintLMS\Application\Student\Dto\StudentCourseOverviewDto;
+use MintLMS\Application\Student\Dto\StudentDashboardComingUpDto;
+use MintLMS\Application\Student\Dto\StudentDashboardContinueDto;
+use MintLMS\Application\Student\Dto\StudentDashboardCourseCardDto;
+use MintLMS\Application\Student\Dto\StudentDashboardDto;
+use MintLMS\Application\Student\Dto\StudentDashboardStepDto;
+use MintLMS\Application\Student\Dto\StudentDashboardWeekDayDto;
 use MintLMS\Application\Student\Dto\StudentPlayerContextDto;
 use MintLMS\Domain\Course\Course;
 use MintLMS\Domain\Course\CourseAccessRules;
@@ -131,6 +137,266 @@ final class StudentExperienceService {
 			),
 			default => $items,
 		};
+	}
+
+	/**
+	 * My Learning dashboard: continue hero, stats, weekly chart, courses, next steps, coming up.
+	 * All numbers come from enrollments, lesson completions, and quiz attempts.
+	 */
+	public function getStudentDashboard(
+		int $userId,
+		string $playerUrl,
+		string $catalogUrl,
+		?string $myCoursesUrl = null,
+	): StudentDashboardDto {
+		$user = get_userdata( $userId );
+		if ( ! $user instanceof \WP_User ) {
+			$user = wp_get_current_user();
+		}
+
+		$displayName = '' !== (string) $user->display_name ? (string) $user->display_name : (string) $user->user_login;
+		$firstName   = '' !== (string) $user->first_name ? (string) $user->first_name : $displayName;
+		$dateLabel   = function_exists( 'wp_date' )
+			? (string) wp_date( 'l, j F' )
+			: gmdate( 'l, j F' );
+
+		$tz            = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$nowLocal      = $this->clock->now()->setTimezone( $tz );
+		$todayKey      = $nowLocal->format( 'Y-m-d' );
+		$dow           = (int) $nowLocal->format( 'N' );
+		$thisWeekStart = $nowLocal->setTime( 0, 0, 0 )->modify( '-' . ( $dow - 1 ) . ' days' );
+		$nextWeekStart = $thisWeekStart->modify( '+7 days' );
+		$lastWeekStart = $thisWeekStart->modify( '-7 days' );
+
+		$dayCounts = $this->progressRepository->countLessonCompletionsByDay(
+			$userId,
+			$lastWeekStart,
+			$nextWeekStart
+		);
+
+		$thisWeekDays = $this->buildWeekDayDtos( $thisWeekStart, $dayCounts, $todayKey );
+		$lastWeekDays = $this->buildWeekDayDtos( $lastWeekStart, $dayCounts, $todayKey );
+		$thisWeekTotal = array_sum( array_map( static fn( StudentDashboardWeekDayDto $d ): int => $d->count, $thisWeekDays ) );
+		$lastWeekTotal = array_sum( array_map( static fn( StudentDashboardWeekDayDto $d ): int => $d->count, $lastWeekDays ) );
+
+		$coursesInProgress   = 0;
+		$lessonsFinished     = 0;
+		$gradeScores         = array();
+		$passMarks           = array();
+		$courseCards         = array();
+		$continueCandidate   = null;
+		$continueCourseId    = 0;
+		$comingUp            = array();
+		$allItems            = array();
+
+		$result = $this->enrollmentRepository->listByUser( $userId, 1, self::MAX_COURSES, null );
+		foreach ( $result['enrollments'] as $enrollment ) {
+			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
+				continue;
+			}
+
+			$course = $this->courseRepository->findById( $enrollment->courseId );
+			if ( null === $course || ! $this->isCourseVisibleInStudentLibrary( $course->status ) ) {
+				continue;
+			}
+
+			$structure    = $this->loadGatedStructure( $course->id, true, $userId, false, true );
+			$flat         = $this->flattenLessons( $structure );
+			$completedIds = $this->progressRepository->getCompletedLessonIds( $userId, $course->id );
+			$completedSet = array_fill_keys( array_map( 'intval', $completedIds ), true );
+			$summary      = $this->progressRepository->getSummary( $userId, $course->id );
+			$progressPct  = null !== $summary ? (int) round( $summary->pctComplete ) : 0;
+			$isComplete   = null !== $summary && $summary->isCourseComplete();
+			$lessonsDone  = count( $completedIds );
+			$lessonsTotal = count( $flat );
+			$sectionCount = 0;
+			foreach ( $structure->sections as $section ) {
+				if ( array() !== $section->lessons ) {
+					++$sectionCount;
+				}
+			}
+
+			$lessonsFinished += $lessonsDone;
+			if ( ! $isComplete ) {
+				++$coursesInProgress;
+			}
+
+			$authorName = '';
+			$author     = get_userdata( $course->authorId );
+			if ( $author ) {
+				$authorName = (string) $author->display_name;
+			}
+
+			$continueLesson = $this->resolveContinueLesson( $flat, $completedSet );
+			$firstLessonId  = isset( $flat[0] ) ? (int) $flat[0]->id : 0;
+			$continueId     = null !== $continueLesson ? (int) $continueLesson->id : $firstLessonId;
+			$continueUrl    = $this->buildPlayerLessonUrl( $playerUrl, $course->id, $continueId > 0 ? $continueId : null );
+
+			$courseCards[] = new StudentDashboardCourseCardDto(
+				$course->id,
+				$course->title,
+				$this->courseTitleInitial( $course->title ),
+				$authorName,
+				$sectionCount,
+				$lessonsDone,
+				$lessonsTotal,
+				$progressPct,
+				$isComplete,
+				$isComplete ? __( 'Completed', 'mint-lms' ) : __( 'In progress', 'mint-lms' ),
+				$continueUrl,
+				false,
+			);
+
+			$pack = array(
+				'course'       => $course,
+				'structure'    => $structure,
+				'flat'         => $flat,
+				'completedSet' => $completedSet,
+				'lessonsDone'  => $lessonsDone,
+				'lessonsTotal' => $lessonsTotal,
+				'progressPct'  => $progressPct,
+				'isComplete'   => $isComplete,
+				'continue'     => $continueLesson,
+				'enrolledAt'   => $enrollment->enrolledAt,
+			);
+			$allItems[] = $pack;
+
+			if ( ! $isComplete && null === $continueCandidate ) {
+				if ( $progressPct > 0 || null !== $continueLesson ) {
+					$continueCandidate = $pack;
+					$continueCourseId  = $course->id;
+				}
+			}
+
+			if ( null !== $this->quizService && $userId > 0 ) {
+				foreach ( $flat as $lesson ) {
+					try {
+						$quizzes = $this->quizService->listByLessonId( (int) $lesson->id, $userId, true, false );
+					} catch ( ForbiddenException | NotFoundException $exception ) {
+						$quizzes = array();
+					}
+					foreach ( $quizzes as $quiz ) {
+						if ( array() === $quiz->questions ) {
+							continue;
+						}
+						$passMarks[] = (int) $quiz->passPercent;
+						$score       = $this->quizService->getBestPassedScorePercent( $userId, (int) $quiz->id );
+						if ( null !== $score ) {
+							$gradeScores[] = (float) $score;
+						}
+					}
+				}
+			}
+		}
+
+		if ( null === $continueCandidate ) {
+			foreach ( $allItems as $pack ) {
+				if ( ! $pack['isComplete'] ) {
+					$continueCandidate = $pack;
+					$continueCourseId  = (int) $pack['course']->id;
+					break;
+				}
+			}
+		}
+
+		$continueDto = null;
+		if ( null !== $continueCandidate ) {
+			/** @var Course $cCourse */
+			$cCourse       = $continueCandidate['course'];
+			$cFlat         = $continueCandidate['flat'];
+			$cDone         = (int) $continueCandidate['lessonsDone'];
+			$cTotal        = (int) $continueCandidate['lessonsTotal'];
+			$cPct          = (int) $continueCandidate['progressPct'];
+			$cLesson       = $continueCandidate['continue'];
+			$lessonId      = null !== $cLesson
+				? (int) $cLesson->id
+				: ( isset( $cFlat[0] ) ? (int) $cFlat[0]->id : 0 );
+			$lessonTitle   = null !== $cLesson
+				? (string) $cLesson->title
+				: ( isset( $cFlat[0] ) ? (string) $cFlat[0]->title : '' );
+			$quizAfter     = null !== $this->quizService && $lessonId > 0
+				&& $this->quizService->lessonRequiresQuizPass( $lessonId );
+			$left          = max( 0, $cTotal - $cDone );
+			$continueDto   = new StudentDashboardContinueDto(
+				$cCourse->id,
+				$cCourse->title,
+				$lessonId,
+				$lessonTitle,
+				$cDone,
+				$cTotal,
+				$left,
+				$cPct,
+				$quizAfter,
+				$this->buildPlayerLessonUrl( $playerUrl, $cCourse->id, $lessonId > 0 ? $lessonId : null ),
+				$lessonTitle,
+				$left,
+			);
+		}
+
+		foreach ( $courseCards as $index => $card ) {
+			if ( $continueCourseId > 0 && $card->courseId === $continueCourseId ) {
+				$courseCards[ $index ] = new StudentDashboardCourseCardDto(
+					$card->courseId,
+					$card->title,
+					$card->initial,
+					$card->authorName,
+					$card->sectionCount,
+					$card->lessonsDone,
+					$card->lessonsTotal,
+					$card->progressPct,
+					$card->isComplete,
+					$card->statusLabel,
+					$card->continueUrl,
+					true,
+				);
+				break;
+			}
+		}
+
+		$averageQuiz = array() === $gradeScores
+			? null
+			: round( array_sum( $gradeScores ) / count( $gradeScores ), 0 );
+		$uniquePass  = array_values( array_unique( $passMarks ) );
+		$passMark    = 1 === count( $uniquePass ) ? (int) $uniquePass[0] : ( array() !== $uniquePass ? (int) round( array_sum( $uniquePass ) / count( $uniquePass ) ) : null );
+		$isPassing   = null !== $averageQuiz && null !== $passMark && $averageQuiz >= $passMark;
+
+		$daysStudied = 0;
+		foreach ( $thisWeekDays as $day ) {
+			if ( $day->count > 0 ) {
+				++$daysStudied;
+			}
+		}
+
+		$nextSteps = $this->buildDashboardNextSteps( $continueCandidate, $userId );
+		$comingUp  = $this->buildDashboardComingUp( $allItems, $nowLocal, $userId );
+
+		return new StudentDashboardDto(
+			$dateLabel,
+			$this->timeOfDayGreeting(),
+			$firstName,
+			$displayName,
+			$this->personInitials( $displayName ),
+			$continueDto,
+			$coursesInProgress,
+			$lessonsFinished,
+			null === $averageQuiz ? null : (float) $averageQuiz,
+			$passMark,
+			$isPassing,
+			$daysStudied,
+			$thisWeekDays,
+			$lastWeekDays,
+			(int) $thisWeekTotal,
+			(int) $lastWeekTotal,
+			$this->bestDayLabel( $thisWeekDays ),
+			$this->bestDayLabel( $lastWeekDays ),
+			$courseCards,
+			$nextSteps['headline'],
+			$nextSteps['sub'],
+			$nextSteps['steps'],
+			$comingUp,
+			$catalogUrl,
+			$myCoursesUrl,
+		);
 	}
 
 	/**
@@ -1426,5 +1692,351 @@ final class StudentExperienceService {
 		}
 
 		return -1;
+	}
+
+	/**
+	 * @param array<string, int> $dayCounts
+	 * @return list<StudentDashboardWeekDayDto>
+	 */
+	private function buildWeekDayDtos(
+		\DateTimeImmutable $weekStart,
+		array $dayCounts,
+		string $todayKey,
+	): array {
+		$labels = array(
+			__( 'Mon', 'mint-lms' ),
+			__( 'Tue', 'mint-lms' ),
+			__( 'Wed', 'mint-lms' ),
+			__( 'Thu', 'mint-lms' ),
+			__( 'Fri', 'mint-lms' ),
+			__( 'Sat', 'mint-lms' ),
+			__( 'Sun', 'mint-lms' ),
+		);
+		$days   = array();
+		for ( $i = 0; $i < 7; $i++ ) {
+			$day = $weekStart->modify( '+' . $i . ' days' );
+			$key = $day->format( 'Y-m-d' );
+			$days[] = new StudentDashboardWeekDayDto(
+				$key,
+				$labels[ $i ],
+				(int) ( $dayCounts[ $key ] ?? 0 ),
+				$key === $todayKey,
+			);
+		}
+
+		return $days;
+	}
+
+	/**
+	 * @param list<StudentDashboardWeekDayDto> $days
+	 */
+	private function bestDayLabel( array $days ): ?string {
+		$best = null;
+		foreach ( $days as $day ) {
+			if ( null === $best || $day->count > $best->count ) {
+				$best = $day;
+			}
+		}
+		if ( null === $best || $best->count <= 0 ) {
+			return null;
+		}
+
+		if ( 1 === $best->count ) {
+			return sprintf(
+				/* translators: 1: weekday short label, 2: lesson count */
+				__( '%1$s, %2$d lesson', 'mint-lms' ),
+				$best->label,
+				$best->count
+			);
+		}
+
+		return sprintf(
+			/* translators: 1: weekday short label, 2: lesson count */
+			__( '%1$s, %2$d lessons', 'mint-lms' ),
+			$best->label,
+			$best->count
+		);
+	}
+
+	private function courseTitleInitial( string $title ): string {
+		$trimmed = trim( $title );
+		if ( '' === $trimmed ) {
+			return '?';
+		}
+		if ( 1 === preg_match( '/\p{L}|\p{N}/u', $trimmed, $matches ) ) {
+			return mb_strtoupper( $matches[0] );
+		}
+
+		return '?';
+	}
+
+	private function personInitials( string $name ): string {
+		$parts = preg_split( '/\s+/', trim( $name ) );
+		if ( false === $parts || array() === $parts ) {
+			return '?';
+		}
+		if ( 1 === count( $parts ) ) {
+			return strtoupper( mb_substr( $parts[0], 0, 2 ) );
+		}
+
+		return strtoupper( mb_substr( $parts[0], 0, 1 ) . mb_substr( $parts[ count( $parts ) - 1 ], 0, 1 ) );
+	}
+
+	private function timeOfDayGreeting(): string {
+		$hour = (int) ( function_exists( 'wp_date' ) ? wp_date( 'G' ) : gmdate( 'G' ) );
+		if ( $hour < 12 ) {
+			return __( 'Good morning', 'mint-lms' );
+		}
+		if ( $hour < 17 ) {
+			return __( 'Good afternoon', 'mint-lms' );
+		}
+
+		return __( 'Good evening', 'mint-lms' );
+	}
+
+	/**
+	 * @param list<CourseStructureLessonDto> $flat
+	 * @param array<int, true>               $completedSet
+	 */
+	private function resolveContinueLesson( array $flat, array $completedSet ): ?CourseStructureLessonDto {
+		foreach ( $flat as $lesson ) {
+			if ( ! isset( $completedSet[ (int) $lesson->id ] ) ) {
+				return $lesson;
+			}
+		}
+
+		return null;
+	}
+
+	private function buildPlayerLessonUrl( string $playerUrl, int $courseId, ?int $lessonId ): string {
+		$args = array();
+		if ( $courseId > 0 ) {
+			$args['mint_course']    = (string) $courseId;
+			$args['mintlms_course'] = (string) $courseId;
+		}
+		if ( null !== $lessonId && $lessonId > 0 ) {
+			$args['mint_lesson'] = (string) $lessonId;
+		}
+
+		return array() === $args ? $playerUrl : add_query_arg( $args, $playerUrl );
+	}
+
+	/**
+	 * @param array<string, mixed>|null $continuePack
+	 * @return array{headline: string, sub: string, steps: list<StudentDashboardStepDto>}
+	 */
+	private function buildDashboardNextSteps( ?array $continuePack, int $userId ): array {
+		if ( null === $continuePack ) {
+			return array(
+				'headline' => __( 'Enroll in a course to start', 'mint-lms' ),
+				'sub'      => __( 'Browse the catalogue and open your first lesson.', 'mint-lms' ),
+				'steps'    => array(),
+			);
+		}
+
+		/** @var list<CourseStructureLessonDto> $flat */
+		$flat         = $continuePack['flat'];
+		$completedSet = $continuePack['completedSet'];
+		$continue     = $continuePack['continue'];
+		$steps        = array();
+		$doneLabels   = array();
+		foreach ( $flat as $lesson ) {
+			if ( isset( $completedSet[ (int) $lesson->id ] ) ) {
+				$doneLabels[] = (string) $lesson->title;
+			}
+		}
+		$recentDone = array_slice( $doneLabels, -2 );
+		$n          = 1;
+		foreach ( $recentDone as $label ) {
+			$steps[] = new StudentDashboardStepDto( $n, $label, 'done' );
+			++$n;
+		}
+
+		$currentTitle = null !== $continue ? (string) $continue->title : '';
+		if ( '' !== $currentTitle ) {
+			$steps[] = new StudentDashboardStepDto( $n, $currentTitle, 'now' );
+			++$n;
+		}
+
+		$quizStepLabel = __( 'Pass the quiz to continue', 'mint-lms' );
+		$passHint      = 70;
+		$headline      = __( 'Keep going in your course', 'mint-lms' );
+		$sub           = __( 'Finish the current lesson, then continue through the curriculum.', 'mint-lms' );
+
+		if ( null !== $continue && null !== $this->quizService ) {
+			$lessonId = (int) $continue->id;
+			if ( $this->quizService->lessonRequiresQuizPass( $lessonId ) ) {
+				try {
+					$quizzes = $this->quizService->listByLessonId( $lessonId, $userId, true, false );
+				} catch ( ForbiddenException | NotFoundException $exception ) {
+					$quizzes = array();
+				}
+				foreach ( $quizzes as $quiz ) {
+					if ( array() === $quiz->questions ) {
+						continue;
+					}
+					$passHint      = (int) $quiz->passPercent;
+					$quizStepLabel = sprintf(
+						/* translators: %d: pass percent */
+						__( 'Pass the quiz (%d%% or more)', 'mint-lms' ),
+						$passHint
+					);
+					$headline = __( 'Pass one quiz to unlock the next group', 'mint-lms' );
+					$sub      = sprintf(
+						/* translators: %d: pass percent */
+						__( 'Finish the lesson, then score %d%% or more on its quiz.', 'mint-lms' ),
+						$passHint
+					);
+					break;
+				}
+				$steps[] = new StudentDashboardStepDto( $n, $quizStepLabel, '' );
+			} else {
+				$next = null;
+				foreach ( $flat as $index => $lesson ) {
+					if ( (int) $lesson->id === (int) $continue->id && isset( $flat[ $index + 1 ] ) ) {
+						$next = $flat[ $index + 1 ];
+						break;
+					}
+				}
+				if ( null !== $next ) {
+					$steps[] = new StudentDashboardStepDto( $n, (string) $next->title, '' );
+				}
+			}
+		}
+
+		return array(
+			'headline' => $headline,
+			'sub'      => $sub,
+			'steps'    => array_slice( $steps, 0, 4 ),
+		);
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $allItems
+	 * @return list<StudentDashboardComingUpDto>
+	 */
+	private function buildDashboardComingUp( array $allItems, \DateTimeImmutable $nowLocal, int $userId ): array {
+		$items = array();
+
+		foreach ( $allItems as $pack ) {
+			if ( $pack['isComplete'] ) {
+				continue;
+			}
+			/** @var list<CourseStructureLessonDto> $flat */
+			$flat         = $pack['flat'];
+			$completedSet = $pack['completedSet'];
+			$enrolledAt   = $pack['enrolledAt'] instanceof \DateTimeImmutable ? $pack['enrolledAt'] : null;
+			/** @var Course $course */
+			$course = $pack['course'];
+
+			foreach ( $flat as $lesson ) {
+				$lessonId = (int) $lesson->id;
+				if ( isset( $completedSet[ $lessonId ] ) ) {
+					continue;
+				}
+
+				$unlockAt = null;
+				if (
+					null !== $enrolledAt
+					&& null !== $lesson->availableAfterDays
+					&& $lesson->availableAfterDays > 0
+				) {
+					$candidate = $enrolledAt->modify( '+' . (int) $lesson->availableAfterDays . ' days' );
+					if ( $candidate > $nowLocal ) {
+						$unlockAt = $candidate;
+					}
+				}
+
+				if ( null !== $this->quizService && $userId > 0 ) {
+					try {
+						$quizzes = $this->quizService->listByLessonId( $lessonId, $userId, true, false );
+					} catch ( ForbiddenException | NotFoundException $exception ) {
+						$quizzes = array();
+					}
+					foreach ( $quizzes as $quiz ) {
+						if ( array() === $quiz->questions ) {
+							continue;
+						}
+						if ( $this->quizService->hasPassed( $userId, (int) $quiz->id ) ) {
+							continue;
+						}
+						$qCount = count( $quiz->questions );
+						if ( 1 === $qCount ) {
+							$detail = sprintf(
+								/* translators: 1: question count, 2: pass percent */
+								__( '%1$d question. Pass mark %2$d%%.', 'mint-lms' ),
+								$qCount,
+								(int) $quiz->passPercent
+							);
+						} else {
+							$detail = sprintf(
+								/* translators: 1: question count, 2: pass percent */
+								__( '%1$d questions. Pass mark %2$d%%.', 'mint-lms' ),
+								$qCount,
+								(int) $quiz->passPercent
+							);
+						}
+						$items[] = array(
+							'at'     => $unlockAt,
+							'title'  => (string) $quiz->title,
+							'detail' => $detail,
+						);
+						break;
+					}
+				}
+
+				if ( null !== $unlockAt ) {
+					$items[] = array(
+						'at'     => $unlockAt,
+						'title'  => (string) $lesson->title,
+						'detail' => sprintf(
+							/* translators: %s: course title */
+							__( 'Opens in %s. Keep going.', 'mint-lms' ),
+							$course->title
+						),
+					);
+				}
+
+				if ( count( $items ) >= 6 ) {
+					break 2;
+				}
+			}
+		}
+
+		usort(
+			$items,
+			static function ( array $a, array $b ): int {
+				$aAt = $a['at'] instanceof \DateTimeImmutable ? $a['at']->getTimestamp() : PHP_INT_MAX;
+				$bAt = $b['at'] instanceof \DateTimeImmutable ? $b['at']->getTimestamp() : PHP_INT_MAX;
+				return $aAt <=> $bAt;
+			}
+		);
+
+		$out   = array();
+		$shown = 0;
+		foreach ( $items as $item ) {
+			if ( $shown >= 3 ) {
+				break;
+			}
+			$at = $item['at'] instanceof \DateTimeImmutable ? $item['at'] : null;
+			if ( null !== $at ) {
+				$dayNumber = $at->format( 'j' );
+				$weekday   = function_exists( 'wp_date' )
+					? (string) wp_date( 'D', $at->getTimestamp() )
+					: $at->format( 'D' );
+			} else {
+				$dayNumber = (string) ( $shown + 1 );
+				$weekday   = __( 'Next', 'mint-lms' );
+			}
+			$out[] = new StudentDashboardComingUpDto(
+				$dayNumber,
+				$weekday,
+				(string) $item['title'],
+				(string) $item['detail'],
+			);
+			++$shown;
+		}
+
+		return $out;
 	}
 }

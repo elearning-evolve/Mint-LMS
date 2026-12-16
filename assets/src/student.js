@@ -337,6 +337,69 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
+  Alpine.data('mintStudentDashboard', (weeks = {}) => ({
+    week: 'this',
+    weeks: weeks && typeof weeks === 'object' ? weeks : {},
+
+    get active() {
+      return this.weeks[this.week] || { days: [], total: 0, best: null };
+    },
+
+    get maxCount() {
+      const counts = (this.active.days || []).map((d) => Number(d.count) || 0);
+      const peak = Math.max(0, ...counts, 1);
+      return Math.max(4, peak);
+    },
+
+    get scaleTicks() {
+      const max = this.maxCount;
+      const unit = 180 / max;
+      const ticks = [];
+      for (let v = max; v >= 0; v -= 1) {
+        ticks.push({ label: String(v), y: 20 + (max - v) * unit + 5 });
+      }
+      return ticks.filter((_, i) => i === 0 || i === ticks.length - 1 || ticks.length <= 6 || i % Math.ceil(ticks.length / 5) === 0);
+    },
+
+    get bars() {
+      const days = Array.isArray(this.active.days) ? this.active.days : [];
+      const max = this.maxCount;
+      const unit = 180 / max;
+      const xs = [54, 142, 230, 318, 406, 494, 582];
+      return days.map((day, idx) => {
+        const count = Number(day.count) || 0;
+        const h = Math.max(0, count * unit);
+        const y = 200 - h;
+        const x = xs[idx] ?? 54 + idx * 88;
+        return {
+          x,
+          y: count > 0 ? y : 200,
+          h: count > 0 ? h : 0,
+          cx: x + 25,
+          vy: count > 0 ? Math.max(12, y - 8) : 192,
+          count,
+          label: day.label || '',
+          isToday: !!day.isToday,
+        };
+      });
+    },
+
+    get totalLabel() {
+      const total = Number(this.active.total) || 0;
+      return `${total} ${total === 1 ? 'lesson' : 'lessons'}`;
+    },
+
+    get bestLabel() {
+      return this.active.best || '';
+    },
+
+    get chartLabel() {
+      return this.week === 'last'
+        ? 'Lessons finished per day last week'
+        : 'Lessons finished per day this week';
+    },
+  }));
+
   Alpine.data('mintCourseComplete', (config = {}) => ({
     courseId: Number(config.courseId || 0),
     openReview: false,

@@ -5,173 +5,368 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
 
-use MintLMS\Application\Student\Dto\StudentCourseItemDto;
-use MintLMS\Infrastructure\Ui\MintUi;
+use MintLMS\Application\Student\Dto\StudentDashboardDto;
 
-/** @var list<StudentCourseItemDto> $courses */
-$courses   = $courses ?? array();
-$playerUrl = $playerUrl ?? home_url( '/' );
-
-$user      = wp_get_current_user();
-$firstName = '' !== (string) $user->first_name ? (string) $user->first_name : (string) $user->display_name;
-$greeting  = MintUi::greeting();
-
-$continueCourse = null;
-foreach ( $courses as $c ) {
-	if ( ! $c->isComplete && $c->progressPct > 0 ) {
-		$continueCourse = $c;
-		break;
-	}
-}
-if ( null === $continueCourse && array() !== $courses ) {
-	foreach ( $courses as $c ) {
-		if ( ! $c->isComplete ) {
-			$continueCourse = $c;
-			break;
-		}
-	}
+/** @var StudentDashboardDto $dashboard */
+$dashboard = $dashboard ?? null;
+if ( ! $dashboard instanceof StudentDashboardDto ) {
+	return;
 }
 
-$totalLessons = $continueCourse ? max( 1, $continueCourse->totalLessons ) : 0;
-$doneLessons  = $continueCourse ? min( $continueCourse->completedLessons, $totalLessons ) : 0;
+$continue = $dashboard->continue;
+$ringCirc = 616.0;
+$ringPct  = null !== $continue ? max( 0, min( 100, $continue->progressPct ) ) : 0;
+$ringOff  = $ringCirc * ( 1 - ( $ringPct / 100 ) );
 
-$pageTitle  = __( 'My learning', 'mint-lms' );
-$huePalette = array(
-	array(
-		'bg'   => 'mint-bg-hue-1',
-		'text' => 'mint-text-hue-1i',
+$weekPayload = array(
+	'this' => array(
+		'days'  => array_map(
+			static fn( $d ) => array(
+				'label'   => $d->label,
+				'count'   => $d->count,
+				'isToday' => $d->isToday,
+			),
+			$dashboard->thisWeekDays
+		),
+		'total' => $dashboard->thisWeekTotal,
+		'best'  => $dashboard->thisWeekBestDayLabel,
 	),
-	array(
-		'bg'   => 'mint-bg-hue-2',
-		'text' => 'mint-text-hue-2i',
-	),
-	array(
-		'bg'   => 'mint-bg-hue-3',
-		'text' => 'mint-text-hue-3i',
-	),
-	array(
-		'bg'   => 'mint-bg-hue-4',
-		'text' => 'mint-text-hue-4i',
-	),
-	array(
-		'bg'   => 'mint-bg-hue-5',
-		'text' => 'mint-text-hue-5i',
-	),
-	array(
-		'bg'   => 'mint-bg-hue-6',
-		'text' => 'mint-text-hue-6i',
+	'last' => array(
+		'days'  => array_map(
+			static fn( $d ) => array(
+				'label'   => $d->label,
+				'count'   => $d->count,
+				'isToday' => false,
+			),
+			$dashboard->lastWeekDays
+		),
+		'total' => $dashboard->lastWeekTotal,
+		'best'  => $dashboard->lastWeekBestDayLabel,
 	),
 );
-require MINTLMS_PATH . 'views/student/partials/student-header.php';
+
+$avgLabel = null !== $dashboard->averageQuizScore
+	? (string) (int) round( $dashboard->averageQuizScore ) . '%'
+	: '—';
+
+if ( null !== $dashboard->averageQuizScore && null !== $dashboard->passMarkPercent ) {
+	$avgSub = $dashboard->isPassingAverage
+		? sprintf(
+			/* translators: %d: pass percent */
+			__( 'Pass mark is %d%%. You are passing.', 'mint-lms' ),
+			$dashboard->passMarkPercent
+		)
+		: sprintf(
+			/* translators: %d: pass percent */
+			__( 'Pass mark is %d%%. Keep practising.', 'mint-lms' ),
+			$dashboard->passMarkPercent
+		);
+} elseif ( null !== $dashboard->averageQuizScore ) {
+	$avgSub = __( 'Average across quizzes you have passed.', 'mint-lms' );
+} else {
+	$avgSub = __( 'Pass a quiz to see your average score.', 'mint-lms' );
+}
+
+$coursesSub = 1 === $dashboard->coursesInProgress
+	? __( 'Started and not finished yet.', 'mint-lms' )
+	: (
+		$dashboard->coursesInProgress > 1
+			? __( 'Started and not finished yet.', 'mint-lms' )
+			: __( 'Enroll to start a course.', 'mint-lms' )
+	);
+
+$lessonsSub = $dashboard->coursesInProgress > 1
+	? __( 'Across your courses so far.', 'mint-lms' )
+	: __( 'Lessons marked complete from your attempts.', 'mint-lms' );
 ?>
 
-<div class="mint-max-w-content mint-mx-auto mint-px-4 sm:mint-px-6 mint-pb-10">
+<div
+	class="mint-sd cv-frame"
+	x-data="mintStudentDashboard(<?php echo esc_attr( wp_json_encode( $weekPayload ) ); ?>)"
+>
+	<div class="mint-sd__shell">
 
-	<div class="mint-mb-8">
-		<h1 class="mint-text-h1 mint-font-semibold mint-text-ink mint-tracking-tight">
-			<?php echo esc_html( $greeting . ', ' . $firstName ); ?>
-		</h1>
-		<?php if ( null !== $continueCourse ) : ?>
-			<p class="mint-mt-2 mint-text-body mint-text-ink-2">
-				<?php
-				printf(
-					/* translators: 1: progress percentage, 2: course title */
-					esc_html__( 'You\'re %1$d%% through %2$s.', 'mint-lms' ),
-					(int) round( $continueCourse->progressPct ),
-					esc_html( $continueCourse->title )
-				);
-				?>
-			</p>
+		<div class="mint-sd__top">
+			<div class="mint-sd__hello">
+				<div class="mint-sd__k"><?php echo esc_html( $dashboard->dateLabel ); ?></div>
+				<h1><?php echo esc_html( $dashboard->greeting . ', ' . $dashboard->firstName ); ?></h1>
+			</div>
+			<div class="mint-sd__who">
+				<div class="mint-sd__av"><?php echo esc_html( $dashboard->initials ); ?></div>
+				<div>
+					<b><?php echo esc_html( $dashboard->displayName ); ?></b>
+					<small><?php esc_html_e( 'Student', 'mint-lms' ); ?></small>
+				</div>
+			</div>
+		</div>
+
+		<?php if ( null !== $continue ) : ?>
+			<section class="mint-sd__hero">
+				<div>
+					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Continue where you stopped', 'mint-lms' ); ?></span>
+					<h2><?php echo esc_html( $continue->courseTitle ); ?></h2>
+					<p class="mint-sd__nx">
+						<?php
+						if ( '' === $continue->lessonTitleForNextUp ) {
+							esc_html_e( 'Open the course to pick up where you left off.', 'mint-lms' );
+						} else {
+							echo wp_kses(
+								sprintf(
+									/* translators: %s: lesson title (may include markup) */
+									__( 'Next up is %s.', 'mint-lms' ),
+									'<b>' . esc_html( $continue->lessonTitleForNextUp ) . '</b>'
+								),
+								array( 'b' => array() )
+							);
+							echo ' ';
+							if ( $continue->lessonsLeftForNextUp <= 1 ) {
+								esc_html_e( 'Finish this lesson to complete the course.', 'mint-lms' );
+							} else {
+								printf(
+									/* translators: %d: remaining lessons */
+									esc_html( _n( '%d more lesson and you finish this course.', '%d more lessons and you finish this course.', $continue->lessonsLeftForNextUp, 'mint-lms' ) ),
+									(int) $continue->lessonsLeftForNextUp
+								);
+							}
+						}
+						?>
+					</p>
+					<div class="mint-sd__facts">
+						<span class="mint-sd__fact"><b><?php echo esc_html( (string) $continue->lessonsDone ); ?></b><?php esc_html_e( 'lessons done', 'mint-lms' ); ?></span>
+						<span class="mint-sd__fact"><b><?php echo esc_html( (string) $continue->lessonsLeft ); ?></b><?php esc_html_e( 'left in this course', 'mint-lms' ); ?></span>
+						<?php if ( $continue->quizAfterLesson ) : ?>
+							<span class="mint-sd__fact"><?php esc_html_e( 'Quiz after this lesson', 'mint-lms' ); ?></span>
+						<?php endif; ?>
+					</div>
+					<a class="mint-sd__btn mint-sd__btn--mint" href="<?php echo esc_url( $continue->continueUrl ); ?>">
+						<?php esc_html_e( 'Continue lesson', 'mint-lms' ); ?>
+						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+					</a>
+				</div>
+				<div class="mint-sd__ring" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: percent */ __( '%d percent of this course is done', 'mint-lms' ), $ringPct ) ); ?>">
+					<svg viewBox="0 0 230 230" aria-hidden="true">
+						<circle cx="115" cy="115" r="98" fill="none" stroke="#FFFFFF" stroke-width="20"/>
+						<circle
+							cx="115" cy="115" r="98" fill="none" stroke="#3CC998" stroke-width="20" stroke-linecap="round"
+							stroke-dasharray="<?php echo esc_attr( (string) $ringCirc ); ?>"
+							stroke-dashoffset="<?php echo esc_attr( (string) round( $ringOff, 2 ) ); ?>"
+						/>
+					</svg>
+					<div class="mint-sd__ring-c">
+						<div>
+							<b><?php echo esc_html( (string) $ringPct ); ?>%</b>
+							<small><?php esc_html_e( 'Complete', 'mint-lms' ); ?></small>
+							<em>
+								<?php
+								printf(
+									/* translators: 1: done, 2: total */
+									esc_html__( '%1$d of %2$d lessons', 'mint-lms' ),
+									$continue->lessonsDone,
+									$continue->lessonsTotal
+								);
+								?>
+							</em>
+						</div>
+					</div>
+				</div>
+			</section>
+		<?php else : ?>
+			<section class="mint-sd__hero mint-sd__hero--empty">
+				<div>
+					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Start learning', 'mint-lms' ); ?></span>
+					<h2><?php esc_html_e( 'No course in progress yet', 'mint-lms' ); ?></h2>
+					<p class="mint-sd__nx"><?php esc_html_e( 'Browse the catalogue and enroll to see your progress here.', 'mint-lms' ); ?></p>
+					<a class="mint-sd__btn mint-sd__btn--mint" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
+						<?php esc_html_e( 'Find a course', 'mint-lms' ); ?>
+						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+					</a>
+				</div>
+			</section>
 		<?php endif; ?>
+
+		<section class="mint-sd__stats">
+			<div class="mint-sd__stat">
+				<div class="mint-sd__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
+				<div class="mint-sd__t"><?php esc_html_e( 'Courses I am taking', 'mint-lms' ); ?></div>
+				<div class="mint-sd__n"><?php echo esc_html( (string) $dashboard->coursesInProgress ); ?></div>
+				<div class="mint-sd__d"><?php echo esc_html( $coursesSub ); ?></div>
+			</div>
+			<div class="mint-sd__stat">
+				<div class="mint-sd__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 9.5 17 19 7.5"/></svg></div>
+				<div class="mint-sd__t"><?php esc_html_e( 'Lessons finished', 'mint-lms' ); ?></div>
+				<div class="mint-sd__n"><?php echo esc_html( (string) $dashboard->lessonsFinished ); ?></div>
+				<div class="mint-sd__d"><?php echo esc_html( $lessonsSub ); ?></div>
+			</div>
+			<div class="mint-sd__stat">
+				<div class="mint-sd__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"/></svg></div>
+				<div class="mint-sd__t"><?php esc_html_e( 'Average quiz score', 'mint-lms' ); ?></div>
+				<div class="mint-sd__n"><?php echo esc_html( $avgLabel ); ?></div>
+				<div class="mint-sd__d"><?php echo esc_html( $avgSub ); ?></div>
+			</div>
+			<div class="mint-sd__stat">
+				<div class="mint-sd__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></svg></div>
+				<div class="mint-sd__t"><?php esc_html_e( 'Days I studied', 'mint-lms' ); ?></div>
+				<div class="mint-sd__n"><?php echo esc_html( (string) $dashboard->daysStudiedThisWeek ); ?></div>
+				<div class="mint-sd__d"><?php esc_html_e( 'Days this week with at least one lesson.', 'mint-lms' ); ?></div>
+			</div>
+		</section>
+
+		<section class="mint-sd__grid">
+			<div>
+				<div class="mint-sd__card">
+					<div class="mint-sd__card-h">
+						<div>
+							<h2><?php esc_html_e( 'Lessons this week', 'mint-lms' ); ?></h2>
+							<p><?php esc_html_e( 'Each bar is one day. Today is highlighted.', 'mint-lms' ); ?></p>
+						</div>
+						<div class="mint-sd__seg" role="group" aria-label="<?php esc_attr_e( 'Week range', 'mint-lms' ); ?>">
+							<button type="button" :class="week==='this' && 'on'" @click="week='this'"><?php esc_html_e( 'This week', 'mint-lms' ); ?></button>
+							<button type="button" :class="week==='last' && 'on'" @click="week='last'"><?php esc_html_e( 'Last week', 'mint-lms' ); ?></button>
+						</div>
+					</div>
+					<svg class="mint-sd__chart" viewBox="0 0 640 250" role="img" :aria-label="chartLabel">
+						<line x1="30" x2="630" y1="20" y2="20" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="65" y2="65" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="110" y2="110" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="155" y2="155" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="200" y2="200" stroke="#CFEFE6"/>
+						<template x-for="tick in scaleTicks" :key="'t'+tick.y">
+							<text class="mint-sd__lbl" x="0" :y="tick.y" x-text="tick.label"></text>
+						</template>
+						<template x-for="(bar, idx) in bars" :key="'b'+idx">
+							<g>
+								<rect
+									:x="bar.x" :y="bar.y" width="50" :height="bar.h" rx="14"
+									:fill="bar.isToday ? '#5FE6AE' : '#C9FCE4'"
+								></rect>
+								<text class="mint-sd__val" :x="bar.cx" :y="bar.vy" text-anchor="middle" x-text="bar.count"></text>
+								<text class="mint-sd__day" :x="bar.cx" y="232" text-anchor="middle" x-text="bar.label"></text>
+							</g>
+						</template>
+					</svg>
+					<div class="mint-sd__foot-row">
+						<span><?php esc_html_e( 'Total', 'mint-lms' ); ?>: <b x-text="totalLabel"></b></span>
+						<span x-show="bestLabel"><?php esc_html_e( 'Best day', 'mint-lms' ); ?>: <b x-text="bestLabel"></b></span>
+					</div>
+				</div>
+
+				<div class="mint-sd__card" style="margin-top:16px">
+					<div class="mint-sd__card-h">
+						<div>
+							<h2><?php esc_html_e( 'My courses', 'mint-lms' ); ?></h2>
+							<p><?php esc_html_e( 'Open a course to see its lessons and quizzes.', 'mint-lms' ); ?></p>
+						</div>
+					</div>
+					<?php if ( array() === $dashboard->courses ) : ?>
+						<p class="mint-sd__empty"><?php esc_html_e( 'No courses yet. Enroll to see them here.', 'mint-lms' ); ?></p>
+					<?php else : ?>
+						<div class="mint-sd__courses">
+							<?php foreach ( $dashboard->courses as $course ) : ?>
+								<article class="mint-sd__course">
+									<div class="mint-sd__th">
+										<div class="mint-sd__ltr"><?php echo esc_html( $course->initial ); ?></div>
+										<span><?php echo esc_html( $course->statusLabel ); ?></span>
+									</div>
+									<div class="mint-sd__bd">
+										<h3><?php echo esc_html( $course->title ); ?></h3>
+										<div class="mint-sd__by">
+											<?php
+											if ( '' !== $course->authorName ) {
+												printf(
+													/* translators: 1: author name, 2: group count */
+													esc_html( _n( 'by %1$s · %2$d group', 'by %1$s · %2$d groups', max( 0, $course->sectionCount ), 'mint-lms' ) ),
+													esc_html( $course->authorName ),
+													(int) $course->sectionCount
+												);
+											} else {
+												printf(
+													/* translators: %d: group count */
+													esc_html( _n( '%d group', '%d groups', max( 0, $course->sectionCount ), 'mint-lms' ) ),
+													(int) $course->sectionCount
+												);
+											}
+											?>
+										</div>
+										<div class="mint-sd__pr">
+											<span>
+												<b><?php echo esc_html( (string) $course->lessonsDone ); ?></b>
+												<?php
+												printf(
+													/* translators: %d: total lessons */
+													esc_html__( 'of %d lessons', 'mint-lms' ),
+													(int) $course->lessonsTotal
+												);
+												?>
+											</span>
+											<span><?php echo esc_html( (string) $course->progressPct ); ?>%</span>
+										</div>
+										<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
+										<div class="mint-sd__go">
+											<a
+												class="mint-sd__course-btn<?php echo $course->isPrimaryContinue && ! $course->isComplete ? ' mint-sd__course-btn--mint' : ''; ?>"
+												href="<?php echo esc_url( $course->continueUrl ); ?>"
+											>
+												<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
+											</a>
+										</div>
+									</div>
+								</article>
+							<?php endforeach; ?>
+						</div>
+						<?php if ( null !== $dashboard->myCoursesUrl && '' !== $dashboard->myCoursesUrl ) : ?>
+							<div class="mint-sd__all">
+								<a class="mint-sd__btn mint-sd__btn--line" href="<?php echo esc_url( $dashboard->myCoursesUrl ); ?>"><?php esc_html_e( 'View all my courses', 'mint-lms' ); ?></a>
+							</div>
+						<?php elseif ( '' !== $dashboard->catalogUrl ) : ?>
+							<div class="mint-sd__all">
+								<a class="mint-sd__btn mint-sd__btn--line" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></a>
+							</div>
+						<?php endif; ?>
+					<?php endif; ?>
+				</div>
+			</div>
+
+			<aside class="mint-sd__side">
+				<div class="mint-sd__card mint-sd__next">
+					<span class="mint-sd__pill" style="background:#FFFFFF"><i></i><?php esc_html_e( 'Your next steps', 'mint-lms' ); ?></span>
+					<div class="mint-sd__big"><?php echo esc_html( $dashboard->nextStepsHeadline ); ?></div>
+					<div class="mint-sd__s"><?php echo esc_html( $dashboard->nextStepsSub ); ?></div>
+					<?php if ( array() !== $dashboard->nextSteps ) : ?>
+						<div class="mint-sd__steps">
+							<?php foreach ( $dashboard->nextSteps as $step ) : ?>
+								<div class="mint-sd__step<?php echo 'done' === $step->state ? ' mint-sd__step--done' : ( 'now' === $step->state ? ' mint-sd__step--now' : '' ); ?>">
+									<span class="mint-sd__step-n"><?php echo esc_html( (string) $step->number ); ?></span>
+									<?php echo esc_html( $step->label ); ?>
+								</div>
+							<?php endforeach; ?>
+						</div>
+					<?php endif; ?>
+				</div>
+
+				<div class="mint-sd__card">
+					<div class="mint-sd__card-h">
+						<div>
+							<h2><?php esc_html_e( 'Coming up', 'mint-lms' ); ?></h2>
+							<p><?php esc_html_e( 'Quizzes and unlocks in your courses.', 'mint-lms' ); ?></p>
+						</div>
+					</div>
+					<?php if ( array() === $dashboard->comingUp ) : ?>
+						<p class="mint-sd__empty"><?php esc_html_e( 'Nothing scheduled yet. Your next quizzes will show here.', 'mint-lms' ); ?></p>
+					<?php else : ?>
+						<?php foreach ( $dashboard->comingUp as $ev ) : ?>
+							<div class="mint-sd__ev">
+								<div class="mint-sd__date"><b><?php echo esc_html( $ev->dayNumber ); ?></b><small><?php echo esc_html( $ev->weekday ); ?></small></div>
+								<div>
+									<b><?php echo esc_html( $ev->title ); ?></b>
+									<span><?php echo esc_html( $ev->detail ); ?></span>
+								</div>
+							</div>
+						<?php endforeach; ?>
+					<?php endif; ?>
+				</div>
+			</aside>
+		</section>
+
+		<p class="mint-sd__foot-note"><?php esc_html_e( 'Numbers update from your lesson completions and quiz attempts.', 'mint-lms' ); ?></p>
 	</div>
-
-	<?php
-	if ( null !== $continueCourse ) :
-		$continueLessonId = $continueCourse->lastLessonId ?? $continueCourse->firstLessonId;
-		$continueArgs     = array();
-		if ( $continueCourse->courseId > 0 ) {
-			$continueArgs['mint_course']    = (string) $continueCourse->courseId;
-			$continueArgs['mintlms_course'] = (string) $continueCourse->courseId;
-		}
-		if ( $continueLessonId ) {
-			$continueArgs['mint_lesson'] = (string) $continueLessonId;
-		}
-		$continueUrl = array() === $continueArgs ? $playerUrl : add_query_arg( $continueArgs, $playerUrl );
-		$pct              = (int) round( $continueCourse->progressPct );
-		?>
-		<div class="mint-mb-10 mint-rounded-xl mint-bg-accent mint-p-6 sm:mint-p-7 mint-text-neutral-50 mint-shadow-card">
-			<div class="mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-neutral-50/80">
-				<?php esc_html_e( 'CONTINUE WHERE YOU LEFT OFF', 'mint-lms' ); ?>
-			</div>
-			<div class="mint-mt-3 mint-text-h2 mint-font-semibold mint-tracking-tight">
-				<?php echo esc_html( $continueCourse->title ); ?>
-			</div>
-			<div class="mint-mt-1 mint-text-sm mint-text-neutral-50/80">
-				<?php
-				printf(
-					/* translators: 1: completed lesson number, 2: total lessons */
-					esc_html__( 'Lesson %1$d of %2$d', 'mint-lms' ),
-					absint( $doneLessons ),
-					absint( $totalLessons )
-				);
-				?>
-			</div>
-			<progress
-				class="mint-mt-4 mint-block mint-h-1.5 mint-w-full mint-appearance-none mint-overflow-hidden mint-rounded-full mint-bg-neutral-50/25 [&::-moz-progress-bar]:mint-rounded-full [&::-moz-progress-bar]:mint-bg-neutral-50 [&::-webkit-progress-bar]:mint-rounded-full [&::-webkit-progress-bar]:mint-bg-neutral-50/25 [&::-webkit-progress-value]:mint-rounded-full [&::-webkit-progress-value]:mint-bg-neutral-50"
-				value="<?php echo esc_attr( (string) absint( $pct ) ); ?>"
-				max="100"
-				aria-label="<?php esc_attr_e( 'Course progress', 'mint-lms' ); ?>"
-			></progress>
-			<a href="<?php echo esc_url( $continueUrl ); ?>" class="mint-mt-5 mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-bg-neutral-50 mint-text-accent hover:mint-bg-neutral-100 mint-transition-colors mint-duration-hover mint-no-underline">
-				<?php esc_html_e( 'Continue lesson', 'mint-lms' ); ?>
-			</a>
-		</div>
-	<?php endif; ?>
-
-	<?php if ( array() === $courses ) : ?>
-		<div class="mint-py-12 mint-text-center">
-			<p class="mint-text-body mint-text-ink-2"><?php esc_html_e( 'No courses in progress. Enroll in a course to start learning.', 'mint-lms' ); ?></p>
-		</div>
-	<?php else : ?>
-		<div class="mint-mb-5 mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink-3">
-			<?php esc_html_e( 'YOUR COURSES', 'mint-lms' ); ?>
-		</div>
-		<div class="mint-grid mint-grid-cols-1 sm:mint-grid-cols-2 lg:mint-grid-cols-3 mint-gap-5">
-			<?php
-			foreach ( $courses as $idx => $course ) :
-				$hue     = $huePalette[ $idx % count( $huePalette ) ];
-				$initial = MintUi::courseInitial( $course->title );
-				$pctVal  = (int) round( $course->progressPct );
-
-				$targetLesson = $course->isComplete
-					? $course->firstLessonId
-					: ( $course->lastLessonId ?? $course->firstLessonId );
-				$actionArgs   = array();
-				if ( $course->courseId > 0 ) {
-					$actionArgs['mint_course']    = (string) $course->courseId;
-					$actionArgs['mintlms_course'] = (string) $course->courseId;
-				}
-				if ( $targetLesson ) {
-					$actionArgs['mint_lesson'] = (string) $targetLesson;
-				}
-				$actionUrl = array() === $actionArgs ? $playerUrl : add_query_arg( $actionArgs, $playerUrl );
-				?>
-				<a href="<?php echo esc_url( $actionUrl ); ?>" class="mint-group mint-flex mint-flex-col mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-shadow-card hover:mint-border-control mint-transition-colors mint-duration-hover mint-no-underline">
-					<div class="mint-flex mint-h-28 mint-items-center mint-justify-center <?php echo esc_attr( $hue['bg'] ); ?>">
-						<span class="mint-text-display mint-font-semibold mint-leading-none <?php echo esc_attr( $hue['text'] ); ?>"><?php echo esc_html( $initial ); ?></span>
-					</div>
-					<div class="mint-flex mint-flex-1 mint-flex-col mint-gap-3 mint-p-5">
-						<div class="mint-text-h3 mint-font-semibold mint-text-ink mint-line-clamp-2"><?php echo esc_html( $course->title ); ?></div>
-						<progress
-							class="mint-block mint-h-1.5 mint-w-full mint-appearance-none mint-overflow-hidden mint-rounded-full mint-bg-bg-track [&::-moz-progress-bar]:mint-rounded-full [&::-moz-progress-bar]:mint-bg-accent [&::-webkit-progress-bar]:mint-rounded-full [&::-webkit-progress-bar]:mint-bg-bg-track [&::-webkit-progress-value]:mint-rounded-full [&::-webkit-progress-value]:mint-bg-accent"
-							value="<?php echo esc_attr( (string) absint( $pctVal ) ); ?>"
-							max="100"
-							aria-label="<?php echo esc_attr( $course->title ); ?>"
-						></progress>
-						<div class="mint-text-xs mint-font-medium mint-tabular-nums mint-text-ink-3"><?php echo esc_html( (string) absint( $pctVal ) ); ?>%</div>
-					</div>
-				</a>
-			<?php endforeach; ?>
-		</div>
-	<?php endif; ?>
 </div>
