@@ -131,6 +131,75 @@ function barColors(values) {
   return values.map((v) => (v === max && max > 0 ? MINT.barPeak : MINT.bar));
 }
 
+function parseDayKey(key) {
+  const raw = String(key || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    return null;
+  }
+  const date = new Date(`${raw}T12:00:00`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Monday-based ISO week id (YYYY-Www). */
+function isoWeekId(date) {
+  const d = new Date(date.getTime());
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + 3 - ((d.getDay() + 6) % 7));
+  const week1 = new Date(d.getFullYear(), 0, 4);
+  const weekNo =
+    1 + Math.round(((d.getTime() - week1.getTime()) / 86400000 - 3 + ((week1.getDay() + 6) % 7)) / 7);
+  return `${d.getFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function formatWeekRangeLabel(weekBars) {
+  if (!weekBars.length) {
+    return '';
+  }
+  const first = parseDayKey(weekBars[0].key);
+  const last = parseDayKey(weekBars[weekBars.length - 1].key);
+  if (!first || !last) {
+    return `${weekBars[0].label || ''} – ${weekBars[weekBars.length - 1].label || ''}`.trim();
+  }
+  const start = first.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const end = last.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  return `${start} – ${end}`;
+}
+
+function formatWeekDayLabel(bar) {
+  const date = parseDayKey(bar?.key);
+  if (!date) {
+    return String(bar?.label || '');
+  }
+  return date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' });
+}
+
+function buildEnrolWeeks(bars) {
+  const list = Array.isArray(bars) ? bars : [];
+  if (!list.length) {
+    return [];
+  }
+
+  const groups = new Map();
+  list.forEach((bar, index) => {
+    const date = parseDayKey(bar.key);
+    const id = date ? isoWeekId(date) : `chunk-${Math.floor(index / 7)}`;
+    if (!groups.has(id)) {
+      groups.set(id, []);
+    }
+    groups.get(id).push(bar);
+  });
+
+  return Array.from(groups.entries()).map(([id, weekBars]) => ({
+    id,
+    label: formatWeekRangeLabel(weekBars),
+    bars: weekBars,
+  }));
+}
+
 function mintAdminDashboard(config = {}) {
   const i18n = config.i18n || {};
   const ranges = config.ranges && typeof config.ranges === 'object' ? config.ranges : {};
@@ -147,6 +216,8 @@ function mintAdminDashboard(config = {}) {
     range: config.defaultRange && ranges[config.defaultRange] ? config.defaultRange : rangeKeys[0] || '30d',
     ranges,
     rangeKeys,
+    enrolWeekKey: '',
+    enrolWeekOpen: false,
     totals: config.totals || { students: 0, courses: 0, enrollments: 0 },
     status: config.status || { published: 0, draft: 0, archived: 0 },
     courses: Array.isArray(config.courses) ? config.courses : [],
@@ -187,10 +258,29 @@ function mintAdminDashboard(config = {}) {
       return Array.isArray(this.activeRange.bars) ? this.activeRange.bars : [];
     },
 
+    get enrolWeeks() {
+      return buildEnrolWeeks(this.chartBars);
+    },
+
+    get activeEnrolWeek() {
+      const weeks = this.enrolWeeks;
+      if (!weeks.length) {
+        return { id: '', label: '', bars: [] };
+      }
+      return weeks.find((week) => week.id === this.enrolWeekKey) || weeks[weeks.length - 1];
+    },
+
+    get visibleEnrolBars() {
+      return Array.isArray(this.activeEnrolWeek.bars) ? this.activeEnrolWeek.bars : [];
+    },
+
     get chartRangeText() {
-      const bars = this.chartBars;
-      if (!bars.length) return this.activeRange.chartNote || '';
-      return `${this.activeRange.chartNote || ''} · ${bars[0].label} – ${bars[bars.length - 1].label}`;
+      const note = this.activeRange.chartNote || '';
+      const weekLabel = this.activeEnrolWeek.label || '';
+      if (note && weekLabel) {
+        return `${note} · ${weekLabel}`;
+      }
+      return weekLabel || note;
     },
 
     get statusTiles() {
@@ -235,14 +325,39 @@ function mintAdminDashboard(config = {}) {
     formatDelta,
 
     init() {
+      this.ensureEnrolWeek();
       this.scheduleCharts();
+    },
+
+    ensureEnrolWeek() {
+      const weeks = this.enrolWeeks;
+      if (!weeks.length) {
+        this.enrolWeekKey = '';
+        return;
+      }
+      if (!weeks.some((week) => week.id === this.enrolWeekKey)) {
+        // Default: current week (last chunk in the selected period).
+        this.enrolWeekKey = weeks[weeks.length - 1].id;
+      }
     },
 
     setRange(key) {
       if (this.ranges[key]) {
         this.range = key;
+        this.enrolWeekKey = '';
+        this.ensureEnrolWeek();
         this.scheduleCharts();
       }
+    },
+
+    setEnrolWeek(id) {
+      const next = String(id || '');
+      if (!this.enrolWeeks.some((week) => week.id === next)) {
+        return;
+      }
+      this.enrolWeekKey = next;
+      this.enrolWeekOpen = false;
+      this.scheduleCharts();
     },
 
     showView(id) {
@@ -285,8 +400,9 @@ function mintAdminDashboard(config = {}) {
 
       destroyChart(store.enrol);
 
-      const labels = this.chartBars.map((b) => String(b.label || ''));
-      const values = this.chartBars.map((b) => Number(b.value) || 0);
+      const weekBars = this.visibleEnrolBars;
+      const labels = weekBars.map((b) => formatWeekDayLabel(b));
+      const values = weekBars.map((b) => Number(b.value) || 0);
       const tipSuffix = i18n.enrolmentsWord || 'enrolments';
 
       store.enrol = new Chart(canvas.getContext('2d'), {
@@ -302,14 +418,25 @@ function mintAdminDashboard(config = {}) {
               borderWidth: 1,
               borderRadius: 6,
               borderSkipped: false,
-              maxBarThickness: 28,
-              categoryPercentage: 0.85,
-              barPercentage: 0.75,
+              maxBarThickness: 36,
+              categoryPercentage: 0.7,
+              barPercentage: 0.8,
             },
           ],
         },
         options: {
           ...chartDefaults,
+          scales: {
+            ...chartDefaults.scales,
+            x: {
+              ...chartDefaults.scales.x,
+              ticks: {
+                ...chartDefaults.scales.x.ticks,
+                autoSkip: false,
+                maxTicksLimit: 7,
+              },
+            },
+          },
           plugins: {
             ...chartDefaults.plugins,
             tooltip: {

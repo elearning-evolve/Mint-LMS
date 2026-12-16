@@ -986,6 +986,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$bars = array();
 		foreach ( $buckets as $bucket ) {
 			$bars[] = array(
+				'key'   => (string) ( $bucket['key'] ?? '' ),
 				'label' => (string) $bucket['label'],
 				'value' => 0,
 			);
@@ -1252,7 +1253,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	 */
 	public function getOverviewDashboard( ?int $authorId ): array {
 		$cacheKey = WpObjectCache::dashboardCacheKey(
-			'overview_dashboard_v4_' . ( null === $authorId ? 'all' : (string) $authorId )
+			'overview_dashboard_v5_' . ( null === $authorId ? 'all' : (string) $authorId )
 		);
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {

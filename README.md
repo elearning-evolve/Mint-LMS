@@ -112,6 +112,38 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.124
+
+- Restore clear mint hover on dashboard cards, tabs, week options, and Students/Enrolments tables.
+
+### 1.1.123
+
+- Dashboard finishing pass: calmer product UI (mint as accent only), cleaner cards/tables, refined hover.
+
+### 1.1.122
+
+- Dashboard text uses black ink instead of dark-green labels.
+
+### 1.1.121
+
+- Dashboard Mint-blue theme pass: stronger #98FBCB surfaces (less white), and clearly visible mint hover across Overview/Students/Enrolments/Sales.
+
+### 1.1.120
+
+- Dashboard visual system polish: mint page atmosphere, stronger hierarchy, elevated cards/panels, and refined Students/Enrolments/Sales tables.
+
+### 1.1.119
+
+- Dashboard hover polish: week options, Students/Enrolments/Sales table rows, and related cards show clear mint hover.
+
+### 1.1.118
+
+- Enrolments week picker and Live badge restyled to Mint (custom mint dropdown, no native blue select).
+
+### 1.1.117
+
+- Enrolments over time chart defaults to the current week with a week-range filter (e.g. Dec 10 – Dec 17 2026).
+
 ### 1.1.116
 
 - Admin header search is fully global: matches across courses, lessons, quizzes, questions, and course settings (balanced by type, not questions-only).

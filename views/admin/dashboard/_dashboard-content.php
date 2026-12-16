@@ -69,7 +69,8 @@ $boot = array(
 		'csvReady'          => __( 'CSV downloaded', 'mint-lms' ),
 		'exportEmpty'       => __( 'Nothing to export yet.', 'mint-lms' ),
 		'liveData'          => __( 'Live enrolment data', 'mint-lms' ),
-		'enrolNote'         => __( 'One bar per day from your real enrolments.', 'mint-lms' ),
+		'selectWeek'        => __( 'Select week', 'mint-lms' ),
+		'enrolNote'         => __( 'One bar per day for the selected week.', 'mint-lms' ),
 		'allCourses'        => __( 'All courses', 'mint-lms' ),
 		'newCourse'         => __( 'New course', 'mint-lms' ),
 		'studentsSub'       => __( 'Latest students and their progress', 'mint-lms' ),
@@ -148,6 +149,7 @@ if ( ! is_string( $boot_json ) ) {
 				</template>
 			</div>
 			<button type="button" class="mint-adash__btn mint-adash__btn--primary" @click="exportCsv()">
+				<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 3.5v9"/><path d="m6.5 9.5 3.5 3.5 3.5-3.5"/><path d="M4 15.5h12"/></svg>
 				<span x-text="i18n.exportCsv"></span>
 			</button>
 		</div>
@@ -216,7 +218,47 @@ if ( ! is_string( $boot_json ) ) {
 						<h2 x-text="i18n.enrolOverTime"></h2>
 						<p x-text="chartRangeText"></p>
 					</div>
-					<span class="mint-adash__pill mint-adash__pill--s" x-text="i18n.liveData"></span>
+					<div class="mint-adash__card-tools">
+						<div
+							class="mint-adash__week"
+							x-show="enrolWeeks.length"
+							x-cloak
+							@keydown.escape.window="enrolWeekOpen = false"
+							@click.outside="enrolWeekOpen = false"
+						>
+							<button
+								type="button"
+								class="mint-adash__week-btn"
+								:aria-expanded="enrolWeekOpen ? 'true' : 'false'"
+								aria-haspopup="listbox"
+								:aria-label="i18n.selectWeek"
+								@click="enrolWeekOpen = !enrolWeekOpen"
+							>
+								<span class="mint-adash__week-btn-label" x-text="activeEnrolWeek.label || i18n.selectWeek"></span>
+								<svg class="mint-adash__week-btn-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5 10 12.5 15 7.5"/></svg>
+							</button>
+							<div
+								class="mint-adash__week-menu"
+								x-show="enrolWeekOpen"
+								x-cloak
+								role="listbox"
+								:aria-label="i18n.selectWeek"
+							>
+								<template x-for="week in enrolWeeks" :key="week.id">
+									<button
+										type="button"
+										class="mint-adash__week-option"
+										role="option"
+										:aria-selected="week.id === enrolWeekKey ? 'true' : 'false'"
+										:class="{ 'is-on': week.id === enrolWeekKey }"
+										@click="setEnrolWeek(week.id)"
+										x-text="week.label"
+									></button>
+								</template>
+							</div>
+						</div>
+						<span class="mint-adash__pill mint-adash__pill--live" x-text="i18n.liveData"></span>
+					</div>
 				</div>
 				<div class="mint-adash__chart-wrap">
 					<canvas class="mint-adash__chart" x-ref="enrolChart" role="img" aria-label="<?php echo esc_attr__( 'Enrolments column chart', 'mint-lms' ); ?>"></canvas>
