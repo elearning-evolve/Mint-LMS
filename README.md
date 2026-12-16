@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.101
+
+- Quiz review makes incorrect attempts obvious: wrong picks use red (not mint), Incorrect badge is a clear red pill, and failed result banner uses a fail tone.
+
 ### 1.1.100
 
 - My Learning (Back to my courses) matches Mint Student Dashboard Simple Design v2 on a Mint canvas, with real attempt-based continue hero, stats, weekly chart, course cards, next steps, and coming up.

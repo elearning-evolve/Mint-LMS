@@ -1150,6 +1150,7 @@ document.addEventListener('alpine:init', () => {
           selected,
           isRight,
           isWrongPick: selected && !isRight,
+          isMissed: !selected && isRight,
           state,
         };
       });

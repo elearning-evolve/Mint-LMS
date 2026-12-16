@@ -1265,8 +1265,14 @@
 }
 
 #mint-lms-root.mint-lms-student .mint-s3-quiz-review__item.is-incorrect {
-  border-color: #e8b4b4;
-  background: #fff7f7;
+  border-color: #e07070;
+  background: #ffecec;
+}
+
+#mint-lms-root.mint-lms-student .mint-s3-quiz-review__badge.is-incorrect,
+#mint-lms-root.mint-lms-student .mint-s3-quiz-review__item.is-incorrect .mint-s3-quiz-review__badge {
+  color: #9b2c2c;
+  font-weight: 800;
 }
 
 #mint-lms-root.mint-lms-student .mint-s3-quiz-review__item.is-pending {
@@ -1316,8 +1322,8 @@
 }
 
 #mint-lms-root.mint-lms-student .mint-s3-quiz-review__choice.is-wrong {
-  border-color: #e8b4b4;
-  background: #fff7f7;
+  border-color: #e07070;
+  background: #ffecec;
 }
 
 #mint-lms-root.mint-lms-student .mint-s3-quiz-review__choice.is-missed {

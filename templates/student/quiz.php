@@ -95,7 +95,8 @@ if ( ! is_string( $quizBoot ) ) {
 	$quizBoot = '{}';
 }
 
-$q_tick = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
+$q_tick  = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
+$q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#9B2C2C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8"/></svg>';
 ?>
 <div
 	class="mint-lv-quiz"
@@ -171,14 +172,23 @@ $q_tick = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#
 							<div class="q-q" style="font-size:16px;margin:0 0 10px" x-html="questionPrompt(item.id)"></div>
 							<div class="mint-lv-quiz__review-meta">
 								<span class="q-chip" x-text="answerTypeLabel(item)"></span>
-								<span x-show="settings.correctIncorrectMarks !== false && !isEssayReview(item)" x-text="reviewBadge(item)"></span>
+								<span
+									class="mint-lv-quiz__verdict"
+									:class="reviewItemClass(item)"
+									x-show="settings.correctIncorrectMarks !== false && !isEssayReview(item)"
+									x-text="reviewBadge(item)"
+								></span>
 							</div>
 							<div class="q-opts" x-show="!isEssayReview(item) && item.optionRows && item.optionRows.length" style="margin-top:12px">
 								<template x-for="(opt, oi) in item.optionRows" :key="item.id + '-opt-' + oi">
-									<div class="q-o" :class="{ sel: opt.isRight || opt.isWrongPick }">
+									<div
+										class="q-o q-o--review"
+										:class="{ 'is-right': opt.isRight, 'is-wrong': opt.isWrongPick, 'is-missed': opt.isMissed }"
+									>
 										<span class="q-l" x-text="opt.key"></span>
 										<span class="q-txt" x-text="opt.label"></span>
 										<span class="q-tick" x-show="opt.isRight" style="opacity:1"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+										<span class="q-cross" x-show="opt.isWrongPick" style="opacity:1"><?php echo $q_cross; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 									</div>
 								</template>
 							</div>

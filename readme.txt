@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.100
+Stable tag: 1.1.101
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.101 =
+* Quiz review makes incorrect attempts obvious: wrong picks use red (not mint), Incorrect badge is a clear red pill, and failed result banner uses a fail tone.
 
 = 1.1.100 =
 * My Learning (Back to my courses) matches Mint Student Dashboard Simple Design v2 on a Mint canvas, with real attempt-based continue hero, stats, weekly chart, course cards, next steps, and coming up.
