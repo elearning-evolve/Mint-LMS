@@ -1572,10 +1572,12 @@
   padding: 0 26px;
   border-radius: 16px;
   border: 0;
-  background: #98FBCB;
-  color: #0F0E1A;
   font-size: 15px;
   font-weight: 700;
+}
+#mint-lms-root.mint-lms-student .lv-action .lv-cta:not(:disabled) {
+  background: #98FBCB;
+  color: #0F0E1A;
   cursor: pointer;
   box-shadow: 0 8px 18px -10px rgba(60, 200, 150, 0.9);
 }
@@ -1583,6 +1585,12 @@
   transform: translateY(-2px);
   background: #7EF2BD;
   box-shadow: 0 16px 28px -14px rgba(40, 180, 150, 0.95);
+}
+#mint-lms-root.mint-lms-student .lv-action .lv-cta:disabled {
+  background: #F3F8F6;
+  color: #8E8EA6;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 /* Overview Expand pill — center label + chevron (theme line-height was sinking content). */

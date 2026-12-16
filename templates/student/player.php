@@ -405,10 +405,11 @@ if ( ! is_string( $player_config_json ) ) {
 				$show_mark         = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
 				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;
 				$show_complete_ok  = $context->isCurrentLessonComplete && '' === $next_lesson_url;
-				$action_hidden     = $start_quiz_phase && ! $context->hasPassedQuiz;
+				// Hide lesson CTAs while quiz panel is open (attempt or already-passed).
+				$action_hidden = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
 				?>
 
-				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase">
+				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase || (quizRequired && hasPassedQuiz)">
 					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" hidden x-bind:hidden="!error" x-text="error"></p>
 
 					<?php if ( $can_act || $auto_path || $show_next_primary || $show_complete_ok ) : ?>

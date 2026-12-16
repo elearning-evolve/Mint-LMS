@@ -16,7 +16,7 @@ use MintLMS\Infrastructure\PostType\PostTypes;
 /** @var bool $quizHeading */
 $quiz          = $quiz ?? null;
 $quizRequired  = $quizRequired ?? false;
-$hasPassedQuiz = $hasPassedQuiz ?? true;
+$hasPassedQuiz = $hasPassedQuiz ?? false;
 $isEnrolled    = $isEnrolled ?? false;
 $isReviewMode  = ! empty( $isReviewMode );
 $quizHeading   = ! isset( $quizHeading ) || (bool) $quizHeading;
@@ -111,18 +111,34 @@ $q_tick = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#
 		</div>
 	<?php endif; ?>
 
-	<template x-if="hasPassed && !submitted && previewMode">
-		<div class="lv-ok">
-			<span x-text="mintLmsStudent.i18n.quizPassed"></span>
-		</div>
-	</template>
-
 	<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
 		<aside class="mint-lv-quiz__materials">
 			<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
 			<div style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
 		</aside>
 	<?php endif; ?>
+
+	<?php /* Already passed earlier: show continue/restart — never a dead take UI with a silent Submit. */ ?>
+	<template x-if="hasPassed && !submitted && !previewMode">
+		<div class="lv-result mint-s3-quiz-result--pass">
+			<div class="res-txt">
+				<b x-text="mintLmsStudent.i18n.quizPassed || 'Quiz passed.'"></b>
+			</div>
+			<div class="mint-lv-quiz__result-actions">
+				<button type="button" class="lv-cta" @click="continueAfterPass()">
+					<?php esc_html_e( 'Continue', 'mint-lms' ); ?>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+				</button>
+				<button type="button" class="lv-ghost" x-show="canRestart()" @click="retry()"><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>
+			</div>
+		</div>
+	</template>
+
+	<template x-if="hasPassed && !submitted && previewMode">
+		<div class="lv-ok">
+			<span x-text="mintLmsStudent.i18n.quizPassed"></span>
+		</div>
+	</template>
 
 	<template x-if="submitted">
 		<div class="lv-result" :class="resultToneClass()">
@@ -178,7 +194,7 @@ $q_tick = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#
 		</div>
 	</template>
 
-	<template x-if="!submitted">
+	<template x-if="!submitted && (!hasPassed || previewMode)">
 		<div class="mint-lv-quiz__take">
 			<div class="q-head">
 				<span class="q-chip"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>

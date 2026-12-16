@@ -110,8 +110,8 @@ document.addEventListener('alpine:init', () => {
     },
 
     showNextLessonCta() {
-      // Hide while the quiz attempt UI is open — Continue lives on the quiz result card.
-      if (this.quizPhase) {
+      // Quiz panel owns continue while open (attempt or already-passed).
+      if (this.quizPhase || (this.quizRequired && this.hasPassedQuiz)) {
         return false;
       }
       return this.isComplete && !!this.nextLessonUrl;
@@ -1008,7 +1008,11 @@ document.addEventListener('alpine:init', () => {
     },
 
     async submitQuiz(force = false) {
-      if (this.submitting || (this.hasPassed && !this.previewMode)) return;
+      // Only block in-flight / already-graded this session. A prior pass must not
+      // silently kill Submit while the take UI is still on screen (retake / reopen).
+      if (this.submitting || this.submitted) {
+        return;
+      }
       if (!force && !this.canSubmit()) {
         this.error = mintLmsStudent.i18n.answerRequired || 'Answer every question before submitting.';
         return;
