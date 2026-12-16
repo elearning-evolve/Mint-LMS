@@ -44,6 +44,8 @@ document.addEventListener('alpine:init', () => {
     watchNonce: config.watchNonce || null,
     autoComplete: !!config.autoComplete,
     nextLessonUrl: config.nextLessonUrl || '',
+    railCollapsed: !!config.railCollapsed,
+    openSectionId: config.openSectionId ?? null,
     sidebarOpen: false,
     marking: false,
     error: '',

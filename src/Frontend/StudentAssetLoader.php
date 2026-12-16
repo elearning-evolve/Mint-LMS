@@ -31,9 +31,16 @@ final class StudentAssetLoader {
 		}
 
 		wp_enqueue_style(
+			'mint-lms-student-font',
+			'https://api.fontshare.com/v2/css?f%5B%5D=general-sans@400,500,600,700&display=swap',
+			array(),
+			null // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion -- Third-party font CDN.
+		);
+
+		wp_enqueue_style(
 			'mint-lms-student',
 			MINTLMS_URL . 'assets/dist/student.css',
-			array(),
+			array( 'mint-lms-student-font' ),
 			MINTLMS_VERSION
 		);
 

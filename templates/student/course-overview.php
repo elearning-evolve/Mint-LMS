@@ -35,8 +35,13 @@ $outline = isset( $contentOutline ) && is_array( $contentOutline )
 	: ( is_array( $overview->contentOutline ) ? $overview->contentOutline : array() );
 
 $lessonPlayerUrls = array();
+$group_count      = 0;
+$lesson_count     = 0;
+$quiz_count       = 0;
 foreach ( $outline as $section ) {
+	++$group_count;
 	foreach ( $section['lessons'] as $lesson ) {
+		++$lesson_count;
 		$lessonPlayerUrls[ (int) $lesson['id'] ] = add_query_arg(
 			array(
 				'mint_course' => (string) $overview->courseId,
@@ -44,104 +49,86 @@ foreach ( $outline as $section ) {
 			),
 			$playerUrl
 		);
+		$quiz_count += count( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() );
 	}
 }
 
+$done_count = count( $overview->completedLessonIds );
+$ring_circ  = 389.56;
+$ring_off   = $ring_circ - ( $ring_circ * ( max( 0, min( 100, $pct ) ) / 100 ) );
+
 $showCta = $overview->isEnrolled || $overview->isEditorPreview || $overview->canEnroll || ( 'paid' === $overview->enrollmentType && '' !== $purchaseUrl ) || ! $overview->isLoggedIn;
+
+$cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $overview->progressPct > 0 )
+	? __( 'Continue lesson', 'mint-lms' )
+	: __( 'Start course', 'mint-lms' );
 ?>
 
 <?php if ( '' !== $enrollMessage ) : ?>
-	<div class="mint-s3-wrap mint-mb-4" style="padding-bottom: 0">
-		<div class="mint-rounded-lg mint-border mint-border-success/20 mint-bg-success-wash mint-px-4 mint-py-3 mint-text-sm mint-font-medium mint-text-success" role="status"><?php echo esc_html( $enrollMessage ); ?></div>
+	<div class="wrap" style="padding-bottom:0">
+		<div class="course-tip show" role="status"><?php echo esc_html( $enrollMessage ); ?></div>
 	</div>
 <?php endif; ?>
 <?php if ( isset( $_GET['mint_enroll_error'] ) ) : // phpcs:ignore WordPress.Security.NonceVerification.Recommended ?>
-	<div class="mint-s3-wrap mint-mb-4" style="padding-bottom: 0">
-		<div class="mint-rounded-lg mint-border mint-border-danger/20 mint-bg-danger-wash mint-px-4 mint-py-3 mint-text-sm mint-font-medium mint-text-danger" role="alert"><?php esc_html_e( 'Unable to enroll. This course may require purchase or manual enrollment.', 'mint-lms' ); ?></div>
+	<div class="wrap" style="padding-bottom:0">
+		<div class="course-tip show" role="alert"><?php esc_html_e( 'Unable to enroll. This course may require purchase or manual enrollment.', 'mint-lms' ); ?></div>
 	</div>
 <?php endif; ?>
 
-<div
-	class="mint-s3-wrap"
-	x-data="mintCourseOverview({})"
->
-	<?php /* S3 hero card — max-width 620px, padding 32/36/40, centered */ ?>
-	<article class="mint-s3-hero">
-		<h1 class="mint-m-0 mint-text-[32px] mint-font-semibold mint-leading-[38px] mint-tracking-[-0.03em] mint-text-ink">
-			<?php echo esc_html( $overview->title ); ?>
-		</h1>
-
-		<?php if ( '' !== $featuredUrl ) : ?>
-			<div class="mint-s3-hero__media">
-				<img
-					src="<?php echo esc_url( $featuredUrl ); ?>"
-					alt="<?php echo esc_attr( $overview->title ); ?>"
-				/>
-			</div>
-		<?php endif; ?>
-
-		<?php if ( '' !== $overview->authorName || '' !== $categoryName ) : ?>
-			<div class="mint-mt-[18px] mint-text-sm mint-text-[#5C5C77]">
-				<?php if ( '' !== $overview->authorName ) : ?>
-					<?php esc_html_e( 'Written by', 'mint-lms' ); ?>
-					<span class="mint-font-medium mint-text-ink mint-underline"><?php echo esc_html( $overview->authorName ); ?></span>
-				<?php endif; ?>
-				<?php if ( '' !== $categoryName ) : ?>
-					<?php if ( '' !== $overview->authorName ) : ?>
-						<?php echo esc_html( ' ' . __( 'in', 'mint-lms' ) . ' ' ); ?>
-					<?php endif; ?>
-					<span class="mint-font-medium mint-text-ink mint-underline"><?php echo esc_html( $categoryName ); ?></span>
-				<?php endif; ?>
-			</div>
-		<?php endif; ?>
-
-		<?php if ( '' !== $overview->description ) : ?>
-			<div class="mint-course-overview__description mint-mt-4 mint-max-w-full mint-text-[15px] mint-leading-6 mint-text-[#33334A] [&_p]:mint-mb-3 [&_p:last-child]:mint-mb-0">
-				<?php echo wp_kses_post( wpautop( $overview->description ) ); ?>
-			</div>
-		<?php endif; ?>
-
-		<div class="mint-mt-5 mint-flex mint-flex-wrap mint-items-center mint-gap-3.5 mint-rounded-[10px] mint-bg-[#F1FFF9] mint-px-4 mint-py-3">
-			<div class="mint-h-2 mint-min-w-[120px] mint-flex-1 mint-overflow-hidden mint-rounded-full mint-bg-[#DFF7EB]">
-				<div class="mint-h-full mint-rounded-full mint-bg-cta-ink" style="width: <?php echo esc_attr( (string) absint( $pct ) ); ?>%"></div>
-			</div>
-			<div class="mint-whitespace-nowrap mint-text-[13px] mint-font-bold mint-uppercase mint-tracking-[0.04em] mint-text-ink">
-				<?php
-				printf(
-					/* translators: %d: progress percentage */
-					esc_html__( '%d%% COMPLETE', 'mint-lms' ),
-					absint( $pct )
-				);
-				?>
-			</div>
-			<?php if ( is_string( $overview->lastActivityLabel ) && '' !== $overview->lastActivityLabel ) : ?>
-				<div class="mint-whitespace-nowrap mint-text-[13px] mint-text-[#5C5C77]">
+<div class="wrap" x-data="mintCourseOverview({})">
+	<section class="hero">
+		<div>
+			<span class="eyebrow"><i></i><?php esc_html_e( 'Course preview', 'mint-lms' ); ?></span>
+			<h1><?php echo esc_html( $overview->title ); ?></h1>
+			<?php if ( '' !== $overview->authorName ) : ?>
+				<p class="hero-by"><?php esc_html_e( 'by', 'mint-lms' ); ?> <b><?php echo esc_html( $overview->authorName ); ?></b></p>
+			<?php endif; ?>
+			<div class="chips">
+				<span class="chipx">
 					<?php
-					printf(
-						/* translators: %s: last activity datetime */
-						esc_html__( 'Last activity on %s', 'mint-lms' ),
-						esc_html( $overview->lastActivityLabel )
+					echo esc_html(
+						sprintf(
+							/* translators: %d: lesson group count */
+							_n( '%d lesson group', '%d lesson groups', $group_count, 'mint-lms' ),
+							$group_count
+						)
 					);
 					?>
-				</div>
-			<?php endif; ?>
-		</div>
-
-		<?php if ( $showCta ) : ?>
-			<div class="mint-mt-4 mint-flex mint-flex-wrap mint-gap-3">
-				<?php if ( $overview->isEnrolled || $overview->isEditorPreview ) : ?>
-					<a href="<?php echo esc_url( $continueUrl ); ?>" class="mint-inline-flex mint-h-[42px] mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-bg-cta mint-px-[18px] mint-text-sm mint-font-bold mint-text-ink mint-no-underline hover:mint-bg-cta-hover focus-visible:mint-outline-none focus-visible:mint-shadow-[0_0_0_3px_rgba(15,14,26,0.35)]">
+				</span>
+				<span class="chipx">
 					<?php
-						echo $overview->isEnrolled && null !== $overview->progressPct && $overview->progressPct > 0
-							? esc_html__( 'Continue lesson', 'mint-lms' )
-							: esc_html__( 'Start course', 'mint-lms' );
+					echo esc_html(
+						sprintf(
+							/* translators: %d: lesson count */
+							_n( '%d lesson', '%d lessons', $lesson_count, 'mint-lms' ),
+							$lesson_count
+						)
+					);
 					?>
+				</span>
+				<span class="chipx">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %d: quiz count */
+							_n( '%d quiz', '%d quizzes', $quiz_count, 'mint-lms' ),
+							$quiz_count
+						)
+					);
+					?>
+				</span>
+			</div>
+			<?php if ( $showCta ) : ?>
+				<?php if ( $overview->isEnrolled || $overview->isEditorPreview ) : ?>
+					<a href="<?php echo esc_url( $continueUrl ); ?>" class="cta mint-no-underline">
+						<?php echo esc_html( $cta_label ); ?>
+						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
 					</a>
 				<?php elseif ( $overview->canEnroll ) : ?>
-					<a href="<?php echo esc_url( $enrollUrl ); ?>" class="mint-inline-flex mint-h-[42px] mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-bg-cta mint-px-[18px] mint-text-sm mint-font-bold mint-text-ink mint-no-underline hover:mint-bg-cta-hover focus-visible:mint-outline-none focus-visible:mint-shadow-[0_0_0_3px_rgba(15,14,26,0.35)]"><?php esc_html_e( 'Enroll for free', 'mint-lms' ); ?></a>
+					<a href="<?php echo esc_url( $enrollUrl ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Enroll for free', 'mint-lms' ); ?></a>
 				<?php elseif ( 'paid' === $overview->enrollmentType && '' !== $purchaseUrl ) : ?>
-					<a href="<?php echo esc_url( $purchaseUrl ); ?>" class="mint-inline-flex mint-h-[42px] mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-bg-cta mint-px-[18px] mint-text-sm mint-font-bold mint-text-ink mint-no-underline hover:mint-bg-cta-hover focus-visible:mint-outline-none focus-visible:mint-shadow-[0_0_0_3px_rgba(15,14,26,0.35)]">
-					<?php
+					<a href="<?php echo esc_url( $purchaseUrl ); ?>" class="cta mint-no-underline">
+						<?php
 						echo '' !== $productPrice
 							? esc_html(
 								sprintf(
@@ -151,196 +138,149 @@ $showCta = $overview->isEnrolled || $overview->isEditorPreview || $overview->can
 								)
 							)
 							: esc_html__( 'Buy course', 'mint-lms' );
-					?>
+						?>
 					</a>
 				<?php elseif ( ! $overview->isLoggedIn ) : ?>
-					<a href="<?php echo esc_url( wp_login_url( get_permalink() ? get_permalink() : home_url( '/' ) ) ); ?>" class="mint-inline-flex mint-h-[42px] mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-bg-cta mint-px-[18px] mint-text-sm mint-font-bold mint-text-ink mint-no-underline hover:mint-bg-cta-hover focus-visible:mint-outline-none focus-visible:mint-shadow-[0_0_0_3px_rgba(15,14,26,0.35)]"><?php esc_html_e( 'Log in to enroll', 'mint-lms' ); ?></a>
+					<a href="<?php echo esc_url( wp_login_url( get_permalink() ? get_permalink() : home_url( '/' ) ) ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Log in to enroll', 'mint-lms' ); ?></a>
 				<?php endif; ?>
-			</div>
-		<?php endif; ?>
-	</article>
-
-	<?php /* S3 course content — max-width 960px, padding 36/48/48 */ ?>
-	<section class="mint-s3-content">
-		<div>
-			<h2 class="mint-m-0 mint-text-xl mint-font-semibold mint-tracking-[-0.02em] mint-text-ink"><?php esc_html_e( 'Course content', 'mint-lms' ); ?></h2>
-			<p class="mint-m-0 mint-mt-1 mint-text-sm mint-text-[#33334A]"><?php esc_html_e( "Here's how your course is put together — open a lesson group to see its lessons, open a lesson to see its quiz.", 'mint-lms' ); ?></p>
+			<?php endif; ?>
 		</div>
+		<div class="ringbox">
+			<div class="ring">
+				<svg viewBox="0 0 150 150" aria-hidden="true">
+					<circle class="ring-bg" cx="75" cy="75" r="62"></circle>
+					<circle class="ring-fg" cx="75" cy="75" r="62" stroke-dasharray="<?php echo esc_attr( (string) $ring_circ ); ?>" stroke-dashoffset="<?php echo esc_attr( (string) $ring_off ); ?>"></circle>
+				</svg>
+				<div class="ring-txt"><b><?php echo esc_html( (string) $pct ); ?>%</b><span><?php esc_html_e( 'complete', 'mint-lms' ); ?></span></div>
+			</div>
+			<div class="ring-foot">
+				<?php
+				printf(
+					/* translators: 1: completed lessons, 2: total lessons */
+					esc_html__( '%1$d of %2$d lessons done', 'mint-lms' ),
+					(int) $done_count,
+					(int) $lesson_count
+				);
+				?>
+			</div>
+		</div>
+	</section>
+
+	<?php if ( '' !== $featuredUrl ) : ?>
+		<div class="content" style="margin-top:18px">
+			<div style="aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:1px solid var(--line)">
+				<img src="<?php echo esc_url( $featuredUrl ); ?>" alt="<?php echo esc_attr( $overview->title ); ?>" style="width:100%;height:100%;object-fit:cover;display:block" />
+			</div>
+		</div>
+	<?php endif; ?>
+
+	<?php if ( '' !== $overview->description ) : ?>
+		<section class="content">
+			<div class="mint-course-overview__description" style="font-size:15px;line-height:1.6;color:var(--ink-2)">
+				<?php echo wp_kses_post( wpautop( $overview->description ) ); ?>
+			</div>
+		</section>
+	<?php endif; ?>
+
+	<section class="content">
+		<div class="sec-t"><?php esc_html_e( 'Course content', 'mint-lms' ); ?></div>
+		<div class="sec-s"><?php esc_html_e( "Here's how your course is put together. Open a lesson group to see its lessons, open a lesson to see its quiz.", 'mint-lms' ); ?></div>
 
 		<?php if ( ! $overview->curriculumVisible ) : ?>
-			<div class="mint-mt-[18px] mint-rounded-xl mint-border mint-border-[#E4E1F0] mint-bg-[#FAFCFB] mint-px-5 mint-py-6 mint-text-center mint-text-sm mint-text-[#5C5C77]">
-				<?php esc_html_e( 'Enroll to see the lessons in this course.', 'mint-lms' ); ?>
-			</div>
+			<div class="course-tip show" role="status"><?php esc_html_e( 'Enroll to see the lessons in this course.', 'mint-lms' ); ?></div>
 		<?php elseif ( array() === $outline ) : ?>
-			<div class="mint-mt-[18px] mint-rounded-xl mint-border mint-border-[#E4E1F0] mint-bg-[#FAFCFB] mint-px-5 mint-py-6 mint-text-center mint-text-sm mint-text-[#5C5C77]">
-				<?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?>
-			</div>
+			<div class="course-tip show" role="status"><?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?></div>
 		<?php else : ?>
-			<div class="mint-s3-curriculum">
+			<div class="content-box" id="courseTree">
 				<?php
+				$gi = 0;
 				foreach ( $outline as $section ) :
+					++$gi;
 					$sectionId    = (int) ( $section['id'] ?? 0 );
 					$sectionKey   = 'sec-' . $sectionId;
 					$sectionTitle = (string) ( $section['title'] ?? '' );
-					$sectionMeta  = (string) ( $section['meta'] ?? '' );
 					$lessons      = is_array( $section['lessons'] ?? null ) ? $section['lessons'] : array();
 					$isUngrouped  = 0 === $sectionId;
+					$sec_quizzes  = 0;
+					foreach ( $lessons as $lesson_row ) {
+						$sec_quizzes += count( is_array( $lesson_row['quizzes'] ?? null ) ? $lesson_row['quizzes'] : array() );
+					}
+					$sec_meta = sprintf(
+						/* translators: %d: lesson count in group */
+						_n( '%d lesson', '%d lessons', count( $lessons ), 'mint-lms' ),
+						count( $lessons )
+					);
+					if ( $sec_quizzes > 0 ) {
+						$sec_meta .= ' · ' . sprintf(
+							/* translators: %d: quiz count in group */
+							_n( '%d quiz', '%d quizzes', $sec_quizzes, 'mint-lms' ),
+							$sec_quizzes
+						);
+					}
 					?>
-					<div class="mint-s3-section">
+					<section class="ov-grp" :class="{ 'open': isOpen('<?php echo esc_js( $sectionKey ); ?>') }">
 						<?php if ( ! $isUngrouped ) : ?>
-						<div class="mint-s3-row">
-							<span class="mint-s3b-stack__icon" aria-hidden="true">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-							</span>
-							<div class="mint-s3b-stack__quiz-copy">
-								<div class="mint-s3b-stack__quiz-title"><?php echo esc_html( $sectionTitle ); ?></div>
-								<div class="mint-s3b-stack__quiz-meta">
-									<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Lesson Group', 'mint-lms' ); ?></span>
-									<span><?php echo esc_html( $sectionMeta ); ?></span>
-								</div>
-							</div>
 							<button
+								class="ov-h"
 								type="button"
-								class="mint-s3-expand"
-								@click.stop="toggle('<?php echo esc_js( $sectionKey ); ?>')"
+								@click="toggle('<?php echo esc_js( $sectionKey ); ?>')"
 								:aria-expanded="isOpen('<?php echo esc_js( $sectionKey ); ?>') ? 'true' : 'false'"
 							>
-								<span x-text="isOpen('<?php echo esc_js( $sectionKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-								<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-									<path :d="isOpen('<?php echo esc_js( $sectionKey ); ?>') ? 'M5.5 12 10 7.5 14.5 12' : 'M5.5 8 10 12.5 14.5 8'" d="M5.5 8 10 12.5 14.5 8" />
-								</svg>
+								<span class="ov-n"><?php echo esc_html( (string) $gi ); ?></span>
+								<span class="ov-ht">
+									<b><?php echo esc_html( $sectionTitle ); ?></b>
+									<span><?php echo esc_html( $sec_meta ); ?></span>
+								</span>
+								<span class="ov-pill">
+									<span x-text="isOpen('<?php echo esc_js( $sectionKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
+									<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+								</span>
 							</button>
-						</div>
 						<?php endif; ?>
-
-						<div class="mint-s3-section__body" <?php echo $isUngrouped ? '' : 'x-show="isOpen(\'' . esc_js( $sectionKey ) . '\')" x-cloak'; ?>>
-							<?php if ( array() === $lessons ) : ?>
-								<p class="mint-m-0 mint-px-2 mint-py-2 mint-text-sm mint-text-[#5C5C77]"><?php esc_html_e( 'No lessons in this lesson group yet.', 'mint-lms' ); ?></p>
-							<?php endif; ?>
+						<ol class="ov-list" <?php echo $isUngrouped ? 'style="display:block"' : 'x-show="isOpen(\'' . esc_js( $sectionKey ) . '\')" x-cloak'; ?>>
 							<?php
+							$li = 0;
 							foreach ( $lessons as $lesson ) :
+								++$li;
 								$lessonId    = (int) ( $lesson['id'] ?? 0 );
-								$lessonKey   = $sectionKey . '-les-' . $lessonId;
 								$lessonTitle = (string) ( $lesson['title'] ?? '' );
-								$lessonMeta  = (string) ( $lesson['meta'] ?? '' );
 								$lessonUrl   = $lessonPlayerUrls[ $lessonId ] ?? $continueUrl;
 								$accessible  = ! empty( $lesson['accessible'] );
 								$quizzes     = is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array();
+								$q_count     = 0;
+								foreach ( $quizzes as $quiz_row ) {
+									$q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
+								}
 								?>
-								<div class="mint-s3-rail--lesson">
-									<div class="mint-s3-lesson">
-										<div class="mint-s3-row">
-											<span class="mint-s3b-stack__icon" aria-hidden="true">
-												<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-											</span>
-											<div class="mint-s3b-stack__quiz-copy">
-												<div class="mint-s3b-stack__quiz-title">
-													<?php if ( $accessible ) : ?>
-														<a href="<?php echo esc_url( $lessonUrl ); ?>" class="mint-no-underline mint-text-inherit"><?php echo esc_html( $lessonTitle ); ?></a>
-													<?php else : ?>
-														<?php echo esc_html( $lessonTitle ); ?>
-													<?php endif; ?>
-												</div>
-												<div class="mint-s3b-stack__quiz-meta">
-													<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
-													<span><?php echo esc_html( $lessonMeta ); ?></span>
-												</div>
-											</div>
-											<?php if ( array() !== $quizzes ) : ?>
-												<button
-													type="button"
-													class="mint-s3-expand"
-													@click.stop="toggle('<?php echo esc_js( $lessonKey ); ?>')"
-													:aria-expanded="isOpen('<?php echo esc_js( $lessonKey ); ?>') ? 'true' : 'false'"
-												>
-													<span x-text="isOpen('<?php echo esc_js( $lessonKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-													<svg width="10" height="10" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-														<path :d="isOpen('<?php echo esc_js( $lessonKey ); ?>') ? 'M5.5 12 10 7.5 14.5 12' : 'M5.5 8 10 12.5 14.5 8'" d="M5.5 8 10 12.5 14.5 8" />
-													</svg>
-												</button>
-											<?php endif; ?>
-										</div>
-
-										<?php if ( array() !== $quizzes ) : ?>
-											<div class="mint-s3-lesson__body" x-show="isOpen('<?php echo esc_js( $lessonKey ); ?>')" x-cloak>
-												<?php
-												foreach ( $quizzes as $quiz ) :
-													$quizId    = (int) ( $quiz['id'] ?? 0 );
-													$quizKey   = $lessonKey . '-quiz-' . $quizId;
-													$quizTitle = (string) ( $quiz['title'] ?? '' );
-													$quizUrl   = $quizId > 0 && $lessonId > 0
-														? add_query_arg(
-															array(
-																'mint_course' => (string) $overview->courseId,
-																'mint_lesson' => (string) $lessonId,
-																'mint_quiz'   => (string) $quizId,
-															),
-															$playerUrl
-														)
-														: '';
-													$quizMeta  = (string) ( $quiz['meta'] ?? '' );
-													$questions = is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
-													?>
-													<div class="mint-s3-rail--quiz">
-														<div class="mint-s3-quiz">
-															<div class="mint-s3-row">
-																<span class="mint-s3b-stack__icon mint-s3b-stack__icon--quiz" aria-hidden="true">
-																	<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-																</span>
-																<div class="mint-s3b-stack__quiz-copy">
-																	<div class="mint-s3b-stack__quiz-title">
-																		<?php if ( '' !== $quizUrl ) : ?>
-																			<a href="<?php echo esc_url( $quizUrl ); ?>" class="mint-s3-quiz-name-link"><?php echo esc_html( $quizTitle ); ?></a>
-																		<?php else : ?>
-																			<?php echo esc_html( $quizTitle ); ?>
-																		<?php endif; ?>
-																	</div>
-																	<div class="mint-s3b-stack__quiz-meta">
-																		<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
-																		<span><?php echo esc_html( $quizMeta ); ?></span>
-																	</div>
-																</div>
-																<?php if ( array() !== $questions ) : ?>
-																	<button
-																		type="button"
-																		class="mint-s3-expand"
-																		@click.stop="toggle('<?php echo esc_js( $quizKey ); ?>')"
-																		:aria-expanded="isOpen('<?php echo esc_js( $quizKey ); ?>') ? 'true' : 'false'"
-																	>
-																		<span x-text="isOpen('<?php echo esc_js( $quizKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-																		<svg width="9" height="9" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-																			<path :d="isOpen('<?php echo esc_js( $quizKey ); ?>') ? 'M5.5 12 10 7.5 14.5 12' : 'M5.5 8 10 12.5 14.5 8'" d="M5.5 8 10 12.5 14.5 8" />
-																		</svg>
-																	</button>
-																<?php endif; ?>
-															</div>
-															<?php if ( array() !== $questions ) : ?>
-																<div class="mint-s3-quiz__body" x-show="isOpen('<?php echo esc_js( $quizKey ); ?>')" x-cloak>
-																	<?php foreach ( $questions as $question ) : ?>
-																		<div class="mint-s3-row mint-s3-row--nested">
-																			<span class="mint-s3b-stack__icon mint-s3b-stack__icon--quiz" aria-hidden="true">
-																				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-																			</span>
-																			<div class="mint-s3b-stack__quiz-copy">
-																				<div class="mint-s3b-stack__quiz-title"><?php echo esc_html( (string) ( $question['text'] ?? '' ) ); ?></div>
-																				<div class="mint-s3b-stack__quiz-meta">
-																					<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
-																				</div>
-																			</div>
-																		</div>
-																	<?php endforeach; ?>
-																</div>
-															<?php endif; ?>
-														</div>
-													</div>
-												<?php endforeach; ?>
-											</div>
-										<?php endif; ?>
-									</div>
-								</div>
+								<li
+									class="ov-row<?php echo $accessible ? '' : ' locked'; ?>"
+									<?php if ( $accessible ) : ?>
+										role="link"
+										tabindex="0"
+										onclick="window.location.href=<?php echo esc_attr( wp_json_encode( $lessonUrl ) ); ?>"
+										onkeydown="if(event.key==='Enter'){window.location.href=<?php echo esc_attr( wp_json_encode( $lessonUrl ) ); ?>}"
+									<?php else : ?>
+										aria-disabled="true"
+										data-tip="<?php echo esc_attr__( 'Complete the previous lesson first', 'mint-lms' ); ?>"
+									<?php endif; ?>
+								>
+									<span class="ov-i"><?php echo esc_html( (string) $li ); ?></span>
+									<span class="ov-t"><?php echo esc_html( $lessonTitle ); ?></span>
+									<?php if ( array() !== $quizzes ) : ?>
+										<span class="ov-q">
+											<?php
+											printf(
+												/* translators: %d: question count */
+												esc_html( _n( '%d question, Quiz', '%d questions, Quiz', max( 1, $q_count ), 'mint-lms' ) ),
+												(int) max( 1, $q_count )
+											);
+											?>
+										</span>
+									<?php endif; ?>
+								</li>
 							<?php endforeach; ?>
-						</div>
-					</div>
+						</ol>
+					</section>
 				<?php endforeach; ?>
 			</div>
 		<?php endif; ?>

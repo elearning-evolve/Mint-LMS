@@ -31,19 +31,53 @@ $completedIds     = $context->completedLessonIds;
 $lesson           = $context->currentLesson;
 $pct              = (int) round( $context->progressPct );
 $orderedLessonIds = array();
-foreach ( $context->structure->sections as $section ) {
+$total_lessons    = 0;
+$done_lessons     = count( $completedIds );
+$prev_title       = '';
+$current_section  = '';
+$lesson_index     = 0;
+$section_index    = 0;
+$open_section_id  = null;
+
+foreach ( $context->structure->sections as $si => $section ) {
 	foreach ( $section->lessons as $sectionLesson ) {
 		$orderedLessonIds[] = (int) $sectionLesson->id;
+		++$total_lessons;
+		if ( (int) $sectionLesson->id === (int) $lesson->id ) {
+			$lesson_index    = $total_lessons;
+			$current_section = '' !== trim( $section->title ) ? $section->title : __( 'Course', 'mint-lms' );
+			$open_section_id = (int) $section->id;
+			$section_index   = (int) $si;
+		}
 	}
 }
+
+if ( null !== $context->previousLessonId ) {
+	foreach ( $context->structure->sections as $section ) {
+		foreach ( $section->lessons as $sectionLesson ) {
+			if ( (int) $sectionLesson->id === (int) $context->previousLessonId ) {
+				$prev_title = $sectionLesson->title;
+				break 2;
+			}
+		}
+	}
+}
+
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only focus flag for student player UX.
 $mint_focus       = isset( $_GET['mint_focus'] ) ? sanitize_key( wp_unslash( (string) $_GET['mint_focus'] ) ) : '';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only quiz deep-link.
 $mint_quiz_param  = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
 $start_quiz_phase = ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
 $next_lesson_url  = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
+$leave_url        = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
+$glyphs           = array(
+	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
+	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
+	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
+);
 ?>
 <div
+	class="lview"
 	x-data="mintCoursePlayer({
 		courseId: <?php echo (int) $context->courseId; ?>,
 		lessonId: <?php echo (int) $lesson->id; ?>,
@@ -59,212 +93,93 @@ $next_lesson_url  = null !== $context->nextLessonId ? $lessonUrl( (int) $context
 		videoProgression: <?php echo $videoProgression ? 'true' : 'false'; ?>,
 		watchNonce: <?php echo $videoProgression ? wp_json_encode( wp_create_nonce( VideoWatchNonce::action( (int) $lesson->id ) ) ) : 'null'; ?>,
 		autoComplete: <?php echo ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) ? 'true' : 'false'; ?>,
-		nextLessonUrl: <?php echo wp_json_encode( $next_lesson_url ); ?>
+		nextLessonUrl: <?php echo wp_json_encode( $next_lesson_url ); ?>,
+		railCollapsed: false,
+		openSectionId: <?php echo null !== $open_section_id ? (int) $open_section_id : 'null'; ?>
 	})"
 >
 	<?php if ( ! empty( $context->isStudentPreview ) ) : ?>
-		<div class="mint-border-b mint-border-rule mint-bg-bg mint-px-4 sm:mint-px-6 mint-py-2.5">
-			<div class="mint-mx-auto mint-flex mint-max-w-content mint-items-center mint-justify-between mint-gap-3 mint-text-sm">
-				<span class="mint-font-medium mint-text-ink"><?php esc_html_e( 'Student preview', 'mint-lms' ); ?></span>
-				<?php if ( is_string( $leaveUrl ?? null ) && '' !== $leaveUrl ) : ?>
-					<a href="<?php echo esc_url( $leaveUrl ); ?>" class="mint-font-medium mint-text-accent mint-no-underline hover:mint-underline"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a>
-				<?php endif; ?>
-			</div>
-		</div>
+		<div class="banner"><span></span><span><?php esc_html_e( 'Student preview', 'mint-lms' ); ?><?php if ( '' !== $leave_url ) : ?> — <a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a><?php endif; ?></span></div>
 	<?php elseif ( ! empty( $context->isReviewMode ) ) : ?>
-		<div class="mint-border-b mint-border-rule mint-bg-accent-wash mint-px-4 sm:mint-px-6 mint-py-2.5">
-			<div class="mint-mx-auto mint-max-w-content mint-text-sm mint-font-medium mint-text-accent">
-				<?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?>
-			</div>
-		</div>
+		<div class="banner"><span></span><span><?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?></span></div>
 	<?php endif; ?>
-	<div class="mint-border-b mint-border-rule mint-bg-bg mint-px-4 sm:mint-px-6 mint-py-4">
-		<div class="mint-mx-auto mint-flex mint-max-w-content mint-flex-col mint-gap-4 sm:mint-flex-row sm:mint-items-center sm:mint-justify-between">
-			<div class="mint-flex mint-min-w-0 mint-items-center mint-gap-2 mint-text-sm">
-				<a href="<?php echo esc_url( $dashboardUrl ); ?>" class="mint-truncate mint-font-medium mint-text-ink-2 hover:mint-text-accent mint-no-underline mint-transition-colors mint-duration-hover"><?php echo esc_html( $context->courseTitle ); ?></a>
-				<svg class="mint-h-3.5 mint-w-3.5 mint-shrink-0 mint-text-ink-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-				<span class="mint-truncate mint-font-medium mint-text-ink"><?php echo esc_html( $lesson->title ); ?></span>
-			</div>
-			<?php if ( ( $context->isEnrolled || ! empty( $context->isStudentPreview ) ) && empty( $context->isReviewMode ) ) : ?>
-				<div class="mint-flex mint-min-w-[200px] mint-flex-col mint-gap-1.5 sm:mint-w-48">
-					<span class="mint-text-xs mint-font-medium mint-text-ink-3" x-text="Math.round(progressPct) + '% complete'"></span>
-					<progress
-						class="mint-block mint-h-1.5 mint-w-full mint-appearance-none mint-overflow-hidden mint-rounded-full mint-bg-bg-track [&::-moz-progress-bar]:mint-rounded-full [&::-moz-progress-bar]:mint-bg-accent [&::-webkit-progress-bar]:mint-rounded-full [&::-webkit-progress-bar]:mint-bg-bg-track [&::-webkit-progress-value]:mint-rounded-full [&::-webkit-progress-value]:mint-bg-accent"
-						:value="Math.round(progressPct)"
-						max="100"
-						aria-label="<?php esc_attr_e( 'Course progress', 'mint-lms' ); ?>"
-					></progress>
-				</div>
-			<?php endif; ?>
-		</div>
+
+	<div class="lv-top">
+		<a class="lv-back mint-no-underline" href="<?php echo esc_url( $leave_url ); ?>">
+			<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 4.5-6 5.5 6 5.5"/></svg>
+			<?php esc_html_e( 'Course', 'mint-lms' ); ?>
+		</a>
+		<nav class="lv-crumb" aria-label="<?php esc_attr_e( 'Breadcrumb', 'mint-lms' ); ?>">
+			<span id="lvGroup"><?php echo esc_html( $current_section ); ?></span>
+			<span class="lv-sl" aria-hidden="true">&#8250;</span>
+			<b><?php echo esc_html( $lesson->title ); ?></b>
+		</nav>
 	</div>
 
-	<div class="mint-mx-auto mint-grid mint-max-w-content mint-grid-cols-1 mint-gap-8 mint-px-4 mint-py-8 sm:mint-px-6 lg:mint-grid-cols-[1fr_280px]">
-
-		<main class="mint-min-w-0">
-
-			<?php if ( $showVideoBefore ) : ?>
-				<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
-				</div>
-			<?php endif; ?>
-
-			<h1 class="mint-mt-6 mint-text-h2 mint-font-semibold mint-text-ink mint-tracking-tight"><?php echo esc_html( $lesson->title ); ?></h1>
-
-			<?php if ( '' !== $lesson->content ) : ?>
-				<div class="mint-mt-4 mint-text-prose mint-text-ink-2 [&_p]:mint-mb-4 [&_p:last-child]:mint-mb-0">
-					<?php echo wp_kses_post( wpautop( $lesson->content ) ); ?>
-				</div>
-			<?php endif; ?>
-
-			<?php if ( is_string( $attachmentUrl ) && '' !== $attachmentUrl ) : ?>
-				<div class="mint-mt-6 mint-mb-6">
-					<a href="<?php echo esc_url( $attachmentUrl ); ?>" class="mint-inline-flex mint-items-center mint-gap-2 mint-h-control mint-px-4 mint-text-sm mint-font-medium mint-rounded-md mint-border mint-border-control mint-bg-bg mint-text-ink hover:mint-bg-bg-hover mint-transition-colors mint-duration-hover mint-no-underline" download>
-						<svg class="mint-h-4 mint-w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-						<?php esc_html_e( 'Download attachment', 'mint-lms' ); ?>
-					</a>
-				</div>
-			<?php endif; ?>
-
-			<?php if ( $showVideoAfter ) : ?>
-				<div class="mint-mt-8 mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl mint-border mint-border-rule mint-bg-bg-ink [&_iframe]:mint-h-full [&_iframe]:mint-w-full">
-					<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
-				</div>
-			<?php endif; ?>
-
-			<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
-				<aside class="mint-mt-8 mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-5">
-					<div class="mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
-					<div class="mint-mt-3 mint-text-prose mint-text-ink-2 [&_p]:mint-mb-3 [&_p:last-child]:mint-mb-0">
-						<?php echo wp_kses_post( $materialsHtml ); ?>
-					</div>
-				</aside>
-			<?php endif; ?>
-
-			<?php
-			$isReviewMode = ! empty( $context->isReviewMode );
-			if ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl && empty( $context->isStudentPreview ) ) :
-				?>
-				<div class="mint-mt-8 mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-6">
-					<div class="mint-flex mint-flex-col mint-gap-3 sm:mint-flex-row sm:mint-items-center sm:mint-justify-between">
-						<div>
-							<div class="mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink"><?php echo esc_html( $context->quiz->title ); ?></div>
-							<p class="mint-mt-1 mint-mb-0 mint-text-sm mint-text-ink-2">
-								<?php
-								printf(
-									/* translators: %d: minimum pass percentage */
-									esc_html__( 'Pass: %d%%', 'mint-lms' ),
-									(int) $context->quiz->passPercent
-								);
-								?>
-							</p>
-						</div>
-						<a href="<?php echo esc_url( $quizPreviewUrl ); ?>" class="mint-inline-flex mint-h-[42px] mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-bg-cta mint-px-[18px] mint-text-sm mint-font-bold mint-text-ink mint-no-underline hover:mint-bg-cta-hover"><?php esc_html_e( 'Start quiz', 'mint-lms' ); ?></a>
-					</div>
-				</div>
-				<?php
-			elseif ( ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
-				?>
-				<div
-					id="mint-player-quiz"
-					class="mint-mt-8"
-					x-ref="quizPanel"
-					x-show="quizPhase || hasPassedQuiz"
-					x-cloak
+	<div class="lv-wrap" id="lvWrap" :class="{ collapsed: railCollapsed }">
+		<aside class="lv-side">
+			<div class="lv-side-head">
+				<div class="lv-side-title"><?php esc_html_e( 'Course content', 'mint-lms' ); ?></div>
+				<button
+					class="lv-rail-btn"
+					type="button"
+					:aria-label="railCollapsed ? '<?php echo esc_js( __( 'Expand course content', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Collapse course content', 'mint-lms' ) ); ?>'"
+					@click="railCollapsed = !railCollapsed"
 				>
+					<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :style="railCollapsed ? 'transform:rotate(180deg)' : ''"><path d="m12 5-5 5 5 5"/></svg>
+				</button>
+			</div>
+			<div class="lv-summary">
+				<div class="lv-side-prog">
 					<?php
-					$quiz          = $context->quiz;
-					$quizRequired  = true;
-					$hasPassedQuiz = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
-					$isEnrolled    = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
-					$isReviewMode  = ! empty( $context->isStudentPreview );
-					$attemptsUsed  = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
-					require MINTLMS_PATH . 'templates/student/quiz.php';
+					printf(
+						/* translators: 1: completed lessons, 2: total lessons */
+						esc_html__( '%1$d of %2$d complete', 'mint-lms' ),
+						(int) $done_lessons,
+						(int) $total_lessons
+					);
 					?>
 				</div>
-				<?php
-			endif;
-			?>
-
-			<p class="mint-mt-6 mint-mb-0 mint-text-sm mint-text-danger" x-show="error" x-cloak x-text="error"></p>
-			<div class="mint-mt-8 mint-flex mint-flex-col mint-gap-3 sm:mint-flex-row sm:mint-items-center sm:mint-justify-between">
-				<div>
-					<?php if ( null !== $context->previousLessonId ) : ?>
-						<a href="<?php echo esc_url( $lessonUrl( $context->previousLessonId ) ); ?>" class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-4 mint-text-sm mint-font-medium mint-rounded-md mint-border mint-border-control mint-bg-bg mint-text-ink hover:mint-bg-bg-hover mint-transition-colors mint-duration-hover mint-no-underline">
-							<?php esc_html_e( '← Previous', 'mint-lms' ); ?>
-						</a>
-					<?php endif; ?>
-				</div>
-				<div class="mint-flex mint-flex-col mint-items-stretch mint-gap-2 sm:mint-items-end">
-					<?php if ( ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview ) ) : ?>
-						<button
-							type="button"
-							class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-border-0 mint-bg-cta mint-text-ink hover:mint-bg-cta-hover mint-transition-colors mint-duration-hover"
-							x-show="showStartQuizCta()"
-							x-cloak
-							@click="startQuiz()"
-						>
-							<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
-						</button>
-						<button
-							type="button"
-							class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-bg-accent mint-text-neutral-50 hover:mint-bg-accent-hover mint-transition-colors mint-duration-hover"
-							x-show="showMarkCompleteCta()"
-							x-cloak
-							:disabled="marking || (videoProgression && !videoWatched)"
-							@click="markComplete()"
-						>
-							<span x-text="marking ? mintLmsStudent.i18n.marking : (<?php echo null !== $context->nextLessonId ? 'true' : 'false'; ?> ? '<?php echo esc_js( __( 'Mark complete & continue', 'mint-lms' ) ); ?>' : mintLmsStudent.i18n.markComplete)"></span>
-						</button>
-						<?php if ( '' !== $next_lesson_url ) : ?>
-							<a
-								href="<?php echo esc_url( $next_lesson_url ); ?>"
-								class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-border-0 mint-bg-cta mint-text-ink hover:mint-bg-cta-hover mint-transition-colors mint-duration-hover mint-no-underline"
-								x-show="showNextLessonCta()"
-								x-cloak
-							>
-								<span x-text="mintLmsStudent.i18n.nextLesson || '<?php echo esc_js( __( 'Next lesson', 'mint-lms' ) ); ?>'"></span>
-							</a>
-						<?php endif; ?>
-						<p class="mint-m-0 mint-text-sm mint-font-medium mint-text-success" x-show="isComplete && !showNextLessonCta()" x-cloak><?php esc_html_e( 'Completed', 'mint-lms' ); ?></p>
-					<?php elseif ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) : ?>
-						<button
-							type="button"
-							class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-border-0 mint-bg-cta mint-text-ink hover:mint-bg-cta-hover mint-transition-colors mint-duration-hover"
-							x-show="showStartQuizCta()"
-							x-cloak
-							@click="startQuiz()"
-						>
-							<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
-						</button>
-						<?php if ( '' !== $next_lesson_url ) : ?>
-							<a
-								href="<?php echo esc_url( $next_lesson_url ); ?>"
-								class="mint-inline-flex mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-border-0 mint-bg-cta mint-text-ink hover:mint-bg-cta-hover mint-transition-colors mint-duration-hover mint-no-underline"
-								x-show="showNextLessonCta()"
-								x-cloak
-							>
-								<span x-text="mintLmsStudent.i18n.nextLesson || '<?php echo esc_js( __( 'Next lesson', 'mint-lms' ) ); ?>'"></span>
-							</a>
-						<?php endif; ?>
-						<p class="mint-m-0 mint-text-sm mint-text-ink-3" x-show="!isComplete && !showStartQuizCta()"><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></p>
-						<p class="mint-m-0 mint-text-sm mint-font-medium mint-text-success" x-show="isComplete && !showNextLessonCta()" x-cloak><?php esc_html_e( 'Completed', 'mint-lms' ); ?></p>
-					<?php endif; ?>
-				</div>
+				<div class="lv-side-bar"><i style="width:<?php echo esc_attr( (string) $pct ); ?>%"></i></div>
 			</div>
-		</main>
 
-		<aside class="mint-min-w-0">
-			<div class="mint-mb-4 mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink-3"><?php esc_html_e( 'CURRICULUM', 'mint-lms' ); ?></div>
-
-			<?php foreach ( $context->structure->sections as $section ) : ?>
-				<div class="mint-mb-5">
-					<?php if ( $section->id > 0 && '' !== trim( $section->title ) ) : ?>
-						<h3 class="mint-mb-2 mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3"><?php echo esc_html( $section->title ); ?></h3>
-					<?php endif; ?>
-					<div class="mint-space-y-1">
+			<?php
+			foreach ( $context->structure->sections as $si => $section ) :
+				$sec_id      = (int) $section->id;
+				$sec_lessons = $section->lessons;
+				$sec_total   = count( $sec_lessons );
+				$sec_done    = 0;
+				foreach ( $sec_lessons as $sl ) {
+					if ( in_array( (int) $sl->id, $completedIds, true ) ) {
+						++$sec_done;
+					}
+				}
+				$sec_pct = $sec_total > 0 ? (int) round( ( $sec_done / $sec_total ) * 100 ) : 0;
+				$glyph   = $glyphs[ $si % count( $glyphs ) ];
+				$is_open = $sec_id === (int) $open_section_id || ( 0 === $sec_id && $open_section_id === 0 );
+				?>
+				<section
+					class="lv-sec"
+					:class="{ open: openSectionId === <?php echo (int) $sec_id; ?> }"
+					x-init="<?php echo $is_open ? 'openSectionId = ' . (int) $sec_id : ''; ?>"
+				>
+					<button
+						class="lv-sec-h"
+						type="button"
+						@click="openSectionId = openSectionId === <?php echo (int) $sec_id; ?> ? null : <?php echo (int) $sec_id; ?>"
+						:aria-expanded="openSectionId === <?php echo (int) $sec_id; ?> ? 'true' : 'false'"
+					>
+						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%">
+							<b class="lv-num"><?php echo esc_html( (string) ( $si + 1 ) ); ?></b>
+							<span class="lv-glyph"><?php echo $glyph; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?></span>
+						</span>
+						<span class="lv-sec-n"><?php echo esc_html( '' !== trim( $section->title ) ? $section->title : __( 'Lessons', 'mint-lms' ) ); ?></span>
+						<span class="lv-sec-c"><?php echo esc_html( $sec_done . '/' . $sec_total ); ?></span>
+						<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+					</button>
+					<ol class="lv-tl" x-show="openSectionId === <?php echo (int) $sec_id; ?>" x-cloak>
 						<?php
-						foreach ( $section->lessons as $sectionLesson ) :
+						foreach ( $sec_lessons as $sectionLesson ) :
 							$isCurrent       = $sectionLesson->id === $lesson->id;
 							$accessible      = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
 							$lessonId        = (int) $sectionLesson->id;
@@ -282,92 +197,252 @@ $next_lesson_url  = null !== $context->nextLessonId ? $lessonUrl( (int) $context
 								)
 								: '';
 							$quiz_nest_current = $isCurrent && ( $start_quiz_phase || ! empty( $context->hasPassedQuiz ) );
+							$lock_reason       = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
+								? $sectionLesson->lockReason
+								: ForbiddenException::REASON_DRIP;
+							$lock_message      = StudentCopy::lockMessage(
+								$lock_reason,
+								is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
+							);
+							$progression_lock  = ForbiddenException::REASON_PROGRESSION === $lock_reason;
+							$sub               = $lesson_has_quiz ? __( 'Quiz', 'mint-lms' ) : __( 'Lesson', 'mint-lms' );
 							?>
-							<?php if ( $accessible ) : ?>
-								<div class="mint-space-y-0.5">
+							<li>
+								<?php if ( $accessible ) : ?>
 									<a
+										class="lv-it mint-no-underline<?php echo $isCurrent && ! $start_quiz_phase ? ' on' : ''; ?>"
 										href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
-										class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-transition-colors mint-duration-hover <?php echo $isCurrent && ! $start_quiz_phase ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"
-										<?php echo $isCurrent && ! $start_quiz_phase ? 'aria-current="page"' : ''; ?>
+										:class="{
+											on: <?php echo $isCurrent ? 'true' : 'false'; ?> && !quizPhase,
+											done: completedIds.includes(<?php echo (int) $lessonId; ?>)
+										}"
 									>
-										<div
-											class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-transition-colors mint-duration-hover"
-											:class="completedIds.includes(<?php echo esc_attr( (string) $lessonId ); ?>) ? 'mint-bg-success-wash mint-text-success' : (<?php echo $isCurrent ? 'true' : 'false'; ?> ? 'mint-bg-accent mint-text-neutral-50' : 'mint-bg-bg-subtle mint-text-ink-3')"
-										>
-											<template x-if="completedIds.includes(<?php echo esc_attr( (string) $lessonId ); ?>)">
-												<svg class="mint-h-3.5 mint-w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
+										<span class="lv-node">
+											<template x-if="completedIds.includes(<?php echo (int) $lessonId; ?>)">
+												<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
 											</template>
-											<template x-if="!completedIds.includes(<?php echo esc_attr( (string) $lessonId ); ?>)">
-												<?php if ( $isCurrent ) : ?>
-													<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-												<?php else : ?>
-													<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-												<?php endif; ?>
+											<template x-if="!completedIds.includes(<?php echo (int) $lessonId; ?>)">
+												<span><?php echo $isCurrent ? '•' : ''; ?></span>
 											</template>
-										</div>
-										<span class="mint-min-w-0 mint-flex-1 mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
+										</span>
+										<span class="lv-meta">
+											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
+											<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
+										</span>
 									</a>
 									<?php if ( $lesson_has_quiz && '' !== $quiz_nest_url ) : ?>
 										<a
+											class="lv-it mint-no-underline<?php echo $quiz_nest_current ? ' on' : ''; ?>"
 											href="<?php echo esc_url( $quiz_nest_url ); ?>"
-											class="mint-ml-9 mint-flex mint-items-center mint-gap-2 mint-rounded-md mint-px-2 mint-py-1.5 mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-no-underline mint-transition-colors mint-duration-hover <?php echo $quiz_nest_current ? 'mint-bg-accent-wash mint-text-accent' : 'mint-text-ink-3 hover:mint-bg-bg-hover hover:mint-text-ink'; ?>"
-											<?php echo $quiz_nest_current ? 'aria-current="page"' : ''; ?>
+											style="margin-left:12px"
+											:class="{ on: <?php echo $isCurrent ? 'true' : 'false'; ?> && (quizPhase || hasPassedQuiz) }"
 										>
-											<?php esc_html_e( 'Quiz', 'mint-lms' ); ?>
+											<span class="lv-node">Q</span>
+											<span class="lv-meta"><span class="lv-t"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span></span>
 										</a>
 									<?php endif; ?>
-								</div>
-							<?php else : ?>
-								<?php
-								$lock_reason  = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
-									? $sectionLesson->lockReason
-									: ForbiddenException::REASON_DRIP;
-								$lock_message = StudentCopy::lockMessage(
-									$lock_reason,
-									is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
-								);
-								$progression_lock = ForbiddenException::REASON_PROGRESSION === $lock_reason;
-								?>
-								<?php if ( $progression_lock ) : ?>
-									<div class="mint-space-y-0.5" x-show="lessonUnlocked(<?php echo (int) $lessonId; ?>)" x-cloak>
-										<a
-											href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
-											class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-text-sm mint-no-underline mint-text-ink-2 hover:mint-bg-bg-hover hover:mint-text-ink mint-transition-colors mint-duration-hover"
-										>
-											<div class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-bg-bg-subtle mint-text-ink-3">
-												<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-											</div>
-											<span class="mint-min-w-0 mint-flex-1 mint-truncate mint-font-medium"><?php echo esc_html( $sectionLesson->title ); ?></span>
-										</a>
-										<?php if ( $lesson_has_quiz && '' !== $quiz_nest_url ) : ?>
-											<a
-												href="<?php echo esc_url( $quiz_nest_url ); ?>"
-												class="mint-ml-9 mint-flex mint-items-center mint-gap-2 mint-rounded-md mint-px-2 mint-py-1.5 mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3 mint-no-underline hover:mint-bg-bg-hover hover:mint-text-ink mint-transition-colors mint-duration-hover"
-											>
-												<?php esc_html_e( 'Quiz', 'mint-lms' ); ?>
+								<?php else : ?>
+									<?php if ( $progression_lock ) : ?>
+										<template x-if="lessonUnlocked(<?php echo (int) $lessonId; ?>)">
+											<a class="lv-it mint-no-underline" href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>">
+												<span class="lv-node"></span>
+												<span class="lv-meta">
+													<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
+													<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
+												</span>
 											</a>
-										<?php endif; ?>
+										</template>
+									<?php endif; ?>
+									<div
+										class="lv-it locked"
+										<?php echo $progression_lock ? 'x-show="!lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?>
+										data-tip="<?php echo esc_attr( $lock_message ); ?>"
+									>
+										<span class="lv-node">
+											<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#8E8EA6" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="10" height="7.5" rx="2"/><path d="M7.5 9V6.8a2.5 2.5 0 0 1 5 0V9"/></svg>
+										</span>
+										<span class="lv-meta">
+											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
+											<span class="lv-sub"><?php echo esc_html( '' !== $lock_message ? $lock_message : $sub ); ?></span>
+										</span>
 									</div>
 								<?php endif; ?>
-								<div class="mint-flex mint-items-start mint-gap-2.5 mint-rounded-md mint-px-2 mint-py-2 mint-opacity-60" <?php echo $progression_lock ? 'x-show="!lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?> title="<?php echo esc_attr( $lock_message ); ?>">
-									<div class="mint-flex mint-h-7 mint-w-7 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-bg-bg-subtle mint-text-ink-3">
-										<svg class="mint-h-3 mint-w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
-									</div>
-									<div class="mint-min-w-0">
-										<span class="mint-block mint-truncate mint-text-sm mint-font-medium mint-text-ink-2"><?php echo esc_html( $sectionLesson->title ); ?></span>
-										<?php if ( $lesson_has_quiz ) : ?>
-											<span class="mint-mt-0.5 mint-block mint-text-xs mint-font-semibold mint-uppercase mint-tracking-wide mint-text-ink-3"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
-										<?php endif; ?>
-										<?php if ( $sectionLesson->isDripLocked && '' !== $lock_message ) : ?>
-											<span class="mint-mt-0.5 mint-block mint-text-xs mint-text-ink-3"><?php echo esc_html( $lock_message ); ?></span>
-										<?php endif; ?>
-									</div>
-								</div>
-							<?php endif; ?>
+							</li>
 						<?php endforeach; ?>
-					</div>
-				</div>
+					</ol>
+				</section>
 			<?php endforeach; ?>
 		</aside>
+
+		<main class="lv-main">
+			<div class="steps-row">
+				<div class="steps">
+					<span class="st" :class="isComplete ? 'done' : (quizPhase ? 'done' : 'cur')">
+						<span class="st-n">
+							<template x-if="isComplete || quizPhase"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg></template>
+							<template x-if="!isComplete && !quizPhase"><span>1</span></template>
+						</span>
+					</span>
+					<?php if ( $context->quizRequired ) : ?>
+						<span class="st-line" :class="(isComplete || hasPassedQuiz) ? 'done' : ''"></span>
+						<span class="st" :class="hasPassedQuiz ? 'done' : (quizPhase ? 'cur' : '')">
+							<span class="st-n">
+								<template x-if="hasPassedQuiz"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg></template>
+								<template x-if="!hasPassedQuiz"><span>2</span></template>
+							</span>
+							<?php esc_html_e( 'Quiz', 'mint-lms' ); ?>
+						</span>
+					<?php endif; ?>
+				</div>
+				<div class="lv-prog">
+					<span x-text="Math.round(progressPct) + '%'"></span>
+					<div class="lv-bar"><i :style="'width:' + Math.round(progressPct) + '%'"></i></div>
+				</div>
+			</div>
+
+			<article class="lv-card">
+				<div class="lv-kicker">
+					<?php
+					printf(
+						/* translators: 1: current lesson number, 2: total lessons */
+						esc_html__( 'Lesson %1$d of %2$d', 'mint-lms' ),
+						(int) $lesson_index,
+						(int) $total_lessons
+					);
+					?>
+				</div>
+				<h2><?php echo esc_html( $lesson->title ); ?></h2>
+
+				<div class="lv-body" x-show="!quizPhase">
+					<?php if ( $showVideoBefore ) : ?>
+						<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl" style="margin-bottom:16px">
+							<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( '' !== $lesson->content ) : ?>
+						<?php echo wp_kses_post( wpautop( $lesson->content ) ); ?>
+					<?php endif; ?>
+
+					<?php if ( is_string( $attachmentUrl ) && '' !== $attachmentUrl ) : ?>
+						<p>
+							<a href="<?php echo esc_url( $attachmentUrl ); ?>" class="rd-btn mint-no-underline" download>
+								<?php esc_html_e( 'Download attachment', 'mint-lms' ); ?>
+							</a>
+						</p>
+					<?php endif; ?>
+
+					<?php if ( $showVideoAfter ) : ?>
+						<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl" style="margin-top:16px">
+							<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
+						</div>
+					<?php endif; ?>
+
+					<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
+						<aside style="margin-top:18px;padding:16px;border:1px solid #D5F5E6;border-radius:16px;background:#F3FFFB">
+							<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
+							<div style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
+						</aside>
+					<?php endif; ?>
+				</div>
+
+				<?php
+				$isReviewMode = ! empty( $context->isReviewMode );
+				if ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl && empty( $context->isStudentPreview ) ) :
+					?>
+					<div class="lv-action">
+						<div class="lv-act-row">
+							<div class="lv-hint"><?php echo esc_html( $context->quiz->title ); ?></div>
+							<a href="<?php echo esc_url( $quizPreviewUrl ); ?>" class="lv-cta mint-no-underline"><?php esc_html_e( 'Start quiz', 'mint-lms' ); ?></a>
+						</div>
+					</div>
+					<?php
+				elseif ( ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
+					?>
+					<div
+						id="mint-player-quiz"
+						class="lv-action"
+						x-ref="quizPanel"
+						x-show="quizPhase || hasPassedQuiz"
+						x-cloak
+						style="display:block;padding:0;border:0;background:transparent;margin:26px 36px 34px"
+					>
+						<?php
+						$quiz          = $context->quiz;
+						$quizRequired  = true;
+						$hasPassedQuiz = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
+						$isEnrolled    = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
+						$isReviewMode  = ! empty( $context->isStudentPreview );
+						$attemptsUsed  = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
+						require MINTLMS_PATH . 'templates/student/quiz.php';
+						?>
+					</div>
+					<?php
+				endif;
+				?>
+
+				<div class="lv-action" x-show="!quizPhase || hasPassedQuiz" x-cloak>
+					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" x-show="error" x-cloak x-text="error"></p>
+
+					<?php if ( ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview ) ) : ?>
+						<div class="lv-act-row" x-show="showStartQuizCta()" x-cloak>
+							<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
+							<button type="button" class="lv-cta" @click="startQuiz()">
+								<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
+							</button>
+						</div>
+						<div class="lv-act-row" x-show="showMarkCompleteCta()" x-cloak>
+							<div class="lv-hint"><?php echo $context->quizRequired ? esc_html__( 'Mark this lesson complete to continue.', 'mint-lms' ) : esc_html__( 'Read the lesson, then mark it complete to continue.', 'mint-lms' ); ?></div>
+							<button type="button" class="lv-cta" :disabled="marking || (videoProgression && !videoWatched)" @click="markComplete()">
+								<span x-text="marking ? mintLmsStudent.i18n.marking : (<?php echo null !== $context->nextLessonId ? 'true' : 'false'; ?> ? '<?php echo esc_js( __( 'Mark Complete & Continue', 'mint-lms' ) ); ?>' : mintLmsStudent.i18n.markComplete)"></span>
+							</button>
+						</div>
+						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" x-cloak>
+							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
+							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
+						</div>
+					<?php elseif ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) : ?>
+						<div class="lv-act-row" x-show="showStartQuizCta()" x-cloak>
+							<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
+							<button type="button" class="lv-cta" @click="startQuiz()">
+								<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
+							</button>
+						</div>
+						<div class="lv-hint" x-show="!isComplete && !showStartQuizCta()" x-cloak><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></div>
+						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" x-cloak>
+							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
+							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
+						</div>
+					<?php endif; ?>
+				</div>
+			</article>
+
+			<div class="lv-nav">
+				<?php if ( null !== $context->previousLessonId ) : ?>
+					<a class="lv-prev mint-no-underline" href="<?php echo esc_url( $lessonUrl( $context->previousLessonId ) ); ?>">
+						<span class="pv-ico" aria-hidden="true">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+						</span>
+						<span class="pv-txt">
+							<span class="pv-k"><?php esc_html_e( 'Previous lesson', 'mint-lms' ); ?></span>
+							<span class="pv-t"><?php echo esc_html( $prev_title ); ?></span>
+						</span>
+					</a>
+				<?php else : ?>
+					<span></span>
+				<?php endif; ?>
+				<?php if ( '' !== $next_lesson_url ) : ?>
+					<a
+						class="lv-next mint-no-underline"
+						href="<?php echo esc_url( $next_lesson_url ); ?>"
+						x-show="showNextLessonCta() || isComplete"
+						x-cloak
+					>
+						<?php esc_html_e( 'Next lesson', 'mint-lms' ); ?>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+					</a>
+				<?php endif; ?>
+			</div>
+		</main>
 	</div>
 </div>

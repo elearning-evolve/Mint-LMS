@@ -1,4 +1,5 @@
 @import '../css/mint.css';
+@import './student-v2.css';
 
 #mint-lms-root.mint-lms-student {
   overflow: visible;

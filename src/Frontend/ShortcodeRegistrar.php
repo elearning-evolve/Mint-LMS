@@ -114,7 +114,7 @@ final class ShortcodeRegistrar {
 					. 'body.mint-lms-course-overview .site-main,'
 					. 'body.mint-lms-course-overview .entry-content,'
 					. 'body.mint-lms-course-overview .wp-block-post-content{padding-top:8px!important;margin-top:0!important}'
-					. 'body.mint-lms-course-overview #mint-lms-root.mint-lms-student .mint-s3-wrap{padding-top:12px}';
+					. 'body.mint-lms-course-overview #mint-lms-root.mint-lms-student .wrap{padding-top:12px}';
 
 				wp_register_style( 'mint-lms-course-overview-chrome', false, array(), MINTLMS_VERSION );
 				wp_enqueue_style( 'mint-lms-course-overview-chrome' );
