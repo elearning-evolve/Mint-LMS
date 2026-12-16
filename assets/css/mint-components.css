@@ -7374,24 +7374,37 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 #mint-lms-root .mint-curriculum-locked { display: flex; align-items: center; gap: 10px; padding: 8px 20px; opacity: 0.55; }
 #mint-lms-root .mint-curriculum-locked__title { font-size: 15px; color: var(--mint-ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* Admin brand header */
+/* Admin brand header — sit below WP admin bar so sticky never clips the top half */
 #mint-lms-root .mint-admin-header {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(255, 255, 255, 0.88);
+  width: 100%;
+  background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(15, 14, 26, 0.07);
 }
+body.admin-bar #mint-lms-root .mint-admin-header {
+  top: 32px;
+}
+@media screen and (max-width: 782px) {
+  body.admin-bar #mint-lms-root .mint-admin-header {
+    top: 46px;
+  }
+}
 #mint-lms-root .mint-admin-header__inner {
-  height: 64px;
-  padding: 0 40px;
+  min-height: 64px;
+  height: auto;
+  padding: 12px 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
   max-width: 1000px;
+  width: 100%;
+  box-sizing: border-box;
+  overflow: visible;
 }
 #mint-lms-root .mint-admin-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 /* Model brand mark — global for all Mint admin headers. */
@@ -16082,9 +16095,29 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 }
 
 /* —— Admin overview dashboard (design: Mint LMS Admin Dashboard) —— */
+#mint-lms-root .mint-admin-header__inner.mint-adash-main,
+#mint-lms-root .mint-admin-header__inner.mint-max-w-wide.mint-adash-main {
+  margin-left: 0;
+  margin-right: auto;
+  padding-left: 40px;
+  padding-right: 40px;
+  max-width: 1180px;
+  width: 100%;
+}
 #mint-lms-root .mint-adash-main {
   max-width: 1180px;
   padding-bottom: 60px;
+}
+#mint-lms-root main.mint-adash-main {
+  padding-top: 8px;
+}
+#mint-lms-root .mint-admin-header__inner.mint-adash-main .mint-admin-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 #mint-lms-root .mint-adash {
   color: #0F0E1A;
@@ -16599,4 +16632,154 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 @media (max-width: 860px) {
   #mint-lms-root .mint-adash__status-tiles { grid-template-columns: 1fr; }
   #mint-lms-root .mint-adash__title { font-size: 28px; }
+}
+
+/* —— Dashboard list panels (Students / Enrolments / Sales) —— */
+#mint-lms-root .mint-adash__panel {
+  background: linear-gradient(180deg, #F6FFFB 0%, #FFFFFF 42%);
+  border: 1px solid #D5F5E6;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 18px 40px -32px rgba(60, 200, 150, 0.55);
+}
+#mint-lms-root .mint-adash__panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #E4EFEA;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(152, 251, 203, 0.35), transparent 55%),
+    linear-gradient(180deg, #EEFDF6 0%, #F6FFFB 100%);
+}
+#mint-lms-root .mint-adash__panel-head--compact {
+  padding-bottom: 16px;
+}
+#mint-lms-root .mint-adash__panel-kicker {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5C5C77;
+  margin-bottom: 6px;
+}
+#mint-lms-root .mint-adash__panel-copy h2 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-adash__panel-copy p {
+  margin: 6px 0 0;
+  color: #5C5C77;
+  font-size: 13.5px;
+  max-width: 42ch;
+}
+#mint-lms-root .mint-adash__panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#mint-lms-root .mint-adash__count-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #FFFFFF;
+  border: 1px solid #D5F5E6;
+  color: #5C5C77;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+#mint-lms-root .mint-adash__count-pill strong {
+  color: #0F0E1A;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+#mint-lms-root .mint-adash__panel-body {
+  padding: 16px 18px 20px;
+}
+#mint-lms-root .mint-adash__tbl-shell {
+  border: 1px solid #E4EFEA;
+  border-radius: 16px;
+  background: #FFFFFF;
+  overflow: hidden;
+}
+#mint-lms-root .mint-adash__tbl-shell .mint-adash__tbl {
+  margin-top: 0;
+}
+#mint-lms-root .mint-adash__tbl-shell .mint-adash__tr--th {
+  background: #EEFDF6;
+  padding: 12px 14px;
+  border-radius: 0;
+  border-top: 0;
+}
+#mint-lms-root .mint-adash__tbl-shell .mint-adash__tr:not(.mint-adash__tr--th) {
+  margin: 0;
+  padding: 13px 14px;
+  border-radius: 0;
+  border-top: 1px solid #EEF5F1;
+}
+#mint-lms-root .mint-adash__tbl-shell .mint-adash__tr:not(.mint-adash__tr--th):hover {
+  background: #F6FFFB;
+}
+#mint-lms-root .mint-adash__who-name {
+  font-weight: 600;
+  color: #0F0E1A;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mint-lms-root .mint-adash__cell-num {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-adash__cell-muted {
+  color: #5C5C77;
+}
+#mint-lms-root .mint-adash__av {
+  background: linear-gradient(180deg, #98FBCB 0%, #E3FAF6 100%);
+  border-color: #98FBCB;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-adash__prog-track {
+  background: #E8F7F0;
+  min-width: 88px;
+}
+#mint-lms-root .mint-adash__empty--panel {
+  margin: 8px 4px 4px;
+  padding: 28px 20px;
+  border-radius: 16px;
+  border: 1px dashed #D5F5E6;
+  background: #F6FFFB;
+  text-align: center;
+}
+#mint-lms-root .mint-adash__chart-wrap--panel {
+  margin-top: 4px;
+  border: 1px solid #E4EFEA;
+  border-radius: 16px;
+  background: #FFFFFF;
+  padding: 12px 10px 8px;
+}
+@media (max-width: 860px) {
+  #mint-lms-root .mint-adash__panel-head {
+    padding: 18px 16px 14px;
+  }
+  #mint-lms-root .mint-adash__panel-body {
+    padding: 12px;
+  }
+  #mint-lms-root .mint-adash__panel-actions {
+    width: 100%;
+  }
+  #mint-lms-root .mint-adash__panel-actions .mint-adash__btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

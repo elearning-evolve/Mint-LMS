@@ -238,16 +238,80 @@
 
 /* Dashboard header search — keep form chrome tight next to brand actions */
 #mint-lms-root .mint-dash-header-search {
+  position: relative;
   margin: 0;
   padding: 0;
 }
 #mint-lms-root .mint-dash-header-search .mint-search-input {
   padding-left: 40px;
+  min-width: 320px;
+  width: min(420px, 46vw);
 }
 #mint-lms-root .mint-dash-header-search .mint-search-input::-webkit-search-decoration,
 #mint-lms-root .mint-dash-header-search .mint-search-input::-webkit-search-cancel-button {
   -webkit-appearance: none;
   appearance: none;
+}
+#mint-lms-root .mint-header-search-results {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  z-index: 40;
+  max-height: min(360px, 55vh);
+  overflow: auto;
+  border: 1.5px solid #D8D5E8;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(15, 14, 26, 0.12);
+}
+#mint-lms-root .mint-header-search-results__empty {
+  padding: 12px 14px;
+  color: var(--mint-ink-2, #5b5872);
+  font-size: 14px;
+}
+#mint-lms-root .mint-header-search-results__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-bottom: 1px solid #F0EEF7;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+#mint-lms-root .mint-header-search-results__item:last-child {
+  border-bottom: 0;
+}
+#mint-lms-root .mint-header-search-results__item.is-active,
+#mint-lms-root .mint-header-search-results__item:hover {
+  background: #F4FFF9;
+}
+#mint-lms-root .mint-header-search-results__title {
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--mint-ink, #0f0e1a);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mint-lms-root .mint-header-search-results__page {
+  flex: 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #EAFBF3;
+  color: #0B4F3F;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
 }
 
 #mint-lms-root button.mint-dash-details-toggle {

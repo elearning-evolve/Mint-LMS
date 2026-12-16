@@ -6,6 +6,7 @@ import './students-admin.js';
 import { mintReports } from './reports-admin.js';
 import './reports-admin.js';
 import { mintAdminDashboard } from './admin-dashboard.js';
+import { mintAdminHeaderSearch } from './admin-header-search.js';
 import { mintEssayGrading } from './essays-admin.js';
 import { mintSettings } from './settings-admin.js';
 import './settings-admin.js';
@@ -90,6 +91,7 @@ document.addEventListener('alpine:init', () => {
   Alpine.data('mintUserCourseEnroll', (config = {}) => mintUserCourseEnroll(config));
   Alpine.data('mintReports', (config = {}) => mintReports(config));
   Alpine.data('mintAdminDashboard', (config = {}) => mintAdminDashboard(config));
+  Alpine.data('mintAdminHeaderSearch', () => mintAdminHeaderSearch());
   Alpine.data('mintEssayGrading', (config = {}) => mintEssayGrading(config));
   Alpine.data('mintSettings', (config = {}) => mintSettings(config));
 

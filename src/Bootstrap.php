@@ -22,6 +22,7 @@ use MintLMS\Frontend\ShortcodeRegistrar;
 use MintLMS\Frontend\StudentAssetLoader;
 use MintLMS\Frontend\TemplateLoader;
 use MintLMS\Application\Ai\AiDraftContentService;
+use MintLMS\Http\Rest\Controller\AdminSearchController;
 use MintLMS\Http\Rest\Controller\ContentPostListController;
 use MintLMS\Http\Rest\Controller\CourseController;
 use MintLMS\Http\Rest\Controller\EnrollmentController;
@@ -374,6 +375,7 @@ final class Bootstrap {
 			$onboardingController,
 			$userController,
 			new ContentPostListController(),
+			new AdminSearchController(),
 		);
 
 		$routeRegistrar->register();

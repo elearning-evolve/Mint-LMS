@@ -1252,7 +1252,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	 */
 	public function getOverviewDashboard( ?int $authorId ): array {
 		$cacheKey = WpObjectCache::dashboardCacheKey(
-			'overview_dashboard_v3_' . ( null === $authorId ? 'all' : (string) $authorId )
+			'overview_dashboard_v4_' . ( null === $authorId ? 'all' : (string) $authorId )
 		);
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {
@@ -1320,6 +1320,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				'reports'   => admin_url( 'admin.php?page=mint-lms-reports' ),
 				'students'  => admin_url( 'admin.php?page=mint-lms-course-students' ),
 				'courses'   => admin_url( 'edit.php?post_type=' . PostTypes::COURSE ),
+				'orders'    => $this->woocommerceOrdersUrl(),
 			),
 		);
 
@@ -1778,6 +1779,22 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 
 	private function woocommerceAvailable(): bool {
 		return class_exists( '\WooCommerce' ) && function_exists( 'wc_get_orders' );
+	}
+
+	private function woocommerceOrdersUrl(): string {
+		if ( ! $this->woocommerceAvailable() ) {
+			return '';
+		}
+
+		if (
+			class_exists( '\Automattic\WooCommerce\Utilities\OrderUtil' )
+			&& method_exists( '\Automattic\WooCommerce\Utilities\OrderUtil', 'custom_orders_table_usage_is_enabled' )
+			&& \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+		) {
+			return admin_url( 'admin.php?page=wc-orders' );
+		}
+
+		return admin_url( 'edit.php?post_type=shop_order' );
 	}
 
 	/**

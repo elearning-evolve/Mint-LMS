@@ -65,11 +65,12 @@ $content = $renderer->render(
 	)
 );
 
+// Default Mint header: brand + Dashboard + global LMS search (admin-header.php).
 $renderer->echo(
 	'admin/layout',
 	array(
-		'content'           => $content,
-		'showHeaderActions' => false,
-		'maxWidthClass'     => 'mint-max-w-wide mint-adash-main',
+		'pageLabel'     => __( 'Dashboard', 'mint-lms' ),
+		'content'       => $content,
+		'maxWidthClass' => 'mint-max-w-wide mint-adash-main',
 	)
 );

@@ -137,7 +137,6 @@ function mintAdminDashboard(config = {}) {
   const rangeKeys = Object.keys(ranges).length ? Object.keys(ranges) : ['7d', '30d', '90d'];
   const titles = {
     dashboard: i18n.overview || 'Overview',
-    courses: i18n.courses || 'Courses',
     students: i18n.students || 'Students',
     enrolments: i18n.enrolments || 'Enrolments',
     sales: i18n.sales || 'Sales',
@@ -160,11 +159,11 @@ function mintAdminDashboard(config = {}) {
 
     get tabs() {
       return [
-        { id: 'dashboard', label: i18n.tabDashboard || 'Dashboard' },
-        { id: 'courses', label: i18n.courses || 'Courses' },
-        { id: 'students', label: i18n.students || 'Students' },
-        { id: 'enrolments', label: i18n.enrolments || 'Enrolments' },
-        { id: 'sales', label: i18n.sales || 'Sales' },
+        { id: 'dashboard', label: i18n.tabDashboard || 'Dashboard', href: null },
+        { id: 'courses', label: i18n.courses || 'Courses', href: this.links.courses || null },
+        { id: 'students', label: i18n.students || 'Students', href: null },
+        { id: 'enrolments', label: i18n.enrolments || 'Enrolments', href: null },
+        { id: 'sales', label: i18n.sales || 'Sales', href: null },
       ];
     },
 

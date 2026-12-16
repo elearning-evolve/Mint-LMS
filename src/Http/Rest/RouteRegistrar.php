@@ -5,6 +5,7 @@ namespace MintLMS\Http\Rest;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Http\Rest\Controller\AdminSearchController;
 use MintLMS\Http\Rest\Controller\ContentPostListController;
 use MintLMS\Http\Rest\Controller\CourseController;
 use MintLMS\Http\Rest\Controller\EnrollmentController;
@@ -29,6 +30,7 @@ final class RouteRegistrar {
 		private OnboardingController $onboardingController,
 		private UserController $userController,
 		private ContentPostListController $contentPostListController,
+		private AdminSearchController $adminSearchController,
 	) {
 	}
 
@@ -46,6 +48,7 @@ final class RouteRegistrar {
 		$this->onboardingController->registerRoutes();
 		$this->userController->registerRoutes();
 		$this->contentPostListController->registerRoutes();
+		$this->adminSearchController->registerRoutes();
 
 		register_rest_route(
 			'mintlms/v1',

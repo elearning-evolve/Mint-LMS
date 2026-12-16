@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.110
+Stable tag: 1.1.116
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,24 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.116 =
+* Admin header search is fully global: matches across courses, lessons, quizzes, questions, and course settings (balanced by type, not questions-only).
+
+= 1.1.115 =
+* Admin header: remove New course; global search finds courses, lessons, quizzes, questions, and settings pages with page labels.
+
+= 1.1.114 =
+* Fix Dashboard Mint header clipping under the WP admin bar; restore full header (Dashboard label, Search courses, New course).
+
+= 1.1.113 =
+* Restore the Mint LMS admin header on Dashboard (brand + Dashboard label + course search).
+
+= 1.1.112 =
+* Students / Enrolments / Sales panels get Mint panel UI, count pills, and CTAs (full student progress, manage students, WooCommerce orders).
+
+= 1.1.111 =
+* Dashboard Courses tab opens the WordPress courses list (edit.php?post_type=mint-course).
 
 = 1.1.110 =
 * Dashboard audit fixes: chart day labels use site timezone + clear dates; KPI deltas avoid fake +100% when previous period was empty; report deltas exclude cancelled enrolments.
