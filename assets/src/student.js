@@ -645,7 +645,14 @@ document.addEventListener('alpine:init', () => {
     },
 
     pickMcq(questionId, option) {
-      this.answers = { ...this.answers, [questionId]: option };
+      // Re-click selected option → clear (uncheck).
+      const next = { ...this.answers };
+      if (String(next[questionId] ?? '') === String(option)) {
+        delete next[questionId];
+      } else {
+        next[questionId] = option;
+      }
+      this.answers = next;
       this.touchAnswers();
       this.persistProgress();
       this.error = '';
@@ -685,7 +692,12 @@ document.addEventListener('alpine:init', () => {
       const current = this.answers[questionId] && typeof this.answers[questionId] === 'object' && !Array.isArray(this.answers[questionId])
         ? { ...this.answers[questionId] }
         : {};
-      current[option] = flag;
+      // Re-click same True/False → clear that statement.
+      if (current[option] === flag) {
+        delete current[option];
+      } else {
+        current[option] = flag;
+      }
       this.answers = { ...this.answers, [questionId]: current };
       this.touchAnswers();
       this.persistProgress();

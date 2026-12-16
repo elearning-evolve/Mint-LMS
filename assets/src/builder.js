@@ -8577,6 +8577,10 @@ function courseBuilder(courseId, opts = {}) {
       if (flags[index] === 'true' || flags[index] === 'false') {
         return flags[index];
       }
+      // Explicitly cleared (re-click toggle) — neither True nor False selected.
+      if (index < flags.length && (flags[index] === '' || flags[index] == null)) {
+        return '';
+      }
       const option = question.options?.[index];
       const answers = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
       return option && answers.includes(option) ? 'true' : 'false';
@@ -8594,7 +8598,8 @@ function courseBuilder(courseId, opts = {}) {
       while (question.settings.tfFlags.length < (question.options || []).length) {
         question.settings.tfFlags.push('false');
       }
-      question.settings.tfFlags[index] = flag;
+      // Re-click the active True/False flag → clear (uncheck).
+      question.settings.tfFlags[index] = question.settings.tfFlags[index] === flag ? '' : flag;
       question.correctAnswers = (question.options || []).filter((_, optionIndex) => question.settings.tfFlags[optionIndex] === 'true');
     },
 
@@ -8625,6 +8630,11 @@ function courseBuilder(courseId, opts = {}) {
         } else if (option) {
           question.correctAnswers.push(option);
         }
+        return;
+      }
+      // Single MCQ: re-click selected correct → clear (uncheck).
+      if (option && question.correctAnswer === option) {
+        question.correctAnswer = '';
         return;
       }
       if (option) {
