@@ -14334,6 +14334,48 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   font-size: 14px;
   color: #5C5C77;
 }
+#mint-lms-root .mint-reports__reviews {
+  margin-top: 18px;
+}
+#mint-lms-root .mint-reports__review-list {
+  padding: 4px 18px 14px;
+}
+#mint-lms-root .mint-reports__review {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 10px;
+  margin: 0 -10px;
+  border-top: 1px solid #EDEBF7;
+  border-radius: 10px;
+}
+#mint-lms-root .mint-reports__review:first-child { border-top: 0; }
+#mint-lms-root .mint-reports__avatar--review {
+  background: #E3FAF6;
+  color: #0A6B4C;
+}
+#mint-lms-root .mint-reports__review-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+#mint-lms-root .mint-reports__review-stars {
+  color: #0A6B4C;
+  letter-spacing: 1px;
+  font-size: 14px;
+}
+#mint-lms-root .mint-reports__review-text {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #33334A;
+  white-space: pre-wrap;
+}
+#mint-lms-root .mint-reports__review-text--empty {
+  color: #8E8EA6;
+  font-style: italic;
+}
 @media (max-width: 980px) {
   #mint-lms-root .mint-reports__grid { grid-template-columns: 1fr; }
   #mint-lms-root .mint-reports__course-progress { width: 120px; }

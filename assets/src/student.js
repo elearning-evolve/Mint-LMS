@@ -337,6 +337,106 @@ document.addEventListener('alpine:init', () => {
     },
   }));
 
+  Alpine.data('mintCourseComplete', (config = {}) => ({
+    courseId: Number(config.courseId || 0),
+    openReview: false,
+    rating: 0,
+    text: '',
+    saving: false,
+    saved: false,
+    error: '',
+    tipMsg: '',
+
+    async init() {
+      if (!this.courseId || typeof mintLmsStudent === 'undefined') {
+        return;
+      }
+      try {
+        const response = await fetch(
+          joinRestUrl(mintLmsStudent.restUrl, `courses/${this.courseId}/review`),
+          {
+            headers: { 'X-WP-Nonce': mintLmsStudent.nonce },
+          }
+        );
+        const payload = await response.json();
+        const data = payload?.data;
+        if (data && Number(data.rating) > 0) {
+          this.rating = Number(data.rating);
+          this.text = String(data.text || '');
+          this.saved = true;
+        }
+      } catch {
+        /* ignore — form still usable */
+      }
+    },
+
+    showStarTip(event) {
+      const i18n = mintLmsStudent?.i18n || {};
+      this.tipMsg = i18n.reviewStarsRequired || 'Select a star rating before submitting your review.';
+      this.error = this.tipMsg;
+      let tip = document.getElementById('mintLvTip');
+      if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'mintLvTip';
+        tip.className = 'tipbox';
+        const root = document.getElementById('mint-lms-root');
+        (root || document.body).appendChild(tip);
+      }
+      if (!(event?.currentTarget instanceof Element)) {
+        return;
+      }
+      tip.textContent = this.tipMsg;
+      tip.classList.add('show');
+      tip.setAttribute('aria-hidden', 'false');
+      const rect = event.currentTarget.getBoundingClientRect();
+      tip.style.left = `${Math.max(8, rect.left + rect.width / 2 - tip.offsetWidth / 2)}px`;
+      tip.style.top = `${Math.max(8, rect.top - tip.offsetHeight - 10)}px`;
+      window.clearTimeout(this._tipTimer);
+      this._tipTimer = window.setTimeout(() => {
+        tip.classList.remove('show');
+        tip.setAttribute('aria-hidden', 'true');
+      }, 2800);
+    },
+
+    async submitReview(event) {
+      if (this.saving || this.saved || !this.courseId) {
+        return;
+      }
+      if (this.rating < 1) {
+        this.showStarTip(event);
+        return;
+      }
+      this.saving = true;
+      this.error = '';
+      this.tipMsg = '';
+      try {
+        const response = await fetch(
+          joinRestUrl(mintLmsStudent.restUrl, `courses/${this.courseId}/review`),
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-WP-Nonce': mintLmsStudent.nonce,
+            },
+            body: JSON.stringify({ rating: this.rating, text: this.text }),
+          }
+        );
+        const payload = await response.json();
+        if (!response.ok || payload.success === false) {
+          throw new Error(
+            payload?.error?.message || mintLmsStudent?.i18n?.reviewError || 'Could not save review.'
+          );
+        }
+        this.saved = true;
+        this.openReview = true;
+      } catch (err) {
+        this.error = err.message || mintLmsStudent?.i18n?.reviewError || 'Could not save review.';
+      } finally {
+        this.saving = false;
+      }
+    },
+  }));
+
   Alpine.data('mintLessonQuiz', (config) => ({
     quizId: config.quizId,
     quizTitle: config.quizTitle || '',

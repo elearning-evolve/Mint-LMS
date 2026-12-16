@@ -87,6 +87,35 @@ final class ProgressController {
 				),
 			)
 		);
+
+		register_rest_route(
+			self::NAMESPACE,
+			'/courses/(?P<id>\d+)/review',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'getCourseReview' ),
+					'permission_callback' => array( $this, 'canTrackProgress' ),
+				),
+				array(
+					'methods'             => \WP_REST_Server::CREATABLE,
+					'callback'            => array( $this, 'saveCourseReview' ),
+					'permission_callback' => array( $this, 'canTrackProgress' ),
+					'args'                => array(
+						'rating' => array(
+							'required'          => true,
+							'type'              => 'integer',
+							'sanitize_callback' => 'absint',
+						),
+						'text'   => array(
+							'required'          => false,
+							'type'              => 'string',
+							'sanitize_callback' => 'sanitize_textarea_field',
+						),
+					),
+				),
+			)
+		);
 	}
 
 	public function canTrackProgress(): bool {
@@ -193,6 +222,31 @@ final class ProgressController {
 			$progress = $this->progressService->getProgressForUser( $userId, $courseId );
 
 			return ApiResponse::success( $progress->toArray() );
+		} catch ( ForbiddenException $exception ) {
+			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
+		}
+	}
+
+	public function getCourseReview( \WP_REST_Request $request ): \WP_REST_Response {
+		$userId   = $this->authorization->getCurrentUserId();
+		$courseId = (int) $request->get_param( 'id' );
+		$review   = $this->progressService->getCourseReview( $userId, $courseId );
+
+		return ApiResponse::success( $review );
+	}
+
+	public function saveCourseReview( \WP_REST_Request $request ): \WP_REST_Response {
+		try {
+			$userId   = $this->authorization->getCurrentUserId();
+			$courseId = (int) $request->get_param( 'id' );
+			$rating   = (int) $request->get_param( 'rating' );
+			$text     = (string) $request->get_param( 'text' );
+
+			$review = $this->progressService->saveCourseReview( $userId, $courseId, $rating, $text );
+
+			return ApiResponse::success( $review );
+		} catch ( NotFoundException $exception ) {
+			return ApiResponse::error( 'not_found', $exception->getMessage(), 404 );
 		} catch ( ForbiddenException $exception ) {
 			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
 		}

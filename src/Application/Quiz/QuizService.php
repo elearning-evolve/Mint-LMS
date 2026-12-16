@@ -809,6 +809,16 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		return $this->quizRepository->hasPassed( $userId, $quizId );
 	}
 
+	public function getBestPassedScorePercent( int $userId, int $quizId ): ?float {
+		if ( $userId <= 0 || $quizId <= 0 ) {
+			return null;
+		}
+
+		$attempt = $this->quizRepository->findBestPassedAttempt( $userId, $quizId );
+
+		return null === $attempt ? null : (float) $attempt->scorePercent;
+	}
+
 	public function syncQuestionPoints( int $questionId, int $points ): void {
 		$this->quizRepository->updateQuestionPoints( $questionId, max( 0, $points ) );
 	}

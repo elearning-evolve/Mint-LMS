@@ -112,6 +112,9 @@ final class StudentAssetLoader {
 					'uploadError'         => __( 'Could not upload file.', 'mint-lms' ),
 					'trueLabel'           => __( 'True', 'mint-lms' ),
 					'falseLabel'          => __( 'False', 'mint-lms' ),
+					'reviewSaved'         => __( 'Thanks — your review was saved.', 'mint-lms' ),
+					'reviewError'         => __( 'Could not save review.', 'mint-lms' ),
+					'reviewStarsRequired' => __( 'Select a star rating before submitting your review.', 'mint-lms' ),
 				),
 			)
 		);

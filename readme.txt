@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.98
+Stable tag: 1.1.99
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.99 =
+* Student course-complete screen matches Mint Course Complete Design with real attempt-based stats, progress bars, catalog/review actions, and optional certificate.
+* Course review requires a star rating (tip if missing) and shows a clear Review submitted state after save.
+* Reports shows Course reviews for Admin, Manager, and Instructors (own courses).
 
 = 1.1.98 =
 * Allow unchecking a selected quiz answer by clicking it again (student attempt + admin Correct answer / True-False).

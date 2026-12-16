@@ -716,6 +716,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			'ranges'      => $byRange,
 			'top_courses' => $this->buildTopCourses( $courseIds, 4 ),
 			'activity'    => $this->buildReportActivity( $courseIds, 6 ),
+			'reviews'     => $this->buildCourseReviews( $courseIds, 12 ),
 		);
 
 		wp_cache_set( $cacheKey, $result, WpObjectCache::GROUP, WpObjectCache::DASHBOARD_TTL );
@@ -1148,5 +1149,73 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		}
 
 		return $items;
+	}
+
+	/**
+	 * Student course reviews for Reports (instructor = own courses; admin/manager = all).
+	 *
+	 * @param list<int> $courseIds
+	 * @return list<array<string, mixed>>
+	 */
+	private function buildCourseReviews( array $courseIds, int $limit = 12 ): array {
+		if ( array() === $courseIds ) {
+			return array();
+		}
+
+		$items = array();
+
+		foreach ( $courseIds as $courseId ) {
+			$courseId = (int) $courseId;
+			if ( $courseId <= 0 ) {
+				continue;
+			}
+
+			$raw = get_post_meta( $courseId, PostTypes::META_COURSE_REVIEWS, true );
+			if ( ! is_array( $raw ) || array() === $raw ) {
+				continue;
+			}
+
+			$title = get_the_title( $courseId );
+			$title = is_string( $title ) && '' !== $title ? $title : __( 'Untitled course', 'mint-lms' );
+
+			foreach ( $raw as $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+
+				$userId = (int) ( $row['user_id'] ?? 0 );
+				$rating = absint( $row['rating'] ?? 0 );
+				if ( $userId <= 0 || $rating < 1 || $rating > 5 ) {
+					continue;
+				}
+
+				$user = get_userdata( $userId );
+				$name = $user instanceof \WP_User ? (string) $user->display_name : __( 'A student', 'mint-lms' );
+				$whenAt = sanitize_text_field( (string) ( $row['at'] ?? '' ) );
+
+				$items[] = array(
+					'course_id'    => $courseId,
+					'course_title' => $title,
+					'user_id'      => $userId,
+					'name'         => $name,
+					'initials'     => \MintLMS\Infrastructure\Ui\MintUi::initials( $name ),
+					'rating'       => $rating,
+					'text'         => sanitize_textarea_field( (string) ( $row['text'] ?? '' ) ),
+					'at'           => $whenAt,
+					'when'         => '' !== $whenAt
+						? \MintLMS\Infrastructure\Ui\MintUi::relativeTimeShort( new \DateTimeImmutable( $whenAt ) )
+						: '',
+				);
+			}
+		}
+
+		usort(
+			$items,
+			static function ( array $a, array $b ): int {
+				return strcmp( (string) ( $b['at'] ?? '' ), (string) ( $a['at'] ?? '' ) );
+			}
+		);
+
+		return array_slice( $items, 0, max( 1, $limit ) );
 	}
 }

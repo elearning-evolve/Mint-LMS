@@ -15,6 +15,7 @@ use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Quiz\Dto\QuizDto;
 use MintLMS\Application\Quiz\QuestionAnswerCodec;
 use MintLMS\Application\Student\Dto\StudentCatalogCourseDto;
+use MintLMS\Application\Student\Dto\StudentCourseCompletionStatsDto;
 use MintLMS\Application\Student\Dto\StudentCourseItemDto;
 use MintLMS\Application\Student\Dto\StudentCourseOverviewDto;
 use MintLMS\Application\Student\Dto\StudentPlayerContextDto;
@@ -464,6 +465,87 @@ final class StudentExperienceService {
 		}
 
 		return $this->quizService->countUserAttempts( $quizId, $userId );
+	}
+
+	/**
+	 * Real aggregates for the course-complete screen (attempts + curriculum).
+	 *
+	 * @param list<int> $completedLessonIds
+	 */
+	public function getCourseCompletionStats(
+		int $userId,
+		CourseStructureDto $structure,
+		array $completedLessonIds,
+	): StudentCourseCompletionStatsDto {
+		$completedSet   = array_fill_keys( array_map( 'intval', $completedLessonIds ), true );
+		$lessonsTotal   = 0;
+		$lessonsDone    = 0;
+		$sectionCount   = 0;
+		$quizzesTotal   = 0;
+		$quizzesPassed  = 0;
+		$gradeScores    = array();
+		$passMarks      = array();
+
+		foreach ( $structure->sections as $section ) {
+			$sectionLessons = 0;
+			foreach ( $section->lessons as $lesson ) {
+				++$lessonsTotal;
+				++$sectionLessons;
+				if ( isset( $completedSet[ (int) $lesson->id ] ) ) {
+					++$lessonsDone;
+				}
+
+				if ( null === $this->quizService || $userId <= 0 ) {
+					continue;
+				}
+
+				try {
+					$quizzes = $this->quizService->listByLessonId( (int) $lesson->id, $userId, true, false );
+				} catch ( ForbiddenException | NotFoundException $exception ) {
+					$quizzes = array();
+				}
+
+				foreach ( $quizzes as $quiz ) {
+					if ( array() === $quiz->questions ) {
+						continue;
+					}
+					++$quizzesTotal;
+					$passMarks[] = (int) $quiz->passPercent;
+					$score       = $this->quizService->getBestPassedScorePercent( $userId, (int) $quiz->id );
+					if ( null !== $score ) {
+						++$quizzesPassed;
+						$gradeScores[] = (float) $score;
+					}
+				}
+			}
+			if ( $sectionLessons > 0 ) {
+				++$sectionCount;
+			}
+		}
+
+		$averageGrade = array() === $gradeScores
+			? null
+			: round( array_sum( $gradeScores ) / count( $gradeScores ), 0 );
+
+		$uniquePass = array_values( array_unique( $passMarks ) );
+		$passMark   = 1 === count( $uniquePass ) ? (int) $uniquePass[0] : null;
+
+		$lessonsPct = $lessonsTotal > 0 ? (int) round( ( $lessonsDone / $lessonsTotal ) * 100 ) : 0;
+		$quizzesPct = $quizzesTotal > 0 ? (int) round( ( $quizzesPassed / $quizzesTotal ) * 100 ) : 0;
+		$gradePct   = null === $averageGrade ? 0 : (int) max( 0, min( 100, round( $averageGrade ) ) );
+
+		return new StudentCourseCompletionStatsDto(
+			$lessonsDone,
+			$lessonsTotal,
+			$sectionCount,
+			$quizzesPassed,
+			$quizzesTotal,
+			$passMark,
+			null === $averageGrade ? null : (float) $averageGrade,
+			$lessonsPct,
+			$quizzesPct,
+			$gradePct,
+		);
 	}
 
 	/**

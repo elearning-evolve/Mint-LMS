@@ -22,6 +22,9 @@ use MintLMS\Domain\Shared\UserId;
 
 final class ProgressService implements ProgressLifecycleInterface {
 
+	/** Course post meta: staff review index for Reports (mirrors PostTypes::META_COURSE_REVIEWS). */
+	private const COURSE_REVIEWS_META = '_mint_course_reviews';
+
 	public function __construct(
 		private ProgressRepositoryInterface $repository,
 		private DomainEventPublisher $events,
@@ -188,6 +191,117 @@ final class ProgressService implements ProgressLifecycleInterface {
 
 	public function onLessonDeleted( int $lessonId ): void {
 		$this->repository->onLessonDeleted( $lessonId, $this->clock->now() );
+	}
+
+	/**
+	 * Persist a learner review for a completed course (user meta).
+	 *
+	 * @return array{rating: int, text: string, at: string}
+	 */
+	public function saveCourseReview( int $userId, int $courseId, int $rating, string $text ): array {
+		$this->assertEnrolled( $userId, $courseId );
+
+		if ( null === $this->courseRepository || null === $this->courseRepository->findById( $courseId ) ) {
+			throw new NotFoundException( 'Course not found.' );
+		}
+
+		$rating  = max( 1, min( 5, $rating ) );
+		$text    = sanitize_textarea_field( $text );
+		$payload = array(
+			'rating' => $rating,
+			'text'   => $text,
+			'at'     => gmdate( 'c' ),
+		);
+
+		update_user_meta( $userId, '_mint_course_review_' . $courseId, $payload );
+		$this->upsertCourseReviewIndex( $courseId, $userId, $payload );
+
+		/**
+		 * Fires after a student course review is saved (Reports cache listeners, etc.).
+		 *
+		 * @param int $courseId Course ID.
+		 * @param int $userId   Student user ID.
+		 */
+		do_action( 'mintlms_course_review_saved', $courseId, $userId );
+
+		return $payload;
+	}
+
+	/**
+	 * Staff-facing review index on the course (Reports). One entry per student.
+	 *
+	 * @param array{rating: int, text: string, at: string} $payload
+	 */
+	private function upsertCourseReviewIndex( int $courseId, int $userId, array $payload ): void {
+		$raw   = get_post_meta( $courseId, self::COURSE_REVIEWS_META, true );
+		$rows  = is_array( $raw ) ? $raw : array();
+		$next  = array();
+		$found = false;
+
+		foreach ( $rows as $row ) {
+			if ( ! is_array( $row ) ) {
+				continue;
+			}
+			if ( (int) ( $row['user_id'] ?? 0 ) === $userId ) {
+				$next[] = array(
+					'user_id' => $userId,
+					'rating'  => (int) $payload['rating'],
+					'text'    => (string) $payload['text'],
+					'at'      => (string) $payload['at'],
+				);
+				$found = true;
+				continue;
+			}
+			$next[] = array(
+				'user_id' => (int) ( $row['user_id'] ?? 0 ),
+				'rating'  => max( 1, min( 5, absint( $row['rating'] ?? 0 ) ) ),
+				'text'    => sanitize_textarea_field( (string) ( $row['text'] ?? '' ) ),
+				'at'      => sanitize_text_field( (string) ( $row['at'] ?? '' ) ),
+			);
+		}
+
+		if ( ! $found ) {
+			$next[] = array(
+				'user_id' => $userId,
+				'rating'  => (int) $payload['rating'],
+				'text'    => (string) $payload['text'],
+				'at'      => (string) $payload['at'],
+			);
+		}
+
+		usort(
+			$next,
+			static function ( array $a, array $b ): int {
+				return strcmp( (string) ( $b['at'] ?? '' ), (string) ( $a['at'] ?? '' ) );
+			}
+		);
+
+		update_post_meta( $courseId, self::COURSE_REVIEWS_META, $next );
+	}
+
+	/**
+	 * @return array{rating: int, text: string, at: string}|null
+	 */
+	public function getCourseReview( int $userId, int $courseId ): ?array {
+		if ( $userId <= 0 || $courseId <= 0 ) {
+			return null;
+		}
+
+		$raw = get_user_meta( $userId, '_mint_course_review_' . $courseId, true );
+		if ( ! is_array( $raw ) ) {
+			return null;
+		}
+
+		$rating = absint( $raw['rating'] ?? 0 );
+		if ( $rating < 1 || $rating > 5 ) {
+			return null;
+		}
+
+		return array(
+			'rating' => $rating,
+			'text'   => sanitize_textarea_field( (string) ( $raw['text'] ?? '' ) ),
+			'at'     => sanitize_text_field( (string) ( $raw['at'] ?? '' ) ),
+		);
 	}
 
 	private function resolveLessonCourse( int $lessonId, ?int $expectedCourseId ): int {

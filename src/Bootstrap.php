@@ -139,6 +139,7 @@ final class Bootstrap {
 		Plugin::boot();
 
 		add_action( 'mintlms_dashboard_cache_invalidate', array( WpObjectCache::class, 'invalidateDashboard' ) );
+		add_action( 'mintlms_course_review_saved', array( WpObjectCache::class, 'invalidateDashboard' ) );
 		add_action( 'save_post_' . PostTypes::COURSE, array( WpObjectCache::class, 'invalidateDashboard' ) );
 		add_action(
 			'before_delete_post',

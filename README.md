@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.98  
+**Stable tag:** 1.1.99  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.99
+
+- Student course-complete screen matches Mint Course Complete Design with real attempt-based stats, progress bars, catalog/review actions, and optional certificate.
+- Course review requires a star rating (tip if missing) and shows a clear Review submitted state after save.
+- Reports shows Course reviews for Admin, Manager, and Instructors (own courses).
 
 ### 1.1.98
 

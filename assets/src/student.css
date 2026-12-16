@@ -3,6 +3,7 @@
 @import './student-overview.css';
 @import './student-sidebar.css';
 @import './student-lesson-quiz.css';
+@import './student-complete.css';
 
 #mint-lms-root.mint-lms-student {
   overflow: visible;

@@ -778,13 +778,27 @@ final class ShortcodeRegistrar {
 				$certificateUrl = $this->certificateService->getCertificateUrl( $userId, $courseId );
 			}
 
+			$stats = $this->studentExperience->getCourseCompletionStats(
+				$userId,
+				$context->structure,
+				$context->completedLessonIds
+			);
+
+			$user      = wp_get_current_user();
+			$firstName = '' !== (string) $user->first_name
+				? (string) $user->first_name
+				: (string) $user->display_name;
+
 			return $this->wrap(
 				$this->templateLoader->render(
 					'student/completion.php',
 					array(
 						'context'        => $context,
+						'stats'          => $stats,
+						'studentName'    => $firstName,
 						'dashboardUrl'   => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
 						'overviewUrl'    => $this->overviewUrl( $courseId, $atts['overview_page'] ),
+						'catalogUrl'     => $settings->getCatalogUrl(),
 						'certificateUrl' => $certificateUrl,
 					)
 				)

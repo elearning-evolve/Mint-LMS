@@ -53,4 +53,9 @@ interface QuizStudentQueryInterface {
 	public function primaryPublishedQuizIdForLesson( int $lessonId ): int;
 
 	public function countUserAttempts( int $quizId, int $userId ): int;
+
+	/**
+	 * Best passed attempt score for a learner, or null if never passed.
+	 */
+	public function getBestPassedScorePercent( int $userId, int $quizId ): ?float;
 }

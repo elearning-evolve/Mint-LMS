@@ -29,6 +29,7 @@ function mintReports(config = {}) {
     rangeKeys,
     topCourses: Array.isArray(config.topCourses) ? config.topCourses : [],
     activity: Array.isArray(config.activity) ? config.activity : [],
+    reviews: Array.isArray(config.reviews) ? config.reviews : [],
     i18n,
 
     get activeRange() {
@@ -93,6 +94,11 @@ function mintReports(config = {}) {
       if (this.ranges[key]) {
         this.range = key;
       }
+    },
+
+    starLabel(rating) {
+      const n = Math.max(0, Math.min(5, Number(rating) || 0));
+      return `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
     },
 
     barHeight(value) {

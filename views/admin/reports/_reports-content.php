@@ -25,6 +25,7 @@ $boot = array(
 	'ranges'       => $ranges,
 	'topCourses'   => $top,
 	'activity'     => $activity,
+	'reviews'      => is_array( $dashboard['reviews'] ?? null ) ? $dashboard['reviews'] : array(),
 	'i18n'         => array(
 		'courses'           => __( 'Courses', 'mint-lms' ),
 		'students'          => __( 'Students', 'mint-lms' ),
@@ -39,7 +40,9 @@ $boot = array(
 		'studentsLabel'     => __( 'students', 'mint-lms' ),
 		'noActivity'        => __( 'No recent activity yet.', 'mint-lms' ),
 		'noCourses'         => __( 'No courses yet.', 'mint-lms' ),
+		'noReviews'         => __( 'No student reviews yet.', 'mint-lms' ),
 		'exportEmpty'       => __( 'Nothing to export yet.', 'mint-lms' ),
+		'stars'             => __( 'stars', 'mint-lms' ),
 	),
 );
 
@@ -167,4 +170,31 @@ if ( ! is_string( $boot_json ) ) {
 			</div>
 		</section>
 	</div>
+
+	<section class="mint-reports__panel mint-reports__reviews">
+		<div class="mint-reports__panel-head">
+			<div class="mint-reports__panel-title"><?php echo esc_html__( 'Course reviews', 'mint-lms' ); ?></div>
+			<div class="mint-reports__panel-note"><?php echo esc_html__( 'From students who finished a course', 'mint-lms' ); ?></div>
+		</div>
+		<div class="mint-reports__review-list">
+			<template x-if="reviews.length === 0">
+				<p class="mint-reports__empty" x-text="i18n.noReviews"></p>
+			</template>
+			<template x-for="(item, index) in reviews" :key="(item.course_id || 0) + '-' + (item.user_id || 0) + '-' + index">
+				<article class="mint-reports__review">
+					<div class="mint-reports__avatar mint-reports__avatar--review" x-text="item.initials"></div>
+					<div class="mint-min-w-0 mint-flex-1">
+						<div class="mint-reports__review-top">
+							<span class="mint-reports__event-name" x-text="item.name"></span>
+							<span class="mint-reports__review-stars" x-text="starLabel(item.rating)"></span>
+							<span class="mint-reports__event-when" x-text="item.when"></span>
+						</div>
+						<div class="mint-reports__event-what" x-text="item.course_title"></div>
+						<p class="mint-reports__review-text" x-show="item.text" x-text="item.text"></p>
+						<p class="mint-reports__review-text mint-reports__review-text--empty" x-show="!item.text"><?php echo esc_html__( 'No written comment.', 'mint-lms' ); ?></p>
+					</div>
+				</article>
+			</template>
+		</div>
+	</section>
 </div>
