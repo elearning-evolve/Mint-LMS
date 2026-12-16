@@ -1476,3 +1476,53 @@
 #mint-lms-root.mint-lms-student div.mint-s3-quiz-start {
   margin-top: 20px;
 }
+
+/* Overview Expand pill — center label + chevron (theme line-height was sinking content). */
+#mint-lms-root.mint-lms-student button.ov-h {
+  line-height: 1.25;
+  min-height: 0;
+  height: auto;
+  padding: 4px 4px 12px;
+}
+#mint-lms-root.mint-lms-student .ov-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  margin: 0;
+  line-height: 1;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid #98FBCB;
+  background: #F3FFFA;
+  color: #0F0E1A;
+  white-space: nowrap;
+  box-sizing: border-box;
+  flex: none;
+  align-self: center;
+}
+#mint-lms-root.mint-lms-student .ov-pill__label {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  line-height: 1;
+  font-size: inherit;
+  font-weight: inherit;
+}
+#mint-lms-root.mint-lms-student .ov-pill svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  transition: transform 0.25s ease;
+}
+#mint-lms-root.mint-lms-student .ov-grp.open .ov-pill svg {
+  transform: rotate(180deg);
+}
