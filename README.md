@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.103
+
+- Fix My Learning “Lessons this week” empty chart: count completions in site timezone and server-render bars so completed lessons show the day they were finished.
+
 ### 1.1.102
 
 - After the last lesson/quiz, the primary CTA is Finish course (not Continue) and opens the course complete screen; Continue stays when a next lesson exists.

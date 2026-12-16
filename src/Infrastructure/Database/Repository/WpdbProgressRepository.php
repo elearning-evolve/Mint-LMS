@@ -223,6 +223,9 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 	}
 
 	/**
+	 * Completions are stored in UTC (SystemClock). Bounds may carry the site
+	 * timezone; compare in UTC, then bucket each row into the site calendar day.
+	 *
 	 * @return array<string, int>
 	 */
 	public function countLessonCompletionsByDay(
@@ -236,35 +239,58 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 
 		$wpdb  = $this->wpdb;
 		$table = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$utc = new \DateTimeZone( 'UTC' );
+		// Display timezone for day keys (Mon/Tue bars match the learner's site day).
+		$displayTz = $fromInclusive->getTimezone() ?: $utc;
+		$fromLocal = $fromInclusive->setTimezone( $displayTz );
+		$toLocal   = $toExclusive->setTimezone( $displayTz );
+		$fromKey   = $fromLocal->format( 'Y-m-d' );
+		$toKey     = $toLocal->format( 'Y-m-d' );
+		// Pad UTC window so rows stored as UTC *or* site-local wall time still load,
+		// then keep only days that fall inside the requested local range.
+		$fromUtc = $fromLocal->setTimezone( $utc )->modify( '-14 hours' );
+		$toUtc   = $toLocal->setTimezone( $utc )->modify( '+14 hours' );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT DATE(completed_at) AS day_key, COUNT(*) AS lesson_count
+				'SELECT completed_at
 				FROM %i
 				WHERE user_id = %d
+					AND completed_at IS NOT NULL
 					AND completed_at >= %s
 					AND completed_at < %s
-				GROUP BY DATE(completed_at)
-				ORDER BY day_key ASC',
+				ORDER BY completed_at ASC',
 				$table,
 				$userId,
-				$fromInclusive->format( 'Y-m-d H:i:s' ),
-				$toExclusive->format( 'Y-m-d H:i:s' )
+				$fromUtc->format( 'Y-m-d H:i:s' ),
+				$toUtc->format( 'Y-m-d H:i:s' )
 			)
 		);
 
-		if ( ! is_array( $rows ) ) {
+		if ( ! is_array( $rows ) || array() === $rows ) {
 			return array();
 		}
 
 		$out = array();
 		foreach ( $rows as $row ) {
-			$key = isset( $row->day_key ) ? (string) $row->day_key : '';
-			if ( '' === $key ) {
+			$raw = isset( $row->completed_at ) ? (string) $row->completed_at : '';
+			if ( '' === $raw ) {
 				continue;
 			}
-			$out[ $key ] = (int) ( $row->lesson_count ?? 0 );
+			try {
+				$atUtc = new \DateTimeImmutable( $raw, $utc );
+			} catch ( \Exception $exception ) {
+				continue;
+			}
+			$key = $atUtc->setTimezone( $displayTz )->format( 'Y-m-d' );
+			if ( $key < $fromKey || $key >= $toKey ) {
+				continue;
+			}
+			if ( ! isset( $out[ $key ] ) ) {
+				$out[ $key ] = 0;
+			}
+			++$out[ $key ];
 		}
 
 		return $out;

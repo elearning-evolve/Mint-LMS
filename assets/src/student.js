@@ -362,11 +362,11 @@ document.addEventListener('alpine:init', () => {
   }));
 
   Alpine.data('mintStudentDashboard', (weeks = {}) => ({
-    week: 'this',
+    week: 'thisWeek',
     weeks: weeks && typeof weeks === 'object' ? weeks : {},
 
     get active() {
-      return this.weeks[this.week] || { days: [], total: 0, best: null };
+      return this.weeks[this.week] || this.weeks.thisWeek || { days: [], total: 0, best: null };
     },
 
     get maxCount() {
@@ -418,7 +418,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     get chartLabel() {
-      return this.week === 'last'
+      return this.week === 'lastWeek'
         ? 'Lessons finished per day last week'
         : 'Lessons finished per day this week';
     },

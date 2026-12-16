@@ -19,7 +19,7 @@ $ringPct  = null !== $continue ? max( 0, min( 100, $continue->progressPct ) ) : 
 $ringOff  = $ringCirc * ( 1 - ( $ringPct / 100 ) );
 
 $weekPayload = array(
-	'this' => array(
+	'thisWeek' => array(
 		'days'  => array_map(
 			static fn( $d ) => array(
 				'label'   => $d->label,
@@ -31,7 +31,7 @@ $weekPayload = array(
 		'total' => $dashboard->thisWeekTotal,
 		'best'  => $dashboard->thisWeekBestDayLabel,
 	),
-	'last' => array(
+	'lastWeek' => array(
 		'days'  => array_map(
 			static fn( $d ) => array(
 				'label'   => $d->label,
@@ -44,6 +44,42 @@ $weekPayload = array(
 		'best'  => $dashboard->lastWeekBestDayLabel,
 	),
 );
+$weekPayloadJson = wp_json_encode( $weekPayload );
+if ( ! is_string( $weekPayloadJson ) ) {
+	$weekPayloadJson = '{}';
+}
+
+/**
+ * Server-render week bars (SVG template x-for is unreliable inside <svg>).
+ *
+ * @param list<\MintLMS\Application\Student\Dto\StudentDashboardWeekDayDto> $days
+ */
+$mint_sd_render_week_chart = static function ( array $days ): void {
+	$counts = array_map( static fn( $d ): int => (int) $d->count, $days );
+	$peak   = array() === $counts ? 0 : max( $counts );
+	$max    = max( 4, $peak );
+	$unit   = 180 / $max;
+	$xs     = array( 54, 142, 230, 318, 406, 494, 582 );
+	for ( $v = $max; $v >= 0; $v-- ) {
+		if ( $v !== $max && 0 !== $v && $v !== (int) floor( $max / 2 ) ) {
+			continue;
+		}
+		$y = 20 + ( $max - $v ) * $unit + 5;
+		echo '<text class="mint-sd__lbl" x="0" y="' . esc_attr( (string) round( $y, 1 ) ) . '">' . esc_html( (string) $v ) . '</text>';
+	}
+	foreach ( $days as $idx => $day ) {
+		$count = (int) $day->count;
+		$h     = $count > 0 ? $count * $unit : 0;
+		$y     = $count > 0 ? 200 - $h : 200;
+		$x     = $xs[ $idx ] ?? ( 54 + $idx * 88 );
+		$cx    = $x + 25;
+		$vy    = $count > 0 ? max( 12, $y - 8 ) : 192;
+		$fill  = $day->isToday ? '#5FE6AE' : '#C9FCE4';
+		echo '<rect x="' . esc_attr( (string) $x ) . '" y="' . esc_attr( (string) round( $y, 1 ) ) . '" width="50" height="' . esc_attr( (string) round( $h, 1 ) ) . '" rx="14" fill="' . esc_attr( $fill ) . '"></rect>';
+		echo '<text class="mint-sd__val" x="' . esc_attr( (string) $cx ) . '" y="' . esc_attr( (string) round( $vy, 1 ) ) . '" text-anchor="middle">' . esc_html( (string) $count ) . '</text>';
+		echo '<text class="mint-sd__day" x="' . esc_attr( (string) $cx ) . '" y="232" text-anchor="middle">' . esc_html( $day->label ) . '</text>';
+	}
+};
 
 $avgLabel = null !== $dashboard->averageQuizScore
 	? (string) (int) round( $dashboard->averageQuizScore ) . '%'
@@ -82,7 +118,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 
 <div
 	class="mint-sd cv-frame"
-	x-data="mintStudentDashboard(<?php echo esc_attr( wp_json_encode( $weekPayload ) ); ?>)"
+	x-data="mintStudentDashboard(<?php echo esc_attr( $weekPayloadJson ); ?>)"
 >
 	<div class="mint-sd__shell">
 
@@ -220,33 +256,29 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 							<p><?php esc_html_e( 'Each bar is one day. Today is highlighted.', 'mint-lms' ); ?></p>
 						</div>
 						<div class="mint-sd__seg" role="group" aria-label="<?php esc_attr_e( 'Week range', 'mint-lms' ); ?>">
-							<button type="button" :class="week==='this' && 'on'" @click="week='this'"><?php esc_html_e( 'This week', 'mint-lms' ); ?></button>
-							<button type="button" :class="week==='last' && 'on'" @click="week='last'"><?php esc_html_e( 'Last week', 'mint-lms' ); ?></button>
+							<button type="button" :class="week==='thisWeek' && 'on'" @click="week='thisWeek'"><?php esc_html_e( 'This week', 'mint-lms' ); ?></button>
+							<button type="button" :class="week==='lastWeek' && 'on'" @click="week='lastWeek'"><?php esc_html_e( 'Last week', 'mint-lms' ); ?></button>
 						</div>
 					</div>
-					<svg class="mint-sd__chart" viewBox="0 0 640 250" role="img" :aria-label="chartLabel">
+					<svg class="mint-sd__chart" viewBox="0 0 640 250" role="img" aria-label="<?php esc_attr_e( 'Lessons finished per day this week', 'mint-lms' ); ?>" x-show="week==='thisWeek'">
 						<line x1="30" x2="630" y1="20" y2="20" stroke="#E6F5EE"/>
 						<line x1="30" x2="630" y1="65" y2="65" stroke="#E6F5EE"/>
 						<line x1="30" x2="630" y1="110" y2="110" stroke="#E6F5EE"/>
 						<line x1="30" x2="630" y1="155" y2="155" stroke="#E6F5EE"/>
 						<line x1="30" x2="630" y1="200" y2="200" stroke="#CFEFE6"/>
-						<template x-for="tick in scaleTicks" :key="'t'+tick.y">
-							<text class="mint-sd__lbl" x="0" :y="tick.y" x-text="tick.label"></text>
-						</template>
-						<template x-for="(bar, idx) in bars" :key="'b'+idx">
-							<g>
-								<rect
-									:x="bar.x" :y="bar.y" width="50" :height="bar.h" rx="14"
-									:fill="bar.isToday ? '#5FE6AE' : '#C9FCE4'"
-								></rect>
-								<text class="mint-sd__val" :x="bar.cx" :y="bar.vy" text-anchor="middle" x-text="bar.count"></text>
-								<text class="mint-sd__day" :x="bar.cx" y="232" text-anchor="middle" x-text="bar.label"></text>
-							</g>
-						</template>
+						<?php $mint_sd_render_week_chart( $dashboard->thisWeekDays ); ?>
+					</svg>
+					<svg class="mint-sd__chart" viewBox="0 0 640 250" role="img" aria-label="<?php esc_attr_e( 'Lessons finished per day last week', 'mint-lms' ); ?>" x-show="week==='lastWeek'" x-cloak>
+						<line x1="30" x2="630" y1="20" y2="20" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="65" y2="65" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="110" y2="110" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="155" y2="155" stroke="#E6F5EE"/>
+						<line x1="30" x2="630" y1="200" y2="200" stroke="#CFEFE6"/>
+						<?php $mint_sd_render_week_chart( $dashboard->lastWeekDays ); ?>
 					</svg>
 					<div class="mint-sd__foot-row">
-						<span><?php esc_html_e( 'Total', 'mint-lms' ); ?>: <b x-text="totalLabel"></b></span>
-						<span x-show="bestLabel"><?php esc_html_e( 'Best day', 'mint-lms' ); ?>: <b x-text="bestLabel"></b></span>
+						<span><?php esc_html_e( 'Total', 'mint-lms' ); ?>: <b x-text="totalLabel"><?php echo esc_html( sprintf( _n( '%d lesson', '%d lessons', $dashboard->thisWeekTotal, 'mint-lms' ), $dashboard->thisWeekTotal ) ); ?></b></span>
+						<span x-show="bestLabel"<?php echo $dashboard->thisWeekBestDayLabel ? '' : ' style="display:none"'; ?>><?php esc_html_e( 'Best day', 'mint-lms' ); ?>: <b x-text="bestLabel"><?php echo esc_html( (string) ( $dashboard->thisWeekBestDayLabel ?? '' ) ); ?></b></span>
 					</div>
 				</div>
 

@@ -168,6 +168,8 @@ final class StudentExperienceService {
 		$nextWeekStart = $thisWeekStart->modify( '+7 days' );
 		$lastWeekStart = $thisWeekStart->modify( '-7 days' );
 
+		// Bounds keep site TZ so repository can convert to UTC for storage compare
+		// and bucket completions onto local calendar days for the chart.
 		$dayCounts = $this->progressRepository->countLessonCompletionsByDay(
 			$userId,
 			$lastWeekStart,
@@ -367,7 +369,7 @@ final class StudentExperienceService {
 			}
 		}
 
-		$nextSteps = $this->buildDashboardNextSteps( $continueCandidate, $userId );
+		$nextSteps = $this->buildDashboardNextSteps( $continueCandidate, $userId, $courseCards );
 		$comingUp  = $this->buildDashboardComingUp( $allItems, $nowLocal, $userId );
 
 		return new StudentDashboardDto(
@@ -1822,11 +1824,20 @@ final class StudentExperienceService {
 	}
 
 	/**
-	 * @param array<string, mixed>|null $continuePack
+	 * @param array<string, mixed>|null           $continuePack
+	 * @param list<StudentDashboardCourseCardDto> $courseCards
 	 * @return array{headline: string, sub: string, steps: list<StudentDashboardStepDto>}
 	 */
-	private function buildDashboardNextSteps( ?array $continuePack, int $userId ): array {
+	private function buildDashboardNextSteps( ?array $continuePack, int $userId, array $courseCards = array() ): array {
 		if ( null === $continuePack ) {
+			if ( array() !== $courseCards ) {
+				return array(
+					'headline' => __( 'Nice work — your courses are complete', 'mint-lms' ),
+					'sub'      => __( 'Browse the catalogue when you are ready for the next one.', 'mint-lms' ),
+					'steps'    => array(),
+				);
+			}
+
 			return array(
 				'headline' => __( 'Enroll in a course to start', 'mint-lms' ),
 				'sub'      => __( 'Browse the catalogue and open your first lesson.', 'mint-lms' ),
