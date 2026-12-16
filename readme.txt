@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.103
+Stable tag: 1.1.110
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,27 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.110 =
+* Dashboard audit fixes: chart day labels use site timezone + clear dates; KPI deltas avoid fake +100% when previous period was empty; report deltas exclude cancelled enrolments.
+
+= 1.1.109 =
+* Dashboard Students / Enrolments / KPIs now include completed enrolments (not only active), with real progress from progress summary (100% when finished).
+
+= 1.1.108 =
+* Fix Chart.js bars/lines not drawing on the Admin dashboard: keep chart instances outside Alpine reactive state.
+
+= 1.1.107 =
+* Fix Admin dashboard Chart.js graphs not painting (enrolments, course status, sales): size the wrapper only and draw after layout.
+
+= 1.1.106 =
+* Dashboard Reports tab opens the Mint LMS Reports page (mint-lms-reports) instead of an in-page panel.
+
+= 1.1.105 =
+* Admin dashboard charts (enrolments, course status, sales) now use Chart.js with Mint-themed colours and tooltips.
+
+= 1.1.104 =
+* Admin / Manager / Instructor dashboard matches the Mint Admin Dashboard design with real role-scoped KPIs, enrolment chart (7/30/90), best courses, course status, Courses / Students / Enrolments / Sales / Reports tabs, and CSV export (no sample data).
 
 = 1.1.103 =
 * Fix My Learning “Lessons this week” empty chart: count completions in site timezone and server-render bars so completed lessons show the day they were finished.

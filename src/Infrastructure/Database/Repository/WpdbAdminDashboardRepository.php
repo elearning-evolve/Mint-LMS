@@ -6,6 +6,7 @@ namespace MintLMS\Infrastructure\Database\Repository;
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Contract\AdminDashboardRepositoryInterface;
+use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Infrastructure\Cache\WpObjectCache;
 use MintLMS\Infrastructure\Database\Schema;
 use MintLMS\Infrastructure\PostType\PostTypes;
@@ -15,6 +16,17 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	public function __construct(
 		private \wpdb $wpdb,
 	) {
+	}
+
+	/**
+	 * Enrolments that count toward dashboards: learning or finished (not cancelled).
+	 */
+	private function countedEnrollmentStatusSql(): string {
+		return sprintf(
+			"status IN ('%s','%s')",
+			EnrollmentStatus::Active->value,
+			EnrollmentStatus::Completed->value
+		);
 	}
 
 	/**
@@ -76,7 +88,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						"SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND status = 'active'",
+						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable ), $courseIds )
@@ -96,7 +108,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$startedCount = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						"SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND status = 'active'",
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable ), $courseIds )
@@ -133,7 +145,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsDelta = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						"SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND status = 'active' AND enrolled_at >= %%s",
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable ), $courseIds, array( $weekAgo ) )
@@ -196,11 +208,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$enrolledRows = $wpdb->get_results(
 				$wpdb->prepare(
 					sprintf(
-						"SELECT e.user_id, c.post_title AS course_title, e.enrolled_at AS occurred_at, 'enrolled' AS type
+						'SELECT e.user_id, c.post_title AS course_title, e.enrolled_at AS occurred_at, \'enrolled\' AS type
 					FROM %%i e
 					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
-					WHERE e.course_id IN (%s) AND e.status = 'active'
-					ORDER BY e.enrolled_at DESC LIMIT 5",
+					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . '
+					ORDER BY e.enrolled_at DESC LIMIT 5',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds )
@@ -318,7 +330,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		sort( $courseIds );
 
 		$cacheKey = WpObjectCache::dashboardCacheKey(
-			'course_stats_' . md5( (string) wp_json_encode( $courseIds ) )
+			'course_stats_v2_' . md5( (string) wp_json_encode( $courseIds ) )
 		);
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {
@@ -372,7 +384,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$studentRows = $wpdb->get_results(
 			$wpdb->prepare(
 				sprintf(
-					"SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND status = 'active' GROUP BY course_id",
+					'SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' GROUP BY course_id',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge( array( $enrollmentsTable ), $courseIds )
@@ -417,8 +429,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	}
 
 	/**
+	 * Latest counted enrollments (active + completed; excludes cancelled).
+	 *
 	 * @param list<int> $courseIds
-	 * @return list<array{user_id: int, course_id: int, course_title: string, enrolled_at: string, enrollment_id: int}>
+	 * @return list<array{user_id: int, course_id: int, course_title: string, enrolled_at: string, enrollment_id: int, status: string}>
 	 */
 	public function getRecentActiveEnrollments( array $courseIds, int $limit = 5 ): array {
 		$courseIds = array_values(
@@ -427,14 +441,14 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				static fn( int $id ): bool => $id > 0
 			)
 		);
-		$limit     = max( 1, min( 20, $limit ) );
+		$limit     = max( 1, min( 100, $limit ) );
 
 		if ( array() === $courseIds ) {
 			return array();
 		}
 
 		$cacheKey = WpObjectCache::dashboardCacheKey(
-			'recent_active_enrollments_' . md5( (string) wp_json_encode( array( $courseIds, $limit ) ) )
+			'recent_enrollments_v2_' . md5( (string) wp_json_encode( array( $courseIds, $limit ) ) )
 		);
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {
@@ -445,18 +459,20 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$postsTable       = $wpdb->posts;
 		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
 		$courseType       = PostTypes::COURSE;
+		$statusSql        = $this->countedEnrollmentStatusSql();
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; object-cached at method level.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				sprintf(
-					"SELECT e.id AS enrollment_id, e.user_id, e.course_id, c.post_title AS course_title, e.enrolled_at
+					'SELECT e.id AS enrollment_id, e.user_id, e.course_id, c.post_title AS course_title, e.enrolled_at, e.status
 					FROM %%i e
 					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
-					WHERE e.course_id IN (%s) AND e.status = 'active'
+					WHERE e.course_id IN (%s) AND e.%s
 					ORDER BY e.enrolled_at DESC
-					LIMIT %%d",
-					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+					LIMIT %%d',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) ),
+					$statusSql
 				),
 				array_merge(
 					array( $enrollmentsTable, $postsTable, $courseType ),
@@ -475,6 +491,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 					'course_id'     => (int) $row->course_id,
 					'course_title'  => (string) $row->course_title,
 					'enrolled_at'   => (string) $row->enrolled_at,
+					'status'        => (string) ( $row->status ?? '' ),
 				);
 			}
 		}
@@ -488,7 +505,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	 * @return array<string, mixed>
 	 */
 	public function getReportsSummary( ?int $authorId ): array {
-		$cacheKey = WpObjectCache::dashboardCacheKey( 'reports_' . ( null === $authorId ? 'all' : (string) $authorId ) );
+		$cacheKey = WpObjectCache::dashboardCacheKey( 'reports_v2_' . ( null === $authorId ? 'all' : (string) $authorId ) );
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {
 			return $cached;
@@ -561,7 +578,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						"SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND status = 'active'",
+						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable ), $courseIds )
@@ -571,7 +588,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$enrollmentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s)',
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 					),
 					array_merge( array( $enrollmentsTable ), $courseIds )
@@ -634,7 +651,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	 */
 	public function getReportsDashboard( ?int $authorId ): array {
 		$cacheKey = WpObjectCache::dashboardCacheKey(
-			'reports_dashboard_' . ( null === $authorId ? 'all' : (string) $authorId )
+			'reports_dashboard_v2_' . ( null === $authorId ? 'all' : (string) $authorId )
 		);
 		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
 		if ( false !== $cached && is_array( $cached ) ) {
@@ -822,7 +839,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$empty['enrollments'] = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND enrolled_at >= %%s',
+					'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge( array( $enrollmentsTable ), $courseIds, array( $since ) )
@@ -832,7 +849,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$empty['students'] = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND enrolled_at >= %%s',
+					'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge( array( $enrollmentsTable ), $courseIds, array( $since ) )
@@ -867,13 +884,21 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	 */
 	private function buildDayBuckets( int $now, int $days ): array {
 		$buckets = array();
+		$tz      = wp_timezone();
+		$today   = ( new \DateTimeImmutable( 'now', $tz ) )->setTime( 0, 0, 0 );
+
 		for ( $i = $days - 1; $i >= 0; $i-- ) {
-			$ts        = $now - ( $i * DAY_IN_SECONDS );
-			$start     = gmdate( 'Y-m-d 00:00:00', $ts );
-			$end       = gmdate( 'Y-m-d 23:59:59', $ts );
+			$day   = $today->modify( '-' . $i . ' days' );
+			$start = $day->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+			$end   = $day->setTime( 23, 59, 59 )->setTimezone( new \DateTimeZone( 'UTC' ) )->format( 'Y-m-d H:i:s' );
+			// Short weekday for 7d; day+month for longer ranges so labels stay unique.
+			$label = $days <= 7
+				? wp_date( 'D', $day->getTimestamp() )
+				: wp_date( 'j M', $day->getTimestamp() );
+
 			$buckets[] = array(
-				'key'   => gmdate( 'Y-m-d', $ts ),
-				'label' => wp_date( 'D', $ts ),
+				'key'   => $day->format( 'Y-m-d' ),
+				'label' => $label,
 				'start' => $start,
 				'end'   => $end,
 			);
@@ -980,7 +1005,8 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$wpdb->prepare(
 				sprintf(
 					'SELECT enrolled_at FROM %%i
-					WHERE course_id IN (%s) AND enrolled_at >= %%s AND enrolled_at <= %%s',
+					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
+						AND enrolled_at >= %%s AND enrolled_at <= %%s',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge( array( $enrollmentsTable ), $courseIds, array( $rangeStart, $rangeEnd ) )
@@ -1217,5 +1243,601 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		);
 
 		return array_slice( $items, 0, max( 1, $limit ) );
+	}
+
+	/**
+	 * Role-scoped Admin / Manager / Instructor overview (design dashboard).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function getOverviewDashboard( ?int $authorId ): array {
+		$cacheKey = WpObjectCache::dashboardCacheKey(
+			'overview_dashboard_v3_' . ( null === $authorId ? 'all' : (string) $authorId )
+		);
+		$cached   = wp_cache_get( $cacheKey, WpObjectCache::GROUP );
+		if ( false !== $cached && is_array( $cached ) ) {
+			return $cached;
+		}
+
+		$summary   = $this->getReportsSummary( $authorId );
+		$courseIds = $this->resolveReportCourseIds( $authorId );
+		$status    = $this->countCourseStatuses( $authorId );
+		$now       = time();
+
+		$dayRanges = array(
+			'7d'  => 7,
+			'30d' => 30,
+			'90d' => 90,
+		);
+
+		$byRange = array();
+		foreach ( $dayRanges as $key => $days ) {
+			$buckets     = $this->buildDayBuckets( $now, $days );
+			$bars        = $this->countEnrollmentBars( $courseIds, $buckets );
+			$currSince   = gmdate( 'Y-m-d H:i:s', $now - ( $days * DAY_IN_SECONDS ) );
+			$prevSince   = gmdate( 'Y-m-d H:i:s', $now - ( 2 * $days * DAY_IN_SECONDS ) );
+			$prevUntil   = $currSince;
+			$currDeltas  = $this->countReportDeltas( $authorId, $courseIds, $currSince );
+			$prevStudents = $this->countDistinctStudentsBetween( $courseIds, $prevSince, $prevUntil );
+			$prevEnrol    = $this->countEnrollmentsBetween( $courseIds, $prevSince, $prevUntil );
+			$best         = $this->buildBestCoursesInRange( $courseIds, $currSince, 4 );
+
+			$byRange[ $key ] = array(
+				'label'            => sprintf(
+					/* translators: %d: number of days */
+					__( '%d days', 'mint-lms' ),
+					$days
+				),
+				'days'             => $days,
+				'chartNote'        => __( 'New enrolments per day across your courses', 'mint-lms' ),
+				'bars'             => $bars,
+				'studentsDelta'    => (int) $currDeltas['students'],
+				'enrolDelta'       => (int) $currDeltas['enrollments'],
+				'studentsDeltaPct' => $this->percentChange( (int) $currDeltas['students'], $prevStudents ),
+				'enrolDeltaPct'    => $this->percentChange( (int) $currDeltas['enrollments'], $prevEnrol ),
+				'best'             => $best,
+				'salesSeries'      => $this->buildSalesSeries( $courseIds, $buckets ),
+			);
+		}
+
+		$sales = $this->buildSalesOverview( $courseIds, 30 );
+
+		$result = array(
+			'totals'      => array(
+				'students'    => (int) ( $summary['total_students'] ?? 0 ),
+				'courses'     => (int) ( $summary['total_courses'] ?? 0 ),
+				'enrollments' => (int) ( $summary['total_enrollments'] ?? 0 ),
+				'completions' => (int) ( $summary['total_completions'] ?? 0 ),
+			),
+			'status'      => $status,
+			'ranges'      => $byRange,
+			'courses'     => $this->buildOverviewCourses( $courseIds, 40 ),
+			'students'    => $this->buildOverviewStudents( $courseIds, 40 ),
+			'enrolments'  => $this->buildOverviewEnrolments( $courseIds, 40 ),
+			'sales'       => $sales,
+			'links'       => array(
+				'newCourse' => \MintLMS\Infrastructure\Admin\CourseBuilderPage::newCourseUrl(),
+				'reports'   => admin_url( 'admin.php?page=mint-lms-reports' ),
+				'students'  => admin_url( 'admin.php?page=mint-lms-course-students' ),
+				'courses'   => admin_url( 'edit.php?post_type=' . PostTypes::COURSE ),
+			),
+		);
+
+		wp_cache_set( $cacheKey, $result, WpObjectCache::GROUP, WpObjectCache::DASHBOARD_TTL );
+
+		return $result;
+	}
+
+	/**
+	 * @return array{published: int, draft: int, archived: int}
+	 */
+	private function countCourseStatuses( ?int $authorId ): array {
+		$wpdb       = $this->wpdb;
+		$postsTable = $wpdb->posts;
+		$courseType = PostTypes::COURSE;
+		$archived   = PostTypes::STATUS_ARCHIVED;
+
+		$counts = array(
+			'published' => 0,
+			'draft'     => 0,
+			'archived'  => 0,
+		);
+
+		if ( null !== $authorId ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT post_status, COUNT(*) AS cnt FROM %i
+					WHERE post_type = %s AND post_author = %d AND post_status IN ('draft','publish',%s)
+					GROUP BY post_status",
+					$postsTable,
+					$courseType,
+					$authorId,
+					$archived
+				)
+			);
+		} else {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$rows = $wpdb->get_results(
+				$wpdb->prepare(
+					"SELECT post_status, COUNT(*) AS cnt FROM %i
+					WHERE post_type = %s AND post_status IN ('draft','publish',%s)
+					GROUP BY post_status",
+					$postsTable,
+					$courseType,
+					$archived
+				)
+			);
+		}
+
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				$status = (string) $row->post_status;
+				$cnt    = (int) $row->cnt;
+				if ( 'publish' === $status ) {
+					$counts['published'] = $cnt;
+				} elseif ( 'draft' === $status ) {
+					$counts['draft'] = $cnt;
+				} elseif ( $archived === $status ) {
+					$counts['archived'] = $cnt;
+				}
+			}
+		}
+
+		return $counts;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 */
+	private function countDistinctStudentsBetween( array $courseIds, string $since, string $until ): int {
+		if ( array() === $courseIds ) {
+			return 0;
+		}
+
+		$wpdb             = $this->wpdb;
+		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT COUNT(DISTINCT user_id) FROM %%i
+					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
+						AND enrolled_at >= %%s AND enrolled_at < %%s',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $enrollmentsTable ), $courseIds, array( $since, $until ) )
+			)
+		);
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 */
+	private function countEnrollmentsBetween( array $courseIds, string $since, string $until ): int {
+		if ( array() === $courseIds ) {
+			return 0;
+		}
+
+		$wpdb             = $this->wpdb;
+		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT COUNT(*) FROM %%i
+					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
+						AND enrolled_at >= %%s AND enrolled_at < %%s',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $enrollmentsTable ), $courseIds, array( $since, $until ) )
+			)
+		);
+	}
+
+	/**
+	 * Null when previous period had no baseline (UI shows absolute +N instead of fake +100%).
+	 */
+	private function percentChange( int $current, int $previous ): ?float {
+		if ( $previous <= 0 ) {
+			return null;
+		}
+
+		return round( ( ( $current - $previous ) / $previous ) * 100, 1 );
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return list<array{id: int, title: string, subtitle: string, enrolments: int, revenue: string|null, barPct: int}>
+	 */
+	private function buildBestCoursesInRange( array $courseIds, string $since, int $limit = 4 ): array {
+		if ( array() === $courseIds ) {
+			return array();
+		}
+
+		$wpdb             = $this->wpdb;
+		$postsTable       = $wpdb->posts;
+		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+		$courseType       = PostTypes::COURSE;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT e.course_id, c.post_title AS title, COUNT(*) AS enrolments
+					FROM %%i e
+					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
+					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . ' AND e.enrolled_at >= %%s
+					GROUP BY e.course_id, c.post_title
+					ORDER BY enrolments DESC
+					LIMIT %%d',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds, array( $since, $limit ) )
+			)
+		);
+
+		if ( ! is_array( $rows ) || array() === $rows ) {
+			return array();
+		}
+
+		$max = max( 1, (int) $rows[0]->enrolments );
+		$out = array();
+		foreach ( $rows as $row ) {
+			$title = (string) $row->title;
+			$enrol = (int) $row->enrolments;
+			$out[] = array(
+				'id'         => (int) $row->course_id,
+				'title'      => '' !== $title ? $title : __( 'Untitled course', 'mint-lms' ),
+				'subtitle'   => sprintf(
+					/* translators: %d: enrolment count */
+					_n( '%d enrolment', '%d enrolments', $enrol, 'mint-lms' ),
+					$enrol
+				),
+				'enrolments' => $enrol,
+				'revenue'    => null,
+				'barPct'     => (int) round( ( $enrol / $max ) * 100 ),
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return list<array{id: int, title: string, status: string, statusLabel: string, enrolments: int, revenue: string}>
+	 */
+	private function buildOverviewCourses( array $courseIds, int $limit = 40 ): array {
+		if ( array() === $courseIds ) {
+			return array();
+		}
+
+		$stats  = $this->getCourseStatsBatch( $courseIds );
+		$archived = PostTypes::STATUS_ARCHIVED;
+		$out    = array();
+		$limit  = max( 1, min( 100, $limit ) );
+
+		foreach ( $courseIds as $courseId ) {
+			if ( count( $out ) >= $limit ) {
+				break;
+			}
+			$post = get_post( $courseId );
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$status = (string) $post->post_status;
+			if ( 'publish' === $status ) {
+				$statusLabel = __( 'Published', 'mint-lms' );
+				$statusKey   = 'Published';
+			} elseif ( $archived === $status ) {
+				$statusLabel = __( 'Archived', 'mint-lms' );
+				$statusKey   = 'Archived';
+			} else {
+				$statusLabel = __( 'Draft', 'mint-lms' );
+				$statusKey   = 'Draft';
+			}
+
+			$enrol = (int) ( $stats[ $courseId ]['students'] ?? 0 );
+			$out[] = array(
+				'id'          => $courseId,
+				'title'       => '' !== (string) $post->post_title ? (string) $post->post_title : __( 'Untitled course', 'mint-lms' ),
+				'status'      => $statusKey,
+				'statusLabel' => $statusLabel,
+				'enrolments'  => $enrol,
+				'revenue'     => '—',
+				'editUrl'     => admin_url( 'admin.php?page=mint-lms-builder&course_id=' . $courseId ),
+			);
+		}
+
+		usort(
+			$out,
+			static function ( array $a, array $b ): int {
+				return $b['enrolments'] <=> $a['enrolments'];
+			}
+		);
+
+		return array_slice( $out, 0, $limit );
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return list<array{user_id: int, name: string, initials: string, courses: int, joined: string, progress: int}>
+	 */
+	private function buildOverviewStudents( array $courseIds, int $limit = 40 ): array {
+		if ( array() === $courseIds ) {
+			return array();
+		}
+
+		$wpdb             = $this->wpdb;
+		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+		$summaryTable     = Schema::validateTable( Schema::progressSummaryTable( $wpdb->prefix ), $wpdb->prefix );
+		$limit            = max( 1, min( 100, $limit ) );
+		$completed        = EnrollmentStatus::Completed->value;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT e.user_id,
+						COUNT(*) AS course_count,
+						MIN(e.enrolled_at) AS joined_at,
+						AVG(
+							CASE
+								WHEN e.status = %%s OR e.completed_at IS NOT NULL THEN 100
+								ELSE COALESCE(s.pct_complete, 0)
+							END
+						) AS avg_pct
+					FROM %%i e
+					LEFT JOIN %%i s ON s.user_id = e.user_id AND s.course_id = e.course_id
+					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . '
+					GROUP BY e.user_id
+					ORDER BY joined_at DESC
+					LIMIT %%d',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $completed, $enrollmentsTable, $summaryTable ), $courseIds, array( $limit ) )
+			)
+		);
+
+		if ( ! is_array( $rows ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $rows as $row ) {
+			$userId = (int) $row->user_id;
+			$user   = get_userdata( $userId );
+			$name   = $user instanceof \WP_User ? (string) $user->display_name : __( 'A student', 'mint-lms' );
+			$joined = (string) $row->joined_at;
+			$joinTs = '' !== $joined ? strtotime( $joined ) : false;
+			$out[]  = array(
+				'user_id'  => $userId,
+				'name'     => $name,
+				'initials' => \MintLMS\Infrastructure\Ui\MintUi::initials( $name ),
+				'courses'  => (int) $row->course_count,
+				'joined'   => false !== $joinTs ? wp_date( 'j M', $joinTs ) : '',
+				'progress' => (int) max( 0, min( 100, round( (float) $row->avg_pct ) ) ),
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return list<array{user_id: int, name: string, initials: string, course: string, date: string}>
+	 */
+	private function buildOverviewEnrolments( array $courseIds, int $limit = 40 ): array {
+		$raw = $this->getRecentActiveEnrollments( $courseIds, max( 1, min( 100, $limit ) ) );
+		$out = array();
+
+		foreach ( $raw as $row ) {
+			$userId = (int) ( $row['user_id'] ?? 0 );
+			$user   = get_userdata( $userId );
+			$name   = $user instanceof \WP_User ? (string) $user->display_name : __( 'A student', 'mint-lms' );
+			$when   = (string) ( $row['enrolled_at'] ?? '' );
+			$whenTs = '' !== $when ? strtotime( $when ) : false;
+			$out[]  = array(
+				'user_id'  => $userId,
+				'name'     => $name,
+				'initials' => \MintLMS\Infrastructure\Ui\MintUi::initials( $name ),
+				'course'   => (string) ( $row['course_title'] ?? '' ),
+				'date'     => false !== $whenTs ? wp_date( 'j M', $whenTs ) : '',
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @param list<array{key: string, label: string, start: string, end: string}> $buckets
+	 * @return list<float>
+	 */
+	private function buildSalesSeries( array $courseIds, array $buckets ): array {
+		$series = array_fill( 0, count( $buckets ), 0.0 );
+		if ( array() === $courseIds || array() === $buckets || ! $this->woocommerceAvailable() ) {
+			return $series;
+		}
+
+		$orders = $this->queryMintOrders(
+			(string) $buckets[0]['start'],
+			(string) $buckets[ count( $buckets ) - 1 ]['end'],
+			100
+		);
+
+		foreach ( $orders as $order ) {
+			if ( ! $order instanceof \WC_Order ) {
+				continue;
+			}
+			$ts = $order->get_date_created();
+			if ( null === $ts ) {
+				continue;
+			}
+			$unix = $ts->getTimestamp();
+			$amt  = (float) $order->get_total();
+			foreach ( $buckets as $index => $bucket ) {
+				$start = strtotime( (string) $bucket['start'] );
+				$end   = strtotime( (string) $bucket['end'] );
+				if ( false !== $start && false !== $end && $unix >= $start && $unix <= $end ) {
+					$series[ $index ] += $amt;
+					break;
+				}
+			}
+		}
+
+		return array_map( static fn( float $v ): float => round( $v, 2 ), $series );
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return array{available: bool, currency: string, currencySymbol: string, orders: list<array<string, mixed>>, series: list<float>}
+	 */
+	private function buildSalesOverview( array $courseIds, int $days = 30 ): array {
+		$buckets = $this->buildDayBuckets( time(), $days );
+		$empty   = array(
+			'available'       => false,
+			'currency'        => '',
+			'currencySymbol'  => '',
+			'orders'          => array(),
+			'series'          => array_fill( 0, count( $buckets ), 0.0 ),
+		);
+
+		if ( ! $this->woocommerceAvailable() ) {
+			return $empty;
+		}
+
+		$symbol = function_exists( 'get_woocommerce_currency_symbol' )
+			? (string) get_woocommerce_currency_symbol()
+			: '$';
+		$code   = function_exists( 'get_woocommerce_currency' )
+			? (string) get_woocommerce_currency()
+			: 'USD';
+
+		$orders = $this->queryMintOrders(
+			(string) $buckets[0]['start'],
+			(string) $buckets[ count( $buckets ) - 1 ]['end'],
+			40
+		);
+
+		$rows = array();
+		foreach ( $orders as $order ) {
+			if ( ! $order instanceof \WC_Order ) {
+				continue;
+			}
+			$courseTitle = $this->firstMintCourseTitleFromOrder( $order, $courseIds );
+			if ( null === $courseTitle && array() !== $courseIds ) {
+				// Order has Mint courses outside this author's scope — skip for instructors.
+				$anyMint = $this->orderHasMintCourse( $order );
+				if ( $anyMint ) {
+					continue;
+				}
+			}
+			if ( null === $courseTitle ) {
+				$courseTitle = __( 'Course purchase', 'mint-lms' );
+			}
+
+			$status = $order->get_status();
+			if ( in_array( $status, array( 'completed', 'processing' ), true ) ) {
+				$statusLabel = __( 'Paid', 'mint-lms' );
+				$statusKey   = 'Paid';
+			} elseif ( 'refunded' === $status ) {
+				$statusLabel = __( 'Refunded', 'mint-lms' );
+				$statusKey   = 'Refunded';
+			} else {
+				$statusLabel = __( 'Pending', 'mint-lms' );
+				$statusKey   = 'Pending';
+			}
+
+			$buyer = trim( $order->get_formatted_billing_full_name() );
+			if ( '' === $buyer ) {
+				$buyer = __( 'Customer', 'mint-lms' );
+			}
+			$created = $order->get_date_created();
+			$rows[]  = array(
+				'who'     => $buyer,
+				'initials'=> \MintLMS\Infrastructure\Ui\MintUi::initials( $buyer ),
+				'course'  => $courseTitle,
+				'amount'  => $symbol . number_format_i18n( (float) $order->get_total(), 2 ),
+				'date'    => null !== $created ? wp_date( 'j M', $created->getTimestamp() ) : '',
+				'status'  => $statusKey,
+				'statusLabel' => $statusLabel,
+			);
+		}
+
+		return array(
+			'available'      => true,
+			'currency'       => $code,
+			'currencySymbol' => $symbol,
+			'orders'         => $rows,
+			'series'         => $this->buildSalesSeries( $courseIds, $buckets ),
+		);
+	}
+
+	private function woocommerceAvailable(): bool {
+		return class_exists( '\WooCommerce' ) && function_exists( 'wc_get_orders' );
+	}
+
+	/**
+	 * @return list<\WC_Order>
+	 */
+	private function queryMintOrders( string $afterGmt, string $beforeGmt, int $limit = 40 ): array {
+		if ( ! $this->woocommerceAvailable() ) {
+			return array();
+		}
+
+		$limit = max( 1, min( 100, $limit ) );
+
+		/** @var list<\WC_Order> $orders */
+		$orders = wc_get_orders(
+			array(
+				'limit'        => $limit,
+				'orderby'      => 'date',
+				'order'        => 'DESC',
+				'status'       => array( 'completed', 'processing', 'on-hold', 'pending', 'refunded' ),
+				'date_created' => $afterGmt . '...' . $beforeGmt,
+				'meta_key'     => \MintLMS\Infrastructure\WooCommerce\EnrollmentBridge::ORDER_META_PROCESSED,
+				'meta_value'   => 'yes',
+				'return'       => 'objects',
+			)
+		);
+
+		return is_array( $orders ) ? $orders : array();
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 */
+	private function firstMintCourseTitleFromOrder( \WC_Order $order, array $courseIds ): ?string {
+		$records = $order->get_meta( \MintLMS\Infrastructure\WooCommerce\EnrollmentBridge::ORDER_META_ENROLLMENTS, true );
+		if ( ! is_array( $records ) ) {
+			return null;
+		}
+
+		$scope = array() === $courseIds ? null : array_fill_keys( $courseIds, true );
+
+		foreach ( $records as $record ) {
+			if ( ! is_array( $record ) ) {
+				continue;
+			}
+			$courseId = (int) ( $record['course_id'] ?? 0 );
+			if ( $courseId <= 0 ) {
+				continue;
+			}
+			if ( null !== $scope && ! isset( $scope[ $courseId ] ) ) {
+				continue;
+			}
+			$title = get_the_title( $courseId );
+			return is_string( $title ) && '' !== $title ? $title : __( 'Untitled course', 'mint-lms' );
+		}
+
+		return null;
+	}
+
+	private function orderHasMintCourse( \WC_Order $order ): bool {
+		$records = $order->get_meta( \MintLMS\Infrastructure\WooCommerce\EnrollmentBridge::ORDER_META_ENROLLMENTS, true );
+		return is_array( $records ) && array() !== $records;
 	}
 }

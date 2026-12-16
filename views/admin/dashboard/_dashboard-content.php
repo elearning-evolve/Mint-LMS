@@ -5,217 +5,422 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
 
-use MintLMS\Application\Admin\Dto\CreatorDashboardDto;
-use MintLMS\Infrastructure\Admin\ViewRenderer;
+/** @var array<string, mixed> $overview */
+/** @var string $eyebrow */
+/** @var bool $scopeAll */
 
-/** @var CreatorDashboardDto $dashboard */
-/** @var ViewRenderer $renderer */
-/** @var string $firstName */
-/** @var bool $showDetails */
-/** @var int $userId */
+$overview = is_array( $overview ?? null ) ? $overview : array();
+$eyebrow  = is_string( $eyebrow ?? null ) ? $eyebrow : __( 'Admin dashboard', 'mint-lms' );
+$scopeAll = ! empty( $scopeAll );
 
-$greeting   = MintLMS\Infrastructure\Ui\MintUi::greeting();
-$builderUrl = admin_url( 'admin.php?page=mint-lms-builder&course_id=' );
-$metrics    = $dashboard->metrics;
+$totals = is_array( $overview['totals'] ?? null ) ? $overview['totals'] : array();
+$status = is_array( $overview['status'] ?? null ) ? $overview['status'] : array();
+$ranges = is_array( $overview['ranges'] ?? null ) ? $overview['ranges'] : array();
+$links  = is_array( $overview['links'] ?? null ) ? $overview['links'] : array();
+$sales  = is_array( $overview['sales'] ?? null ) ? $overview['sales'] : array();
 
-$hue_tile_classes = array(
-	1 => 'mint-bg-hue-1 mint-text-hue-1i',
-	2 => 'mint-bg-hue-2 mint-text-hue-2i',
-	3 => 'mint-bg-hue-3 mint-text-hue-3i',
-	4 => 'mint-bg-hue-4 mint-text-hue-4i',
-	5 => 'mint-bg-hue-5 mint-text-hue-5i',
-	6 => 'mint-bg-hue-6 mint-text-hue-6i',
+$boot = array(
+	'defaultRange' => '30d',
+	'eyebrow'      => $eyebrow,
+	'scopeAll'     => $scopeAll,
+	'totals'       => array(
+		'students'    => (int) ( $totals['students'] ?? 0 ),
+		'courses'     => (int) ( $totals['courses'] ?? 0 ),
+		'enrollments' => (int) ( $totals['enrollments'] ?? 0 ),
+	),
+	'status'       => array(
+		'published' => (int) ( $status['published'] ?? 0 ),
+		'draft'     => (int) ( $status['draft'] ?? 0 ),
+		'archived'  => (int) ( $status['archived'] ?? 0 ),
+	),
+	'ranges'       => $ranges,
+	'courses'      => is_array( $overview['courses'] ?? null ) ? $overview['courses'] : array(),
+	'students'     => is_array( $overview['students'] ?? null ) ? $overview['students'] : array(),
+	'enrolments'   => is_array( $overview['enrolments'] ?? null ) ? $overview['enrolments'] : array(),
+	'sales'        => $sales,
+	'links'        => array(
+		'newCourse' => (string) ( $links['newCourse'] ?? '' ),
+		'reports'   => (string) ( $links['reports'] ?? '' ),
+		'students'  => (string) ( $links['students'] ?? '' ),
+		'courses'   => (string) ( $links['courses'] ?? '' ),
+	),
+	'i18n'         => array(
+		'overview'          => __( 'Overview', 'mint-lms' ),
+		'tabDashboard'      => __( 'Dashboard', 'mint-lms' ),
+		'courses'           => __( 'Courses', 'mint-lms' ),
+		'students'          => __( 'Students', 'mint-lms' ),
+		'enrolments'        => __( 'Enrolments', 'mint-lms' ),
+		'sales'             => __( 'Sales', 'mint-lms' ),
+		'reports'           => __( 'Reports', 'mint-lms' ),
+		'totalStudents'     => __( 'Total students', 'mint-lms' ),
+		'totalCourses'      => __( 'Total courses', 'mint-lms' ),
+		'totalEnrolments'   => __( 'Total enrolments', 'mint-lms' ),
+		'vsPrevious'        => __( 'vs previous period', 'mint-lms' ),
+		'inRange'           => __( 'in this period', 'mint-lms' ),
+		'published'         => __( 'published', 'mint-lms' ),
+		'drafts'            => __( 'drafts', 'mint-lms' ),
+		'enrolOverTime'     => __( 'Enrolments over time', 'mint-lms' ),
+		'bestCourses'       => __( 'Best-selling courses', 'mint-lms' ),
+		'bestSub'           => __( 'Ranked by enrolments this period', 'mint-lms' ),
+		'courseStatus'      => __( 'Course status', 'mint-lms' ),
+		'courseStatusSub'   => __( 'Published vs draft vs archived', 'mint-lms' ),
+		'exportCsv'         => __( 'Export CSV', 'mint-lms' ),
+		'csvReady'          => __( 'CSV downloaded', 'mint-lms' ),
+		'exportEmpty'       => __( 'Nothing to export yet.', 'mint-lms' ),
+		'liveData'          => __( 'Live enrolment data', 'mint-lms' ),
+		'enrolNote'         => __( 'One bar per day from your real enrolments.', 'mint-lms' ),
+		'allCourses'        => __( 'All courses', 'mint-lms' ),
+		'newCourse'         => __( 'New course', 'mint-lms' ),
+		'studentsSub'       => __( 'Latest students and their progress', 'mint-lms' ),
+		'recentEnrol'       => __( 'Recent enrolments', 'mint-lms' ),
+		'recentEnrolSub'    => __( 'Every new enrolment, newest first', 'mint-lms' ),
+		'salesOverTime'     => __( 'Sales over time', 'mint-lms' ),
+		'salesSub'          => __( 'Daily revenue from Mint course orders', 'mint-lms' ),
+		'recentSales'       => __( 'Recent sales', 'mint-lms' ),
+		'recentSalesSub'    => __( 'Latest orders across your courses', 'mint-lms' ),
+		'noSales'           => __( 'No paid course sales yet. Connect WooCommerce and sell a course to see revenue here.', 'mint-lms' ),
+		'noWc'              => __( 'WooCommerce is not active. Sales appear here when course orders are processed.', 'mint-lms' ),
+		'noCourses'         => __( 'No courses yet.', 'mint-lms' ),
+		'noStudents'        => __( 'No students enrolled yet.', 'mint-lms' ),
+		'noEnrolments'      => __( 'No enrolments yet.', 'mint-lms' ),
+		'enrolmentsWord'    => __( 'enrolments', 'mint-lms' ),
+		'revenue'           => __( 'revenue', 'mint-lms' ),
+		'statusPublished'   => __( 'Published', 'mint-lms' ),
+		'statusDraft'       => __( 'Draft', 'mint-lms' ),
+		'statusArchived'    => __( 'Archived', 'mint-lms' ),
+		'statusPubHint'     => __( 'Live in the catalogue. Students can find and enrol.', 'mint-lms' ),
+		'statusDraftHint'   => __( 'Being prepared. Students cannot see these yet.', 'mint-lms' ),
+		'statusArchHint'    => __( 'Hidden from the catalogue. Kept for your records.', 'mint-lms' ),
+		'ofCourses'         => __( '% of courses', 'mint-lms' ),
+		'draftNoteOne'      => __( '1 draft is not visible to students yet. Publish it to grow your catalogue.', 'mint-lms' ),
+		'draftNoteMany'     => __( '%d drafts are not visible to students yet. Publish them to grow your catalogue.', 'mint-lms' ),
+		'draftNoteNone'     => __( 'All courses are published or archived. Nothing is waiting to go live.', 'mint-lms' ),
+		'showingOf'         => __( 'Showing %1$d of %2$d courses', 'mint-lms' ),
+		'colCourse'         => __( 'Course', 'mint-lms' ),
+		'colStatus'         => __( 'Status', 'mint-lms' ),
+		'colEnrolments'     => __( 'Enrolments', 'mint-lms' ),
+		'colRevenue'        => __( 'Revenue', 'mint-lms' ),
+		'colStudent'        => __( 'Student', 'mint-lms' ),
+		'colCourses'        => __( 'Courses', 'mint-lms' ),
+		'colJoined'         => __( 'Joined', 'mint-lms' ),
+		'colProgress'       => __( 'Progress', 'mint-lms' ),
+		'colDate'           => __( 'Date', 'mint-lms' ),
+		'colBuyer'          => __( 'Buyer', 'mint-lms' ),
+		'colAmount'         => __( 'Amount', 'mint-lms' ),
+		'colStatusSale'     => __( 'Status', 'mint-lms' ),
+	),
 );
+
+$boot_json = wp_json_encode( $boot );
+if ( ! is_string( $boot_json ) ) {
+	$boot_json = '{}';
+}
 ?>
 <div
-	x-data="{
-		showDetails: <?php echo $showDetails ? 'true' : 'false'; ?>,
-		toggleDetails() {
-			this.showDetails = !this.showDetails;
-			fetch(mintLmsAdmin.restBase + '/user-pref', {
-				method: 'POST',
-				headers: {'Content-Type':'application/json','X-WP-Nonce': mintLmsAdmin.nonce},
-				body: JSON.stringify({key:'mint_lms_show_details', value: this.showDetails ? '1' : '0'})
-			}).catch(()=>{});
-		}
-	}"
+	class="mint-adash"
+	x-data="mintAdminDashboard(<?php echo esc_attr( $boot_json ); ?>)"
+	x-init="init()"
 >
-	<div class="mint-dash-greeting">
-		<div class="mint-text-display mint-font-semibold mint-tracking-tight mint-text-ink"><?php echo esc_html( $greeting . ', ' . $firstName ); ?></div>
-		<p class="mint-mt-[14px] mint-text-body mint-text-ink-3"><?php echo esc_html( $dashboard->signalLine ); ?></p>
-	</div>
-
-	<div class="mint-dash-metrics">
-		<?php
-		$metricCells = array(
-			array(
-				'label' => __( 'Students', 'mint-lms' ),
-				'value' => (string) $metrics->studentsTotal,
-				'delta' => $metrics->studentsDelta > 0 ? sprintf( '+%d this week', $metrics->studentsDelta ) : '',
-				'sub'   => sprintf(
-					/* translators: %d: published course count */
-					_n( 'enrolled across %d course', 'enrolled across %d courses', $metrics->publishedCount, 'mint-lms' ),
-					absint( $metrics->publishedCount )
-				),
-			),
-			array(
-				'label' => __( 'Finished', 'mint-lms' ),
-				'value' => null !== $metrics->finishedPct ? round( $metrics->finishedPct ) . '%' : '—',
-				'delta' => $metrics->finishedDelta > 0 ? sprintf( '+%d pts', $metrics->finishedDelta ) : '',
-				'sub'   => $metrics->startedCount > 0
-					? sprintf(
-						/* translators: 1: finished count, 2: started count */
-						__( '%1$d of %2$d who started', 'mint-lms' ),
-						$metrics->finishedCount,
-						$metrics->startedCount
-					)
-					: __( 'No students started yet', 'mint-lms' ),
-			),
-			array(
-				'label' => __( 'Published', 'mint-lms' ),
-				'value' => (string) $metrics->publishedCount,
-				'delta' => $metrics->draftCount > 0 ? sprintf( '%d drafts', $metrics->draftCount ) : '',
-				'sub'   => sprintf(
-					/* translators: %d: total course count */
-					__( 'of %d courses total', 'mint-lms' ),
-					absint( $metrics->publishedCount + $metrics->draftCount )
-				),
-			),
-			array(
-				'label' => __( 'Lessons done', 'mint-lms' ),
-				'value' => (string) $metrics->lessonsDone7d,
-				'delta' => __( 'last 7 days', 'mint-lms' ),
-				'sub'   => __( 'across all students', 'mint-lms' ),
-			),
-		);
-
-		foreach ( $metricCells as $cell ) :
-			?>
-			<div class="mint-dash-metric-card">
-				<div class="mint-dash-metric-card__label"><?php echo esc_html( $cell['label'] ); ?></div>
-				<div class="mint-dash-metric-card__row">
-					<div class="mint-dash-metric-card__value"><?php echo esc_html( $cell['value'] ); ?></div>
-					<?php if ( '' !== $cell['delta'] ) : ?>
-						<div x-show="showDetails" x-cloak class="mint-dash-metric-card__delta"><?php echo esc_html( $cell['delta'] ); ?></div>
-					<?php endif; ?>
-				</div>
-				<div class="mint-dash-metric-card__sub"><?php echo esc_html( $cell['sub'] ); ?></div>
-			</div>
-		<?php endforeach; ?>
-	</div>
-
-	<?php if ( null !== $dashboard->needsYou ) : ?>
-	<div class="mint-dash-needs">
-		<div class="mint-dash-needs__copy">
-			<div class="mint-dash-needs__eyebrow"><?php esc_html_e( 'Needs you', 'mint-lms' ); ?></div>
-			<div class="mint-dash-needs__body">
-				<div class="mint-dash-needs__title"><?php echo esc_html( $dashboard->needsYou->title ); ?></div>
-				<div class="mint-dash-needs__meta">
-					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: 1: blocker/status note, 2: draft|published, 3: relative edited label */
-							__( '%1$s · %2$s · edited %3$s', 'mint-lms' ),
-							$dashboard->needsYou->blocker,
-							$dashboard->needsYou->statusLabel,
-							$dashboard->needsYou->editedLabel
-						)
-					);
-					?>
-				</div>
-			</div>
+	<div class="mint-adash__top">
+		<div>
+			<div class="mint-adash__eyebrow" x-text="pageEyebrow"></div>
+			<h1 class="mint-adash__title" x-text="pageTitle"></h1>
 		</div>
+		<div class="mint-adash__tools" x-show="view === 'dashboard'" x-cloak>
+			<div class="mint-adash__range" role="tablist" aria-label="<?php echo esc_attr__( 'Date range', 'mint-lms' ); ?>">
+				<template x-for="key in rangeKeys" :key="key">
+					<button
+						type="button"
+						class="mint-adash__range-btn"
+						role="tab"
+						:aria-selected="range === key ? 'true' : 'false'"
+						:class="range === key ? 'is-on' : ''"
+						@click="setRange(key)"
+						x-text="ranges[key]?.label || key"
+					></button>
+				</template>
+			</div>
+			<button type="button" class="mint-adash__btn mint-adash__btn--primary" @click="exportCsv()">
+				<span x-text="i18n.exportCsv"></span>
+			</button>
+		</div>
+	</div>
+
+	<nav class="mint-adash__tabs" aria-label="<?php echo esc_attr__( 'Dashboard sections', 'mint-lms' ); ?>">
+		<template x-for="tab in tabs" :key="tab.id">
+			<a
+				href="#"
+				class="mint-adash__tab"
+				:class="view === tab.id ? 'is-on' : ''"
+				@click.prevent="showView(tab.id)"
+				x-text="tab.label"
+			></a>
+		</template>
+		<span class="mint-adash__tabs-sep" aria-hidden="true"></span>
 		<a
-			href="<?php echo esc_url( $builderUrl . $dashboard->needsYou->courseId ); ?>"
-			class="mint-dash-continue"
-		><?php esc_html_e( 'Continue editing', 'mint-lms' ); ?></a>
-	</div>
-	<?php endif; ?>
+			class="mint-adash__tab"
+			:href="links.reports"
+			x-text="i18n.reports"
+		></a>
+	</nav>
 
-	<section class="mint-dash-courses">
-		<div class="mint-dash-courses__head">
-			<div class="mint-dash-courses__title"><?php esc_html_e( 'Courses', 'mint-lms' ); ?></div>
-			<div class="mint-dash-courses__actions">
-				<button
-					type="button"
-					@click="toggleDetails()"
-					class="mint-dash-details-toggle"
-					:class="showDetails ? 'is-on' : ''"
-					:aria-pressed="showDetails ? 'true' : 'false'"
-				>
-					<svg class="mint-dash-details-toggle__chevron" :class="{ 'is-open': showDetails }" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 8 10 12.5 14.5 8"/></svg>
-					<span x-text="showDetails ? '<?php echo esc_js( __( 'Hide details', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Show details', 'mint-lms' ) ); ?>'"></span>
-				</button>
-				<a href="<?php echo esc_url( \MintLMS\Infrastructure\PostType\PostTypes::listUrl( \MintLMS\Infrastructure\PostType\PostTypes::COURSE ) ); ?>" class="mint-dash-courses__all">
-					<?php
-					printf(
-						/* translators: %d: number of courses */
-						esc_html__( 'All %d', 'mint-lms' ),
-						absint( $dashboard->coursesTotal > 0 ? $dashboard->coursesTotal : count( $dashboard->courses ) )
-					);
-					?>
-				</a>
-			</div>
-		</div>
-
-		<div class="mint-dash-courses__cols">
-			<div class="mint-dash-courses__col mint-dash-courses__col--course"><?php esc_html_e( 'Course', 'mint-lms' ); ?></div>
-			<div class="mint-dash-courses__col mint-dash-courses__col--students"><?php esc_html_e( 'Students', 'mint-lms' ); ?></div>
-			<div class="mint-dash-courses__col mint-dash-courses__col--finished"><?php esc_html_e( 'Finished', 'mint-lms' ); ?></div>
-			<div class="mint-dash-courses__col mint-dash-courses__col--edited"><?php esc_html_e( 'Edited', 'mint-lms' ); ?></div>
-		</div>
-
-		<div class="mint-dash-courses__body">
-		<?php
-		foreach ( $dashboard->courses as $courseIndex => $course ) :
-			$pct      = $course->completionPct;
-			$pctLabel = null === $pct ? '—' : round( $pct ) . '%';
-			$pctWidth = null === $pct ? 0 : (int) round( $pct );
-			$hueClass = $hue_tile_classes[ ( $courseIndex % 6 ) + 1 ];
-			?>
-		<a
-			href="<?php echo esc_url( $builderUrl . $course->id ); ?>"
-			tabindex="0"
-			class="mint-dash-course-row"
-		>
-			<div class="mint-dash-course-row__course">
-				<div class="mint-dash-course-row__tile <?php echo esc_attr( $hueClass ); ?>"><?php echo esc_html( $course->initial ); ?></div>
-				<div class="mint-dash-course-row__copy">
-					<div class="mint-dash-course-row__title"><?php echo esc_html( $course->title ); ?></div>
-					<div x-show="showDetails" x-cloak class="mint-dash-course-row__meta"><?php echo esc_html( $course->metaLine ); ?></div>
+	<!-- Dashboard (no x-cloak: Chart.js needs a laid-out canvas on first paint) -->
+	<div class="mint-adash__view" x-show="view === 'dashboard'">
+		<section class="mint-adash__kpis">
+			<div class="mint-adash__kpi">
+				<div class="mint-adash__kpi-ic" aria-hidden="true">
+					<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="7" r="3"/><path d="M2.5 16.5c.6-2.9 2.8-4.5 5.5-4.5s4.9 1.6 5.5 4.5"/><circle cx="14.5" cy="6.5" r="2.2"/><path d="M14.5 11.2c2.1.2 3.4 1.7 3.8 4"/></svg>
+				</div>
+				<div class="mint-adash__kpi-l" x-text="i18n.totalStudents"></div>
+				<div class="mint-adash__kpi-v" x-text="formatNumber(totals.students)"></div>
+				<div class="mint-adash__kpi-d">
+					<span class="mint-adash__up" x-text="formatDelta(activeRange.studentsDeltaPct, activeRange.studentsDelta)"></span>
+					<span x-text="activeRange.studentsDeltaPct == null ? i18n.inRange : i18n.vsPrevious"></span>
 				</div>
 			</div>
-			<div class="mint-dash-course-row__students"><?php echo esc_html( $course->studentsLabel ); ?></div>
-			<div class="mint-dash-course-row__finished">
-				<div class="mint-dash-course-row__bar">
-					<div
-						class="mint-dash-course-row__bar-fill<?php echo null === $pct ? ' is-empty' : ''; ?>"
-						style="<?php echo null === $pct ? '' : esc_attr( 'width:' . $pctWidth . '%' ); ?>"
-					></div>
+			<div class="mint-adash__kpi">
+				<div class="mint-adash__kpi-ic" aria-hidden="true">
+					<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5a1.5 1.5 0 0 1 1.5-1.5h3l1.5 1.8h6.5A1.5 1.5 0 0 1 17.5 7.3V14.5A1.5 1.5 0 0 1 16 16H4.5A1.5 1.5 0 0 1 3 14.5z"/></svg>
 				</div>
-				<div class="mint-dash-course-row__pct<?php echo null === $pct ? ' is-empty' : ''; ?>"><?php echo esc_html( $pctLabel ); ?></div>
+				<div class="mint-adash__kpi-l" x-text="i18n.totalCourses"></div>
+				<div class="mint-adash__kpi-v" x-text="formatNumber(totals.courses)"></div>
+				<div class="mint-adash__kpi-d">
+					<span class="mint-adash__up" x-text="status.published + ' ' + i18n.published"></span>
+					<span x-text="status.draft + ' ' + i18n.drafts"></span>
+				</div>
 			</div>
-			<div class="mint-dash-course-row__edited"><?php echo esc_html( $course->editedLabel ); ?></div>
-		</a>
-		<?php endforeach; ?>
-		</div>
-	</section>
+			<div class="mint-adash__kpi">
+				<div class="mint-adash__kpi-ic" aria-hidden="true">
+					<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l3.5 3.5L16 6"/></svg>
+				</div>
+				<div class="mint-adash__kpi-l" x-text="i18n.totalEnrolments"></div>
+				<div class="mint-adash__kpi-v" x-text="formatNumber(totals.enrollments)"></div>
+				<div class="mint-adash__kpi-d">
+					<span class="mint-adash__up" x-text="formatDelta(activeRange.enrolDeltaPct, activeRange.enrolDelta)"></span>
+					<span x-text="activeRange.enrolDeltaPct == null ? i18n.inRange : i18n.vsPrevious"></span>
+				</div>
+			</div>
+		</section>
 
-	<?php if ( array() !== $dashboard->activity ) : ?>
-	<div x-show="showDetails" x-cloak class="mint-px-0 mint-pb-24 mint-pt-12">
-		<div class="mint-mb-0 mint-border-b mint-border-rule mint-pb-2.5 mint-text-over mint-font-semibold mint-uppercase mint-text-ink-3"><?php esc_html_e( 'Recent activity', 'mint-lms' ); ?></div>
-		<?php
-		foreach ( $dashboard->activity as $activityIndex => $item ) :
-			$activityHue = $hue_tile_classes[ ( $activityIndex % 6 ) + 1 ];
-			?>
-		<div class="mint-grid mint-grid-cols-[32px_minmax(0,1fr)_92px] mint-items-center mint-gap-[14px] mint-border-t mint-border-rule-soft mint-py-[13px]">
-			<div class="mint-flex mint-h-8 mint-w-8 mint-shrink-0 mint-items-center mint-justify-center mint-rounded-full mint-text-[13px] mint-font-bold <?php echo esc_attr( $activityHue ); ?>"><?php echo esc_html( $item->initials ); ?></div>
-			<div class="mint-min-w-0 mint-truncate mint-text-sm mint-text-ink-2"><?php echo esc_html( $item->text ); ?></div>
-			<div class="mint-tabular-nums mint-text-right mint-text-xs mint-text-[#82829C]"><?php echo esc_html( $item->when ); ?></div>
-		</div>
-		<?php endforeach; ?>
+		<section class="mint-adash__grid">
+			<div class="mint-adash__card">
+				<div class="mint-adash__card-h">
+					<div>
+						<h2 x-text="i18n.enrolOverTime"></h2>
+						<p x-text="chartRangeText"></p>
+					</div>
+					<span class="mint-adash__pill mint-adash__pill--s" x-text="i18n.liveData"></span>
+				</div>
+				<div class="mint-adash__chart-wrap">
+					<canvas class="mint-adash__chart" x-ref="enrolChart" role="img" aria-label="<?php echo esc_attr__( 'Enrolments column chart', 'mint-lms' ); ?>"></canvas>
+				</div>
+				<div class="mint-adash__note" x-text="i18n.enrolNote"></div>
+			</div>
+			<div class="mint-adash__card">
+				<div class="mint-adash__card-h">
+					<div>
+						<h2 x-text="i18n.bestCourses"></h2>
+						<p x-text="i18n.bestSub"></p>
+					</div>
+				</div>
+				<div class="mint-adash__best">
+					<template x-if="!bestCourses.length">
+						<p class="mint-adash__empty" x-text="i18n.noEnrolments"></p>
+					</template>
+					<template x-for="(course, index) in bestCourses" :key="course.id">
+						<div class="mint-adash__bs">
+							<span class="mint-adash__rk" x-text="index + 1"></span>
+							<div class="mint-adash__bs-main">
+								<b x-text="course.title"></b>
+								<small x-text="course.subtitle"></small>
+								<div class="mint-adash__bs-bar"><i :style="'width:' + course.barPct + '%'"></i></div>
+							</div>
+							<div class="mint-adash__amt">
+								<span x-text="formatNumber(course.enrolments)"></span>
+								<small x-text="i18n.enrolmentsWord"></small>
+							</div>
+						</div>
+					</template>
+				</div>
+			</div>
+		</section>
+
+		<section class="mint-adash__grid2 mint-adash__grid2--solo">
+			<div class="mint-adash__card">
+				<div class="mint-adash__card-h">
+					<div>
+						<h2 x-text="i18n.courseStatus"></h2>
+						<p x-text="i18n.courseStatusSub"></p>
+					</div>
+				</div>
+				<div class="mint-adash__status-tiles">
+					<template x-for="tile in statusTiles" :key="tile.key">
+						<div class="mint-adash__stile">
+							<div class="mint-adash__sn" x-text="tile.value"></div>
+							<div class="mint-adash__st">
+								<span x-text="tile.label"></span>
+								<span x-text="tile.pct + i18n.ofCourses"></span>
+							</div>
+							<p x-text="tile.hint"></p>
+						</div>
+					</template>
+				</div>
+				<div class="mint-adash__chart-wrap mint-adash__chart-wrap--status">
+					<canvas class="mint-adash__chart mint-adash__chart--rows" x-ref="statusChart" role="img" aria-label="<?php echo esc_attr__( 'Course status bar chart', 'mint-lms' ); ?>"></canvas>
+				</div>
+				<div class="mint-adash__note" x-text="statusNote"></div>
+			</div>
+		</section>
 	</div>
-	<?php endif; ?>
 
-	<div x-show="!showDetails" class="mint-pb-24"></div>
+	<!-- Courses -->
+	<div class="mint-adash__view mint-adash__view--sub" x-show="view === 'courses'" x-cloak>
+		<div class="mint-adash__card">
+			<div class="mint-adash__card-h">
+				<div>
+					<h2 x-text="i18n.allCourses"></h2>
+					<p x-text="coursesShowingLabel"></p>
+				</div>
+				<a class="mint-adash__btn mint-adash__btn--primary" :href="links.newCourse" x-text="i18n.newCourse"></a>
+			</div>
+			<div class="mint-adash__tbl mint-adash__tbl--courses">
+				<div class="mint-adash__tr mint-adash__tr--th">
+					<span x-text="i18n.colCourse"></span>
+					<span x-text="i18n.colStatus"></span>
+					<span x-text="i18n.colEnrolments"></span>
+					<span x-text="i18n.colRevenue"></span>
+				</div>
+				<template x-if="!courses.length">
+					<p class="mint-adash__empty" x-text="i18n.noCourses"></p>
+				</template>
+				<template x-for="course in courses" :key="course.id">
+					<a class="mint-adash__tr" :href="course.editUrl">
+						<span x-text="course.title"></span>
+						<span x-text="course.statusLabel"></span>
+						<span x-text="formatNumber(course.enrolments)"></span>
+						<span x-text="course.revenue"></span>
+					</a>
+				</template>
+			</div>
+		</div>
+	</div>
+
+	<!-- Students -->
+	<div class="mint-adash__view mint-adash__view--sub" x-show="view === 'students'" x-cloak>
+		<div class="mint-adash__card">
+			<div class="mint-adash__card-h">
+				<div>
+					<h2 x-text="i18n.students"></h2>
+					<p x-text="i18n.studentsSub"></p>
+				</div>
+			</div>
+			<div class="mint-adash__tbl mint-adash__tbl--students">
+				<div class="mint-adash__tr mint-adash__tr--th">
+					<span x-text="i18n.colStudent"></span>
+					<span x-text="i18n.colCourses"></span>
+					<span x-text="i18n.colJoined"></span>
+					<span x-text="i18n.colProgress"></span>
+				</div>
+				<template x-if="!students.length">
+					<p class="mint-adash__empty" x-text="i18n.noStudents"></p>
+				</template>
+				<template x-for="student in students" :key="student.user_id">
+					<div class="mint-adash__tr">
+						<span class="mint-adash__who">
+							<span class="mint-adash__av" x-text="student.initials"></span>
+							<span x-text="student.name"></span>
+						</span>
+						<span x-text="student.courses"></span>
+						<span x-text="student.joined"></span>
+						<span class="mint-adash__prog">
+							<span class="mint-adash__prog-track"><i :style="'width:' + student.progress + '%'"></i></span>
+							<b x-text="student.progress + '%'"></b>
+						</span>
+					</div>
+				</template>
+			</div>
+		</div>
+	</div>
+
+	<!-- Enrolments -->
+	<div class="mint-adash__view mint-adash__view--sub" x-show="view === 'enrolments'" x-cloak>
+		<div class="mint-adash__card">
+			<div class="mint-adash__card-h">
+				<div>
+					<h2 x-text="i18n.recentEnrol"></h2>
+					<p x-text="i18n.recentEnrolSub"></p>
+				</div>
+			</div>
+			<div class="mint-adash__tbl mint-adash__tbl--enrol">
+				<div class="mint-adash__tr mint-adash__tr--th">
+					<span x-text="i18n.colStudent"></span>
+					<span x-text="i18n.colCourse"></span>
+					<span x-text="i18n.colDate"></span>
+				</div>
+				<template x-if="!enrolments.length">
+					<p class="mint-adash__empty" x-text="i18n.noEnrolments"></p>
+				</template>
+				<template x-for="(row, idx) in enrolments" :key="idx">
+					<div class="mint-adash__tr">
+						<span class="mint-adash__who">
+							<span class="mint-adash__av" x-text="row.initials"></span>
+							<span x-text="row.name"></span>
+						</span>
+						<span x-text="row.course"></span>
+						<span x-text="row.date"></span>
+					</div>
+				</template>
+			</div>
+		</div>
+	</div>
+
+	<!-- Sales -->
+	<div class="mint-adash__view mint-adash__view--sub" x-show="view === 'sales'" x-cloak>
+		<div class="mint-adash__card">
+			<div class="mint-adash__card-h">
+				<div>
+					<h2 x-text="i18n.salesOverTime"></h2>
+					<p x-text="i18n.salesSub"></p>
+				</div>
+			</div>
+			<p class="mint-adash__empty" x-show="!sales.available" x-text="i18n.noWc"></p>
+			<p class="mint-adash__empty" x-show="sales.available && !hasSalesActivity" x-text="i18n.noSales"></p>
+			<div class="mint-adash__chart-wrap" x-show="sales.available && hasSalesActivity">
+				<canvas class="mint-adash__chart" x-ref="salesChart" role="img" aria-label="<?php echo esc_attr__( 'Sales area chart', 'mint-lms' ); ?>"></canvas>
+			</div>
+		</div>
+		<div class="mint-adash__card" style="margin-top:16px" x-show="sales.available">
+			<div class="mint-adash__card-h">
+				<div>
+					<h2 x-text="i18n.recentSales"></h2>
+					<p x-text="i18n.recentSalesSub"></p>
+				</div>
+			</div>
+			<div class="mint-adash__tbl mint-adash__tbl--sales">
+				<div class="mint-adash__tr mint-adash__tr--th">
+					<span x-text="i18n.colBuyer"></span>
+					<span x-text="i18n.colCourse"></span>
+					<span x-text="i18n.colAmount"></span>
+					<span x-text="i18n.colDate"></span>
+					<span x-text="i18n.colStatusSale"></span>
+				</div>
+				<template x-if="!(sales.orders || []).length">
+					<p class="mint-adash__empty" x-text="i18n.noSales"></p>
+				</template>
+				<template x-for="(order, idx) in (sales.orders || [])" :key="idx">
+					<div class="mint-adash__tr">
+						<span class="mint-adash__who">
+							<span class="mint-adash__av" x-text="order.initials"></span>
+							<span x-text="order.who"></span>
+						</span>
+						<span x-text="order.course"></span>
+						<span x-text="order.amount"></span>
+						<span x-text="order.date"></span>
+						<span><em class="mint-adash__tag" :class="saleTagClass(order.status)" x-text="order.statusLabel"></em></span>
+					</div>
+				</template>
+			</div>
+		</div>
+	</div>
+
 </div>

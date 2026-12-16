@@ -20,10 +20,10 @@ interface AdminDashboardRepositoryInterface {
 	public function getCourseStatsBatch( array $courseIds ): array;
 
 	/**
-	 * Latest active enrollments across the given courses (excludes cancelled).
+	 * Latest counted enrollments (active + completed; excludes cancelled).
 	 *
 	 * @param list<int> $courseIds
-	 * @return list<array{user_id: int, course_id: int, course_title: string, enrolled_at: string, enrollment_id: int}>
+	 * @return list<array{user_id: int, course_id: int, course_title: string, enrolled_at: string, enrollment_id: int, status?: string}>
 	 */
 	public function getRecentActiveEnrollments( array $courseIds, int $limit = 5 ): array;
 
@@ -33,4 +33,12 @@ interface AdminDashboardRepositoryInterface {
 	 * @return array<string, mixed>
 	 */
 	public function getReportsDashboard( ?int $authorId ): array;
+
+	/**
+	 * Admin / Manager / Instructor overview dashboard (role-scoped).
+	 * Admin/Manager pass null authorId (all content); Instructor passes own user id.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function getOverviewDashboard( ?int $authorId ): array;
 }
