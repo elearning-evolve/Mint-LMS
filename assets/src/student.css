@@ -1477,6 +1477,63 @@
   margin-top: 20px;
 }
 
+/* Player: sidebar lesson lists use CSS .open (no x-cloak), CTAs visible without cloak. */
+#mint-lms-root.mint-lms-student .lv-sec > .lv-tl {
+  display: none;
+  list-style: none;
+  margin: 4px 0 4px 16px;
+  padding: 4px 0 2px 16px;
+  position: relative;
+  border-left: 2px dashed #98FBCB;
+}
+#mint-lms-root.mint-lms-student .lv-sec.open > .lv-tl {
+  display: block !important;
+}
+#mint-lms-root.mint-lms-student .mint-player-quiz-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  margin: 26px 36px 34px;
+  box-shadow: none;
+}
+#mint-lms-root.mint-lms-student .steps .st-n {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+#mint-lms-root.mint-lms-student .steps .st-n > span,
+#mint-lms-root.mint-lms-student .steps .st-n > svg {
+  grid-area: 1 / 1;
+}
+#mint-lms-root.mint-lms-student .lv-action .lv-act-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+#mint-lms-root.mint-lms-student .lv-action .lv-cta {
+  height: 52px;
+  padding: 0 26px;
+  border-radius: 16px;
+  border: 0;
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(60, 200, 150, 0.9);
+}
+#mint-lms-root.mint-lms-student .lv-action .lv-cta:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: #7EF2BD;
+  box-shadow: 0 16px 28px -14px rgba(40, 180, 150, 0.95);
+}
+
 /* Overview Expand pill — center label + chevron (theme line-height was sinking content). */
 #mint-lms-root.mint-lms-student button.ov-h {
   line-height: 1.25;

@@ -45,7 +45,9 @@ document.addEventListener('alpine:init', () => {
     autoComplete: !!config.autoComplete,
     nextLessonUrl: config.nextLessonUrl || '',
     railCollapsed: !!config.railCollapsed,
-    openSectionId: config.openSectionId ?? null,
+    openSectionId: config.openSectionId === null || config.openSectionId === undefined
+      ? -1
+      : Number(config.openSectionId),
     sidebarOpen: false,
     marking: false,
     error: '',

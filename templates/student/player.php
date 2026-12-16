@@ -159,15 +159,14 @@ $glyphs           = array(
 				$is_open = $sec_id === (int) $open_section_id || ( 0 === $sec_id && $open_section_id === 0 );
 				?>
 				<section
-					class="lv-sec"
-					:class="{ open: openSectionId === <?php echo (int) $sec_id; ?> }"
-					x-init="<?php echo $is_open ? 'openSectionId = ' . (int) $sec_id : ''; ?>"
+					class="lv-sec<?php echo $is_open ? ' open' : ''; ?>"
+					:class="{ 'open': Number(openSectionId) === <?php echo (int) $sec_id; ?> }"
 				>
 					<button
 						class="lv-sec-h"
 						type="button"
-						@click="openSectionId = openSectionId === <?php echo (int) $sec_id; ?> ? null : <?php echo (int) $sec_id; ?>"
-						:aria-expanded="openSectionId === <?php echo (int) $sec_id; ?> ? 'true' : 'false'"
+						@click="openSectionId = Number(openSectionId) === <?php echo (int) $sec_id; ?> ? -1 : <?php echo (int) $sec_id; ?>"
+						:aria-expanded="Number(openSectionId) === <?php echo (int) $sec_id; ?> ? 'true' : 'false'"
 					>
 						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%">
 							<b class="lv-num"><?php echo esc_html( (string) ( $si + 1 ) ); ?></b>
@@ -177,7 +176,7 @@ $glyphs           = array(
 						<span class="lv-sec-c"><?php echo esc_html( $sec_done . '/' . $sec_total ); ?></span>
 						<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 					</button>
-					<ol class="lv-tl" x-show="openSectionId === <?php echo (int) $sec_id; ?>" x-cloak>
+					<ol class="lv-tl">
 						<?php
 						foreach ( $sec_lessons as $sectionLesson ) :
 							$isCurrent       = $sectionLesson->id === $lesson->id;
@@ -277,26 +276,35 @@ $glyphs           = array(
 		<main class="lv-main">
 			<div class="steps-row">
 				<div class="steps">
-					<span class="st" :class="isComplete ? 'done' : (quizPhase ? 'done' : 'cur')">
+					<span class="st" :class="isComplete || quizPhase ? 'done' : 'cur'">
 						<span class="st-n">
-							<template x-if="isComplete || quizPhase"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg></template>
-							<template x-if="!isComplete && !quizPhase"><span>1</span></template>
+							<span x-show="!(isComplete || quizPhase)">1</span>
+							<svg x-show="isComplete || quizPhase" style="display:none" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
 						</span>
 					</span>
 					<?php if ( $context->quizRequired ) : ?>
-						<span class="st-line" :class="(isComplete || hasPassedQuiz) ? 'done' : ''"></span>
+						<span class="st-line" :class="isComplete || hasPassedQuiz ? 'done' : ''"></span>
 						<span class="st" :class="hasPassedQuiz ? 'done' : (quizPhase ? 'cur' : '')">
 							<span class="st-n">
-								<template x-if="hasPassedQuiz"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg></template>
-								<template x-if="!hasPassedQuiz"><span>2</span></template>
+								<span x-show="!hasPassedQuiz">2</span>
+								<svg x-show="hasPassedQuiz" style="display:none" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
 							</span>
 							<?php esc_html_e( 'Quiz', 'mint-lms' ); ?>
 						</span>
 					<?php endif; ?>
 				</div>
 				<div class="lv-prog">
-					<span x-text="Math.round(progressPct) + '%'"></span>
-					<div class="lv-bar"><i :style="'width:' + Math.round(progressPct) + '%'"></i></div>
+					<span>
+						<?php
+						printf(
+							/* translators: 1: completed lessons, 2: total lessons */
+							esc_html__( '%1$d of %2$d done', 'mint-lms' ),
+							(int) $done_lessons,
+							(int) $total_lessons
+						);
+						?>
+					</span>
+					<div class="lv-bar"><i style="width:<?php echo esc_attr( (string) $pct ); ?>%" :style="'width:' + Math.round(progressPct) + '%'"></i></div>
 				</div>
 			</div>
 
@@ -358,14 +366,14 @@ $glyphs           = array(
 					</div>
 					<?php
 				elseif ( ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
+					$quiz_panel_open = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
 					?>
 					<div
 						id="mint-player-quiz"
-						class="lv-action"
+						class="lv-action mint-player-quiz-panel"
 						x-ref="quizPanel"
 						x-show="quizPhase || hasPassedQuiz"
-						x-cloak
-						style="display:block;padding:0;border:0;background:transparent;margin:26px 36px 34px"
+						<?php echo $quiz_panel_open ? '' : 'style="display:none"'; ?>
 					>
 						<?php
 						$quiz          = $context->quiz;
@@ -379,37 +387,38 @@ $glyphs           = array(
 					</div>
 					<?php
 				endif;
+
+				$can_act         = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
+				$auto_path       = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
+				$show_start_quiz = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
+				$show_mark       = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
 				?>
 
-				<div class="lv-action" x-show="!quizPhase || hasPassedQuiz" x-cloak>
-					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" x-show="error" x-cloak x-text="error"></p>
+				<div class="lv-action" x-show="!quizPhase || hasPassedQuiz">
+					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%;display:none" x-show="error" x-text="error"></p>
 
-					<?php if ( ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview ) ) : ?>
-						<div class="lv-act-row" x-show="showStartQuizCta()" x-cloak>
-							<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
-							<button type="button" class="lv-cta" @click="startQuiz()">
-								<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
-							</button>
-						</div>
-						<div class="lv-act-row" x-show="showMarkCompleteCta()" x-cloak>
-							<div class="lv-hint"><?php echo $context->quizRequired ? esc_html__( 'Mark this lesson complete to continue.', 'mint-lms' ) : esc_html__( 'Read the lesson, then mark it complete to continue.', 'mint-lms' ); ?></div>
-							<button type="button" class="lv-cta" :disabled="marking || (videoProgression && !videoWatched)" @click="markComplete()">
-								<span x-text="marking ? mintLmsStudent.i18n.marking : (<?php echo null !== $context->nextLessonId ? 'true' : 'false'; ?> ? '<?php echo esc_js( __( 'Mark Complete & Continue', 'mint-lms' ) ); ?>' : mintLmsStudent.i18n.markComplete)"></span>
-							</button>
-						</div>
-						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" x-cloak>
-							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
-							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
-						</div>
-					<?php elseif ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) : ?>
-						<div class="lv-act-row" x-show="showStartQuizCta()" x-cloak>
-							<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
-							<button type="button" class="lv-cta" @click="startQuiz()">
-								<span x-text="mintLmsStudent.i18n.startQuiz || '<?php echo esc_js( __( 'Start Quiz', 'mint-lms' ) ); ?>'"></span>
-							</button>
-						</div>
-						<div class="lv-hint" x-show="!isComplete && !showStartQuizCta()" x-cloak><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></div>
-						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" x-cloak>
+					<?php if ( $can_act || $auto_path ) : ?>
+						<?php if ( $context->quizRequired ) : ?>
+							<div class="lv-act-row" x-show="showStartQuizCta()" <?php echo $show_start_quiz ? '' : 'style="display:none"'; ?>>
+								<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
+								<button type="button" class="lv-cta" @click="startQuiz()">
+									<?php esc_html_e( 'Start Quiz', 'mint-lms' ); ?>
+								</button>
+							</div>
+						<?php endif; ?>
+
+						<?php if ( $can_act ) : ?>
+							<div class="lv-act-row" x-show="showMarkCompleteCta()" <?php echo $show_mark ? '' : 'style="display:none"'; ?>>
+								<div class="lv-hint"><?php echo $context->quizRequired ? esc_html__( 'Mark this lesson complete to continue.', 'mint-lms' ) : esc_html__( 'Read the lesson, then mark it complete to continue.', 'mint-lms' ); ?></div>
+								<button type="button" class="lv-cta" :disabled="marking || (videoProgression && !videoWatched)" @click="markComplete()">
+									<span x-text="marking ? mintLmsStudent.i18n.marking : (<?php echo null !== $context->nextLessonId ? 'true' : 'false'; ?> ? '<?php echo esc_js( __( 'Mark Complete & Continue', 'mint-lms' ) ); ?>' : mintLmsStudent.i18n.markComplete)"><?php echo null !== $context->nextLessonId ? esc_html__( 'Mark Complete & Continue', 'mint-lms' ) : esc_html__( 'Mark complete', 'mint-lms' ); ?></span>
+								</button>
+							</div>
+						<?php elseif ( $auto_path ) : ?>
+							<div class="lv-hint" x-show="!isComplete && !showStartQuizCta()" <?php echo ( ! $context->isCurrentLessonComplete && ! $show_start_quiz ) ? '' : 'style="display:none"'; ?>><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></div>
+						<?php endif; ?>
+
+						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" <?php echo ( $context->isCurrentLessonComplete && '' === $next_lesson_url ) ? '' : 'style="display:none"'; ?>>
 							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
 							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
 						</div>
@@ -436,7 +445,7 @@ $glyphs           = array(
 						class="lv-next mint-no-underline"
 						href="<?php echo esc_url( $next_lesson_url ); ?>"
 						x-show="showNextLessonCta() || isComplete"
-						x-cloak
+						<?php echo $context->isCurrentLessonComplete ? '' : 'style="display:none"'; ?>
 					>
 						<?php esc_html_e( 'Next lesson', 'mint-lms' ); ?>
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
