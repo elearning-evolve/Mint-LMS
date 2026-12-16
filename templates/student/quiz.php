@@ -127,7 +127,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			</div>
 			<div class="mint-lv-quiz__result-actions">
 				<button type="button" class="lv-cta" @click="continueAfterPass()">
-					<?php esc_html_e( 'Continue', 'mint-lms' ); ?>
+					<span x-text="passContinueLabel()"><?php esc_html_e( 'Continue', 'mint-lms' ); ?></span>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</button>
 				<button type="button" class="lv-ghost" x-show="canRestart()" @click="retry()"><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>
@@ -152,7 +152,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			</div>
 			<div class="mint-lv-quiz__result-actions" x-show="canRestart() || (canViewQuestions() && review.length) || (hasPassed && !previewMode)">
 				<button type="button" class="lv-cta" x-show="hasPassed && !previewMode" @click="continueAfterPass()">
-					<?php esc_html_e( 'Continue', 'mint-lms' ); ?>
+					<span x-text="passContinueLabel()"><?php esc_html_e( 'Continue', 'mint-lms' ); ?></span>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</button>
 				<button type="button" class="lv-cta" x-show="canRestart() && !hasPassed" @click="retry()"><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>

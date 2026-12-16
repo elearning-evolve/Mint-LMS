@@ -117,10 +117,36 @@ document.addEventListener('alpine:init', () => {
       return this.isComplete && !!this.nextLessonUrl;
     },
 
+    showFinishCourseCta() {
+      if (this.quizPhase || (this.quizRequired && this.hasPassedQuiz)) {
+        return false;
+      }
+      return this.isComplete && !this.nextLessonUrl;
+    },
+
+    hasNextLesson() {
+      return !!this.nextLessonUrl;
+    },
+
+    passContinueLabel() {
+      const i18n = mintLmsStudent?.i18n || {};
+      if (this.hasNextLesson()) {
+        return i18n.continue || 'Continue';
+      }
+      return i18n.finishCourse || 'Finish course';
+    },
+
     goNextLesson() {
       if (this.nextLessonUrl) {
         window.location.href = this.nextLessonUrl;
+        return;
       }
+      this.goToCourseComplete();
+    },
+
+    goToCourseComplete() {
+      // Player shortcode swaps to the course-complete screen once the course is done.
+      window.location.reload();
     },
 
     init() {
@@ -266,14 +292,12 @@ document.addEventListener('alpine:init', () => {
           this.progressPct = payload.data.progress;
         }
 
-        if (payload.data?.course_just_completed) {
-          window.location.reload();
+        if (payload.data?.course_just_completed || !this.nextLessonUrl) {
+          this.goToCourseComplete();
           return;
         }
 
-        if (this.nextLessonUrl) {
-          window.location.href = this.nextLessonUrl;
-        }
+        window.location.href = this.nextLessonUrl;
       } catch (err) {
         this.error = err.message || mintLmsStudent.i18n.completeError;
       } finally {
@@ -572,6 +596,19 @@ document.addEventListener('alpine:init', () => {
     isSubmitDisabled() {
       void this.answerVersion;
       return this.submitting || !this.canSubmit();
+    },
+
+    passContinueLabel() {
+      const playerEl = document.querySelector('[x-data*="mintCoursePlayer"]');
+      const player = playerEl && window.Alpine ? window.Alpine.$data(playerEl) : null;
+      const i18n = mintLmsStudent?.i18n || {};
+      if (player && typeof player.passContinueLabel === 'function') {
+        return player.passContinueLabel();
+      }
+      if (player?.nextLessonUrl) {
+        return i18n.continue || 'Continue';
+      }
+      return i18n.finishCourse || 'Finish course';
     },
 
     continueAfterPass() {

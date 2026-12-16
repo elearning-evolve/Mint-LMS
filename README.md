@@ -112,6 +112,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ## Changelog
 
+### 1.1.102
+
+- After the last lesson/quiz, the primary CTA is Finish course (not Continue) and opens the course complete screen; Continue stays when a next lesson exists.
+
 ### 1.1.101
 
 - Quiz review makes incorrect attempts obvious: wrong picks use red (not mint), Incorrect badge is a clear red pill, and failed result banner uses a fail tone.

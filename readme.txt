@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.101
+Stable tag: 1.1.102
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.102 =
+* After the last lesson/quiz, the primary CTA is Finish course (not Continue) and opens the course complete screen; Continue stays when a next lesson exists.
 
 = 1.1.101 =
 * Quiz review makes incorrect attempts obvious: wrong picks use red (not mint), Incorrect badge is a clear red pill, and failed result banner uses a fail tone.

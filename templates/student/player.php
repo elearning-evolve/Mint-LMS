@@ -440,9 +440,12 @@ if ( ! is_string( $player_config_json ) ) {
 							<?php endif; ?>
 						</div>
 
-						<div class="lv-ok"<?php echo $show_complete_ok ? '' : ' hidden'; ?> x-bind:hidden="!(isComplete && !showNextLessonCta())">
-							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
-							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
+						<div class="lv-act-row"<?php echo $show_complete_ok ? '' : ' hidden'; ?> x-bind:hidden="!showFinishCourseCta()">
+							<div class="lv-hint"><?php esc_html_e( 'This was the last lesson. Open your course complete page.', 'mint-lms' ); ?></div>
+							<button type="button" class="lv-cta" @click="goToCourseComplete()">
+								<?php esc_html_e( 'Finish course', 'mint-lms' ); ?>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+							</button>
 						</div>
 					<?php endif; ?>
 				</div>
