@@ -75,28 +75,33 @@ $glyphs           = array(
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
 );
+$player_config = array(
+	'courseId'         => (int) $context->courseId,
+	'lessonId'         => (int) $lesson->id,
+	'progressPct'      => (float) $context->progressPct,
+	'isComplete'       => (bool) $context->isCurrentLessonComplete,
+	'completedIds'     => array_map( 'intval', $completedIds ),
+	'orderedLessonIds' => array_map( 'intval', $orderedLessonIds ),
+	'isEnrolled'       => (bool) $context->isEnrolled,
+	'studentPreview'   => ! empty( $context->isStudentPreview ),
+	'quizRequired'     => (bool) $context->quizRequired,
+	'hasPassedQuiz'    => (bool) $context->hasPassedQuiz,
+	'quizPhase'        => (bool) $start_quiz_phase,
+	'videoProgression' => (bool) $videoProgression,
+	'watchNonce'       => $videoProgression ? wp_create_nonce( VideoWatchNonce::action( (int) $lesson->id ) ) : null,
+	'autoComplete'     => (bool) ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ),
+	'nextLessonUrl'    => $next_lesson_url,
+	'railCollapsed'    => false,
+	'openSectionId'    => null !== $open_section_id ? (int) $open_section_id : null,
+);
+$player_config_json = wp_json_encode( $player_config );
+if ( ! is_string( $player_config_json ) ) {
+	$player_config_json = '{}';
+}
 ?>
 <div
 	class="lview"
-	x-data="mintCoursePlayer({
-		courseId: <?php echo (int) $context->courseId; ?>,
-		lessonId: <?php echo (int) $lesson->id; ?>,
-		progressPct: <?php echo (float) $context->progressPct; ?>,
-		isComplete: <?php echo $context->isCurrentLessonComplete ? 'true' : 'false'; ?>,
-		completedIds: <?php echo wp_json_encode( array_map( 'intval', $completedIds ) ); ?>,
-		orderedLessonIds: <?php echo wp_json_encode( $orderedLessonIds ); ?>,
-		isEnrolled: <?php echo $context->isEnrolled ? 'true' : 'false'; ?>,
-		studentPreview: <?php echo ! empty( $context->isStudentPreview ) ? 'true' : 'false'; ?>,
-		quizRequired: <?php echo $context->quizRequired ? 'true' : 'false'; ?>,
-		hasPassedQuiz: <?php echo $context->hasPassedQuiz ? 'true' : 'false'; ?>,
-		quizPhase: <?php echo $start_quiz_phase ? 'true' : 'false'; ?>,
-		videoProgression: <?php echo $videoProgression ? 'true' : 'false'; ?>,
-		watchNonce: <?php echo $videoProgression ? wp_json_encode( wp_create_nonce( VideoWatchNonce::action( (int) $lesson->id ) ) ) : 'null'; ?>,
-		autoComplete: <?php echo ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ) ? 'true' : 'false'; ?>,
-		nextLessonUrl: <?php echo wp_json_encode( $next_lesson_url ); ?>,
-		railCollapsed: false,
-		openSectionId: <?php echo null !== $open_section_id ? (int) $open_section_id : 'null'; ?>
-	})"
+	x-data="mintCoursePlayer(<?php echo esc_attr( $player_config_json ); ?>)"
 >
 	<?php if ( ! empty( $context->isStudentPreview ) ) : ?>
 		<div class="banner"><span></span><span><?php esc_html_e( 'Student preview', 'mint-lms' ); ?><?php if ( '' !== $leave_url ) : ?> — <a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a><?php endif; ?></span></div>
@@ -143,7 +148,12 @@ $glyphs           = array(
 				<div class="lv-side-bar"><i style="width:<?php echo esc_attr( (string) $pct ); ?>%"></i></div>
 			</div>
 
+			<div id="lvNav">
 			<?php
+			$rail_lesson_n = 0;
+			$tick_svg      = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
+			$lock_svg      = '<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#8E8EA6" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="10" height="7.5" rx="2"/><path d="M7.5 9V6.8a2.5 2.5 0 0 1 5 0V9"/></svg>';
+
 			foreach ( $context->structure->sections as $si => $section ) :
 				$sec_id      = (int) $section->id;
 				$sec_lessons = $section->lessons;
@@ -154,9 +164,17 @@ $glyphs           = array(
 						++$sec_done;
 					}
 				}
-				$sec_pct = $sec_total > 0 ? (int) round( ( $sec_done / $sec_total ) * 100 ) : 0;
-				$glyph   = $glyphs[ $si % count( $glyphs ) ];
-				$is_open = $sec_id === (int) $open_section_id || ( 0 === $sec_id && $open_section_id === 0 );
+				$sec_pct   = $sec_total > 0 ? (int) round( ( $sec_done / $sec_total ) * 100 ) : 0;
+				$glyph     = $glyphs[ $si % count( $glyphs ) ];
+				$is_open   = $sec_id === (int) $open_section_id || ( 0 === $sec_id && $open_section_id === 0 );
+				$sec_title = '' !== trim( $section->title ) ? $section->title : __( 'Lessons', 'mint-lms' );
+				$sec_tip   = sprintf(
+					/* translators: 1: group title, 2: completed lessons, 3: total lessons */
+					__( '%1$s · %2$d of %3$d done', 'mint-lms' ),
+					$sec_title,
+					$sec_done,
+					$sec_total
+				);
 				?>
 				<section
 					class="lv-sec<?php echo $is_open ? ' open' : ''; ?>"
@@ -168,60 +186,56 @@ $glyphs           = array(
 						@click="openSectionId = Number(openSectionId) === <?php echo (int) $sec_id; ?> ? -1 : <?php echo (int) $sec_id; ?>"
 						:aria-expanded="Number(openSectionId) === <?php echo (int) $sec_id; ?> ? 'true' : 'false'"
 					>
-						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%">
+						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%" data-tip="<?php echo esc_attr( $sec_tip ); ?>">
 							<b class="lv-num"><?php echo esc_html( (string) ( $si + 1 ) ); ?></b>
 							<span class="lv-glyph"><?php echo $glyph; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?></span>
 						</span>
-						<span class="lv-sec-n"><?php echo esc_html( '' !== trim( $section->title ) ? $section->title : __( 'Lessons', 'mint-lms' ) ); ?></span>
+						<span class="lv-sec-n"><?php echo esc_html( $sec_title ); ?></span>
 						<span class="lv-sec-c"><?php echo esc_html( $sec_done . '/' . $sec_total ); ?></span>
 						<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 					</button>
 					<ol class="lv-tl">
 						<?php
 						foreach ( $sec_lessons as $sectionLesson ) :
+							++$rail_lesson_n;
 							$isCurrent       = $sectionLesson->id === $lesson->id;
 							$accessible      = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
 							$lessonId        = (int) $sectionLesson->id;
+							$is_done         = in_array( $lessonId, $completedIds, true );
 							$lesson_has_quiz = ! empty( $sectionLesson->hasQuiz );
-							$nest_quiz_id    = (int) ( $sectionLesson->primaryQuizId ?? 0 );
-							$quiz_nest_url   = $lesson_has_quiz
-								? add_query_arg(
-									array_filter(
-										array(
-											'mint_focus' => 'quiz',
-											'mint_quiz'  => $nest_quiz_id > 0 ? (string) $nest_quiz_id : null,
-										)
-									),
-									$lessonUrl( $sectionLesson->id )
-								)
-								: '';
-							$quiz_nest_current = $isCurrent && ( $start_quiz_phase || ! empty( $context->hasPassedQuiz ) );
-							$lock_reason       = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
+							$lock_reason     = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
 								? $sectionLesson->lockReason
 								: ForbiddenException::REASON_DRIP;
-							$lock_message      = StudentCopy::lockMessage(
+							$lock_message    = StudentCopy::lockMessage(
 								$lock_reason,
 								is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
 							);
-							$progression_lock  = ForbiddenException::REASON_PROGRESSION === $lock_reason;
-							$sub               = $lesson_has_quiz ? __( 'Quiz', 'mint-lms' ) : __( 'Lesson', 'mint-lms' );
+							$progression_lock = ForbiddenException::REASON_PROGRESSION === $lock_reason;
+							$sub              = $lesson_has_quiz ? __( 'Quiz', 'mint-lms' ) : __( 'Lesson', 'mint-lms' );
+							$it_class         = 'lv-it mint-no-underline';
+							if ( $is_done ) {
+								$it_class .= ' done';
+							}
+							if ( $isCurrent ) {
+								$it_class .= ' on';
+							}
 							?>
 							<li>
 								<?php if ( $accessible ) : ?>
 									<a
-										class="lv-it mint-no-underline<?php echo $isCurrent && ! $start_quiz_phase ? ' on' : ''; ?>"
+										class="<?php echo esc_attr( $it_class ); ?>"
 										href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>"
 										:class="{
-											on: <?php echo $isCurrent ? 'true' : 'false'; ?> && !quizPhase,
+											on: <?php echo $isCurrent ? 'true' : 'false'; ?>,
 											done: completedIds.includes(<?php echo (int) $lessonId; ?>)
 										}"
 									>
 										<span class="lv-node">
 											<template x-if="completedIds.includes(<?php echo (int) $lessonId; ?>)">
-												<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
+												<?php echo $tick_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?>
 											</template>
 											<template x-if="!completedIds.includes(<?php echo (int) $lessonId; ?>)">
-												<span><?php echo $isCurrent ? '•' : ''; ?></span>
+												<span><?php echo esc_html( (string) $rail_lesson_n ); ?></span>
 											</template>
 										</span>
 										<span class="lv-meta">
@@ -229,22 +243,11 @@ $glyphs           = array(
 											<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
 										</span>
 									</a>
-									<?php if ( $lesson_has_quiz && '' !== $quiz_nest_url ) : ?>
-										<a
-											class="lv-it mint-no-underline<?php echo $quiz_nest_current ? ' on' : ''; ?>"
-											href="<?php echo esc_url( $quiz_nest_url ); ?>"
-											style="margin-left:12px"
-											:class="{ on: <?php echo $isCurrent ? 'true' : 'false'; ?> && (quizPhase || hasPassedQuiz) }"
-										>
-											<span class="lv-node">Q</span>
-											<span class="lv-meta"><span class="lv-t"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span></span>
-										</a>
-									<?php endif; ?>
 								<?php else : ?>
 									<?php if ( $progression_lock ) : ?>
 										<template x-if="lessonUnlocked(<?php echo (int) $lessonId; ?>)">
 											<a class="lv-it mint-no-underline" href="<?php echo esc_url( $lessonUrl( $sectionLesson->id ) ); ?>">
-												<span class="lv-node"></span>
+												<span class="lv-node"><?php echo esc_html( (string) $rail_lesson_n ); ?></span>
 												<span class="lv-meta">
 													<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
 													<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
@@ -254,15 +257,14 @@ $glyphs           = array(
 									<?php endif; ?>
 									<div
 										class="lv-it locked"
-										<?php echo $progression_lock ? 'x-show="!lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?>
+										<?php echo $progression_lock ? 'x-bind:hidden="lessonUnlocked(' . (int) $lessonId . ')"' : ''; ?>
 										data-tip="<?php echo esc_attr( $lock_message ); ?>"
+										title="<?php echo esc_attr( $lock_message ); ?>"
 									>
-										<span class="lv-node">
-											<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#8E8EA6" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="10" height="7.5" rx="2"/><path d="M7.5 9V6.8a2.5 2.5 0 0 1 5 0V9"/></svg>
-										</span>
+										<span class="lv-node"><?php echo $lock_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 										<span class="lv-meta">
 											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
-											<span class="lv-sub"><?php echo esc_html( '' !== $lock_message ? $lock_message : $sub ); ?></span>
+											<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
 										</span>
 									</div>
 								<?php endif; ?>
@@ -271,23 +273,31 @@ $glyphs           = array(
 					</ol>
 				</section>
 			<?php endforeach; ?>
+			</div>
 		</aside>
+		<div class="tipbox" id="mintLvTip" aria-hidden="true"></div>
 
 		<main class="lv-main">
+			<?php
+			$step1_done = $context->isCurrentLessonComplete || $start_quiz_phase;
+			$step2_done = ! empty( $context->hasPassedQuiz );
+			$step2_cur  = $start_quiz_phase && ! $step2_done;
+			$st_check   = '<svg class="st-check" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
+			?>
 			<div class="steps-row">
-				<div class="steps">
-					<span class="st" :class="isComplete || quizPhase ? 'done' : 'cur'">
+				<div class="steps" aria-hidden="false">
+					<span class="st<?php echo $step1_done ? ' done' : ' cur'; ?>" :class="(isComplete || quizPhase) ? 'done' : 'cur'">
 						<span class="st-n">
-							<span x-show="!(isComplete || quizPhase)">1</span>
-							<svg x-show="isComplete || quizPhase" style="display:none" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
+							<span class="st-num"<?php echo $step1_done ? ' hidden' : ''; ?> x-bind:hidden="isComplete || quizPhase">1</span>
+							<span class="st-check-wrap"<?php echo $step1_done ? '' : ' hidden'; ?> x-bind:hidden="!(isComplete || quizPhase)"><?php echo $st_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 						</span>
 					</span>
 					<?php if ( $context->quizRequired ) : ?>
-						<span class="st-line" :class="isComplete || hasPassedQuiz ? 'done' : ''"></span>
-						<span class="st" :class="hasPassedQuiz ? 'done' : (quizPhase ? 'cur' : '')">
+						<span class="st-line<?php echo ( $step1_done || $step2_done ) ? ' done' : ''; ?>" :class="{ 'done': isComplete || hasPassedQuiz || quizPhase }"></span>
+						<span class="st<?php echo $step2_done ? ' done' : ( $step2_cur ? ' cur' : '' ); ?>" :class="hasPassedQuiz ? 'done' : (quizPhase ? 'cur' : '')">
 							<span class="st-n">
-								<span x-show="!hasPassedQuiz">2</span>
-								<svg x-show="hasPassedQuiz" style="display:none" width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
+								<span class="st-num"<?php echo $step2_done ? ' hidden' : ''; ?> x-bind:hidden="hasPassedQuiz">2</span>
+								<span class="st-check-wrap"<?php echo $step2_done ? '' : ' hidden'; ?> x-bind:hidden="!hasPassedQuiz"><?php echo $st_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 							</span>
 							<?php esc_html_e( 'Quiz', 'mint-lms' ); ?>
 						</span>
@@ -372,8 +382,8 @@ $glyphs           = array(
 						id="mint-player-quiz"
 						class="lv-action mint-player-quiz-panel"
 						x-ref="quizPanel"
-						x-show="quizPhase || hasPassedQuiz"
-						<?php echo $quiz_panel_open ? '' : 'style="display:none"'; ?>
+						<?php echo $quiz_panel_open ? '' : 'hidden'; ?>
+						x-bind:hidden="!(quizPhase || hasPassedQuiz)"
 					>
 						<?php
 						$quiz          = $context->quiz;
@@ -382,24 +392,28 @@ $glyphs           = array(
 						$isEnrolled    = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
 						$isReviewMode  = ! empty( $context->isStudentPreview );
 						$attemptsUsed  = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
+						$quizHeading   = false;
 						require MINTLMS_PATH . 'templates/student/quiz.php';
 						?>
 					</div>
 					<?php
 				endif;
 
-				$can_act         = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
-				$auto_path       = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
-				$show_start_quiz = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
-				$show_mark       = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
+				$can_act           = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
+				$auto_path         = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
+				$show_start_quiz   = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
+				$show_mark         = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
+				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;
+				$show_complete_ok  = $context->isCurrentLessonComplete && '' === $next_lesson_url;
+				$action_hidden     = $start_quiz_phase && ! $context->hasPassedQuiz;
 				?>
 
-				<div class="lv-action" x-show="!quizPhase || hasPassedQuiz">
-					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%;display:none" x-show="error" x-text="error"></p>
+				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase && !hasPassedQuiz">
+					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" hidden x-bind:hidden="!error" x-text="error"></p>
 
-					<?php if ( $can_act || $auto_path ) : ?>
+					<?php if ( $can_act || $auto_path || $show_next_primary || $show_complete_ok ) : ?>
 						<?php if ( $context->quizRequired ) : ?>
-							<div class="lv-act-row" x-show="showStartQuizCta()" <?php echo $show_start_quiz ? '' : 'style="display:none"'; ?>>
+							<div class="lv-act-row"<?php echo $show_start_quiz ? '' : ' hidden'; ?> x-bind:hidden="!showStartQuizCta()">
 								<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>
 								<button type="button" class="lv-cta" @click="startQuiz()">
 									<?php esc_html_e( 'Start Quiz', 'mint-lms' ); ?>
@@ -408,17 +422,24 @@ $glyphs           = array(
 						<?php endif; ?>
 
 						<?php if ( $can_act ) : ?>
-							<div class="lv-act-row" x-show="showMarkCompleteCta()" <?php echo $show_mark ? '' : 'style="display:none"'; ?>>
+							<div class="lv-act-row"<?php echo $show_mark ? '' : ' hidden'; ?> x-bind:hidden="!showMarkCompleteCta()">
 								<div class="lv-hint"><?php echo $context->quizRequired ? esc_html__( 'Mark this lesson complete to continue.', 'mint-lms' ) : esc_html__( 'Read the lesson, then mark it complete to continue.', 'mint-lms' ); ?></div>
 								<button type="button" class="lv-cta" :disabled="marking || (videoProgression && !videoWatched)" @click="markComplete()">
 									<span x-text="marking ? mintLmsStudent.i18n.marking : (<?php echo null !== $context->nextLessonId ? 'true' : 'false'; ?> ? '<?php echo esc_js( __( 'Mark Complete & Continue', 'mint-lms' ) ); ?>' : mintLmsStudent.i18n.markComplete)"><?php echo null !== $context->nextLessonId ? esc_html__( 'Mark Complete & Continue', 'mint-lms' ) : esc_html__( 'Mark complete', 'mint-lms' ); ?></span>
 								</button>
 							</div>
 						<?php elseif ( $auto_path ) : ?>
-							<div class="lv-hint" x-show="!isComplete && !showStartQuizCta()" <?php echo ( ! $context->isCurrentLessonComplete && ! $show_start_quiz ) ? '' : 'style="display:none"'; ?>><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></div>
+							<div class="lv-hint"<?php echo ( ! $context->isCurrentLessonComplete && ! $show_start_quiz ) ? '' : ' hidden'; ?> x-bind:hidden="isComplete || showStartQuizCta()"><?php esc_html_e( 'This lesson completes automatically when the required video and quiz steps are done.', 'mint-lms' ); ?></div>
 						<?php endif; ?>
 
-						<div class="lv-ok" x-show="isComplete && !showNextLessonCta()" <?php echo ( $context->isCurrentLessonComplete && '' === $next_lesson_url ) ? '' : 'style="display:none"'; ?>>
+						<div class="lv-act-row"<?php echo $show_next_primary ? '' : ' hidden'; ?> x-bind:hidden="!showNextLessonCta()">
+							<div class="lv-hint"><?php esc_html_e( 'Lesson complete. Continue to the next lesson.', 'mint-lms' ); ?></div>
+							<?php if ( '' !== $next_lesson_url ) : ?>
+								<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $next_lesson_url ); ?>"><?php esc_html_e( 'Next lesson', 'mint-lms' ); ?></a>
+							<?php endif; ?>
+						</div>
+
+						<div class="lv-ok"<?php echo $show_complete_ok ? '' : ' hidden'; ?> x-bind:hidden="!(isComplete && !showNextLessonCta())">
 							<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>
 							<?php esc_html_e( 'Lesson complete.', 'mint-lms' ); ?>
 						</div>
@@ -444,8 +465,8 @@ $glyphs           = array(
 					<a
 						class="lv-next mint-no-underline"
 						href="<?php echo esc_url( $next_lesson_url ); ?>"
-						x-show="showNextLessonCta() || isComplete"
-						<?php echo $context->isCurrentLessonComplete ? '' : 'style="display:none"'; ?>
+						<?php echo $context->isCurrentLessonComplete ? '' : 'hidden'; ?>
+						x-bind:hidden="!(showNextLessonCta() || isComplete)"
 					>
 						<?php esc_html_e( 'Next lesson', 'mint-lms' ); ?>
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>

@@ -265,7 +265,7 @@
   #mint-lms-root.mint-lms-student .st-n{ width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #D9D6E8; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: #fff; }
   #mint-lms-root.mint-lms-student .st.cur .st-n{ border-color: #98FBCB; background: #98FBCB; }
   #mint-lms-root.mint-lms-student .st.done .st-n{ background: #98FBCB; border-color: #98FBCB; color: #0F0E1A; }
-  #mint-lms-root.mint-lms-student .st-line{ flex: 1; height: 3px; background: #E6F7EF; margin: 0 12px; border-radius: 3px; min-width: 30px; }
+  #mint-lms-root.mint-lms-student .st-line{ flex: 1 1 48px; max-width: 120px; min-width: 28px; height: 3px; background: #E6F7EF; margin: 0 12px; border-radius: 3px; }
   #mint-lms-root.mint-lms-student .st-line.done{ background: #98FBCB; }
   #mint-lms-root.mint-lms-student .lv-card{ background: #fff; border: 1px solid #D5F5E6; border-radius: 24px; padding: 32px; box-shadow: 0 22px 40px -30px rgba(60,200,150,0.6); }
   #mint-lms-root.mint-lms-student .lv-kicker{ font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #5C5C77; }
@@ -397,7 +397,8 @@
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec{ padding: 4px; margin-bottom: 10px; border-radius: 16px; background: #FFFFFF; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-h{ justify-content: center; padding: 4px; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-n, #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-c, #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-chev{ display: none; }
-  #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-tl{ display: none !important; }
+  #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-tl,
+  #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec.open > .lv-tl{ display: none !important; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-ico{ width: 46px; height: 46px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; font-size: 15px; line-height: 1; position: relative; }
   #mint-lms-root.mint-lms-student .lv-sec-ico em{ font-style: normal; font-size: 9px; font-weight: 700; color: #33334A; margin-top: 3px; display: none; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-ico em{ display: block; }
@@ -425,7 +426,7 @@
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec.open .lv-sec-ico{ box-shadow: 0 0 0 4px #E3FAF6; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec.open .lv-sec-ico::before{ background: #E9FDF6; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec.open .lv-glyph svg{ stroke: #33334A; }
-  #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side{ overflow: visible; }
+  #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side{ overflow-x: hidden; overflow-y: auto; }
   #mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side-head{ margin-bottom: 18px; }
   /* sidebar refinements: readable locked rows, wrapping titles, stronger progress track, lighter group outlines */
   #mint-lms-root.mint-lms-student .lv-side-bar{ background: #CFEFE6; height: 8px; }
@@ -445,8 +446,8 @@
   #mint-lms-root.mint-lms-student .lv-crumb .lv-sl{ font-size: 18px; line-height: 1; color: #8E8EA6; }
   #mint-lms-root.mint-lms-student .lv-crumb b{ font-size: 14px; color: #0F0E1A; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #mint-lms-root.mint-lms-student .lv-prog{ margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 13px; font-weight: 700; color: #33334A; white-space: nowrap; }
-  #mint-lms-root.mint-lms-student .steps-row{ display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; }
-  #mint-lms-root.mint-lms-student .steps-row .steps{ margin-bottom: 0; flex: 1; min-width: 0; }
+  #mint-lms-root.mint-lms-student .steps-row{ display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 18px; overflow: hidden; }
+  #mint-lms-root.mint-lms-student .steps-row .steps{ margin-bottom: 0; flex: 1 1 auto; min-width: 0; max-width: calc(100% - 220px); overflow: hidden; }
   #mint-lms-root.mint-lms-student .lv-bar{ width: 180px; height: 8px; background: #CFEFE6; }
   #mint-lms-root.mint-lms-student .lv-bar i{ background: linear-gradient(90deg,#98FBCB,#5FE6AE); }
   /* sidebar as one floating mint panel, matching the group cards */
@@ -468,7 +469,7 @@
   #mint-lms-root.mint-lms-student .steps .st-n{ width: 30px; height: 30px; border-radius: 10px; }
   #mint-lms-root.mint-lms-student .st.cur .st-n{ background: #98FBCB; border-color: #98FBCB; color: #0F0E1A; }
   #mint-lms-root.mint-lms-student .st.done .st-n{ background: #98FBCB; border-color: #98FBCB; color: #0F0E1A; }
-  #mint-lms-root.mint-lms-student .st-line{ height: 2px; background: repeating-linear-gradient(90deg,#98FBCB 0 6px,transparent 6px 12px); }
+  #mint-lms-root.mint-lms-student .st-line{ height: 2px; flex: 1 1 48px; max-width: 120px; min-width: 28px; background: repeating-linear-gradient(90deg,#98FBCB 0 6px,transparent 6px 12px); }
   #mint-lms-root.mint-lms-student .st-line.done{ background: #98FBCB; }
   #mint-lms-root.mint-lms-student .lv-prog{ font-size: 13px; }
   #mint-lms-root.mint-lms-student .lv-bar{ width: 200px; height: 8px; background: #E3FAF6; }

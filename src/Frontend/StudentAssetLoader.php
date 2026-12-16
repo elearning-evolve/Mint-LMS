@@ -127,7 +127,7 @@ final class StudentAssetLoader {
 			return true;
 		}
 
-		if ( isset( $_GET['mint_lesson'] ) || isset( $_GET['mint_quiz'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['mint_lesson'] ) || isset( $_GET['mint_quiz'] ) || isset( $_GET['mint_course'] ) || isset( $_GET['mintlms_course'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			return true;
 		}
 

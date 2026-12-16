@@ -199,6 +199,28 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
+		$allowed['rect'] = array_merge(
+			$allowed['rect'] ?? array(),
+			array(
+				'x'               => true,
+				'y'               => true,
+				'width'           => true,
+				'height'          => true,
+				'rx'              => true,
+				'ry'              => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
+				'stroke-linejoin' => true,
+			)
+		);
+		$allowed['svg'] = array_merge(
+			$allowed['svg'] ?? array(),
+			array(
+				'viewBox' => true,
+			)
+		);
 		$allowed['polyline'] = array_merge(
 			$allowed['polyline'] ?? array(),
 			array(
@@ -220,6 +242,21 @@ final class OutputKses {
 				'stroke' => true,
 				'stroke-width' => true,
 				'stroke-linecap' => true,
+			)
+		);
+		$allowed['circle'] = array_merge(
+			$allowed['circle'] ?? array(),
+			array(
+				'cx'                 => true,
+				'cy'                 => true,
+				'r'                  => true,
+				'fill'               => true,
+				'stroke'             => true,
+				'stroke-width'       => true,
+				'stroke-linecap'     => true,
+				'stroke-dasharray'   => true,
+				'stroke-dashoffset'  => true,
+				'class'              => true,
 			)
 		);
 		$allowed['progress'] = array_merge(
@@ -277,6 +314,8 @@ final class OutputKses {
 			'x-model'              => true,
 			'x-ref'                => true,
 			'x-bind'               => true,
+			'x-bind:hidden'        => true,
+			'x-bind:class'         => true,
 			'x-effect'             => true,
 			'x-init'               => true,
 			'x-if'                 => true,
@@ -290,6 +329,8 @@ final class OutputKses {
 			'@click'               => true,
 			'@click.stop'          => true,
 			'@change'              => true,
+			'@keydown.enter'       => true,
+			'@input'               => true,
 			'@mint-quiz-progress'  => true,
 			':class'               => true,
 			':value'               => true,
@@ -297,6 +338,7 @@ final class OutputKses {
 			':href'                => true,
 			':aria-pressed'        => true,
 			':aria-expanded'       => true,
+			':aria-label'          => true,
 			':checked'             => true,
 			':d'                   => true,
 			':key'                 => true,
@@ -315,11 +357,15 @@ final class OutputKses {
 			'style'       => true,
 			'role'        => true,
 			'title'       => true,
-			'aria-label'  => true,
-			'aria-hidden' => true,
-			'aria-pressed' => true,
-			'tabindex'    => true,
-			'data-mint'   => true,
+			'hidden'      => true,
+			'aria-label'     => true,
+			'aria-hidden'    => true,
+			'aria-pressed'   => true,
+			'aria-expanded'  => true,
+			'aria-disabled'  => true,
+			'tabindex'       => true,
+			'data-mint'      => true,
+			'data-tip'       => true,
 		);
 	}
 }

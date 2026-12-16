@@ -1,0 +1,70 @@
+/* Mint Course Overview Design — scoped under #mint-lms-root.mint-lms-student */
+
+#mint-lms-root.mint-lms-student .cv-frame {
+  padding: 40px 0 60px;
+  background: #F6FBF9;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .cv-frame .wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px 0;
+  box-sizing: border-box;
+}
+
+#mint-lms-root.mint-lms-student .cv-frame .wrap[style*="padding-bottom:0"] {
+  padding-bottom: 0;
+}
+
+#mint-lms-root.mint-lms-student .ov-featured {
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line, #E4E1F0);
+  background: #EEFDF6;
+}
+
+#mint-lms-root.mint-lms-student .ov-featured img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#mint-lms-root.mint-lms-student .mint-course-overview__description {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink-2, #33334A);
+}
+
+#mint-lms-root.mint-lms-student .mint-course-overview__description p {
+  margin: 0 0 12px;
+}
+
+#mint-lms-root.mint-lms-student .mint-course-overview__description p:last-child {
+  margin-bottom: 0;
+}
+
+/* Course tip: visible when Alpine x-show (override base display:none + x-cloak) */
+#mint-lms-root.mint-lms-student .cv-frame .course-tip[x-cloak] {
+  display: none !important;
+}
+
+@media (max-width: 560px) {
+  #mint-lms-root.mint-lms-student .cv-frame {
+    padding: 20px 0 48px;
+  }
+
+  #mint-lms-root.mint-lms-student .cv-frame .wrap {
+    padding: 0 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #mint-lms-root.mint-lms-student .cv-frame * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

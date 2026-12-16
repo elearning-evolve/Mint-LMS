@@ -62,8 +62,20 @@ $showCta = $overview->isEnrolled || $overview->isEditorPreview || $overview->can
 $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $overview->progressPct > 0 )
 	? __( 'Continue lesson', 'mint-lms' )
 	: __( 'Start course', 'mint-lms' );
+
+$canOpenLessons = $overview->isEnrolled || $overview->isEditorPreview;
+
+$overview_alpine = array(
+	'startTip'  => sprintf(
+		/* translators: %s: bold Start course label */
+		__( 'Click %s to open this lesson and attempt its quiz.', 'mint-lms' ),
+		'<b>' . esc_html__( 'Start course', 'mint-lms' ) . '</b>'
+	),
+	'lockedTip' => esc_html__( 'Complete the previous lesson first.', 'mint-lms' ),
+);
 ?>
 
+<div id="courseView" class="cv-frame">
 <?php if ( '' !== $enrollMessage ) : ?>
 	<div class="wrap" style="padding-bottom:0">
 		<div class="course-tip show" role="status"><?php echo esc_html( $enrollMessage ); ?></div>
@@ -75,7 +87,7 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 	</div>
 <?php endif; ?>
 
-<div class="wrap" x-data="mintCourseOverview({})">
+<main class="wrap" x-data="mintCourseOverview(<?php echo esc_attr( wp_json_encode( $overview_alpine ) ); ?>)">
 	<section class="hero">
 		<div>
 			<span class="eyebrow"><i></i><?php esc_html_e( 'Course preview', 'mint-lms' ); ?></span>
@@ -168,15 +180,15 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 
 	<?php if ( '' !== $featuredUrl ) : ?>
 		<div class="content" style="margin-top:18px">
-			<div style="aspect-ratio:16/9;border-radius:18px;overflow:hidden;border:1px solid var(--line)">
-				<img src="<?php echo esc_url( $featuredUrl ); ?>" alt="<?php echo esc_attr( $overview->title ); ?>" style="width:100%;height:100%;object-fit:cover;display:block" />
+			<div class="ov-featured">
+				<img src="<?php echo esc_url( $featuredUrl ); ?>" alt="<?php echo esc_attr( $overview->title ); ?>" />
 			</div>
 		</div>
 	<?php endif; ?>
 
 	<?php if ( '' !== $overview->description ) : ?>
 		<section class="content">
-			<div class="mint-course-overview__description" style="font-size:15px;line-height:1.6;color:var(--ink-2)">
+			<div class="mint-course-overview__description">
 				<?php echo wp_kses_post( wpautop( $overview->description ) ); ?>
 			</div>
 		</section>
@@ -191,9 +203,11 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 		<?php elseif ( array() === $outline ) : ?>
 			<div class="course-tip show" role="status"><?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?></div>
 		<?php else : ?>
+			<div class="course-tip" id="courseTip" role="status" :class="{ 'show': tipVisible }" x-html="tipHtml"></div>
 			<div class="content-box" id="courseTree">
 				<?php
-				$gi = 0;
+				$gi         = 0;
+				$global_li  = 0;
 				foreach ( $outline as $section ) :
 					++$gi;
 					$sectionId    = (int) ( $section['id'] ?? 0 );
@@ -218,7 +232,7 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 						);
 					}
 					?>
-					<section class="ov-grp" :class="{ 'open': isOpen('<?php echo esc_js( $sectionKey ); ?>') }">
+					<section class="ov-grp<?php echo $isUngrouped ? ' open' : ''; ?>" <?php echo $isUngrouped ? '' : ':class="{ \'open\': isOpen(\'' . esc_js( $sectionKey ) . '\') }"'; ?>>
 						<?php if ( ! $isUngrouped ) : ?>
 							<button
 								class="ov-h"
@@ -233,15 +247,14 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 								</span>
 								<span class="ov-pill">
 									<span class="ov-pill__label" x-text="isOpen('<?php echo esc_js( $sectionKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-									<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+									<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 								</span>
 							</button>
 						<?php endif; ?>
-						<ol class="ov-list" <?php echo $isUngrouped ? 'style="display:block"' : 'x-show="isOpen(\'' . esc_js( $sectionKey ) . '\')" x-cloak'; ?>>
+						<ol class="ov-list">
 							<?php
-							$li = 0;
 							foreach ( $lessons as $lesson ) :
-								++$li;
+								++$global_li;
 								$lessonId    = (int) ( $lesson['id'] ?? 0 );
 								$lessonTitle = (string) ( $lesson['title'] ?? '' );
 								$lessonUrl   = $lessonPlayerUrls[ $lessonId ] ?? $continueUrl;
@@ -251,29 +264,40 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 								foreach ( $quizzes as $quiz_row ) {
 									$q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
 								}
+								$locked_tip = __( 'Complete the previous lesson first', 'mint-lms' );
+								$open_js    = wp_json_encode( $lessonUrl );
 								?>
 								<li
 									class="ov-row<?php echo $accessible ? '' : ' locked'; ?>"
-									<?php if ( $accessible ) : ?>
-										role="link"
-										tabindex="0"
-										onclick="window.location.href=<?php echo esc_attr( wp_json_encode( $lessonUrl ) ); ?>"
-										onkeydown="if(event.key==='Enter'){window.location.href=<?php echo esc_attr( wp_json_encode( $lessonUrl ) ); ?>}"
+									role="button"
+									tabindex="0"
+									<?php if ( $accessible && $canOpenLessons ) : ?>
+										@click="window.location.href=<?php echo esc_attr( (string) $open_js ); ?>"
+										@keydown.enter="window.location.href=<?php echo esc_attr( (string) $open_js ); ?>"
+									<?php elseif ( $accessible && ! $canOpenLessons ) : ?>
+										@click="showStartTip()"
+										@keydown.enter="showStartTip()"
 									<?php else : ?>
 										aria-disabled="true"
-										data-tip="<?php echo esc_attr__( 'Complete the previous lesson first', 'mint-lms' ); ?>"
+										data-tip="<?php echo esc_attr( $locked_tip ); ?>"
+										@click="showLockedTip()"
+										@keydown.enter="showLockedTip()"
 									<?php endif; ?>
 								>
-									<span class="ov-i"><?php echo esc_html( (string) $li ); ?></span>
+									<span class="ov-i"><?php echo esc_html( (string) $global_li ); ?></span>
 									<span class="ov-t"><?php echo esc_html( $lessonTitle ); ?></span>
 									<?php if ( array() !== $quizzes ) : ?>
-										<span class="ov-q">
+										<span class="ov-q"<?php echo $accessible ? '' : ' data-tip="' . esc_attr( $locked_tip ) . '"'; ?>>
 											<?php
-											printf(
-												/* translators: %d: question count */
-												esc_html( _n( '%d question, Quiz', '%d questions, Quiz', max( 1, $q_count ), 'mint-lms' ) ),
-												(int) max( 1, $q_count )
-											);
+											if ( $q_count > 0 ) {
+												printf(
+													/* translators: %d: question count */
+													esc_html( _n( '%d question, Quiz', '%d questions, Quiz', $q_count, 'mint-lms' ) ),
+													(int) $q_count
+												);
+											} else {
+												esc_html_e( 'Quiz', 'mint-lms' );
+											}
 											?>
 										</span>
 									<?php endif; ?>
@@ -285,4 +309,6 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 			</div>
 		<?php endif; ?>
 	</section>
+</main>
+<div class="tipbox" id="mintLvTip" aria-hidden="true"></div>
 </div>

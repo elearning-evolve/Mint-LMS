@@ -99,7 +99,7 @@ final class QuizServiceTest extends TestCase
 
         // Quiz(id, lessonId, courseId, ...) — lesson 10, course 1.
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
         $this->quizRepository
@@ -143,7 +143,7 @@ final class QuizServiceTest extends TestCase
         ];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
         $this->quizRepository
@@ -213,7 +213,7 @@ final class QuizServiceTest extends TestCase
         $questions = [$this->mcqQuestion(1, 'A')];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
 
@@ -360,7 +360,7 @@ final class QuizServiceTest extends TestCase
         $questions = [$this->mcqQuestion(1, 'A')];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
         $this->courseRepository->method('findById')->with(1)->willReturn(

@@ -37,7 +37,8 @@ final class ShortcodeRegistrar {
 		add_shortcode( 'mint_lms_certificate', array( $this, 'renderCertificate' ) );
 		add_filter( 'request', array( $this, 'mapLmsPageRequest' ) );
 		add_action( 'template_redirect', array( $this, 'interceptBuilderPreview' ), 5 );
-		add_action( 'template_redirect', array( $this, 'interceptCourseOverviewChrome' ), 6 );
+		add_action( 'template_redirect', array( $this, 'interceptStudentCourseOverview' ), 6 );
+		add_action( 'template_redirect', array( $this, 'interceptStudentPlayer' ), 7 );
 	}
 
 	/**
@@ -69,59 +70,118 @@ final class ShortcodeRegistrar {
 	}
 
 	/**
-	 * Course overview (?mintlms_course=) — keep theme page title visible,
-	 * but compress oversized hero/title padding on common theme wrappers.
+	 * Serve course overview (?mintlms_course=) as theme-independent Mint canvas
+	 * so Student v2 / Course Overview Design stays exact across themes.
 	 */
-	public function interceptCourseOverviewChrome(): void {
+	public function interceptStudentCourseOverview(): void {
 		$previewMode = isset( $_GET['mint_preview'] ) ? sanitize_key( (string) wp_unslash( $_GET['mint_preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 		if ( in_array( $previewMode, array( 'lesson', 'quiz', 'question' ), true ) ) {
 			return;
 		}
 
-		$courseId = $this->queryInt( PageSettings::COURSE_QUERY_ARG );
+		if ( is_admin() || wp_doing_ajax() || is_embed() || is_feed() ) {
+			return;
+		}
 
+		if ( $this->isStudentPlayerRequest() ) {
+			return;
+		}
+
+		$courseId = $this->resolveCourseOverviewCourseId();
 		if ( $courseId <= 0 ) {
 			return;
 		}
 
-		add_filter(
-			'body_class',
-			static function ( array $classes ): array {
-				$classes[] = 'mint-lms-course-overview';
+		$html = $this->renderCourseOverview( array( 'id' => (string) $courseId ) );
+		if ( '' === $html ) {
+			return;
+		}
 
-				return $classes;
-			}
-		);
+		$this->sendStudentCanvas( $html, 'overview', false );
+	}
 
-		add_action(
-			'wp_enqueue_scripts',
-			static function (): void {
-				$css = 'body.mint-lms-course-overview .entry-hero,'
-					. 'body.mint-lms-course-overview .entry-hero-container-inner,'
-					. 'body.mint-lms-course-overview .hero-container,'
-					. 'body.mint-lms-course-overview .page-hero-section{'
-					. 'min-height:0!important;padding-top:18px!important;padding-bottom:10px!important}'
-					. 'body.mint-lms-course-overview .entry-hero .entry-header,'
-					. 'body.mint-lms-course-overview .entry-hero .page-title,'
-					. 'body.mint-lms-course-overview .entry-hero .entry-title,'
-					. 'body.mint-lms-course-overview .page-header .page-title{margin-top:0!important;margin-bottom:0!important}'
-					. 'body.mint-lms-course-overview .content-area,'
-					. 'body.mint-lms-course-overview .entry-content-wrap,'
-					. 'body.mint-lms-course-overview .entry.content-bg,'
-					. 'body.mint-lms-course-overview .content-wrap,'
-					. 'body.mint-lms-course-overview #primary,'
-					. 'body.mint-lms-course-overview .site-main,'
-					. 'body.mint-lms-course-overview .entry-content,'
-					. 'body.mint-lms-course-overview .wp-block-post-content{padding-top:8px!important;margin-top:0!important}'
-					. 'body.mint-lms-course-overview #mint-lms-root.mint-lms-student .wrap{padding-top:12px}';
+	/**
+	 * Course ID for overview canvas: ?mintlms_course= or [mint_lms_course id="…"].
+	 */
+	private function resolveCourseOverviewCourseId(): int {
+		$courseId = $this->queryInt( PageSettings::COURSE_QUERY_ARG );
+		if ( $courseId > 0 ) {
+			return $courseId;
+		}
 
-				wp_register_style( 'mint-lms-course-overview-chrome', false, array(), MINTLMS_VERSION );
-				wp_enqueue_style( 'mint-lms-course-overview-chrome' );
-				wp_add_inline_style( 'mint-lms-course-overview-chrome', $css );
-			},
-			99
-		);
+		$post = get_post();
+		if ( null === $post ) {
+			return 0;
+		}
+
+		$content = (string) $post->post_content;
+		if ( ! has_shortcode( $content, 'mint_lms_course' ) && ! str_contains( $content, '[mint_lms_course' ) ) {
+			return 0;
+		}
+
+		if ( preg_match( '/\[mint_lms_course[^\]]*\\bid\s*=\s*[\'"]?(\d+)/i', $content, $matches ) ) {
+			return max( 0, (int) $matches[1] );
+		}
+
+		return 0;
+	}
+
+	/**
+	 * Serve the student course player as a theme-independent Mint canvas.
+	 * Keeps Student v2 layout global across themes (staging + local).
+	 */
+	public function interceptStudentPlayer(): void {
+		$previewMode = isset( $_GET['mint_preview'] ) ? sanitize_key( (string) wp_unslash( $_GET['mint_preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( in_array( $previewMode, array( 'lesson', 'quiz', 'question' ), true ) ) {
+			return;
+		}
+
+		if ( is_admin() || wp_doing_ajax() || is_embed() || is_feed() ) {
+			return;
+		}
+
+		if ( ! $this->isStudentPlayerRequest() ) {
+			return;
+		}
+
+		$html = $this->renderPlayer( array() );
+		if ( '' === $html ) {
+			return;
+		}
+
+		$this->sendStudentCanvas( $html, 'player', false );
+	}
+
+	/**
+	 * True when the current front-end request should render the Mint player shell.
+	 */
+	private function isStudentPlayerRequest(): bool {
+		$playerPageId = $this->settings()->getPlayerPageId();
+		if ( $playerPageId > 0 && is_page( $playerPageId ) ) {
+			return true;
+		}
+
+		$post = get_post();
+		if ( null === $post ) {
+			return false;
+		}
+
+		$content = (string) $post->post_content;
+		if ( ! has_shortcode( $content, 'mint_lms_player' ) && ! str_contains( $content, '[mint_lms_player' ) ) {
+			return false;
+		}
+
+		$courseId = $this->queryInt( 'mint_course' );
+		if ( $courseId <= 0 ) {
+			$courseId = $this->queryInt( PageSettings::COURSE_QUERY_ARG );
+		}
+		if ( $courseId <= 0 ) {
+			$courseId = $this->queryInt( 'course_id' );
+		}
+
+		return $courseId > 0 || $this->queryInt( 'mint_lesson' ) > 0;
 	}
 
 	/**
@@ -186,6 +246,8 @@ final class ShortcodeRegistrar {
 					$parts['title'] = 'lesson' === $mode
 						? __( 'Lesson preview', 'mint-lms' )
 						: __( 'Quiz preview', 'mint-lms' );
+				} elseif ( 'overview' === $mode ) {
+					$parts['title'] = __( 'Course', 'mint-lms' );
 				} else {
 					$parts['title'] = __( 'Lesson', 'mint-lms' );
 				}
@@ -212,8 +274,10 @@ final class ShortcodeRegistrar {
 	 * Canvas-only chrome (no theme header/footer). Enqueued before wp_head().
 	 */
 	public function enqueueCanvasChrome(): void {
-		$css = 'html,body.mint-lms-canvas{margin:0;background:#f3f1fb}'
-			. 'body.mint-lms-canvas{min-height:100vh}';
+		$css = 'html,body.mint-lms-canvas{margin:0;background:#F7F9F8}'
+			. 'body.mint-lms-canvas.mint-lms-student-canvas--overview{background:#F6FBF9}'
+			. 'body.mint-lms-canvas{min-height:100vh}'
+			. 'body.mint-lms-canvas #mint-lms-root.mint-lms-student{min-height:100vh}';
 
 		wp_register_style( 'mint-lms-canvas-chrome', false, array(), MINTLMS_VERSION );
 		wp_enqueue_style( 'mint-lms-canvas-chrome' );
@@ -235,11 +299,8 @@ final class ShortcodeRegistrar {
 	}
 
 	private function stripForeignFooterMarkup( string $html ): string {
-		// Only when Avada / Fusion Builder is active — avoid theme-specific hacks otherwise.
-		if ( ! defined( 'FUSION_BUILDER_VERSION' ) && ! class_exists( '\FusionBuilder', false ) ) {
-			return $html;
-		}
-
+		// Canvas footers must stay script-safe: strip Fusion shortcodes whenever they leak in
+		// (even if Fusion Builder is inactive on this site / request).
 		$stripped = preg_replace( '/\[fusion_builder_container\b[\s\S]*?\[\/fusion_builder_container\]/i', '', $html );
 		$stripped = is_string( $stripped ) ? $stripped : $html;
 		$stripped = preg_replace( '/\[\/?fusion_[^\]]+\]/i', '', $stripped );

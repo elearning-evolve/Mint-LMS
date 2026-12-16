@@ -6,8 +6,14 @@ document.addEventListener('alpine:init', () => {
     sections: Array.isArray(config.sections) ? config.sections : [],
     lessonUrls: config.lessonUrls || {},
     continueUrl: config.continueUrl || '#',
+    startTip:
+      config.startTip ||
+      'Click <b>Start course</b> to open this lesson and attempt its quiz.',
+    lockedTip: config.lockedTip || 'Complete the previous lesson first.',
     // Per-node expand state — section / lesson / quiz each toggle independently.
     open: {},
+    tipVisible: false,
+    tipHtml: '',
 
     isOpen(key) {
       return !!this.open[key];
@@ -16,6 +22,16 @@ document.addEventListener('alpine:init', () => {
     toggle(key) {
       // Immutable update so Alpine always re-renders this one node only.
       this.open = { ...this.open, [key]: !this.open[key] };
+    },
+
+    showStartTip() {
+      this.tipHtml = this.startTip;
+      this.tipVisible = true;
+    },
+
+    showLockedTip() {
+      this.tipHtml = this.lockedTip;
+      this.tipVisible = true;
     },
 
     lessonUrl(lesson) {
@@ -343,6 +359,8 @@ document.addEventListener('alpine:init', () => {
     focusQuestionId: Number(config.focusQuestionId || 0),
     uploadingQuestionId: 0,
     essayUploads: {},
+    /** Bumped on every answer change so Next/Submit :disabled re-evaluates reliably. */
+    answerVersion: 0,
 
     init() {
       this.startedAt = Date.now();
@@ -365,6 +383,43 @@ document.addEventListener('alpine:init', () => {
       this.startTimer();
       this.startAutosave();
       this.emitProgress();
+    },
+
+    touchAnswers() {
+      this.answerVersion += 1;
+    },
+
+    showNextQuestionBtn() {
+      return this.settings.questionDisplay !== 'all' && this.currentIndex < (this.questions || []).length - 1;
+    },
+
+    showSubmitQuizBtn() {
+      return this.settings.questionDisplay === 'all' || this.currentIndex >= (this.questions || []).length - 1;
+    },
+
+    isNextDisabled() {
+      void this.answerVersion;
+      return !this.canLeaveQuestion(this.currentIndex);
+    },
+
+    isSubmitDisabled() {
+      void this.answerVersion;
+      return this.submitting || !this.canSubmit();
+    },
+
+    continueAfterPass() {
+      const playerEl = document.querySelector('[x-data*="mintCoursePlayer"]');
+      const player = playerEl ? window.Alpine.$data(playerEl) : null;
+      if (!player) {
+        return;
+      }
+      if (typeof player.markComplete === 'function' && !player.isComplete) {
+        player.markComplete();
+        return;
+      }
+      if (typeof player.goNextLesson === 'function') {
+        player.goNextLesson();
+      }
     },
 
     prepareQuestions(list) {
@@ -543,6 +598,7 @@ document.addEventListener('alpine:init', () => {
           ...this.essayUploads,
           [question.id]: data.attachmentName || file.name,
         };
+        this.touchAnswers();
         this.persistProgress();
       } catch (err) {
         this.error = err.message || mintLmsStudent.i18n.uploadError || 'Upload failed.';
@@ -576,6 +632,13 @@ document.addEventListener('alpine:init', () => {
 
     isChoiceSelected(questionId, option) {
       return String(this.answers[questionId] ?? '') === String(option);
+    },
+
+    pickMcq(questionId, option) {
+      this.answers = { ...this.answers, [questionId]: option };
+      this.touchAnswers();
+      this.persistProgress();
+      this.error = '';
     },
 
     goNext() {
@@ -613,7 +676,10 @@ document.addEventListener('alpine:init', () => {
         ? { ...this.answers[questionId] }
         : {};
       current[option] = flag;
-      this.answers[questionId] = current;
+      this.answers = { ...this.answers, [questionId]: current };
+      this.touchAnswers();
+      this.persistProgress();
+      this.error = '';
     },
 
     toggleMultiAnswer(questionId, option, checked) {
@@ -624,7 +690,10 @@ document.addEventListener('alpine:init', () => {
       } else if (!checked && index >= 0) {
         current.splice(index, 1);
       }
-      this.answers[questionId] = current;
+      this.answers = { ...this.answers, [questionId]: current };
+      this.touchAnswers();
+      this.persistProgress();
+      this.error = '';
     },
 
     buildSubmitAnswers() {
@@ -645,15 +714,18 @@ document.addEventListener('alpine:init', () => {
       this.scorePercent = Number(data?.scorePercent ?? 0);
       this.pendingEssay = !!data?.pendingEssay;
       const rows = Array.isArray(data?.questions) ? data.questions : [];
-      this.review = rows.map((item) => {
-        const question = this.questionById(item.id);
-        const row = {
-          ...item,
-          type: item.type || question?.type || '',
-        };
-        row.optionRows = this.buildReviewOptionRows(row);
-        return row;
-      });
+      // Only show review rows for questions the student actually took (ignore stray drafts).
+      this.review = rows
+        .filter((item) => this.questionById(item.id))
+        .map((item) => {
+          const question = this.questionById(item.id);
+          const row = {
+            ...item,
+            type: item.type || question?.type || '',
+          };
+          row.optionRows = this.buildReviewOptionRows(row);
+          return row;
+        });
       this.submitted = true;
       this.showReview = false;
       this.hasPassed = !!data?.passed;
@@ -867,13 +939,18 @@ document.addEventListener('alpine:init', () => {
       }
       const given = this.asAnswerList(item.given);
       const correct = this.asAnswerList(item.correctAnswer);
+      const keysHidden = correct.length === 0;
       const labels = {
         true: i18n.trueLabel || 'True',
         false: i18n.falseLabel || 'False',
       };
       return options.map((option, index) => {
         const selected = given.includes(option);
-        const isRight = correct.includes(option);
+        // When answer keys are withheld, fall back to the server correct flag for the selected row.
+        let isRight = correct.includes(option);
+        if (keysHidden && selected && item.correct === true) {
+          isRight = true;
+        }
         let state = '';
         if (selected && isRight) {
           state = 'is-right';
@@ -1000,3 +1077,63 @@ document.addEventListener('alpine:init', () => {
 
 window.Alpine = Alpine;
 Alpine.start();
+
+/** Mint student tipbox for [data-tip] (overview + course sidebar). */
+(() => {
+  const ensureTip = () => {
+    let tip = document.getElementById('mintLvTip');
+    if (tip) {
+      return tip;
+    }
+    tip = document.createElement('div');
+    tip.id = 'mintLvTip';
+    tip.className = 'tipbox';
+    tip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(tip);
+    return tip;
+  };
+
+  const hide = () => {
+    const tip = document.getElementById('mintLvTip');
+    if (!tip) {
+      return;
+    }
+    tip.classList.remove('show');
+    tip.setAttribute('aria-hidden', 'true');
+  };
+
+  document.addEventListener('pointerover', (event) => {
+    const el = event.target instanceof Element ? event.target.closest('[data-tip]') : null;
+    if (!el) {
+      return;
+    }
+    const text = el.getAttribute('data-tip') || '';
+    if (!text) {
+      return;
+    }
+    const tip = ensureTip();
+    tip.textContent = text;
+    tip.classList.add('show');
+    tip.setAttribute('aria-hidden', 'false');
+    const rect = el.getBoundingClientRect();
+    const tipW = tip.offsetWidth || 160;
+    let left = rect.left + rect.width / 2 - tipW / 2;
+    left = Math.max(8, Math.min(left, window.innerWidth - tipW - 8));
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(8, rect.top - tip.offsetHeight - 8)}px`;
+  });
+
+  document.addEventListener('pointerout', (event) => {
+    const el = event.target instanceof Element ? event.target.closest('[data-tip]') : null;
+    if (!el) {
+      return;
+    }
+    const related = event.relatedTarget instanceof Element ? event.relatedTarget.closest('[data-tip]') : null;
+    if (related === el) {
+      return;
+    }
+    hide();
+  });
+
+  document.addEventListener('scroll', hide, true);
+})();

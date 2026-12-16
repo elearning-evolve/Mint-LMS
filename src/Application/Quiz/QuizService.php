@@ -670,10 +670,12 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ForbiddenException( 'You must be logged in to submit a quiz.' );
 		}
 
-		$quiz      = $this->findQuizOrFail( $quizId );
-		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId );
+		$quiz = $this->findQuizOrFail( $quizId );
+		// Grade only published questions — same set the student player can see/answer.
+		// Drafts must not pull the score down (unanswered) or appear empty in review.
+		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId, true );
 		$lesson    = $this->findLessonOrFail( $quiz->lessonId );
-		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
+		$enrolled  = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
 
 		if ( ! $enrolled && ! $lesson->isPreview ) {
 			if ( $this->isCourseEditor( $userId, $quiz ) ) {

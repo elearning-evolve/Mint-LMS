@@ -92,94 +92,82 @@ $quizBoot       = wp_json_encode(
 if ( ! is_string( $quizBoot ) ) {
 	$quizBoot = '{}';
 }
+
+$q_tick = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
 ?>
 <div
-	class="mint-s3-quiz-runner"
+	class="mint-lv-quiz"
 	x-data="mintLessonQuiz(<?php echo esc_attr( $quizBoot ); ?>)"
 >
 	<?php if ( $quizHeading && $showQuizTitle ) : ?>
-		<div class="mint-s3-quiz-runner__head">
-			<h2 class="mint-s3-quiz-runner__title"><?php echo esc_html( $quiz->title ); ?></h2>
+		<div class="q-head" style="margin-bottom:12px">
+			<span class="q-chip"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
+			<span class="q-name"><?php echo esc_html( $quiz->title ); ?></span>
 			<?php if ( $questionCount > 0 ) : ?>
-				<div class="mint-s3-quiz-runner__count">
-					<?php
-					echo esc_html(
-						1 === $questionCount
-							? __( '1 question', 'mint-lms' )
-							: sprintf(
-								/* translators: %d: question count */
-								__( '%d questions', 'mint-lms' ),
-								$questionCount
-							)
-					);
-					?>
-				</div>
+				<span class="q-count"><b><?php echo esc_html( (string) $questionCount ); ?></b></span>
 			<?php endif; ?>
 		</div>
 	<?php endif; ?>
 
 	<template x-if="hasPassed && !submitted && previewMode">
-		<div class="mint-s3-quiz-result mint-s3-quiz-result--pass">
-			<p class="mint-s3-quiz-result__title" x-text="mintLmsStudent.i18n.quizPassed"></p>
+		<div class="lv-ok">
+			<span x-text="mintLmsStudent.i18n.quizPassed"></span>
 		</div>
 	</template>
 
 	<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
-		<aside class="mint-mt-4 mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-5">
-			<div class="mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
-			<div class="mint-mt-3 mint-text-prose mint-text-ink-2 [&_p]:mint-mb-3 [&_p:last-child]:mint-mb-0">
-				<?php echo wp_kses_post( $materialsHtml ); ?>
-			</div>
+		<aside class="mint-lv-quiz__materials">
+			<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
+			<div style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
 		</aside>
 	<?php endif; ?>
 
 	<template x-if="submitted">
-		<div class="mint-s3-quiz-result mint-s3-quiz-result--center" :class="resultToneClass()">
-			<p class="mint-s3-quiz-result__title" x-text="resultTitle()"></p>
-			<p class="mint-s3-quiz-result__highlight" x-show="resultHighlight()" x-text="resultHighlight()"></p>
-			<div class="mint-s3-quiz-result__actions" x-show="canRestart() || (canViewQuestions() && review.length)">
+		<div class="lv-result" :class="resultToneClass()">
+			<div class="res-ring" :style="'--p:' + Math.max(0, Math.min(100, Number(scorePercent || 0))) + '%'">
+				<span x-text="(Number(scorePercent || 0)) + '%'"></span>
+			</div>
+			<div class="res-txt">
+				<b x-text="resultTitle()"></b>
+				<span x-show="resultHighlight()" x-text="resultHighlight()"></span>
+			</div>
+			<div class="mint-lv-quiz__result-actions" x-show="canRestart() || (canViewQuestions() && review.length) || (hasPassed && !previewMode)">
+				<button type="button" class="lv-cta" x-show="hasPassed && !previewMode" @click="continueAfterPass()">
+					<?php esc_html_e( 'Continue', 'mint-lms' ); ?>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+				</button>
+				<button type="button" class="lv-cta" x-show="canRestart() && !hasPassed" @click="retry()"><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>
+				<button type="button" class="lv-ghost" x-show="canRestart() && hasPassed" @click="retry()"><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>
 				<button
 					type="button"
-					class="mint-s3b-nav__next"
-					x-show="canRestart()"
-					@click="retry()"
-				><?php esc_html_e( 'Restart Quiz', 'mint-lms' ); ?></button>
-				<button
-					type="button"
-					class="mint-s3-quiz-result__view"
+					class="lv-ghost"
 					x-show="canViewQuestions() && review.length"
 					@click="showReview = !showReview"
 					x-text="showReview ? (mintLmsStudent.i18n.hideQuestions || 'Hide Questions') : (mintLmsStudent.i18n.viewQuestions || 'View Questions')"
 				></button>
 			</div>
 			<template x-if="showReview && canViewQuestions() && review.length">
-				<div class="mint-s3-quiz-review">
+				<div class="mint-lv-quiz__review">
 					<template x-for="item in review" :key="'rv-' + item.id">
-						<div class="mint-s3-quiz-review__item" :class="reviewItemClass(item)">
-							<div class="mint-s3-quiz-review__prompt" x-html="questionPrompt(item.id)"></div>
-							<div class="mint-s3-quiz-review__meta">
-								<span class="mint-s3b-badge mint-s3b-badge--sm" x-text="answerTypeLabel(item)"></span>
-								<span class="mint-s3-quiz-review__badge" x-show="settings.correctIncorrectMarks !== false && !isEssayReview(item)" x-text="reviewBadge(item)"></span>
+						<div class="mint-lv-quiz__review-item" :class="reviewItemClass(item)">
+							<div class="q-q" style="font-size:16px;margin:0 0 10px" x-html="questionPrompt(item.id)"></div>
+							<div class="mint-lv-quiz__review-meta">
+								<span class="q-chip" x-text="answerTypeLabel(item)"></span>
+								<span x-show="settings.correctIncorrectMarks !== false && !isEssayReview(item)" x-text="reviewBadge(item)"></span>
 							</div>
-							<div class="mint-s3-quiz-review__choices" x-show="!isEssayReview(item) && item.optionRows && item.optionRows.length">
+							<div class="q-opts" x-show="!isEssayReview(item) && item.optionRows && item.optionRows.length" style="margin-top:12px">
 								<template x-for="(opt, oi) in item.optionRows" :key="item.id + '-opt-' + oi">
-									<div class="mint-s3-quiz-review__choice" :class="opt.state">
-										<span class="mint-s3-choice__key" x-text="opt.key"></span>
-										<span class="mint-s3-quiz-review__choice-label" x-text="opt.label"></span>
-										<span class="mint-s3-quiz-review__choice-mark" x-show="opt.isRight && settings.correctIncorrectMarks !== false"><?php esc_html_e( 'Correct answer', 'mint-lms' ); ?></span>
-										<span class="mint-s3-quiz-review__choice-mark mint-s3-quiz-review__choice-mark--wrong" x-show="opt.isWrongPick && settings.correctIncorrectMarks !== false">✕</span>
+									<div class="q-o" :class="{ sel: opt.isRight || opt.isWrongPick }">
+										<span class="q-l" x-text="opt.key"></span>
+										<span class="q-txt" x-text="opt.label"></span>
+										<span class="q-tick" x-show="opt.isRight" style="opacity:1"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 									</div>
 								</template>
 							</div>
-							<div class="mint-s3-quiz-review__essay" x-show="isEssayReview(item)">
-								<div class="mint-s3-quiz-review__essay-status" :class="essayStatusClass(item)">
-									<strong class="mint-s3-quiz-review__essay-status-title" x-text="essayStatusTitle(item)"></strong>
-									<p class="mint-s3-quiz-review__essay-status-hint" x-text="essayStatusHint(item)"></p>
-								</div>
-								<div class="mint-s3-quiz-review__essay-block">
-									<span class="mint-s3-quiz-review__essay-kicker"><?php esc_html_e( 'Your written answer', 'mint-lms' ); ?></span>
-									<div class="mint-s3-quiz-review__essay-paper" :class="{ 'is-empty': !essayHasAnswer(item) }" x-text="essayAnswerText(item)"></div>
-								</div>
+							<div x-show="isEssayReview(item)" style="margin-top:12px">
+								<strong x-text="essayStatusTitle(item)"></strong>
+								<p style="margin:6px 0 0;color:#5C5C77" x-text="essayStatusHint(item)"></p>
+								<div class="mint-lv-quiz__essay-paper" x-text="essayAnswerText(item)"></div>
 							</div>
 						</div>
 					</template>
@@ -189,157 +177,156 @@ if ( ! is_string( $quizBoot ) ) {
 	</template>
 
 	<template x-if="!submitted">
-		<div class="mint-s3-quiz-take">
-			<div class="mint-s3-quiz-take__progress">
-				<div class="mint-s3b-progress mint-s3-quiz-take__pill">
-					<span class="mint-s3b-progress__crumb" x-show="settings.questionDisplay !== 'all'">
-						<?php esc_html_e( 'Question', 'mint-lms' ); ?>
-						<span x-text="currentIndex + 1"></span>
-						<?php esc_html_e( 'of', 'mint-lms' ); ?>
-						<span x-text="questions.length"></span>
-					</span>
-					<span class="mint-s3b-progress__crumb" x-show="settings.questionDisplay === 'all'" x-cloak>
-						<?php esc_html_e( 'Questions', 'mint-lms' ); ?>
-						<span x-text="questions.length"></span>
-					</span>
-					<span class="mint-s3-quiz-take__timer" x-show="timerSeconds > 0" x-text="formatTimer()" x-cloak></span>
-					<span class="mint-s3b-progress__badge"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
-				</div>
-				<div class="mint-s3-quiz-take__bar" aria-hidden="true" x-show="settings.questionDisplay !== 'all'">
-					<div class="mint-s3-quiz-take__bar-fill" :style="'width:' + (((currentIndex + 1) / Math.max(questions.length, 1)) * 100) + '%'"></div>
-				</div>
+		<div class="mint-lv-quiz__take">
+			<div class="q-head">
+				<span class="q-chip"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
+				<span class="q-name" x-text="quizTitle || <?php echo wp_json_encode( (string) $quiz->title ); ?>"></span>
+				<span class="q-count" x-show="settings.questionDisplay !== 'all'">
+					<b x-text="currentIndex + 1"></b> / <span x-text="questions.length"></span>
+				</span>
+				<span class="q-count" x-show="settings.questionDisplay === 'all'" x-cloak>
+					<b x-text="questions.length"></b>
+				</span>
+				<span class="q-count" x-show="timerSeconds > 0" x-text="formatTimer()" x-cloak style="margin-left:8px"></span>
+			</div>
+
+			<div
+				class="q-seg"
+				x-show="settings.questionDisplay !== 'all' && questions.length"
+				:style="'--n:' + Math.max(questions.length, 1)"
+			>
+				<template x-for="(q, i) in questions" :key="'seg-' + q.id">
+					<i :class="{ done: i < currentIndex, cur: i === currentIndex }"></i>
+				</template>
 			</div>
 
 			<template x-for="(question, qIndex) in questions" :key="question.id">
-				<div class="mint-s3b-stack mint-s3-question-stack" x-show="settings.questionDisplay === 'all' || qIndex === currentIndex" x-cloak>
-					<div class="mint-s3b-stack__item">
-						<div class="mint-s3b-stack__quiz mint-s3-question-stack__head">
-							<span class="mint-s3b-stack__icon mint-s3b-stack__icon--quiz" aria-hidden="true">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-							</span>
-							<div class="mint-s3b-stack__quiz-copy">
-								<div class="mint-s3-question-card__prompt" x-html="question.prompt"></div>
-								<div class="mint-s3b-stack__quiz-meta">
-									<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
-									<span x-show="question.type === 'mcq'"><?php esc_html_e( 'Multiple choice', 'mint-lms' ); ?></span>
-									<span x-show="question.type === 'mcq_multi'"><?php esc_html_e( 'Select all that apply', 'mint-lms' ); ?></span>
-									<span x-show="question.type === 'true_false'"><?php esc_html_e( 'True / False', 'mint-lms' ); ?></span>
-									<span x-show="question.type === 'essay'"><?php esc_html_e( 'Essay', 'mint-lms' ); ?></span>
-								</div>
-							</div>
+				<div class="mint-lv-quiz__q" x-show="settings.questionDisplay === 'all' || qIndex === currentIndex" x-cloak>
+					<h3 class="q-q" x-html="question.prompt"></h3>
+
+					<template x-if="question.type === 'mcq'">
+						<div class="q-opts">
+							<template x-for="(option, oIndex) in question.options" :key="'mcq-' + question.id + '-' + oIndex">
+								<button
+									type="button"
+									class="q-o"
+									:class="{ sel: isChoiceSelected(question.id, option) }"
+									@click="pickMcq(question.id, option)"
+								>
+									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
+									<span class="q-txt" x-text="option"></span>
+									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+								</button>
+							</template>
 						</div>
+					</template>
 
-						<template x-if="question.type === 'true_false'">
-							<div class="mint-s3-quiz__body mint-s3-choice-list">
-								<template x-for="(option, oIndex) in question.options" :key="'tf-' + question.id + '-' + oIndex">
-									<div class="mint-s3-tf-item">
-										<div class="mint-s3-tf-item__prompt">
-											<span class="mint-s3-choice__key" x-text="String.fromCharCode(65 + oIndex)"></span>
-											<span class="mint-s3-tf-item__text" x-text="option"></span>
-										</div>
-										<div class="mint-s3-tf-item__flags">
-											<label class="mint-s3-choice mint-s3-tf-flag" :class="isTfPicked(question.id, option, 'true') ? 'is-selected' : ''">
-												<input type="radio" class="mint-s3-choice__input" :name="'tf-' + question.id + '-' + oIndex" value="true" :checked="isTfPicked(question.id, option, 'true')" @change="setTfAnswer(question.id, option, 'true')" />
-												<span><?php esc_html_e( 'True', 'mint-lms' ); ?></span>
-											</label>
-											<label class="mint-s3-choice mint-s3-tf-flag" :class="isTfPicked(question.id, option, 'false') ? 'is-selected' : ''">
-												<input type="radio" class="mint-s3-choice__input" :name="'tf-' + question.id + '-' + oIndex" value="false" :checked="isTfPicked(question.id, option, 'false')" @change="setTfAnswer(question.id, option, 'false')" />
-												<span><?php esc_html_e( 'False', 'mint-lms' ); ?></span>
-											</label>
-										</div>
+					<template x-if="question.type === 'mcq_multi'">
+						<div class="q-opts">
+							<template x-for="(option, oIndex) in question.options" :key="'mm-' + question.id + '-' + oIndex">
+								<button
+									type="button"
+									class="q-o"
+									:class="{ sel: isMultiSelected(question.id, option) }"
+									@click="toggleMultiAnswer(question.id, option, !isMultiSelected(question.id, option))"
+								>
+									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
+									<span class="q-txt" x-text="option"></span>
+									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+								</button>
+							</template>
+						</div>
+					</template>
+
+					<template x-if="question.type === 'true_false'">
+						<div class="q-opts mint-lv-quiz__tf">
+							<template x-for="(option, oIndex) in question.options" :key="'tf-' + question.id + '-' + oIndex">
+								<div class="mint-lv-quiz__tf-row">
+									<div class="mint-lv-quiz__tf-label">
+										<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
+										<span class="q-txt" x-text="option"></span>
 									</div>
-								</template>
-							</div>
-						</template>
+									<div class="q-opts" style="grid-template-columns:1fr 1fr;margin:0">
+										<button type="button" class="q-o" :class="{ sel: isTfPicked(question.id, option, 'true') }" @click="setTfAnswer(question.id, option, 'true')">
+											<span class="q-l">T</span>
+											<span class="q-txt"><?php esc_html_e( 'True', 'mint-lms' ); ?></span>
+											<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+										</button>
+										<button type="button" class="q-o" :class="{ sel: isTfPicked(question.id, option, 'false') }" @click="setTfAnswer(question.id, option, 'false')">
+											<span class="q-l">F</span>
+											<span class="q-txt"><?php esc_html_e( 'False', 'mint-lms' ); ?></span>
+											<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+										</button>
+									</div>
+								</div>
+							</template>
+						</div>
+					</template>
 
-						<template x-if="question.type === 'mcq'">
-							<div class="mint-s3-quiz__body mint-s3-choice-list">
-								<template x-for="(option, oIndex) in question.options" :key="oIndex">
-									<label class="mint-s3-row mint-s3-row--nested mint-s3-choice" :class="isChoiceSelected(question.id, option) ? 'is-selected' : ''">
-										<input type="radio" class="mint-s3-choice__input" :name="'q-' + question.id" :value="option" x-model="answers[question.id]" />
-										<span class="mint-s3-choice__key" aria-hidden="true" x-text="String.fromCharCode(65 + oIndex)"></span>
-										<span class="mint-s3-choice__label" x-text="option"></span>
-									</label>
-								</template>
-							</div>
-						</template>
+					<template x-if="question.type === 'essay' && question.submitMethod !== 'Upload'">
+						<textarea
+							class="mint-lv-quiz__essay"
+							rows="5"
+							x-model="answers[question.id]"
+							@input="touchAnswers()"
+							placeholder="<?php echo esc_attr__( 'Write your answer…', 'mint-lms' ); ?>"
+						></textarea>
+					</template>
 
-						<template x-if="question.type === 'mcq_multi'">
-							<div class="mint-s3-quiz__body mint-s3-choice-list">
-								<template x-for="(option, oIndex) in question.options" :key="oIndex">
-									<label class="mint-s3-row mint-s3-row--nested mint-s3-choice" :class="isMultiSelected(question.id, option) ? 'is-selected' : ''">
-										<input
-											type="checkbox"
-											class="mint-s3-choice__input"
-											:value="option"
-											:checked="isMultiSelected(question.id, option)"
-											@change="toggleMultiAnswer(question.id, option, $event.target.checked)"
-										/>
-										<span class="mint-s3-choice__key mint-s3-choice__key--box" aria-hidden="true" x-text="String.fromCharCode(65 + oIndex)"></span>
-										<span class="mint-s3-choice__label" x-text="option"></span>
-									</label>
-								</template>
-							</div>
-						</template>
-
-						<template x-if="question.type === 'essay' && question.submitMethod !== 'Upload'">
-							<div class="mint-s3-quiz__body mint-s3-choice-list">
-								<textarea
-									class="mint-s3-essay"
-									rows="5"
-									x-model="answers[question.id]"
-									placeholder="<?php echo esc_attr__( 'Write your answer…', 'mint-lms' ); ?>"
-								></textarea>
-							</div>
-						</template>
-
-						<template x-if="question.type === 'essay' && question.submitMethod === 'Upload'">
-							<div class="mint-s3-quiz__body mint-s3-choice-list">
-								<label class="mint-s3-essay-upload">
-									<input
-										type="file"
-										class="mint-sr-only"
-										:disabled="uploadingQuestionId === question.id"
-										@change="uploadEssayFile(question, $event)"
-									/>
-									<span class="mint-s3b-nav__next mint-inline-flex" x-text="uploadingQuestionId === question.id ? (mintLmsStudent.i18n.uploading || 'Uploading…') : (mintLmsStudent.i18n.chooseFile || 'Choose file')"></span>
-								</label>
-								<p class="mint-mt-2 mint-mb-0 mint-text-sm mint-text-ink-2" x-show="essayUploadLabel(question.id)" x-text="essayUploadLabel(question.id)" x-cloak></p>
-							</div>
-						</template>
-					</div>
+					<template x-if="question.type === 'essay' && question.submitMethod === 'Upload'">
+						<div>
+							<label class="rd-btn" style="cursor:pointer">
+								<input
+									type="file"
+									class="mint-sr-only"
+									:disabled="uploadingQuestionId === question.id"
+									@change="uploadEssayFile(question, $event)"
+								/>
+								<span x-text="uploadingQuestionId === question.id ? (mintLmsStudent.i18n.uploading || 'Uploading…') : (mintLmsStudent.i18n.chooseFile || 'Choose file')"></span>
+							</label>
+							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="essayUploadLabel(question.id)" x-text="essayUploadLabel(question.id)" x-cloak></p>
+						</div>
+					</template>
 				</div>
 			</template>
 
-			<div class="mint-s3-quiz-take__nav">
+			<div class="q-foot">
 				<button
 					type="button"
-					class="mint-s3b-nav__prev"
-					x-show="settings.displayBackButton && settings.questionDisplay !== 'all'"
+					class="lv-ghost"
+					x-bind:hidden="settings.questionDisplay === 'all'"
 					@click="goPrev()"
 					:disabled="currentIndex === 0"
-				><?php esc_html_e( 'Previous', 'mint-lms' ); ?></button>
-				<span x-show="!(settings.displayBackButton && settings.questionDisplay !== 'all')"></span>
+				>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg>
+					<?php esc_html_e( 'Back', 'mint-lms' ); ?>
+				</button>
+				<span x-bind:hidden="settings.questionDisplay !== 'all'"></span>
+
 				<button
 					type="button"
-					class="mint-s3b-nav__next"
-					x-show="settings.questionDisplay !== 'all' && currentIndex < questions.length - 1"
+					class="lv-cta"
+					x-bind:hidden="!showNextQuestionBtn()"
 					@click="goNext()"
-					:disabled="!canLeaveQuestion(currentIndex)"
-				><?php esc_html_e( 'Next question', 'mint-lms' ); ?> ›</button>
+					:disabled="isNextDisabled()"
+				>
+					<?php esc_html_e( 'Next Question', 'mint-lms' ); ?>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+				</button>
 				<button
 					type="button"
-					class="mint-s3b-nav__next"
-					x-show="settings.questionDisplay === 'all' || currentIndex === questions.length - 1"
-					x-cloak
+					class="lv-cta"
+					hidden
+					x-bind:hidden="!showSubmitQuizBtn()"
 					@click="submitQuiz()"
-					:disabled="submitting || !canSubmit()"
+					:disabled="isSubmitDisabled()"
 				>
 					<span x-text="submitting ? mintLmsStudent.i18n.submittingQuiz : mintLmsStudent.i18n.submitQuiz"></span>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</button>
 			</div>
 		</div>
 	</template>
 
-	<p x-show="error" x-text="error" class="mint-mt-3 mint-text-sm mint-text-danger"></p>
+	<p class="mint-lv-quiz__error" hidden x-bind:hidden="!error" x-text="error"></p>
 </div>

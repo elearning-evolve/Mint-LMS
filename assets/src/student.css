@@ -1,5 +1,8 @@
 @import '../css/mint.css';
 @import './student-v2.css';
+@import './student-overview.css';
+@import './student-sidebar.css';
+@import './student-lesson-quiz.css';
 
 #mint-lms-root.mint-lms-student {
   overflow: visible;
@@ -1486,14 +1489,40 @@
   position: relative;
   border-left: 2px dashed #98FBCB;
 }
-#mint-lms-root.mint-lms-student .lv-sec.open > .lv-tl {
+#mint-lms-root.mint-lms-student .lv-wrap:not(.collapsed) .lv-sec.open > .lv-tl {
   display: block !important;
 }
-#mint-lms-root.mint-lms-student .mint-player-quiz-panel {
+/* Collapsed rail = icon tiles only; never show lesson/quiz rows or labels. */
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec > .lv-tl,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec.open > .lv-tl {
+  display: none !important;
+}
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side-title,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-summary,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-n,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-sec-c,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-chev,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-meta,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-it,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-tl li {
+  display: none !important;
+}
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-side-head {
+  justify-content: center;
+}
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-rail-btn {
+  margin: 0 auto;
+}
+#mint-lms-root.mint-lms-student .lv-action.mint-player-quiz-panel {
+  display: block;
   padding: 0;
   border: 0;
   background: transparent;
-  margin: 26px 36px 34px;
+  margin: 22px 36px 34px;
   box-shadow: none;
 }
 #mint-lms-root.mint-lms-student .steps .st-n {
@@ -1503,10 +1532,32 @@
   width: 30px;
   height: 30px;
   border-radius: 10px;
+  flex: none;
+  overflow: hidden;
 }
-#mint-lms-root.mint-lms-student .steps .st-n > span,
-#mint-lms-root.mint-lms-student .steps .st-n > svg {
+#mint-lms-root.mint-lms-student .steps .st-n > .st-num,
+#mint-lms-root.mint-lms-student .steps .st-n > .st-check-wrap {
   grid-area: 1 / 1;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+#mint-lms-root.mint-lms-student .steps .st-check {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+#mint-lms-root.mint-lms-student .mint-is-hidden,
+#mint-lms-root.mint-lms-student [hidden] {
+  display: none !important;
+}
+#mint-lms-root.mint-lms-student .steps-row .lv-prog {
+  flex: 0 0 auto;
+}
+#mint-lms-root.mint-lms-student .steps-row .st-line {
+  flex: 1 1 48px;
+  max-width: 120px;
+  min-width: 28px;
 }
 #mint-lms-root.mint-lms-student .lv-action .lv-act-row {
   display: flex;

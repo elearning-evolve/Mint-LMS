@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.87  
+**Stable tag:** 1.1.95  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,38 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.95
+
+- Fix student quiz grading counting draft questions the learner never saw (false 50% / Incorrect rows).
+
+### 1.1.94
+
+- Fix quiz Next Question / Submit CTAs staying hidden or stuck disabled after selecting an answer; Continue after pass.
+
+### 1.1.93
+
+- Match student course overview to Mint Course Overview Design (hero, progress ring, expandable groups, tipbox, canvas).
+
+### 1.1.92
+
+- Match student lesson and quiz player to Mint Lesson Quiz Design (steps, hero card, q-* options grid, actions).
+
+### 1.1.91
+
+- Match student course-content sidebar to Mint Course Sidebar Design (groups, lesson states, collapsed icon rail).
+
+### 1.1.90
+
+- Fix collapsed course-content rail: hide lesson/quiz rows and labels so only group icon tiles show.
+
+### 1.1.89
+
+- Fix student player Alpine boot (sidebar collapse / section toggles / CTA visibility) by safely encoding player config in x-data.
+
+### 1.1.88
+
+- Serve the student course player as a theme-independent Mint canvas and keep steps / Start Quiz / Mark Complete / Next CTAs visible (Student v2).
 
 ### 1.1.87
 
