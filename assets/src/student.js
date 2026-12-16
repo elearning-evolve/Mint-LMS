@@ -110,6 +110,10 @@ document.addEventListener('alpine:init', () => {
     },
 
     showNextLessonCta() {
+      // Hide while the quiz attempt UI is open — Continue lives on the quiz result card.
+      if (this.quizPhase) {
+        return false;
+      }
       return this.isComplete && !!this.nextLessonUrl;
     },
 
@@ -541,7 +545,10 @@ document.addEventListener('alpine:init', () => {
     },
 
     canLeaveQuestion(index) {
-      if (this.settings.skipQuestion || !this.settings.questionCompletion) return true;
+      // Basic flow: must answer before Next, unless author allows skipping.
+      if (this.settings.skipQuestion) {
+        return true;
+      }
       const question = this.questions[index];
       return question ? this.isAnswered(question) : true;
     },
@@ -611,7 +618,10 @@ document.addEventListener('alpine:init', () => {
     },
 
     canSubmit() {
-      if (this.settings.skipQuestion || !this.settings.questionCompletion) return true;
+      // Basic flow: every question must be answered before Submit (unless skip is on).
+      if (this.settings.skipQuestion) {
+        return true;
+      }
       return (this.questions || []).every((question) => this.isAnswered(question));
     },
 

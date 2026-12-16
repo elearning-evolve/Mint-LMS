@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.95
+Stable tag: 1.1.96
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.96 =
+* Fix duplicate Next lesson CTAs during quiz; require an answer before Submit Quiz is enabled.
 
 = 1.1.95 =
 * Fix student quiz grading counting draft questions the learner never saw (false 50% / Incorrect rows).

@@ -56,7 +56,9 @@ $quizBoot       = wp_json_encode(
 			'timeLimitHours'            => (string) ( $storedSettings['timeLimitHours'] ?? '00' ),
 			'timeLimitMinutes'          => (string) ( $storedSettings['timeLimitMinutes'] ?? '00' ),
 			'timeLimitSeconds'          => (string) ( $storedSettings['timeLimitSeconds'] ?? '00' ),
-			'questionCompletion'        => ! empty( $storedSettings['questionCompletion'] ),
+			'questionCompletion'        => array_key_exists( 'questionCompletion', $storedSettings )
+				? ! empty( $storedSettings['questionCompletion'] )
+				: true,
 			'questionDisplay'           => ( $storedSettings['questionDisplay'] ?? 'one' ) === 'all' ? 'all' : 'one',
 			'displayBackButton'         => ! empty( $storedSettings['displayBackButton'] ),
 			'skipQuestion'              => ! empty( $storedSettings['skipQuestion'] ),

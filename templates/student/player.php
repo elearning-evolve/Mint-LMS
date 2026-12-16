@@ -408,7 +408,7 @@ if ( ! is_string( $player_config_json ) ) {
 				$action_hidden     = $start_quiz_phase && ! $context->hasPassedQuiz;
 				?>
 
-				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase && !hasPassedQuiz">
+				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase">
 					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" hidden x-bind:hidden="!error" x-text="error"></p>
 
 					<?php if ( $can_act || $auto_path || $show_next_primary || $show_complete_ok ) : ?>
@@ -461,17 +461,13 @@ if ( ! is_string( $player_config_json ) ) {
 				<?php else : ?>
 					<span></span>
 				<?php endif; ?>
-				<?php if ( '' !== $next_lesson_url ) : ?>
-					<a
-						class="lv-next mint-no-underline"
-						href="<?php echo esc_url( $next_lesson_url ); ?>"
-						<?php echo $context->isCurrentLessonComplete ? '' : 'hidden'; ?>
-						x-bind:hidden="!(showNextLessonCta() || isComplete)"
-					>
-						<?php esc_html_e( 'Next lesson', 'mint-lms' ); ?>
-						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-					</a>
-				<?php endif; ?>
+				<?php
+				/*
+				 * Next lesson lives only on the lv-action banner (showNextLessonCta)
+				 * so it cannot duplicate under an open quiz.
+				 */
+				?>
+				<span></span>
 			</div>
 		</main>
 	</div>
