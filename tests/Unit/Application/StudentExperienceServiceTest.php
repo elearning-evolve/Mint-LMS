@@ -322,6 +322,9 @@ final class StudentExperienceServiceTest extends TestCase
         $quizQuery->method('lessonRequiresQuizPass')->willReturnCallback(
             static fn( int $lessonId ): bool => 100 === $lessonId
         );
+        $quizQuery->method('primaryPublishedQuizIdForLesson')->willReturnCallback(
+            static fn( int $lessonId ): int => 100 === $lessonId ? 55 : 0
+        );
         $quizQuery->method('countUserAttempts')->with(55, $userId)->willReturn(0);
 
         $service = new StudentExperienceService(
@@ -382,6 +385,9 @@ final class StudentExperienceServiceTest extends TestCase
         $quizQuery->method('hasPassedLessonQuiz')->with($userId, 100)->willReturn(false);
         $quizQuery->method('lessonRequiresQuizPass')->willReturnCallback(
             static fn( int $lessonId ): bool => 100 === $lessonId
+        );
+        $quizQuery->method('primaryPublishedQuizIdForLesson')->willReturnCallback(
+            static fn( int $lessonId ): int => 100 === $lessonId ? 55 : 0
         );
         $quizQuery->method('countUserAttempts')->with(66, $userId)->willReturn(1);
 

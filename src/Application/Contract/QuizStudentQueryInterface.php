@@ -47,5 +47,10 @@ interface QuizStudentQueryInterface {
 	 */
 	public function lessonRequiresQuizPass( int $lessonId ): bool;
 
+	/**
+	 * First published quiz with published questions for a lesson, or 0.
+	 */
+	public function primaryPublishedQuizIdForLesson( int $lessonId ): int;
+
 	public function countUserAttempts( int $quizId, int $userId ): int;
 }

@@ -1094,8 +1094,11 @@ final class StudentExperienceService {
 		} elseif ( $progressionLocked ) {
 			$lockReason = ForbiddenException::REASON_PROGRESSION;
 		}
-		$canAccess = ( ( $canBrowseContent || $lesson->isPreview ) && ! $locked );
-		$hasQuiz   = null !== $this->quizService && $this->quizService->lessonRequiresQuizPass( $lesson->id );
+		$canAccess      = ( ( $canBrowseContent || $lesson->isPreview ) && ! $locked );
+		$primaryQuizId  = null !== $this->quizService
+			? $this->quizService->primaryPublishedQuizIdForLesson( $lesson->id )
+			: 0;
+		$hasQuiz        = $primaryQuizId > 0;
 
 		return new CourseStructureLessonDto(
 			$lesson->id,
@@ -1116,6 +1119,7 @@ final class StudentExperienceService {
 			'',
 			$lockReason,
 			$hasQuiz,
+			$primaryQuizId,
 		);
 	}
 

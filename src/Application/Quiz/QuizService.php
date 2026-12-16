@@ -812,15 +812,19 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	public function lessonRequiresQuizPass( int $lessonId ): bool {
+		return $this->primaryPublishedQuizIdForLesson( $lessonId ) > 0;
+	}
+
+	public function primaryPublishedQuizIdForLesson( int $lessonId ): int {
 		// Match the student player: only published quizzes with published questions.
 		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, true ) as $quiz ) {
 			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
 			if ( array() !== $questions ) {
-				return true;
+				return (int) $quiz->id;
 			}
 		}
 
-		return false;
+		return 0;
 	}
 
 	public function hasPassedLessonQuiz( int $userId, int $lessonId ): bool {

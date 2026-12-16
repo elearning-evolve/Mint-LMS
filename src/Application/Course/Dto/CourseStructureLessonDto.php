@@ -28,6 +28,8 @@ final readonly class CourseStructureLessonDto {
 		public ?string $lockReason = null,
 		/** True when the lesson has a published quiz with published questions (student player). */
 		public bool $hasQuiz = false,
+		/** Primary published quiz id for curriculum nest links (0 when none). */
+		public int $primaryQuizId = 0,
 	) {
 	}
 
@@ -51,6 +53,7 @@ final readonly class CourseStructureLessonDto {
 			'dripMessage'        => $this->dripMessage,
 			'lockReason'         => $this->lockReason,
 			'hasQuiz'            => $this->hasQuiz,
+			'primaryQuizId'      => $this->primaryQuizId,
 			'sortOrder'          => $this->sortOrder,
 			'createdAt'          => $this->createdAt,
 			'updatedAt'          => $this->updatedAt,

@@ -64,6 +64,8 @@ final class StudentAssetLoader {
 					'studentPreviewNotSaved' => __( 'Student preview does not save progress.', 'mint-lms' ),
 					'courseComplete'      => __( 'Course complete!', 'mint-lms' ),
 					'quizRequired'        => __( 'Pass the quiz before marking this lesson complete.', 'mint-lms' ),
+					'startQuiz'           => __( 'Start Quiz', 'mint-lms' ),
+					'nextLesson'          => __( 'Next lesson', 'mint-lms' ),
 					'watchVideo'          => __( 'Watch the lesson video first.', 'mint-lms' ),
 					'submitQuiz'          => __( 'Submit quiz', 'mint-lms' ),
 					'submittingQuiz'      => __( 'Submitting…', 'mint-lms' ),

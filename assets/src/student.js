@@ -37,10 +37,13 @@ document.addEventListener('alpine:init', () => {
     studentPreview: !!config.studentPreview,
     quizRequired: config.quizRequired || false,
     hasPassedQuiz: config.hasPassedQuiz || false,
+    /** Content-first: quiz UI opens after Start Quiz (or mint_focus=quiz / mint_quiz). */
+    quizPhase: !!config.quizPhase,
     videoProgression: !!config.videoProgression,
     videoWatched: !config.videoProgression,
     watchNonce: config.watchNonce || null,
     autoComplete: !!config.autoComplete,
+    nextLessonUrl: config.nextLessonUrl || '',
     sidebarOpen: false,
     marking: false,
     error: '',
@@ -58,7 +61,53 @@ document.addEventListener('alpine:init', () => {
       return true;
     },
 
+    startQuiz() {
+      this.quizPhase = true;
+      this.error = '';
+      this.$nextTick(() => {
+        const el = this.$refs.quizPanel || document.getElementById('mint-player-quiz');
+        if (el && typeof el.scrollIntoView === 'function') {
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    },
+
+    showStartQuizCta() {
+      return this.quizRequired && !this.hasPassedQuiz && !this.quizPhase && !this.isComplete;
+    },
+
+    showMarkCompleteCta() {
+      if (this.isComplete) {
+        return false;
+      }
+      if (this.quizRequired && !this.hasPassedQuiz) {
+        return false;
+      }
+      if (this.showStartQuizCta()) {
+        return false;
+      }
+      return true;
+    },
+
+    showNextLessonCta() {
+      return this.isComplete && !!this.nextLessonUrl;
+    },
+
+    goNextLesson() {
+      if (this.nextLessonUrl) {
+        window.location.href = this.nextLessonUrl;
+      }
+    },
+
     init() {
+      if (this.quizPhase) {
+        this.$nextTick(() => {
+          const el = this.$refs.quizPanel || document.getElementById('mint-player-quiz');
+          if (el && typeof el.scrollIntoView === 'function') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      }
       if (this.autoComplete && this.isEnrolled && !this.isComplete) {
         this.tryAutoComplete();
       }
@@ -195,6 +244,11 @@ document.addEventListener('alpine:init', () => {
 
         if (payload.data?.course_just_completed) {
           window.location.reload();
+          return;
+        }
+
+        if (this.nextLessonUrl) {
+          window.location.href = this.nextLessonUrl;
         }
       } catch (err) {
         this.error = err.message || mintLmsStudent.i18n.completeError;
@@ -907,6 +961,10 @@ document.addEventListener('alpine:init', () => {
           const player = playerEl ? Alpine.$data(playerEl) : null;
           if (player) {
             player.hasPassedQuiz = true;
+            player.quizPhase = true;
+            if (typeof player.tryAutoComplete === 'function') {
+              player.tryAutoComplete();
+            }
           }
         }
       } catch (err) {
