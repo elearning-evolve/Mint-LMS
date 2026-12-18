@@ -74,6 +74,10 @@ final class WpPostLessonRepositorySearchTest extends IntegrationTestCase
 
             $this->assertContains($savedTitle->id, $ids);
             $this->assertNotContains($savedContent->id, $ids);
+            $this->assertFalse(
+                has_filter('posts_search', [$repository, 'restrictSearchToPostTitle']),
+                'posts_search filter must be removed after searchByTitle returns'
+            );
         } finally {
             $repository->delete($savedTitle->id);
             $repository->delete($savedContent->id);

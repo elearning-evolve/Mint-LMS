@@ -417,10 +417,11 @@ final class LessonService {
 			$query = substr( $query, 0, 100 );
 		}
 
-		$limit    = max( 1, min( 25, $limit ) );
-		$courseId = null !== $courseId && $courseId > 0 ? $courseId : null;
-		$rows     = $this->lessonRepository->searchByTitle( $query, $courseId, $limit );
-		$results  = array();
+		$limit       = max( 1, min( 25, $limit ) );
+		$fetchWindow = min( 100, max( $limit * 4, 50 ) );
+		$courseId    = null !== $courseId && $courseId > 0 ? $courseId : null;
+		$rows        = $this->lessonRepository->searchByTitle( $query, $courseId, $fetchWindow );
+		$results     = array();
 
 		foreach ( $rows as $row ) {
 			$lesson = $row['lesson'];
@@ -455,6 +456,10 @@ final class LessonService {
 				'sectionTitle' => $sectionTitle,
 				'position'     => $lesson->sortOrder,
 			);
+
+			if ( count( $results ) >= $limit ) {
+				break;
+			}
 		}
 
 		return $results;

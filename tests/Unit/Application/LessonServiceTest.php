@@ -380,7 +380,7 @@ final class LessonServiceTest extends TestCase
 
         $this->lessonRepository
             ->method('searchByTitle')
-            ->with('Shared Title', null, 10)
+            ->with('Shared Title', null, 50)
             ->willReturn([
                 ['lesson' => $ownOrphan, 'status' => 'draft'],
                 ['lesson' => $otherOrphan, 'status' => 'draft'],
@@ -439,6 +439,43 @@ final class LessonServiceTest extends TestCase
         $results = $this->service->search(2, 'Lesson');
 
         $this->assertSame([], $results);
+    }
+
+    public function test_search_fills_limit_after_permission_filter(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $otherA = new Lesson(61, 0, 0, 'Alpha Other', 'other-a', '', null, null, false, null, 0, $now, $now);
+        $otherB = new Lesson(62, 0, 0, 'Beta Other', 'other-b', '', null, null, false, null, 0, $now, $now);
+        $otherC = new Lesson(63, 0, 0, 'Gamma Other', 'other-c', '', null, null, false, null, 0, $now, $now);
+        $ownA = new Lesson(71, 0, 0, 'Mine One', 'own-a', '', null, null, false, null, 0, $now, $now);
+        $ownB = new Lesson(72, 0, 0, 'Mine Two', 'own-b', '', null, null, false, null, 0, $now, $now);
+
+        $this->lessonRepository
+            ->expects($this->once())
+            ->method('searchByTitle')
+            ->with('Mine', null, 50)
+            ->willReturn([
+                ['lesson' => $otherA, 'status' => 'draft'],
+                ['lesson' => $otherB, 'status' => 'draft'],
+                ['lesson' => $otherC, 'status' => 'draft'],
+                ['lesson' => $ownA, 'status' => 'draft'],
+                ['lesson' => $ownB, 'status' => 'draft'],
+            ]);
+
+        $this->authorization->method('canViewAllContent')->with(2)->willReturn(false);
+        $this->authorization->method('ownsPost')->willReturnMap([
+            [2, 61, false],
+            [2, 62, false],
+            [2, 63, false],
+            [2, 71, true],
+            [2, 72, true],
+        ]);
+
+        $results = $this->service->search(2, 'Mine', null, 2);
+
+        $this->assertCount(2, $results);
+        $this->assertSame(71, $results[0]['id']);
+        $this->assertSame(72, $results[1]['id']);
     }
 
     private function sampleCourse(int $authorId = 2): Course

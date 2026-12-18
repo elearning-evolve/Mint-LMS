@@ -291,7 +291,8 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 	 * @return list<array{lesson: Lesson, status: string}>
 	 */
 	public function searchByTitle( string $query, ?int $courseId = null, int $limit = 10 ): array {
-		$limit = max( 1, min( 25, $limit ) );
+		// Caller may request a wider window (up to 100) before permission filtering.
+		$limit = max( 1, min( 100, $limit ) );
 		$args  = array(
 			'post_type'              => PostTypes::LESSON,
 			'post_status'            => array( 'publish', 'draft', 'private', PostTypes::STATUS_ARCHIVED ),
@@ -340,12 +341,15 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 	}
 
 	/**
+	 * Hook callback for posts_search (not part of LessonRepositoryInterface).
+	 * Must be public — WP_Hook invokes it from outside this class.
+	 *
 	 * Replace WP_Query 's' clause so only post_title is matched (not content/excerpt).
 	 *
 	 * @param string    $search Search SQL fragment.
 	 * @param \WP_Query $query  Current query.
 	 */
-	private function restrictSearchToPostTitle( string $search, \WP_Query $query ): string {
+	public function restrictSearchToPostTitle( string $search, \WP_Query $query ): string {
 		if ( true !== $query->get( 'mintlms_title_only' ) ) {
 			return $search;
 		}
