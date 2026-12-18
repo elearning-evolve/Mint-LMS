@@ -11,4 +11,7 @@ parameters:
         - vendor/php-stubs/woocommerce-stubs/woocommerce-stubs.php
     treatPhpDocTypesAsCertain: false
     checkMissingIterableValueType: true
+    # Workers re-bootstrap without ABSPATH; composer autoload.files then exit(0).
+    parallel:
+        maximumNumberOfProcesses: 1
     ignoreErrors: []

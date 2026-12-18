@@ -71,8 +71,8 @@ final class AdminSearchController {
 					'quiz'            => 4,
 					'question'        => 5,
 				);
-				$ta = $typeOrder[ (string) ( $a['type'] ?? '' ) ] ?? 9;
-				$tb = $typeOrder[ (string) ( $b['type'] ?? '' ) ] ?? 9;
+				$ta = $typeOrder[ (string) $a['type'] ] ?? 9;
+				$tb = $typeOrder[ (string) $b['type'] ] ?? 9;
 				if ( $ta !== $tb ) {
 					return $ta <=> $tb;
 				}
@@ -83,7 +83,7 @@ final class AdminSearchController {
 					return $scoreB <=> $scoreA;
 				}
 
-				return strcasecmp( (string) ( $a['title'] ?? '' ), (string) ( $b['title'] ?? '' ) );
+				return strcasecmp( (string) $a['title'], (string) $b['title'] );
 			}
 		);
 

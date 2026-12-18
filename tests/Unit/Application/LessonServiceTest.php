@@ -294,6 +294,153 @@ final class LessonServiceTest extends TestCase
         $this->service->get(99, 2);
     }
 
+    public function test_get_orphan_succeeds_for_owner_with_can_create_course(): void
+    {
+        $lesson = $this->sampleOrphanLesson(50);
+
+        $this->lessonRepository->method('findById')->with(50)->willReturn($lesson);
+        $this->authorization->method('canCreateCourse')->with(2)->willReturn(true);
+        $this->authorization->method('canViewAllContent')->with(2)->willReturn(false);
+        $this->authorization->method('ownsPost')->with(2, 50)->willReturn(true);
+
+        $result = $this->service->get(50, 2);
+
+        $this->assertSame(50, $result->id);
+        $this->assertSame(0, $result->courseId);
+    }
+
+    public function test_get_orphan_forbidden_for_other_instructor(): void
+    {
+        $lesson = $this->sampleOrphanLesson(51);
+
+        $this->lessonRepository->method('findById')->with(51)->willReturn($lesson);
+        $this->authorization->method('canCreateCourse')->with(2)->willReturn(true);
+        $this->authorization->method('canViewAllContent')->with(2)->willReturn(false);
+        $this->authorization->method('ownsPost')->with(2, 51)->willReturn(false);
+
+        $this->expectException(ForbiddenException::class);
+
+        $this->service->get(51, 2);
+    }
+
+    public function test_get_orphan_succeeds_for_can_view_all_content(): void
+    {
+        $lesson = $this->sampleOrphanLesson(52);
+
+        $this->lessonRepository->method('findById')->with(52)->willReturn($lesson);
+        $this->authorization->method('canCreateCourse')->with(9)->willReturn(true);
+        $this->authorization->method('canViewAllContent')->with(9)->willReturn(true);
+
+        $result = $this->service->get(52, 9);
+
+        $this->assertSame(52, $result->id);
+    }
+
+    public function test_get_orphan_forbidden_without_can_create_course(): void
+    {
+        $lesson = $this->sampleOrphanLesson(53);
+
+        $this->lessonRepository->method('findById')->with(53)->willReturn($lesson);
+        $this->authorization->method('canCreateCourse')->with(3)->willReturn(false);
+
+        $this->expectException(ForbiddenException::class);
+
+        $this->service->get(53, 3);
+    }
+
+    public function test_get_course_lesson_unchanged_when_can_view_course(): void
+    {
+        $course = $this->sampleCourse(2);
+        $lesson = $this->sampleLesson(20, 0, 1);
+
+        $this->lessonRepository->method('findById')->with(20)->willReturn($lesson);
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canViewCourse')->with(2, 2)->willReturn(true);
+
+        $result = $this->service->get(20, 2);
+
+        $this->assertSame(20, $result->id);
+        $this->assertSame(1, $result->courseId);
+    }
+
+    public function test_search_rejects_empty_query(): void
+    {
+        $this->lessonRepository->expects($this->never())->method('searchByTitle');
+
+        $this->expectException(ValidationException::class);
+
+        $this->service->search(2, '  ');
+    }
+
+    public function test_search_hides_other_instructors_orphan_lessons(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $ownOrphan = new Lesson(50, 0, 0, 'Shared Title', 'own-orphan', '', null, null, false, null, 0, $now, $now);
+        $otherOrphan = new Lesson(51, 0, 0, 'Shared Title', 'other-orphan', '', null, null, false, null, 0, $now, $now);
+
+        $this->lessonRepository
+            ->method('searchByTitle')
+            ->with('Shared Title', null, 10)
+            ->willReturn([
+                ['lesson' => $ownOrphan, 'status' => 'draft'],
+                ['lesson' => $otherOrphan, 'status' => 'draft'],
+            ]);
+
+        $this->authorization->method('canViewAllContent')->with(2)->willReturn(false);
+        $this->authorization->method('ownsPost')->willReturnMap([
+            [2, 50, true],
+            [2, 51, false],
+        ]);
+
+        $results = $this->service->search(2, 'Shared Title');
+
+        $this->assertCount(1, $results);
+        $this->assertSame(50, $results[0]['id']);
+        $this->assertSame('', $results[0]['courseTitle']);
+        $this->assertSame(0, $results[0]['courseId']);
+    }
+
+    public function test_search_includes_course_lesson_when_can_view_course(): void
+    {
+        $course = $this->sampleCourse(2);
+        $lesson = $this->sampleLesson(20, 0, 1);
+
+        $this->lessonRepository
+            ->method('searchByTitle')
+            ->willReturn([
+                ['lesson' => $lesson, 'status' => 'published'],
+            ]);
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->sectionRepository->method('findById')->with(10)->willReturn($this->sampleSection());
+        $this->authorization->method('canViewCourse')->with(2, 2)->willReturn(true);
+
+        $results = $this->service->search(2, 'Lesson');
+
+        $this->assertCount(1, $results);
+        $this->assertSame(20, $results[0]['id']);
+        $this->assertSame('Sample Course', $results[0]['courseTitle']);
+        $this->assertSame('Section One', $results[0]['sectionTitle']);
+        $this->assertSame(0, $results[0]['position']);
+    }
+
+    public function test_search_excludes_course_lesson_without_view_access(): void
+    {
+        $course = $this->sampleCourse(9);
+        $lesson = $this->sampleLesson(20, 0, 1);
+
+        $this->lessonRepository
+            ->method('searchByTitle')
+            ->willReturn([
+                ['lesson' => $lesson, 'status' => 'published'],
+            ]);
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canViewCourse')->with(2, 9)->willReturn(false);
+
+        $results = $this->service->search(2, 'Lesson');
+
+        $this->assertSame([], $results);
+    }
+
     private function sampleCourse(int $authorId = 2): Course
     {
         $now = new \DateTimeImmutable('2026-01-15 10:00:00');
@@ -339,6 +486,27 @@ final class LessonServiceTest extends TestCase
             false,
             null,
             $sortOrder,
+            $now,
+            $now,
+        );
+    }
+
+    private function sampleOrphanLesson(int $id = 50): Lesson
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+
+        return new Lesson(
+            $id,
+            0,
+            0,
+            'Orphan Lesson',
+            'orphan-lesson',
+            'Content',
+            null,
+            null,
+            false,
+            null,
+            0,
             $now,
             $now,
         );

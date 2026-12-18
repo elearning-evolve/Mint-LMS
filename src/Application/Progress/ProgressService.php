@@ -272,7 +272,7 @@ final class ProgressService implements ProgressLifecycleInterface {
 		usort(
 			$next,
 			static function ( array $a, array $b ): int {
-				return strcmp( (string) ( $b['at'] ?? '' ), (string) ( $a['at'] ?? '' ) );
+				return strcmp( (string) $b['at'], (string) $a['at'] );
 			}
 		);
 

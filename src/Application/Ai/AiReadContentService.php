@@ -1,0 +1,173 @@
+<?php
+declare(strict_types=1);
+
+namespace MintLMS\Application\Ai;
+
+defined( 'ABSPATH' ) || exit;
+
+use MintLMS\Application\Course\CourseService;
+use MintLMS\Application\Course\CourseStructureService;
+use MintLMS\Application\Exception\ValidationException;
+use MintLMS\Application\Lesson\LessonService;
+use MintLMS\Application\Quiz\QuizService;
+use MintLMS\Domain\Course\CourseStatus;
+
+/**
+ * Read-only Mint LMS content for AI / MCP abilities.
+ * Never creates or mutates content; reuses ownership checks from domain services.
+ */
+final class AiReadContentService {
+
+	private const MAX_PER_PAGE = 50;
+
+	public function __construct(
+		private CourseService $courses,
+		private CourseStructureService $structure,
+		private LessonService $lessons,
+		private QuizService $quizzes,
+	) {
+	}
+
+	/**
+	 * @return array{
+	 *     items: list<array{
+	 *         id: int,
+	 *         title: string,
+	 *         slug: string,
+	 *         status: string,
+	 *         enrollmentType: string,
+	 *         lessonCount: int,
+	 *         studentCount: int,
+	 *         updatedAt: string
+	 *     }>,
+	 *     total: int,
+	 *     page: int,
+	 *     perPage: int
+	 * }
+	 */
+	public function listCourses(
+		int $userId,
+		int $page = 1,
+		int $perPage = 20,
+		string $status = '',
+		string $search = ''
+	): array {
+		$page    = max( 1, $page );
+		$perPage = max( 1, min( self::MAX_PER_PAGE, $perPage > 0 ? $perPage : 20 ) );
+
+		$statusFilter = trim( $status );
+		$courseStatus = null;
+
+		if ( '' !== $statusFilter ) {
+			$courseStatus = CourseStatus::tryFrom( $statusFilter );
+			if ( null === $courseStatus || CourseStatus::Trashed === $courseStatus ) {
+				throw new ValidationException(
+					'Invalid status.',
+					array( 'status' => 'Status must be draft, published, or archived.' )
+				);
+			}
+		}
+
+		$searchTerm = trim( $search );
+		$list       = $this->courses->list(
+			$page,
+			$perPage,
+			$userId,
+			$courseStatus,
+			'' !== $searchTerm ? $searchTerm : null
+		);
+
+		$items = array();
+		foreach ( $list->courses as $course ) {
+			$items[] = array(
+				'id'             => $course->id,
+				'title'          => $course->title,
+				'slug'           => $course->slug,
+				'status'         => $course->status,
+				'enrollmentType' => $course->enrollmentType,
+				'lessonCount'    => $course->lessonCount,
+				'studentCount'   => $course->studentCount,
+				'updatedAt'      => $course->updatedAt,
+			);
+		}
+
+		return array(
+			'items'   => $items,
+			'total'   => $list->total,
+			'page'    => $list->page,
+			'perPage' => $list->perPage,
+		);
+	}
+
+	/**
+	 * @return array{course: array<string, mixed>, sections: list<array<string, mixed>>}
+	 */
+	public function getCourse( int $courseId, int $userId ): array {
+		$course    = $this->courses->get( $courseId, $userId );
+		$structure = $this->structure->getStructure( $courseId, $userId );
+		$sections  = array();
+
+		foreach ( $structure->sections as $section ) {
+			$sectionArr = $section->toArray();
+			$lessons    = array();
+
+			foreach ( $sectionArr['lessons'] as $lesson ) {
+				if ( is_array( $lesson ) ) {
+					unset( $lesson['content'] );
+					$lessons[] = $lesson;
+				}
+			}
+
+			$sectionArr['lessons'] = $lessons;
+			$sections[]            = $sectionArr;
+		}
+
+		return array(
+			'course'   => $course->toArray(),
+			'sections' => $sections,
+		);
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function getLesson( int $lessonId, int $userId ): array {
+		return $this->lessons->get( $lessonId, $userId )->toArray();
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function getQuiz( int $quizId, int $userId ): array {
+		return $this->quizzes->get( $quizId, $userId, false )->toArray();
+	}
+
+	/**
+	 * @return list<array{
+	 *     id: int,
+	 *     title: string,
+	 *     status: string,
+	 *     courseId: int,
+	 *     courseTitle: string,
+	 *     sectionId: int,
+	 *     sectionTitle: string,
+	 *     position: int
+	 * }>
+	 */
+	public function searchLessons(
+		int $userId,
+		string $query,
+		?int $courseId = null,
+		int $limit = 10
+	): array {
+		$query = trim( $query );
+		if ( '' === $query ) {
+			throw new ValidationException(
+				'Search query is required.',
+				array( 'query' => 'Query must not be empty.' )
+			);
+		}
+
+		return $this->lessons->search( $userId, $query, $courseId, $limit );
+	}
+}

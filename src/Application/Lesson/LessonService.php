@@ -389,6 +389,94 @@ final class LessonService {
 		return LessonDto::fromLesson( $lesson );
 	}
 
+	/**
+	 * Title-only lesson search for AI / admin tooling.
+	 * Course-attached lessons use canViewCourse; orphans require ownsPost or canViewAllContent.
+	 *
+	 * @return list<array{
+	 *     id: int,
+	 *     title: string,
+	 *     status: string,
+	 *     courseId: int,
+	 *     courseTitle: string,
+	 *     sectionId: int,
+	 *     sectionTitle: string,
+	 *     position: int
+	 * }>
+	 */
+	public function search( int $userId, string $query, ?int $courseId = null, int $limit = 10 ): array {
+		$query = trim( $query );
+		if ( '' === $query ) {
+			throw new ValidationException(
+				'Search query is required.',
+				array( 'query' => 'Query must not be empty.' )
+			);
+		}
+
+		if ( strlen( $query ) > 100 ) {
+			$query = substr( $query, 0, 100 );
+		}
+
+		$limit    = max( 1, min( 25, $limit ) );
+		$courseId = null !== $courseId && $courseId > 0 ? $courseId : null;
+		$rows     = $this->lessonRepository->searchByTitle( $query, $courseId, $limit );
+		$results  = array();
+
+		foreach ( $rows as $row ) {
+			$lesson = $row['lesson'];
+			if ( ! $this->canIncludeLessonInSearch( $userId, $lesson ) ) {
+				continue;
+			}
+
+			$courseTitle  = '';
+			$sectionTitle = '';
+
+			if ( $lesson->courseId > 0 ) {
+				$course = $this->courseRepository->findById( $lesson->courseId );
+				if ( null !== $course ) {
+					$courseTitle = $course->title;
+				}
+			}
+
+			if ( $lesson->sectionId > 0 ) {
+				$section = $this->sectionRepository->findById( $lesson->sectionId );
+				if ( null !== $section ) {
+					$sectionTitle = $section->title;
+				}
+			}
+
+			$results[] = array(
+				'id'           => $lesson->id,
+				'title'        => $lesson->title,
+				'status'       => (string) $row['status'],
+				'courseId'     => $lesson->courseId,
+				'courseTitle'  => $courseTitle,
+				'sectionId'    => $lesson->sectionId,
+				'sectionTitle' => $sectionTitle,
+				'position'     => $lesson->sortOrder,
+			);
+		}
+
+		return $results;
+	}
+
+	private function canIncludeLessonInSearch( int $userId, Lesson $lesson ): bool {
+		if ( $lesson->courseId > 0 ) {
+			$course = $this->courseRepository->findById( $lesson->courseId );
+			if ( null === $course ) {
+				return false;
+			}
+
+			return $this->authorization->canViewCourse( $userId, $course->authorId );
+		}
+
+		if ( $this->authorization->canViewAllContent( $userId ) ) {
+			return true;
+		}
+
+		return $this->authorization->ownsPost( $userId, $lesson->id );
+	}
+
 	public function reorder( int $sectionId, ReorderLessonsDto $dto, int $userId, ?int $courseId = null ): void {
 		if ( 0 === $sectionId ) {
 			if ( null === $courseId || $courseId <= 0 ) {
@@ -510,6 +598,15 @@ final class LessonService {
 		}
 
 		if ( ! $this->authorization->canCreateCourse( $userId ) ) {
+			throw new ForbiddenException();
+		}
+
+		// Library / orphan lessons: instructors may only view their own posts.
+		if ( $this->authorization->canViewAllContent( $userId ) ) {
+			return;
+		}
+
+		if ( ! $this->authorization->ownsPost( $userId, $lesson->id ) ) {
 			throw new ForbiddenException();
 		}
 	}

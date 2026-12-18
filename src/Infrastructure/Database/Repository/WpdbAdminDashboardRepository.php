@@ -1239,7 +1239,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		usort(
 			$items,
 			static function ( array $a, array $b ): int {
-				return strcmp( (string) ( $b['at'] ?? '' ), (string) ( $a['at'] ?? '' ) );
+				return strcmp( (string) $b['at'], (string) $a['at'] );
 			}
 		);
 

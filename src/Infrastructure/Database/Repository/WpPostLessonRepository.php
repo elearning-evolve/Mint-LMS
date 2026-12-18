@@ -287,6 +287,90 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		return (int) $max + 1;
 	}
 
+	/**
+	 * @return list<array{lesson: Lesson, status: string}>
+	 */
+	public function searchByTitle( string $query, ?int $courseId = null, int $limit = 10 ): array {
+		$limit = max( 1, min( 25, $limit ) );
+		$args  = array(
+			'post_type'              => PostTypes::LESSON,
+			'post_status'            => array( 'publish', 'draft', 'private', PostTypes::STATUS_ARCHIVED ),
+			'posts_per_page'         => $limit,
+			'orderby'                => 'title',
+			'order'                  => 'ASC',
+			's'                      => $query,
+			'update_post_meta_cache' => true,
+			'update_post_term_cache' => false,
+			'mintlms_title_only'     => true,
+		);
+
+		if ( null !== $courseId && $courseId > 0 ) {
+			$args['meta_query'] = array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+				array(
+					'key'     => PostTypes::META_COURSE_ID,
+					'value'   => $courseId,
+					'compare' => '=',
+					'type'    => 'NUMERIC',
+				),
+			);
+		}
+
+		$filter = array( $this, 'restrictSearchToPostTitle' );
+		add_filter( 'posts_search', $filter, 10, 2 );
+
+		try {
+			$wp_query = new \WP_Query( $args );
+		} finally {
+			remove_filter( 'posts_search', $filter, 10 );
+		}
+
+		$results = array();
+		foreach ( $wp_query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+
+			$results[] = array(
+				'lesson' => $this->mapPostToLesson( $post ),
+				'status' => $this->postStatusToLessonStatus( (string) $post->post_status ),
+			);
+		}
+
+		return $results;
+	}
+
+	/**
+	 * Replace WP_Query 's' clause so only post_title is matched (not content/excerpt).
+	 *
+	 * @param string    $search Search SQL fragment.
+	 * @param \WP_Query $query  Current query.
+	 */
+	private function restrictSearchToPostTitle( string $search, \WP_Query $query ): string {
+		if ( true !== $query->get( 'mintlms_title_only' ) ) {
+			return $search;
+		}
+
+		$term = $query->get( 's' );
+		if ( ! is_string( $term ) || '' === trim( $term ) ) {
+			return '';
+		}
+
+		global $wpdb;
+
+		$like = '%' . $wpdb->esc_like( trim( $term ) ) . '%';
+
+		return $wpdb->prepare( " AND ({$wpdb->posts}.post_title LIKE %s) ", $like );
+	}
+
+	private function postStatusToLessonStatus( string $postStatus ): string {
+		return match ( $postStatus ) {
+			'publish'                  => 'published',
+			PostTypes::STATUS_ARCHIVED => 'archived',
+			'trash'                    => 'trashed',
+			default                    => 'draft',
+		};
+	}
+
 	private function persistLessonMeta( int $postId, Lesson $lesson ): void {
 		update_post_meta( $postId, PostTypes::META_SECTION_ID, $lesson->sectionId );
 		update_post_meta( $postId, PostTypes::META_COURSE_ID, $lesson->courseId );

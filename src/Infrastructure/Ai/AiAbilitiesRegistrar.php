@@ -6,6 +6,7 @@ namespace MintLMS\Infrastructure\Ai;
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Ai\AiDraftContentService;
+use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\Ai\AiScope;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
@@ -14,7 +15,7 @@ use MintLMS\Infrastructure\Capability\Roles;
 
 /**
  * Registers Mint LMS Abilities for Claude Desktop / MCP Adapter.
- * Creates draft Mint CPTs only — never pages, posts, or other plugins' types.
+ * Creates draft Mint CPTs and reads existing Mint content — never pages/posts.
  */
 final class AiAbilitiesRegistrar {
 
@@ -23,6 +24,7 @@ final class AiAbilitiesRegistrar {
 	public function __construct(
 		private AiDraftContentService $drafts,
 		private AiStructureDraftNormalizer $normalizer,
+		private AiReadContentService $reads,
 	) {
 	}
 
@@ -44,7 +46,7 @@ final class AiAbilitiesRegistrar {
 			self::CATEGORY,
 			array(
 				'label'       => __( 'Mint LMS', 'mint-lms' ),
-				'description' => __( 'Create and manage Mint LMS courses, lessons, quizzes, and questions as drafts only.', 'mint-lms' ),
+				'description' => __( 'Create Mint LMS drafts and read existing courses, lessons, and quizzes.', 'mint-lms' ),
 			)
 		);
 	}
@@ -188,6 +190,120 @@ final class AiAbilitiesRegistrar {
 			),
 			array( $this, 'executeCreateStructure' )
 		);
+
+		$this->registerAbility(
+			'mint-lms/list-courses',
+			__( 'List Mint LMS courses', 'mint-lms' ),
+			__( 'Lists Mint LMS courses the current user can view. Optional status (draft, published, archived), search, and pagination. Read-only.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'page'     => array(
+						'type'        => 'integer',
+						'description' => 'Page number (min 1)',
+					),
+					'per_page' => array(
+						'type'        => 'integer',
+						'description' => 'Items per page (1–50)',
+						'minimum'     => 1,
+						'maximum'     => 50,
+					),
+					'status'   => array(
+						'type'        => 'string',
+						'description' => 'draft, published, or archived. Omit for all.',
+						'enum'        => array( 'draft', 'published', 'archived' ),
+					),
+					'search'   => array(
+						'type'        => 'string',
+						'description' => 'Optional title/content search',
+					),
+				),
+			),
+			array( $this, 'executeListCourses' ),
+			true
+		);
+
+		$this->registerAbility(
+			'mint-lms/get-course',
+			__( 'Get Mint LMS course', 'mint-lms' ),
+			__( 'Returns one Mint LMS course and its lesson-group structure (lesson bodies omitted). Read-only.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'course_id' => array(
+						'type'        => 'integer',
+						'description' => 'Mint course ID',
+					),
+				),
+				'required'   => array( 'course_id' ),
+			),
+			array( $this, 'executeGetCourse' ),
+			true
+		);
+
+		$this->registerAbility(
+			'mint-lms/get-lesson',
+			__( 'Get Mint LMS lesson', 'mint-lms' ),
+			__( 'Returns one Mint LMS lesson including content. Read-only.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'lesson_id' => array(
+						'type'        => 'integer',
+						'description' => 'Mint lesson ID',
+					),
+				),
+				'required'   => array( 'lesson_id' ),
+			),
+			array( $this, 'executeGetLesson' ),
+			true
+		);
+
+		$this->registerAbility(
+			'mint-lms/get-quiz',
+			__( 'Get Mint LMS quiz', 'mint-lms' ),
+			__( 'Returns one Mint LMS quiz as an editor sees it (including questions). Read-only.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'quiz_id' => array(
+						'type'        => 'integer',
+						'description' => 'Mint quiz ID',
+					),
+				),
+				'required'   => array( 'quiz_id' ),
+			),
+			array( $this, 'executeGetQuiz' ),
+			true
+		);
+
+		$this->registerAbility(
+			'mint-lms/search-lessons',
+			__( 'Search Mint LMS lessons', 'mint-lms' ),
+			__( 'Title-only search for Mint LMS lessons. Optional course_id filter. Read-only.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'query'     => array(
+						'type'        => 'string',
+						'description' => 'Title search text',
+					),
+					'course_id' => array(
+						'type'        => 'integer',
+						'description' => 'Optional Mint course ID to scope results',
+					),
+					'limit'     => array(
+						'type'        => 'integer',
+						'description' => 'Max results (1–25, default 10)',
+						'minimum'     => 1,
+						'maximum'     => 25,
+					),
+				),
+				'required'   => array( 'query' ),
+			),
+			array( $this, 'executeSearchLessons' ),
+			true
+		);
 	}
 
 	/**
@@ -199,7 +315,8 @@ final class AiAbilitiesRegistrar {
 		string $label,
 		string $description,
 		array $input_schema,
-		callable $execute
+		callable $execute,
+		bool $is_readonly = false
 	): void {
 		wp_register_ability(
 			$name,
@@ -217,9 +334,9 @@ final class AiAbilitiesRegistrar {
 					'public'       => true,
 					'show_in_rest' => true,
 					'annotations'  => array(
-						'readonly'    => false,
+						'readonly'    => $is_readonly,
 						'destructive' => false,
-						'idempotent'  => false,
+						'idempotent'  => $is_readonly,
 					),
 				),
 			)
@@ -362,10 +479,124 @@ final class AiAbilitiesRegistrar {
 	}
 
 	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeListCourses( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+
+		return $this->run(
+			function () use ( $input ) {
+				return $this->reads->listCourses(
+					get_current_user_id(),
+					(int) ( $input['page'] ?? 1 ),
+					(int) ( $input['per_page'] ?? 20 ),
+					(string) ( $input['status'] ?? '' ),
+					(string) ( $input['search'] ?? '' )
+				);
+			},
+			__( 'Could not list Mint LMS courses.', 'mint-lms' )
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeGetCourse( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+
+		return $this->run(
+			function () use ( $input ) {
+				$result       = $this->reads->getCourse( (int) ( $input['course_id'] ?? 0 ), get_current_user_id() );
+				$result['id'] = (int) ( $result['course']['id'] ?? 0 );
+
+				return $this->withEditUrl( $result );
+			},
+			__( 'Could not load Mint LMS course.', 'mint-lms' )
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeGetLesson( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+
+		return $this->run(
+			function () use ( $input ) {
+				$result = $this->reads->getLesson( (int) ( $input['lesson_id'] ?? 0 ), get_current_user_id() );
+
+				return $this->withEditUrl( $result );
+			},
+			__( 'Could not load Mint LMS lesson.', 'mint-lms' )
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeGetQuiz( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+
+		return $this->run(
+			function () use ( $input ) {
+				$result = $this->reads->getQuiz( (int) ( $input['quiz_id'] ?? 0 ), get_current_user_id() );
+
+				return $this->withEditUrl( $result );
+			},
+			__( 'Could not load Mint LMS quiz.', 'mint-lms' )
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeSearchLessons( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+
+		return $this->run(
+			function () use ( $input ) {
+				$query = sanitize_text_field( (string) ( $input['query'] ?? '' ) );
+				$query = trim( $query );
+
+				$courseId = null;
+				if ( isset( $input['course_id'] ) && '' !== $input['course_id'] && null !== $input['course_id'] ) {
+					$courseId = (int) $input['course_id'];
+				}
+
+				$limit   = isset( $input['limit'] ) ? (int) $input['limit'] : 10;
+				$results = $this->reads->searchLessons( get_current_user_id(), $query, $courseId, $limit );
+
+				$items = array();
+				foreach ( $results as $item ) {
+					$id = (int) ( $item['id'] ?? 0 );
+					if ( $id > 0 ) {
+						$edit             = get_edit_post_link( $id, 'raw' );
+						$item['edit_url'] = is_string( $edit ) ? $edit : '';
+					} else {
+						$item['edit_url'] = '';
+					}
+					$items[] = $item;
+				}
+
+				return array(
+					'items' => $items,
+					'scope' => 'mintlms_only',
+				);
+			},
+			__( 'Could not search Mint LMS lessons.', 'mint-lms' )
+		);
+	}
+
+	/**
 	 * @param callable(): array<string, mixed> $callback
 	 * @return array<string, mixed>|\WP_Error
 	 */
-	private function run( callable $callback ) {
+	private function run( callable $callback, ?string $failure_message = null ) {
 		try {
 			return $callback();
 		} catch ( ValidationException $e ) {
@@ -379,7 +610,11 @@ final class AiAbilitiesRegistrar {
 		} catch ( NotFoundException $e ) {
 			return new \WP_Error( 'mintlms_ai_not_found', $e->getMessage(), array( 'status' => 404 ) );
 		} catch ( \Throwable $e ) {
-			return new \WP_Error( 'mintlms_ai_error', __( 'Could not create Mint LMS draft content.', 'mint-lms' ), array( 'status' => 500 ) );
+			$message = ( null !== $failure_message && '' !== $failure_message )
+				? $failure_message
+				: __( 'Could not create Mint LMS draft content.', 'mint-lms' );
+
+			return new \WP_Error( 'mintlms_ai_error', $message, array( 'status' => 500 ) );
 		}
 	}
 

@@ -44,4 +44,11 @@ interface LessonRepositoryInterface {
 	 * Pass $courseId when sectionId is 0 so library lessons are not mixed in.
 	 */
 	public function nextSortOrder( int $sectionId, ?int $courseId = null ): int;
+
+	/**
+	 * Title-only lesson search (never matches content or excerpt).
+	 *
+	 * @return list<array{lesson: Lesson, status: string}>
+	 */
+	public function searchByTitle( string $query, ?int $courseId = null, int $limit = 10 ): array;
 }
