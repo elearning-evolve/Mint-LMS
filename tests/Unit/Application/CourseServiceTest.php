@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace MintLMS\Tests\Unit\Application;
 
+use MintLMS\Application\Contract\AdminDashboardRepositoryInterface;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\Dto\CreateCourseDto;
@@ -160,6 +161,40 @@ final class CourseServiceTest extends TestCase
         $this->expectException(ForbiddenException::class);
 
         $this->service->get(1, 3);
+    }
+
+    public function test_get_includes_dashboard_stats_when_available(): void
+    {
+        $course = $this->sampleCourse(authorId: 2);
+        $dashboard = $this->createMock(AdminDashboardRepositoryInterface::class);
+        $service = new CourseService(
+            $this->repository,
+            $this->authorization,
+            $this->clock,
+            $dashboard
+        );
+
+        $this->repository->method('findById')->with(4)->willReturn($course);
+        $this->authorization->method('canViewCourse')->with(2, 2)->willReturn(true);
+        $dashboard
+            ->expects($this->once())
+            ->method('getCourseStatsBatch')
+            ->with([4])
+            ->willReturn([
+                4 => [
+                    'lesson_count' => 2,
+                    'students' => 3,
+                    'finished' => 1,
+                    'completion_pct' => 50,
+                ],
+            ]);
+
+        $result = $service->get(4, 2);
+
+        $this->assertSame(2, $result->lessonCount);
+        $this->assertSame(3, $result->studentCount);
+        $this->assertSame(1, $result->finishedCount);
+        $this->assertSame(50, $result->completionRate);
     }
 
     public function test_list_scopes_to_author_when_user_cannot_view_all(): void

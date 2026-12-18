@@ -274,7 +274,18 @@ final class CourseService {
 			throw new ForbiddenException();
 		}
 
-		return CourseDto::fromCourse( $course );
+		$stats = null;
+		if ( null !== $this->dashboardRepository ) {
+			$batch = $this->dashboardRepository->getCourseStatsBatch( array( $id ) );
+			$stats = $batch[ $id ] ?? null;
+		}
+
+		$authorName = '';
+		if ( null !== $this->users ) {
+			$authorName = (string) ( $this->users->getDisplayName( $course->authorId ) ?? '' );
+		}
+
+		return CourseDto::fromCourse( $course, $stats, $authorName );
 	}
 
 	public function getPublished( int $id ): ?CourseDto {
