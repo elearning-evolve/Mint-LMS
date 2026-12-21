@@ -21,6 +21,7 @@
 /wp-qa-check.sh
 /README.md
 /readme.md
+/HANDOFF.md
 
 # Source assets (built files in assets/dist are included)
 /assets/src
