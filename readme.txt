@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.124
+Stable tag: 1.1.125
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,15 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.125 =
+* AI read abilities: list-courses, get-course, get-lesson, get-quiz, search-lessons (title only).
+* Lesson search fix and permission-filtered results.
+* Orphan lessons can only be read by their author or content admins.
+* get-course now returns lesson count, student count and author name.
+* AI boundary tests; MCP Adapter notice now shows only on the Mint LMS plugin row.
+* AI Assistant page is now a setup guide with status checks and Claude Desktop config, available to admins and instructors.
+* Privacy policy text updated for AI read access.
 
 = 1.1.124 =
 * Restore clear mint hover on dashboard cards, tabs, week options, and Students/Enrolments tables.

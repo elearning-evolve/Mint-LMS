@@ -178,50 +178,69 @@ window.Alpine = Alpine;
 Alpine.start();
 
 /**
- * AI Assistant — MCP endpoint copy (no Alpine dependency).
+ * AI Assistant — copy endpoint or config (no Alpine dependency).
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('mintlms_mcp_endpoint_copy');
-  const input = document.getElementById('mintlms_mcp_endpoint');
-  if (!btn || !input) {
+  const buttons = document.querySelectorAll('.mint-ai-page__copy');
+  if (!buttons.length) {
     return;
   }
 
-  let resetTimer = null;
-  const labelCopy = btn.getAttribute('data-label-copy') || 'Copy';
-  const labelCopied = btn.getAttribute('data-label-copied') || 'Copied';
-
-  const markCopied = () => {
-    btn.textContent = labelCopied;
-    btn.setAttribute('aria-label', labelCopied);
-    clearTimeout(resetTimer);
-    resetTimer = setTimeout(() => {
-      btn.textContent = labelCopy;
-      btn.setAttribute('aria-label', btn.getAttribute('data-label-copy-aria') || labelCopy);
-    }, 2000);
-  };
-
-  const fallbackCopy = () => {
-    input.focus();
-    input.select();
-    input.setSelectionRange(0, input.value.length);
-    try {
-      document.execCommand('copy');
-    } catch (e) {
-      // Browser blocked legacy copy.
-    }
-    markCopied();
-  };
-
-  btn.addEventListener('click', () => {
-    const value = String(input.value || '');
-    if (!value) {
+  buttons.forEach((btn) => {
+    const targetId = btn.getAttribute('data-copy-target') || '';
+    const target = targetId ? document.getElementById(targetId) : null;
+    if (!target) {
       return;
     }
-    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(value).then(markCopied).catch(fallbackCopy);
-      return;
-    }
-    fallbackCopy();
+
+    let resetTimer = null;
+    const labelCopy = btn.getAttribute('data-label-copy') || 'Copy';
+    const labelCopied = btn.getAttribute('data-label-copied') || 'Copied';
+
+    const markCopied = () => {
+      btn.textContent = labelCopied;
+      btn.setAttribute('aria-label', labelCopied);
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        btn.textContent = labelCopy;
+        btn.setAttribute('aria-label', btn.getAttribute('data-label-copy-aria') || labelCopy);
+      }, 2000);
+    };
+
+    const readValue = () => {
+      if (typeof target.value === 'string') {
+        return String(target.value || '');
+      }
+      return String(target.textContent || '');
+    };
+
+    const fallbackCopy = () => {
+      const value = readValue();
+      if (typeof target.select === 'function') {
+        target.focus();
+        target.select();
+        if (typeof target.setSelectionRange === 'function') {
+          target.setSelectionRange(0, value.length);
+        }
+      }
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // Browser blocked legacy copy.
+      }
+      markCopied();
+    };
+
+    btn.addEventListener('click', () => {
+      const value = readValue();
+      if (!value) {
+        return;
+      }
+      if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(markCopied).catch(fallbackCopy);
+        return;
+      }
+      fallbackCopy();
+    });
   });
 });

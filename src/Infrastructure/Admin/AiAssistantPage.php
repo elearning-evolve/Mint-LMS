@@ -5,6 +5,8 @@ namespace MintLMS\Infrastructure\Admin;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Infrastructure\Capability\Roles;
+
 /**
  * Mint LMS → AI Assistant admin page (Claude Desktop / MCP onboarding).
  */
@@ -31,10 +33,31 @@ final class AiAssistantPage {
 			'mint-lms',
 			__( 'AI Assistant', 'mint-lms' ),
 			MenuIcons::labeled( 'ai', __( 'AI Assistant', 'mint-lms' ) ),
-			'manage_options',
+			self::menuCapability(),
 			self::PAGE_SLUG,
 			array( $this, 'render' )
 		);
+	}
+
+	public static function canAccess(): bool {
+		return current_user_can( Roles::CAP_EDIT ) || current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * WordPress menu registration accepts one capability.
+	 * Instructors have edit_mintlms_courses. A manage_options user without that
+	 * cap still needs the menu item on this request.
+	 */
+	private static function menuCapability(): string {
+		if ( current_user_can( Roles::CAP_EDIT ) ) {
+			return Roles::CAP_EDIT;
+		}
+
+		if ( current_user_can( 'manage_options' ) ) {
+			return 'manage_options';
+		}
+
+		return Roles::CAP_EDIT;
 	}
 
 	/**
@@ -51,7 +74,7 @@ final class AiAssistantPage {
 	}
 
 	public function render(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! self::canAccess() ) {
 			wp_die( esc_html__( 'You do not have permission to manage Mint LMS AI settings.', 'mint-lms' ) );
 		}
 

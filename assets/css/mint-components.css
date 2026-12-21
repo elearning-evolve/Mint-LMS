@@ -9188,6 +9188,68 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   font-size: 14px;
   line-height: 1.45;
 }
+#mint-lms-root .mint-ai-page__checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 14px;
+}
+#mint-lms-root .mint-ai-page__check {
+  padding: 14px;
+  border: 1.5px solid #E4E1F0;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+#mint-lms-root .mint-ai-page__check-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+#mint-lms-root .mint-ai-page__check-head strong {
+  font-size: 15px;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__badge {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#mint-lms-root .mint-ai-page__badge--ok {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__badge--missing {
+  background: #F8E7EF;
+  color: #A81E5C;
+}
+#mint-lms-root .mint-ai-page__check-fix,
+#mint-lms-root .mint-ai-page__plain {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #33334A;
+}
+#mint-lms-root .mint-ai-page__config {
+  margin-top: 12px;
+}
+#mint-lms-root .mint-ai-page__config-pre {
+  margin: 10px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1.5px solid #E4E1F0;
+  background: #FFFFFF;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #0F0E1A;
+  white-space: pre;
+}
 #mint-lms-root .mint-ai-settings-linkcard__status {
   margin: 0 0 14px;
   font-size: 14px;

@@ -5,13 +5,24 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
 
-use MintLMS\Infrastructure\Ai\McpAdapterNotice;
+use MintLMS\Infrastructure\Admin\AiAssistantSetupStatus;
 
-$mcp_active    = McpAdapterNotice::isMcpAdapterActive();
+$status = isset( $status ) && is_array( $status ) ? $status : array();
+$config = isset( $config ) ? (string) $config : '';
+
+$abilities_ok = ! empty( $status['abilities'] );
+$mcp_ok       = ! empty( $status['mcp'] );
+$app_ok       = ! empty( $status['app_passwords'] );
+$endpoint_ok  = ! empty( $status['endpoint_ok'] );
+$endpoint     = isset( $status['endpoint'] ) ? (string) $status['endpoint'] : '';
+$app_reason   = isset( $status['app_password_reason'] ) ? (string) $status['app_password_reason'] : '';
+$can_activate = ! empty( $status['can_activate_plugins'] );
+$can_manage   = ! empty( $status['can_manage_options'] );
+
 $mcp_install   = self_admin_url( 'plugin-install.php?s=MCP%20Adapter&tab=search&type=term' );
 $app_passwords = admin_url( 'profile.php#application-passwords-section' );
-$mcp_endpoint  = rest_url( 'mcp/mcp-adapter-default-server' );
-$mcp_sample    = __( 'Create a draft Mint LMS course about WordPress basics with 2 lessons and 1 quiz.', 'mint-lms' );
+$ok_label      = __( 'OK', 'mint-lms' );
+$missing_label = __( 'Missing', 'mint-lms' );
 ?>
 <div class="mint-settings mint-ai-page">
 	<div class="mint-settings__hero mint-ai-page__hero">
@@ -24,53 +35,97 @@ $mcp_sample    = __( 'Create a draft Mint LMS course about WordPress basics with
 		</div>
 		<div>
 			<h1 class="mint-settings__title"><?php esc_html_e( 'AI Assistant', 'mint-lms' ); ?></h1>
-			<p class="mint-settings__sub"><?php esc_html_e( 'Create Mint LMS drafts from Claude Desktop (MCP). Items stay as drafts for review — never WordPress pages or posts.', 'mint-lms' ); ?></p>
+			<p class="mint-settings__sub"><?php esc_html_e( 'Set up an AI connection for Mint LMS. This page shows what is ready and how to connect. Mint LMS does not store AI passwords.', 'mint-lms' ); ?></p>
 		</div>
 	</div>
 
 	<div class="mint-ai-page__primary">
-		<section class="mint-settings-card mint-ai-page__mcp" id="mintlms-ai-mcp">
+		<section class="mint-settings-card" id="mintlms-ai-status">
 			<header class="mint-settings-card__head">
-				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Claude Desktop (MCP)', 'mint-lms' ); ?></h2>
-				<p class="mint-settings-card__desc"><?php esc_html_e( 'Prompt in Claude Desktop; Mint LMS abilities create draft courses, lessons, quizzes, and questions on this site.', 'mint-lms' ); ?></p>
+				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Status checks', 'mint-lms' ); ?></h2>
+				<p class="mint-settings-card__desc"><?php esc_html_e( 'These checks are read-only. Fix anything marked Missing before connecting an AI client.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
-				<?php if ( ! $mcp_active ) : ?>
-					<div class="notice notice-error inline mint-ai-page__mcp-status">
-						<p>
-							<?php
-							printf(
-								/* translators: %s: MCP Adapter install URL */
-								wp_kses_post( __( 'MCP Adapter is not active. <a href="%s">Install or activate MCP Adapter</a> to use AI Assistance with Claude Desktop. Mint LMS still works without it.', 'mint-lms' ) ),
-								esc_url( $mcp_install )
-							);
-							?>
-						</p>
-					</div>
-				<?php else : ?>
-					<p class="mint-settings-field__help mint-ai-page__mcp-status"><?php esc_html_e( 'MCP Adapter is active. Connect Claude Desktop with an Application Password.', 'mint-lms' ); ?></p>
-				<?php endif; ?>
-
-				<ol class="mint-ai-page__steps">
-					<li>
-						<strong><?php esc_html_e( 'Install MCP Adapter', 'mint-lms' ); ?></strong>
-						<span><?php esc_html_e( 'Plugins → Add New → search “MCP Adapter” (WordPress.org). Mint LMS works alone; MCP is only for external AI.', 'mint-lms' ); ?></span>
+				<ul class="mint-ai-page__checks">
+					<li class="mint-ai-page__check">
+						<div class="mint-ai-page__check-head">
+							<strong><?php esc_html_e( 'Abilities API', 'mint-lms' ); ?></strong>
+							<span class="mint-ai-page__badge <?php echo esc_attr( $abilities_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
+								<?php echo esc_html( $abilities_ok ? $ok_label : $missing_label ); ?>
+							</span>
+						</div>
+						<?php if ( $abilities_ok ) : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'WordPress can register Mint LMS AI abilities.', 'mint-lms' ); ?></p>
+						<?php else : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Update WordPress to 6.9 or newer so the Abilities API is available.', 'mint-lms' ); ?></p>
+						<?php endif; ?>
 					</li>
-					<li>
-						<strong><?php esc_html_e( 'Create an Application Password', 'mint-lms' ); ?></strong>
-						<span>
-							<?php
-							printf(
-								/* translators: %s: profile URL */
-								wp_kses_post( __( 'In your <a href="%s">WordPress profile</a>, create an Application Password for Claude. Use a user who can edit Mint LMS content.', 'mint-lms' ) ),
-								esc_url( $app_passwords )
-							);
-							?>
-						</span>
+					<li class="mint-ai-page__check">
+						<div class="mint-ai-page__check-head">
+							<strong><?php esc_html_e( 'MCP Adapter', 'mint-lms' ); ?></strong>
+							<span class="mint-ai-page__badge <?php echo esc_attr( $mcp_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
+								<?php echo esc_html( $mcp_ok ? $ok_label : $missing_label ); ?>
+							</span>
+						</div>
+						<?php if ( $mcp_ok ) : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'MCP Adapter is active on this site.', 'mint-lms' ); ?></p>
+						<?php elseif ( $can_activate ) : ?>
+							<p class="mint-ai-page__check-fix">
+								<?php
+								printf(
+									/* translators: 1: install instruction, 2: MCP Adapter install URL */
+									wp_kses_post( __( '%1$s <a href="%2$s">Search plugins for MCP Adapter</a>.', 'mint-lms' ) ),
+									esc_html( AiAssistantSetupStatus::mcpMissingText( true ) ),
+									esc_url( $mcp_install )
+								);
+								?>
+							</p>
+						<?php else : ?>
+							<p class="mint-ai-page__check-fix"><?php echo esc_html( AiAssistantSetupStatus::mcpMissingText( false ) ); ?></p>
+						<?php endif; ?>
 					</li>
-					<li>
-						<strong><?php esc_html_e( 'Point Claude Desktop at this site', 'mint-lms' ); ?></strong>
-						<span><?php esc_html_e( 'Add an MCP server entry with this site’s MCP URL (copy below), your WordPress username, and the Application Password.', 'mint-lms' ); ?></span>
+					<li class="mint-ai-page__check">
+						<div class="mint-ai-page__check-head">
+							<strong><?php esc_html_e( 'Application Passwords', 'mint-lms' ); ?></strong>
+							<span class="mint-ai-page__badge <?php echo esc_attr( $app_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
+								<?php echo esc_html( $app_ok ? $ok_label : $missing_label ); ?>
+							</span>
+						</div>
+						<?php if ( $app_ok ) : ?>
+							<p class="mint-ai-page__check-fix">
+								<?php
+								printf(
+									/* translators: %s: profile Application Passwords URL */
+									wp_kses_post( __( 'Application Passwords are available for your account. <a href="%s">Open your profile</a>.', 'mint-lms' ) ),
+									esc_url( $app_passwords )
+								);
+								?>
+							</p>
+						<?php else : ?>
+							<p class="mint-ai-page__check-fix">
+								<?php
+								printf(
+									/* translators: 1: Application Passwords reason, 2: profile Application Passwords URL */
+									wp_kses_post( __( '%1$s <a href="%2$s">Open your profile</a>.', 'mint-lms' ) ),
+									esc_html( AiAssistantSetupStatus::appPasswordMissingText( $app_reason, $can_manage ) ),
+									esc_url( $app_passwords )
+								);
+								?>
+							</p>
+						<?php endif; ?>
+					</li>
+					<li class="mint-ai-page__check">
+						<div class="mint-ai-page__check-head">
+							<strong><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></strong>
+							<span class="mint-ai-page__badge <?php echo esc_attr( $endpoint_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
+								<?php echo esc_html( $endpoint_ok ? $ok_label : $missing_label ); ?>
+							</span>
+						</div>
+						<?php if ( $endpoint_ok ) : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Use this URL in your AI client. Copy it if you need the address on its own.', 'mint-lms' ); ?></p>
+						<?php else : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'WordPress did not return an MCP endpoint URL. Reload this page after confirming the site REST API is reachable.', 'mint-lms' ); ?></p>
+						<?php endif; ?>
 						<div class="mint-ai-page__endpoint">
 							<label class="mint-settings-field__label" for="mintlms_mcp_endpoint"><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></label>
 							<div class="mint-ai-page__endpoint-row">
@@ -79,13 +134,13 @@ $mcp_sample    = __( 'Create a draft Mint LMS course about WordPress basics with
 									id="mintlms_mcp_endpoint"
 									class="mint-settings-input mint-ai-page__endpoint-input"
 									readonly
-									value="<?php echo esc_attr( $mcp_endpoint ); ?>"
+									value="<?php echo esc_attr( $endpoint ); ?>"
 									onclick="this.select();"
 								/>
 								<button
 									type="button"
-									id="mintlms_mcp_endpoint_copy"
-									class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy"
+									class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy mint-ai-page__copy"
+									data-copy-target="mintlms_mcp_endpoint"
 									aria-label="<?php echo esc_attr__( 'Copy MCP endpoint', 'mint-lms' ); ?>"
 									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
 									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
@@ -96,28 +151,83 @@ $mcp_sample    = __( 'Create a draft Mint LMS course about WordPress basics with
 							</div>
 						</div>
 					</li>
+				</ul>
+			</div>
+		</section>
+
+		<section class="mint-settings-card mint-ai-page__mcp" id="mintlms-ai-desktop">
+			<header class="mint-settings-card__head">
+				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
+				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
+			</header>
+			<div class="mint-settings-card__body">
+				<ol class="mint-ai-page__steps">
 					<li>
-						<strong><?php esc_html_e( 'Prompt in Claude Desktop', 'mint-lms' ); ?></strong>
-						<span><?php esc_html_e( 'Ask Claude to create a Mint LMS course, standalone lesson, or quiz. Items appear as drafts in Mint LMS lists — not as pages/posts.', 'mint-lms' ); ?></span>
-						<div class="mint-ai-page__sample">
-							<span class="mint-ai-page__sample-label"><?php esc_html_e( 'Example prompt', 'mint-lms' ); ?></span>
-							<p class="mint-ai-page__sample-text"><?php echo esc_html( $mcp_sample ); ?></p>
+						<strong><?php esc_html_e( 'Create an Application Password', 'mint-lms' ); ?></strong>
+						<span>
+							<?php
+							printf(
+								/* translators: %s: profile URL */
+								wp_kses_post( __( 'In your <a href="%s">WordPress profile</a>, create an Application Password for Claude. Use a user who can edit Mint LMS content. Copy the password when WordPress shows it.', 'mint-lms' ) ),
+								esc_url( $app_passwords )
+							);
+							?>
+						</span>
+					</li>
+					<li>
+						<strong><?php esc_html_e( 'Paste the config', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'If claude_desktop_config.json is empty, paste the whole snippet. If it already has content, copy only the "mint-lms" entry into the existing "mcpServers" section and keep everything else in the file.', 'mint-lms' ); ?></span>
+						<div class="mint-ai-page__config">
+							<div class="mint-ai-page__endpoint-row">
+								<span class="mint-settings-field__label"><?php esc_html_e( 'claude_desktop_config.json', 'mint-lms' ); ?></span>
+								<button
+									type="button"
+									class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy mint-ai-page__copy"
+									data-copy-target="mintlms_claude_config"
+									aria-label="<?php echo esc_attr__( 'Copy Claude Desktop config', 'mint-lms' ); ?>"
+									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
+									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
+									data-label-copy-aria="<?php echo esc_attr__( 'Copy Claude Desktop config', 'mint-lms' ); ?>"
+								>
+									<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
+								</button>
+							</div>
+							<pre id="mintlms_claude_config" class="mint-ai-page__config-pre"><?php echo esc_html( $config ); ?></pre>
 						</div>
 					</li>
+					<li>
+						<strong><?php esc_html_e( 'Quit and reopen Claude Desktop', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'Fully quit Claude Desktop, including from the system tray, then open it again.', 'mint-lms' ); ?></span>
+					</li>
+					<li>
+						<strong><?php esc_html_e( 'Start a new chat', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'Open a new chat so Claude Desktop loads the Mint LMS connection.', 'mint-lms' ); ?></span>
+					</li>
 				</ol>
+				<p class="mint-settings-field__help"><?php esc_html_e( 'This connection requires Node.js on the computer that runs Claude Desktop.', 'mint-lms' ); ?></p>
+			</div>
+		</section>
+
+		<section class="mint-settings-card" id="mintlms-ai-web">
+			<header class="mint-settings-card__head">
+				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option B: Claude web or a no-code connection', 'mint-lms' ); ?></h2>
+			</header>
+			<div class="mint-settings-card__body">
+				<p class="mint-ai-page__plain"><?php esc_html_e( 'Claude web needs a sign-in (OAuth) layer that Mint LMS does not provide. You can add a third-party connector plugin that provides OAuth for the WordPress MCP Adapter.', 'mint-lms' ); ?></p>
 			</div>
 		</section>
 
 		<section class="mint-settings-card mint-ai-page__safety">
 			<header class="mint-settings-card__head">
-				<h2 class="mint-settings-card__title"><?php esc_html_e( 'What AI does here', 'mint-lms' ); ?></h2>
-				<p class="mint-settings-card__desc"><?php esc_html_e( 'Mint-only drafts for review. Nothing publishes automatically.', 'mint-lms' ); ?></p>
+				<h2 class="mint-settings-card__title"><?php esc_html_e( 'What AI can and cannot do in Mint LMS', 'mint-lms' ); ?></h2>
 			</header>
 			<div class="mint-settings-card__body">
 				<ul class="mint-ai-page__bullets">
-					<li><?php esc_html_e( 'Claude Desktop creates Mint LMS drafts (courses, lessons, quizzes, questions) via MCP.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'Never creates or edits WordPress pages, posts, menus, media, or other plugins.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'New items are saved as drafts in the Mint LMS list tables for review.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI can create Mint LMS drafts only: courses, lessons, quizzes, and questions.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI can read existing Mint LMS courses, lessons, and quizzes that the connected user can view.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI never publishes, trashes, or deletes content.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI works only on Mint LMS content. It does not change WordPress pages, posts, menus, media, or other plugins.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI uses the permissions of the WordPress user who connects.', 'mint-lms' ); ?></li>
 				</ul>
 			</div>
 		</section>

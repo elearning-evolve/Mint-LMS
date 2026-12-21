@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.99  
+**Stable tag:** 1.1.125  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,16 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.125
+
+- AI read abilities: list-courses, get-course, get-lesson, get-quiz, search-lessons (title only).
+- Lesson search fix and permission-filtered results.
+- Orphan lessons can only be read by their author or content admins.
+- get-course now returns lesson count, student count and author name.
+- AI boundary tests; MCP Adapter notice now shows only on the Mint LMS plugin row.
+- AI Assistant page is now a setup guide with status checks and Claude Desktop config, available to admins and instructors.
+- Privacy policy text updated for AI read access.
 
 ### 1.1.124
 
