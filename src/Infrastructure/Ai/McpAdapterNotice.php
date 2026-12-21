@@ -9,30 +9,17 @@ defined( 'ABSPATH' ) || exit;
  * Soft dependency notice for MCP Adapter (WordPress.org).
  *
  * Mint LMS activates and runs without MCP Adapter. AI Assistance via Claude Desktop
- * needs MCP Adapter — show a non-blocking admin alert on the Plugins screen.
+ * needs MCP Adapter — show a non-blocking notice on the Mint LMS plugin row.
  */
 final class McpAdapterNotice {
 
 	public const MCP_PLUGIN_FILE = 'mcp-adapter/mcp-adapter.php';
 
 	public function register(): void {
-		add_action( 'admin_notices', array( $this, 'renderPluginsScreenNotice' ), 5 );
-		add_action( 'network_admin_notices', array( $this, 'renderPluginsScreenNotice' ), 5 );
 		// Generic row hook — reliable even if Mint folder name differs per environment.
 		add_action( 'after_plugin_row', array( $this, 'renderAfterPluginRow' ), 10, 2 );
 		add_action( 'activated_plugin', array( $this, 'onPluginToggled' ), 10, 1 );
 		add_action( 'deactivated_plugin', array( $this, 'onPluginToggled' ), 10, 1 );
-	}
-
-	/**
-	 * Top-of-Plugins-page alert. Does not suppress or replace other WP notices.
-	 */
-	public function renderPluginsScreenNotice(): void {
-		if ( ! $this->isPluginsAdminScreen() || ! $this->shouldShow() ) {
-			return;
-		}
-
-		$this->printAlert();
 	}
 
 	/**
@@ -127,32 +114,11 @@ final class McpAdapterNotice {
 			return false;
 		}
 
-		if ( ! current_user_can( 'activate_plugins' ) && ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
 			return false;
 		}
 
 		return ! self::isMcpAdapterActive();
-	}
-
-	private function isPluginsAdminScreen(): bool {
-		// Prefer pagenow — more reliable than get_current_screen() on some hosts/staging.
-		$pagenow = isset( $GLOBALS['pagenow'] ) ? (string) $GLOBALS['pagenow'] : '';
-		if ( 'plugins.php' === $pagenow ) {
-			return true;
-		}
-
-		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
-		if ( null === $screen ) {
-			return false;
-		}
-
-		return in_array( (string) $screen->id, array( 'plugins', 'plugins-network' ), true );
-	}
-
-	private function printAlert(): void {
-		echo '<div class="notice notice-error mintlms-mcp-adapter-alert"><p>';
-		echo wp_kses_post( $this->messageHtml() );
-		echo '</p></div>';
 	}
 
 	private function messageHtml(): string {

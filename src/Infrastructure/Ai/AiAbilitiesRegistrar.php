@@ -633,8 +633,9 @@ final class AiAbilitiesRegistrar {
 		// Hard guard: never claim a forbidden post type.
 		$type = (string) ( $result['type'] ?? '' );
 		if ( '' !== $type && AiScope::isForbiddenPostType( $type ) ) {
-			return array(
-				'error' => 'out_of_scope',
+			throw new ValidationException(
+				'AI result is outside Mint LMS content.',
+				array( 'ai' => 'out_of_scope' )
 			);
 		}
 

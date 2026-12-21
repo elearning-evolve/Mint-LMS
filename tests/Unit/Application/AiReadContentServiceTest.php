@@ -8,6 +8,7 @@ use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ProgressLifecycleInterface;
 use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\CourseStructureService;
+use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Lesson\LessonService;
 use MintLMS\Application\Quiz\QuizService;
@@ -33,6 +34,8 @@ final class AiReadContentServiceTest extends TestCase
 
     private LessonRepositoryInterface $lessonRepository;
 
+    private QuizRepositoryInterface $quizRepository;
+
     private AuthorizationInterface $authorization;
 
     private Clock $clock;
@@ -49,7 +52,8 @@ final class AiReadContentServiceTest extends TestCase
         $this->clock->method('now')->willReturn(new \DateTimeImmutable('2026-01-15 10:00:00'));
 
         $progressLifecycle = $this->createMock(ProgressLifecycleInterface::class);
-        $quizRepository = $this->createMock(QuizRepositoryInterface::class);
+        $this->quizRepository = $this->createMock(QuizRepositoryInterface::class);
+        $quizRepository = $this->quizRepository;
         $progressRepository = $this->createMock(ProgressRepositoryInterface::class);
         $userLookup = $this->createMock(UserLookupInterface::class);
 
@@ -166,6 +170,33 @@ final class AiReadContentServiceTest extends TestCase
         $this->assertArrayHasKey('sections', $result);
         $this->assertSame('Intro', $result['sections'][0]['lessons'][0]['title']);
         $this->assertArrayNotHasKey('content', $result['sections'][0]['lessons'][0]);
+    }
+
+    public function test_get_course_returns_not_found_when_id_is_not_a_mint_course(): void
+    {
+        $this->courseRepository->method('findById')->with(999)->willReturn(null);
+
+        $this->expectException(NotFoundException::class);
+
+        $this->service->getCourse(999, 2);
+    }
+
+    public function test_get_lesson_returns_not_found_when_id_is_not_a_mint_lesson(): void
+    {
+        $this->lessonRepository->method('findById')->with(999)->willReturn(null);
+
+        $this->expectException(NotFoundException::class);
+
+        $this->service->getLesson(999, 2);
+    }
+
+    public function test_get_quiz_returns_not_found_when_id_is_not_a_mint_quiz(): void
+    {
+        $this->quizRepository->method('findById')->with(999)->willReturn(null);
+
+        $this->expectException(NotFoundException::class);
+
+        $this->service->getQuiz(999, 2);
     }
 
     public function test_search_lessons_rejects_empty_query(): void
