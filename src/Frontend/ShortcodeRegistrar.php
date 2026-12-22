@@ -737,6 +737,9 @@ final class ShortcodeRegistrar {
 		}
 
 		$contentOutline = StudentCopy::localizeContentOutline( $overview->contentOutline );
+		$editorOutline  = $overview->canEditCourse
+			? StudentCopy::localizeContentOutline( $overview->editorContentOutline )
+			: array();
 
 		return $this->wrap(
 			$this->templateLoader->render(
@@ -744,6 +747,7 @@ final class ShortcodeRegistrar {
 				array(
 					'overview'         => $overview,
 					'contentOutline'   => $contentOutline,
+					'editorOutline'    => $editorOutline,
 					'playerUrl'        => $settings->resolvePlayerUrl( $atts['player_page'] ),
 					'dashboardUrl'     => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
 					'catalogUrl'       => $settings->getCatalogUrl(),

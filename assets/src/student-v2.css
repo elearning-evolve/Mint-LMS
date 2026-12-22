@@ -314,7 +314,9 @@
   #mint-lms-root.mint-lms-student .ov-row:hover{ background: #F3FFFA; }
   #mint-lms-root.mint-lms-student .ov-i{ width: 26px; height: 26px; border-radius: 8px; background: #EEFDF6; font-size: 12px; font-weight: 700; color: #33334A; display: grid; place-items: center; flex: none; }
   #mint-lms-root.mint-lms-student .ov-t{ flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: #0F0E1A; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #mint-lms-root.mint-lms-student .ov-q{ font-size: 12px; font-weight: 700; color: #0F0E1A; background: #E3FCF1; border: 1px solid #98FBCB; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  #mint-lms-root.mint-lms-student .ov-q,
+  #mint-lms-root.mint-lms-student .ov-q.mint-course-overview__draft{ font-size: 12px; font-weight: 700; color: #0F0E1A; background: #E3FCF1; border: 1px solid #98FBCB; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  #mint-lms-root.mint-lms-student .ov-q.mint-course-overview__quiz-link{ cursor: pointer; }
   #mint-lms-root.mint-lms-student .ov-r{ font-size: 12px; font-weight: 600; color: #8E8EA6; white-space: nowrap; }
 
   #mint-lms-root.mint-lms-student .ov-h{ width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 4px 4px 12px; color: #0F0E1A; border-bottom: 1px dashed transparent; margin-bottom: 8px; transition: background .2s ease; }

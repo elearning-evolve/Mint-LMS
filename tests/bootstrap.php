@@ -32,6 +32,19 @@ if ( ! function_exists( '__' ) ) {
 	}
 }
 
+if ( ! function_exists( '_n' ) ) {
+	/**
+	 * @param string $single Singular form.
+	 * @param string $plural Plural form.
+	 * @param int    $number Count.
+	 * @param string $domain Text domain.
+	 */
+	function _n( $single, $plural, $number, $domain = 'default' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.WP.I18n.MissingTranslatorsComment
+		unset( $domain );
+		return 1 === (int) $number ? (string) $single : (string) $plural;
+	}
+}
+
 if ( ! function_exists( 'esc_html__' ) ) {
 	function esc_html__( $text, $domain = 'default' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound,WordPress.WP.I18n.MissingTranslatorsComment
 		unset( $domain );

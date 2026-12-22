@@ -482,6 +482,12 @@ final class StudentExperienceService {
 			? $this->courseContentPublicationSummary( $courseId )
 			: $this->studentPublicationCounts( $courseId );
 
+		$editorOutline = array();
+		if ( $canEdit && $showCurriculum ) {
+			$editorStructure = $this->loadGatedStructure( $courseId, true, $userId, true, $isEnrolled, false );
+			$editorOutline   = $this->buildEditorContentOutline( $editorStructure );
+		}
+
 		return new StudentCourseOverviewDto(
 			$course->id,
 			$course->title,
@@ -511,6 +517,7 @@ final class StudentExperienceService {
 			$publication['publishedLessonCount'],
 			$publication['publishedQuizCount'],
 			$canEdit ? $publication['previewDraftLessonId'] : 0,
+			$editorOutline,
 		);
 	}
 
@@ -1725,6 +1732,95 @@ final class StudentExperienceService {
 		}
 
 		return $outline;
+	}
+
+	/**
+	 * Editor course-content table: published and draft groups, lessons, and quizzes.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function buildEditorContentOutline( CourseStructureDto $structure ): array {
+		$outline = array();
+
+		foreach ( $structure->sections as $section ) {
+			$lessons = array();
+
+			foreach ( $section->lessons as $lesson ) {
+				$lessonState = $this->lessonPublicationState( $lesson->id, false );
+				if ( 'published' !== $lessonState && 'draft' !== $lessonState ) {
+					continue;
+				}
+
+				$quizzes   = $this->editorQuizzesOutlineForLesson( $lesson->id );
+				$lessons[] = array(
+					'id'         => $lesson->id,
+					'title'      => $lesson->title,
+					'meta'       => '',
+					'accessible' => true,
+					'isDraft'    => 'draft' === $lessonState,
+					'quizzes'    => $quizzes,
+				);
+			}
+
+			if ( 0 === $section->id && array() === $lessons ) {
+				continue;
+			}
+
+			$outline[] = array(
+				'id'      => $section->id,
+				'title'   => $section->title,
+				'meta'    => '',
+				'lessons' => $lessons,
+			);
+		}
+
+		return $outline;
+	}
+
+	/**
+	 * @return list<array<string, mixed>>
+	 */
+	private function editorQuizzesOutlineForLesson( int $lessonId ): array {
+		if ( null === $this->quizRepository || $lessonId <= 0 ) {
+			return array();
+		}
+
+		$quizzes = array();
+		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, false ) as $quiz ) {
+			$quizState = $this->quizPublicationState( $quiz->id );
+			if ( 'published' !== $quizState && 'draft' !== $quizState ) {
+				continue;
+			}
+
+			$questions = array();
+			foreach ( $this->quizRepository->findQuestionsByQuizId( $quiz->id, false ) as $question ) {
+				$questionState = $this->quizRepository->questionPublicationState( $question->id );
+				if ( 'published' !== $questionState && 'draft' !== $questionState ) {
+					continue;
+				}
+				$text = trim( wp_strip_all_tags( (string) $question->prompt ) );
+				if ( '' === $text ) {
+					$text = \MintLMS\Infrastructure\PostType\PostTypes::questionContentsTitle( $question->id, $question->prompt );
+				}
+				if ( '' === trim( $text ) ) {
+					$text = 'Untitled question';
+				}
+				$questions[] = array(
+					'id'   => $question->id,
+					'text' => $text,
+				);
+			}
+
+			$quizzes[] = array(
+				'id'        => $quiz->id,
+				'title'     => '' !== trim( $quiz->title ) ? $quiz->title : 'Quiz',
+				'meta'      => '',
+				'isDraft'   => 'draft' === $quizState,
+				'questions' => $questions,
+			);
+		}
+
+		return $quizzes;
 	}
 
 	/**

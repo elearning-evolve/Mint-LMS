@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
 
 use MintLMS\Application\Student\Dto\StudentCourseOverviewDto;
+use MintLMS\Frontend\StudentCopy;
 
 /** @var StudentCourseOverviewDto $overview */
 $overview      = $overview;
@@ -36,6 +37,12 @@ $outline = isset( $contentOutline ) && is_array( $contentOutline )
 	? $contentOutline
 	: ( is_array( $overview->contentOutline ) ? $overview->contentOutline : array() );
 
+$editorOutline = isset( $editorOutline ) && is_array( $editorOutline )
+	? $editorOutline
+	: array();
+
+$tableOutline = $overview->canEditCourse ? $editorOutline : $outline;
+
 $lessonPlayerUrls = array();
 $group_count      = 0;
 $lesson_count     = 0;
@@ -52,6 +59,36 @@ foreach ( $outline as $section ) {
 			$playerUrl
 		);
 		$quiz_count += count( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() );
+	}
+}
+
+if ( $overview->canEditCourse ) {
+	foreach ( $tableOutline as $section ) {
+		foreach ( is_array( $section['lessons'] ?? null ) ? $section['lessons'] : array() as $lesson ) {
+			$lessonId = (int) ( $lesson['id'] ?? 0 );
+			if ( $lessonId <= 0 ) {
+				continue;
+			}
+			if ( ! empty( $lesson['isDraft'] ) ) {
+				$lessonPlayerUrls[ $lessonId ] = add_query_arg(
+					array(
+						'mint_preview'   => 'lesson',
+						'mint_lesson'    => (string) $lessonId,
+						'mint_course'    => (string) $overview->courseId,
+						'mintlms_course' => (string) $overview->courseId,
+					),
+					$playerUrl
+				);
+			} elseif ( ! isset( $lessonPlayerUrls[ $lessonId ] ) ) {
+				$lessonPlayerUrls[ $lessonId ] = add_query_arg(
+					array(
+						'mint_course' => (string) $overview->courseId,
+						'mint_lesson' => (string) $lessonId,
+					),
+					$playerUrl
+				);
+			}
+		}
 	}
 }
 
@@ -234,33 +271,21 @@ $overview_alpine = array(
 
 		<?php if ( $showEditorDrafts ) : ?>
 			<div class="course-tip show" role="status">
-				<?php
-				echo esc_html(
-					sprintf(
-						/* translators: 1: draft lesson count, 2: draft quiz count */
-						__( 'This course has %1$d draft lessons and %2$d draft quizzes. Students will see them after you publish them.', 'mint-lms' ),
-						$overview->draftLessonCount,
-						$overview->draftQuizCount
-					)
-				);
-				?>
-				<?php if ( '' !== $previewDraftsUrl ) : ?>
-					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Preview drafts', 'mint-lms' ); ?></a>
-				<?php endif; ?>
+				<?php echo esc_html( StudentCopy::editorDraftNotice( $overview->draftLessonCount, $overview->draftQuizCount ) ); ?>
 			</div>
 		<?php endif; ?>
 
 		<?php if ( ! $overview->curriculumVisible ) : ?>
 			<div class="course-tip show" role="status"><?php esc_html_e( 'Enroll to see the lessons in this course.', 'mint-lms' ); ?></div>
-		<?php elseif ( array() === $outline && ! $showEditorDrafts ) : ?>
+		<?php elseif ( array() === $tableOutline && ! $showEditorDrafts ) : ?>
 			<div class="course-tip show" role="status"><?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?></div>
-		<?php elseif ( array() !== $outline ) : ?>
+		<?php elseif ( array() !== $tableOutline ) : ?>
 			<div class="course-tip" id="courseTip" role="status" :class="{ 'show': tipVisible }" x-html="tipHtml"></div>
 			<div class="content-box" id="courseTree">
 				<?php
 				$gi         = 0;
 				$global_li  = 0;
-				foreach ( $outline as $section ) :
+				foreach ( $tableOutline as $section ) :
 					++$gi;
 					$sectionId    = (int) ( $section['id'] ?? 0 );
 					$sectionKey   = 'sec-' . $sectionId;
@@ -316,8 +341,25 @@ $overview_alpine = array(
 								foreach ( $quizzes as $quiz_row ) {
 									$q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
 								}
-								$locked_tip = __( 'Complete the previous lesson first', 'mint-lms' );
-								$open_js    = wp_json_encode( $lessonUrl );
+								$locked_tip       = __( 'Complete the previous lesson first', 'mint-lms' );
+								$open_js          = wp_json_encode( $lessonUrl );
+								$lessonDraft      = $overview->canEditCourse && ! empty( $lesson['isDraft'] );
+								$editorQuizzes    = $overview->canEditCourse;
+								$publishedQuizzes = array();
+								$draftQuizzes     = array();
+								if ( $editorQuizzes ) {
+									foreach ( $quizzes as $quiz_row ) {
+										if ( ! empty( $quiz_row['isDraft'] ) ) {
+											$draftQuizzes[] = $quiz_row;
+										} else {
+											$publishedQuizzes[] = $quiz_row;
+										}
+									}
+								}
+								$published_q_count = 0;
+								foreach ( $publishedQuizzes as $quiz_row ) {
+									$published_q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
+								}
 								?>
 								<li
 									class="ov-row<?php echo $accessible ? '' : ' locked'; ?>"
@@ -338,7 +380,69 @@ $overview_alpine = array(
 								>
 									<span class="ov-i"><?php echo esc_html( (string) $global_li ); ?></span>
 									<span class="ov-t"><?php echo esc_html( $lessonTitle ); ?></span>
-									<?php if ( array() !== $quizzes ) : ?>
+									<?php if ( $lessonDraft ) : ?>
+										<span class="ov-q mint-course-overview__draft"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+									<?php endif; ?>
+									<?php if ( $editorQuizzes && array() !== $publishedQuizzes ) : ?>
+										<span class="ov-q"<?php echo $accessible ? '' : ' data-tip="' . esc_attr( $locked_tip ) . '"'; ?>>
+											<?php
+											if ( $published_q_count > 0 ) {
+												printf(
+													/* translators: %d: question count */
+													esc_html( _n( '%d question, Quiz', '%d questions, Quiz', $published_q_count, 'mint-lms' ) ),
+													(int) $published_q_count
+												);
+											} else {
+												esc_html_e( 'Quiz', 'mint-lms' );
+											}
+											?>
+										</span>
+									<?php endif; ?>
+									<?php if ( $editorQuizzes ) : ?>
+										<?php foreach ( $draftQuizzes as $quiz ) : ?>
+											<?php
+											$quizId     = (int) ( $quiz['id'] ?? 0 );
+											$quizQCount = count( is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array() );
+											$quizUrl    = '';
+											if ( $quizId > 0 ) {
+												$quizUrl = add_query_arg(
+													array(
+														'mint_preview'   => 'quiz',
+														'mint_quiz'      => (string) $quizId,
+														'mint_lesson'    => (string) $lessonId,
+														'mint_course'    => (string) $overview->courseId,
+														'mintlms_course' => (string) $overview->courseId,
+													),
+													$playerUrl
+												);
+											}
+											$quiz_js = '' !== $quizUrl ? wp_json_encode( $quizUrl ) : '';
+											?>
+											<span
+												class="ov-q mint-course-overview__quiz-link"
+												<?php echo $accessible ? '' : ' data-tip="' . esc_attr( $locked_tip ) . '"'; ?>
+												<?php if ( $accessible && $canOpenLessons && '' !== $quiz_js ) : ?>
+													role="link"
+													tabindex="0"
+													@click.stop="window.location.href=<?php echo esc_attr( (string) $quiz_js ); ?>"
+													@keydown.enter.stop="window.location.href=<?php echo esc_attr( (string) $quiz_js ); ?>"
+												<?php endif; ?>
+											>
+												<?php
+												if ( $quizQCount > 0 ) {
+													printf(
+														/* translators: %d: question count */
+														esc_html( _n( '%d question, Quiz', '%d questions, Quiz', $quizQCount, 'mint-lms' ) ),
+														(int) $quizQCount
+													);
+												} else {
+													esc_html_e( 'Quiz', 'mint-lms' );
+												}
+												?>
+											</span>
+											<span class="ov-q mint-course-overview__draft"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+										<?php endforeach; ?>
+									<?php elseif ( array() !== $quizzes ) : ?>
 										<span class="ov-q"<?php echo $accessible ? '' : ' data-tip="' . esc_attr( $locked_tip ) . '"'; ?>>
 											<?php
 											if ( $q_count > 0 ) {

@@ -107,21 +107,29 @@ final class StudentCopy {
 						$title = __( 'Quiz', 'mint-lms' );
 					}
 
-					$quizzes[] = array(
+					$quizRow = array(
 						'id'        => (int) ( $quiz['id'] ?? 0 ),
 						'title'     => $title,
 						'meta'      => self::questionsMeta( count( $questions ) ),
 						'questions' => $questions,
 					);
+					if ( array_key_exists( 'isDraft', $quiz ) ) {
+						$quizRow['isDraft'] = ! empty( $quiz['isDraft'] );
+					}
+					$quizzes[] = $quizRow;
 				}
 
-				$lessons[] = array(
+				$lessonRow = array(
 					'id'         => (int) ( $lesson['id'] ?? 0 ),
 					'title'      => (string) ( $lesson['title'] ?? '' ),
 					'meta'       => self::quizzesMeta( count( $quizzes ) ),
 					'accessible' => ! empty( $lesson['accessible'] ),
 					'quizzes'    => $quizzes,
 				);
+				if ( array_key_exists( 'isDraft', $lesson ) ) {
+					$lessonRow['isDraft'] = ! empty( $lesson['isDraft'] );
+				}
+				$lessons[] = $lessonRow;
 			}
 
 			$localized[] = array(
@@ -161,6 +169,36 @@ final class StudentCopy {
 			__( '%d quizzes', 'mint-lms' ),
 			$count
 		);
+	}
+
+	/**
+	 * Editor draft notice. Omits a lessons or quizzes clause when that count is 0.
+	 */
+	public static function editorDraftNotice( int $draftLessons, int $draftQuizzes ): string {
+		$parts = array();
+
+		if ( $draftLessons > 0 ) {
+			$parts[] = sprintf(
+				/* translators: %d: draft lesson count */
+				_n( '%d draft lesson', '%d draft lessons', $draftLessons, 'mint-lms' ),
+				$draftLessons
+			);
+		}
+
+		if ( $draftQuizzes > 0 ) {
+			$parts[] = sprintf(
+				/* translators: %d: draft quiz count */
+				_n( '%d draft quiz', '%d draft quizzes', $draftQuizzes, 'mint-lms' ),
+				$draftQuizzes
+			);
+		}
+
+		$suffix = __( 'Students will see them after you publish them.', 'mint-lms' );
+		if ( array() === $parts ) {
+			return $suffix;
+		}
+
+		return implode( ' and ', $parts ) . '. ' . $suffix;
 	}
 
 	public static function questionsMeta( int $count ): string {

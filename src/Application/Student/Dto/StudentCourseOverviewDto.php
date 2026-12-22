@@ -29,6 +29,7 @@ final readonly class StudentCourseOverviewDto {
 	 *     }>
 	 *   }>
 	 * }> $contentOutline
+	 * @param list<array<string, mixed>> $editorContentOutline Editor table outline with draft flags. Empty for non-editors.
 	 */
 	public function __construct(
 		public int $courseId,
@@ -59,6 +60,7 @@ final readonly class StudentCourseOverviewDto {
 		public int $publishedLessonCount = 0,
 		public int $publishedQuizCount = 0,
 		public int $previewDraftLessonId = 0,
+		public array $editorContentOutline = array(),
 	) {
 	}
 
@@ -95,6 +97,7 @@ final readonly class StudentCourseOverviewDto {
 			'publishedLessonCount' => $this->publishedLessonCount,
 			'publishedQuizCount'   => $this->publishedQuizCount,
 			'previewDraftLessonId' => $this->previewDraftLessonId,
+			'editorContentOutline' => $this->editorContentOutline,
 		);
 	}
 }
