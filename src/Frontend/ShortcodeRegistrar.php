@@ -759,6 +759,7 @@ final class ShortcodeRegistrar {
 					'previewDraftsUrl' => $overview->previewDraftLessonId > 0
 						? $this->previewLessonUrl( $courseId, $overview->previewDraftLessonId )
 						: '',
+					'expandAll'        => StudentCopy::courseContentExpandAll(),
 				)
 			)
 		);

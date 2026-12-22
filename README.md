@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.128  
+**Stable tag:** 1.1.129  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.129
+
+- Course content table: each lesson expands to show its quizzes, with Expand all / Collapse all; works with or without lesson groups.
+- Editors see one Draft tag per draft lesson or quiz.
 
 ### 1.1.128
 

@@ -127,31 +127,45 @@ final class LayerBoundaryTest extends TestCase
     }
 
     /**
-     * Fully qualified Infrastructure references in Application.
-     * Existing allowlist covers older call sites; new code must not add more.
+     * Fully qualified Infrastructure references in Application, counted per file.
+     * A file may not exceed its baseline, and a new file may not appear.
      *
-     * @var list<string>
+     * @var array<string, int>
      */
-    private const KNOWN_APPLICATION_INFRA_FQCN = [
-        'StudentExperienceService.php references \\MintLMS\\Infrastructure\\',
-        'LessonService.php references \\MintLMS\\Infrastructure\\',
+    private const KNOWN_APPLICATION_INFRA_FQCN_COUNTS = [
+        'StudentExperienceService.php' => 2,
+        'LessonService.php'            => 2,
     ];
 
-    /** Application must not reference Infrastructure by fully qualified name (beyond allowlist). */
+    /** Application must not add fully qualified Infrastructure references beyond the count baseline. */
     public function test_application_does_not_reference_infrastructure_fqcn(): void
     {
         $violations = [];
 
         foreach ($this->phpFilesIn(__DIR__ . '/../../src/Application') as $file) {
             $contents = file_get_contents($file);
-            if (is_string($contents) && str_contains($contents, '\\MintLMS\\Infrastructure\\')) {
-                $violations[] = basename($file) . ' references \\MintLMS\\Infrastructure\\';
+            if (!is_string($contents)) {
+                continue;
+            }
+
+            $count = substr_count($contents, '\\MintLMS\\Infrastructure\\');
+            if (0 === $count) {
+                continue;
+            }
+
+            $basename = basename($file);
+            $baseline = self::KNOWN_APPLICATION_INFRA_FQCN_COUNTS[$basename] ?? 0;
+            if ($count > $baseline) {
+                $violations[] = sprintf(
+                    '%s has %d \\MintLMS\\Infrastructure\\ references; baseline is %d',
+                    $basename,
+                    $count,
+                    $baseline
+                );
             }
         }
 
-        $new = array_values(array_diff($violations, self::KNOWN_APPLICATION_INFRA_FQCN));
-
-        $this->assertSame([], $new, implode("\n", $new));
+        $this->assertSame([], $violations, implode("\n", $violations));
     }
 
     /** Application must not depend on Infrastructure or Http (beyond allowlist). */

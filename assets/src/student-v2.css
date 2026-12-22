@@ -335,6 +335,32 @@
   #mint-lms-root.mint-lms-student .course-tip b{ color: #0F0E1A; }
   #mint-lms-root.mint-lms-student .ov-row.locked{ cursor: not-allowed; opacity: .55; }
   #mint-lms-root.mint-lms-student .ov-row.locked:hover{ background: none; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__toolbar{ display: flex; justify-content: flex-end; margin: 0 0 10px; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__expand-all{ border: 0; background: none; padding: 0; font-family: inherit; font-size: 13px; font-weight: 700; color: #33334A; text-decoration: underline; cursor: pointer; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__expand-all:hover{ color: #0F0E1A; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__expand-all:focus-visible{ outline: 2px solid #98FBCB; outline-offset: 2px; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson{ list-style: none; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson > .ov-row{ cursor: default; flex-wrap: wrap; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson-title,
+  #mint-lms-root.mint-lms-student .mint-course-overview__quiz-title{ border: 0; background: none; padding: 0; font-family: inherit; text-align: left; cursor: pointer; color: inherit; text-decoration: none; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson-title:focus-visible,
+  #mint-lms-root.mint-lms-student .mint-course-overview__quiz-title:focus-visible,
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson-toggle:focus-visible{ outline: 2px solid #98FBCB; outline-offset: 2px; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson-toggle{ cursor: pointer; font-family: inherit; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson-toggle:hover{ background: #98FBCB; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson.open .mint-course-overview__lesson-toggle svg{ transform: rotate(180deg); }
+  #mint-lms-root.mint-lms-student .mint-course-overview__quiz-list{ display: none; list-style: none; margin: 0 0 6px; padding: 0 0 0 38px; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__lesson.open .mint-course-overview__quiz-list{ display: block; animation: kin .25s ease both; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__quiz-row{ background: #F3FFFA; margin-top: 4px; cursor: default; flex-wrap: wrap; }
+  #mint-lms-root.mint-lms-student .mint-course-overview__quiz-row .ov-t{ font-weight: 600; font-size: 14px; }
+  @media (max-width: 360px) {
+    #mint-lms-root.mint-lms-student .ov-row,
+    #mint-lms-root.mint-lms-student .mint-course-overview__quiz-row{ align-items: flex-start; }
+    #mint-lms-root.mint-lms-student .ov-t{ white-space: normal; overflow: visible; text-overflow: unset; }
+    #mint-lms-root.mint-lms-student .ov-q,
+    #mint-lms-root.mint-lms-student .ov-q.mint-course-overview__draft{ white-space: normal; }
+    #mint-lms-root.mint-lms-student .mint-course-overview__quiz-list{ padding-left: 18px; }
+  }
   #mint-lms-root.mint-lms-student .tipbox{ position: fixed; z-index: 999; background: #E3FAF6; border: 1px solid #98FBCB; color: #0F0E1A; font-size: 12px; font-weight: 600; padding: 8px 12px; border-radius: 10px; pointer-events: none; opacity: 0; transform: translateY(4px); transition: opacity .15s ease, transform .15s ease; box-shadow: 0 10px 24px -12px rgba(15,14,26,.6); white-space: nowrap; }
   #mint-lms-root.mint-lms-student .tipbox.show{ opacity: 1; transform: none; }
 

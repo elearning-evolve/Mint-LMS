@@ -517,7 +517,7 @@ final class StudentExperienceService {
 			$authorName,
 			$lastActivityLabel,
 			$studentPreview,
-			$showCurriculum ? $this->buildContentOutline( $structure, $userId, false, $canBrowse ) : array(),
+			$showCurriculum ? $this->buildStudentCourseContentOutline( $structure, $canBrowse ) : array(),
 			$showCurriculum,
 			$canEdit,
 			$canEdit && $publication['hasDraftContent'],
@@ -1694,6 +1694,83 @@ final class StudentExperienceService {
 	}
 
 	/**
+	 * Published course-overview outline: every visible lesson includes its published quizzes.
+	 *
+	 * Guests and learners see published quizzes only. Draft flags stay on the editor outline.
+	 *
+	 * @return list<array<string, mixed>>
+	 */
+	private function buildStudentCourseContentOutline( CourseStructureDto $structure, bool $canBrowseContent ): array {
+		if ( null === $this->quizRepository ) {
+			return $this->buildContentOutline( $structure, 0, false, $canBrowseContent );
+		}
+
+		$lessonIds = array();
+		foreach ( $structure->sections as $section ) {
+			foreach ( $section->lessons as $lesson ) {
+				$lessonIds[] = $lesson->id;
+			}
+		}
+
+		$quizzesByLesson = $this->quizRepository->outlineQuizzesByLessonIds( $lessonIds );
+		$quizIds         = array();
+		foreach ( $quizzesByLesson as $quizzes ) {
+			foreach ( $quizzes as $quiz ) {
+				if ( 'published' === (string) ( $quiz['state'] ?? '' ) ) {
+					$quizIds[] = (int) ( $quiz['id'] ?? 0 );
+				}
+			}
+		}
+
+		$questionCounts = array();
+		if ( array() !== $quizIds ) {
+			$questionCounts = $this->quizRepository->questionCountsByQuizIds( $quizIds );
+		}
+
+		$outline = array();
+		foreach ( $structure->sections as $section ) {
+			$lessons = array();
+
+			foreach ( $section->lessons as $lesson ) {
+				$quizzes = array();
+				foreach ( $quizzesByLesson[ $lesson->id ] ?? array() as $quiz ) {
+					if ( 'published' !== (string) ( $quiz['state'] ?? '' ) ) {
+						continue;
+					}
+
+					$quizId         = (int) ( $quiz['id'] ?? 0 );
+					$publishedCount = (int) ( $questionCounts[ $quizId ]['published'] ?? 0 );
+					$quizzes[]      = array(
+						'id'            => $quizId,
+						'title'         => (string) ( $quiz['title'] ?? '' ),
+						'meta'          => '',
+						'questionCount' => $publishedCount,
+						'questions'     => array(),
+					);
+				}
+
+				$accessible = ! $lesson->isDripLocked && ( $canBrowseContent || $lesson->isPreview );
+				$lessons[]  = array(
+					'id'         => $lesson->id,
+					'title'      => $lesson->title,
+					'meta'       => '',
+					'accessible' => $accessible,
+					'quizzes'    => $quizzes,
+				);
+			}
+
+			$outline[] = array(
+				'id'      => $section->id,
+				'title'   => $section->title,
+				'meta'    => '',
+				'lessons' => $lessons,
+			);
+		}
+
+		return $outline;
+	}
+
+	/**
 	 * Nested Section → Lesson → Quiz → Question outline for the S3 course overview.
 	 *
 	 * @return list<array<string, mixed>>
@@ -1776,12 +1853,13 @@ final class StudentExperienceService {
 					$publishedCount = (int) ( $batch['questionCounts'][ $quizId ]['published'] ?? 0 );
 					$draftCount     = (int) ( $batch['questionCounts'][ $quizId ]['draft'] ?? 0 );
 					$quizzes[]      = array(
-						'id'            => $quizId,
-						'title'         => (string) ( $quiz['title'] ?? '' ),
-						'meta'          => '',
-						'isDraft'       => 'draft' === $quizState,
-						'questionCount' => $publishedCount + $draftCount,
-						'questions'     => array(),
+						'id'                 => $quizId,
+						'title'              => (string) ( $quiz['title'] ?? '' ),
+						'meta'               => '',
+						'isDraft'            => 'draft' === $quizState,
+						'questionCount'      => $publishedCount + $draftCount,
+						'draftQuestionCount' => $draftCount,
+						'questions'          => array(),
 					);
 				}
 

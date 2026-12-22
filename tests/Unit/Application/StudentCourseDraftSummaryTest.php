@@ -226,6 +226,7 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertTrue($overview->editorContentOutline[0]['lessons'][0]['isDraft']);
         $this->assertSame(301, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['id']);
         $this->assertTrue($overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['isDraft']);
+        $this->assertArrayHasKey('draftQuestionCount', $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]);
     }
 
     public function test_student_overview_hides_draft_fields_and_keeps_published_outline(): void
@@ -269,6 +270,10 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertSame(201, $overview->contentOutline[0]['lessons'][0]['id']);
         $this->assertSame([], $overview->editorContentOutline);
         $this->assertArrayNotHasKey('isDraft', $overview->contentOutline[0]['lessons'][0]);
+        $this->assertCount(1, $overview->contentOutline[0]['lessons'][0]['quizzes']);
+        $this->assertSame(301, $overview->contentOutline[0]['lessons'][0]['quizzes'][0]['id']);
+        $this->assertArrayNotHasKey('isDraft', $overview->contentOutline[0]['lessons'][0]['quizzes'][0]);
+        $this->assertArrayNotHasKey('draftQuestionCount', $overview->contentOutline[0]['lessons'][0]['quizzes'][0]);
     }
 
     public function test_enrolled_learner_does_not_receive_editor_outline(): void
@@ -308,6 +313,55 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertSame([], $overview->editorContentOutline);
         $this->assertSame(201, $overview->contentOutline[0]['lessons'][0]['id']);
         $this->assertArrayNotHasKey('isDraft', $overview->contentOutline[0]['lessons'][0]);
+        $this->assertCount(1, $overview->contentOutline[0]['lessons'][0]['quizzes']);
+        $this->assertSame(301, $overview->contentOutline[0]['lessons'][0]['quizzes'][0]['id']);
+        $this->assertArrayNotHasKey('isDraft', $overview->contentOutline[0]['lessons'][0]['quizzes'][0]);
+    }
+
+    public function test_student_outline_includes_published_quizzes_only(): void
+    {
+        $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
+        $this->authorization->method('canEditCourse')->willReturn(false);
+        $this->progressRepository->method('isUserEnrolled')->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+        $this->stubCourseContent(
+            publishedRows: [
+                $this->row(201, 0),
+            ],
+            allRows: [
+                $this->row(201, 0),
+            ],
+            lessonStates: [
+                201 => 'published',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201), $this->quiz(302, 201)],
+            ],
+            quizStates: [
+                301 => 'published',
+                302 => 'draft',
+            ],
+            questionsByQuiz: [
+                301 => [$this->question(401, 301), $this->question(402, 301)],
+                302 => [$this->question(403, 302)],
+            ],
+            questionStates: [
+                401 => 'published',
+                402 => 'published',
+                403 => 'draft',
+            ],
+        );
+
+        $overview = $this->service()->getCourseOverview(10, 9);
+        $quizzes = $overview->contentOutline[0]['lessons'][0]['quizzes'];
+
+        $this->assertCount(1, $quizzes);
+        $this->assertSame(301, $quizzes[0]['id']);
+        $this->assertSame(2, $quizzes[0]['questionCount']);
+        $this->assertArrayNotHasKey('isDraft', $quizzes[0]);
+        $this->assertArrayNotHasKey('draftQuestionCount', $quizzes[0]);
+        $this->assertSame([], $overview->editorContentOutline);
     }
 
     public function test_editor_outline_keeps_course_order_and_ungrouped_first(): void
@@ -380,7 +434,7 @@ final class StudentCourseDraftSummaryTest extends TestCase
         ]);
         $this->lessonRepository->expects($this->never())->method('publicationState');
 
-        $this->quizRepository->expects($this->once())->method('outlineQuizzesByLessonIds')->willReturn([
+        $this->quizRepository->expects($this->exactly(2))->method('outlineQuizzesByLessonIds')->willReturn([
             201 => [
                 [
                     'id' => 301,
@@ -405,8 +459,10 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $overview = $this->service()->getCourseOverview(10, 7);
 
         $this->assertSame(3, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questionCount']);
+        $this->assertSame(2, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['draftQuestionCount']);
         $this->assertSame([], $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions']);
         $this->assertSame(2, $overview->draftQuestionCount);
+        $this->assertSame([], $overview->contentOutline);
     }
 
     public function test_guest_does_not_receive_editor_draft_notice(): void

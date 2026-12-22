@@ -12,8 +12,16 @@ document.addEventListener('alpine:init', () => {
     lockedTip: config.lockedTip || 'Complete the previous lesson first.',
     // Per-node expand state — section / lesson / quiz each toggle independently.
     open: {},
+    expandKeys: Array.isArray(config.expandKeys) ? config.expandKeys : [],
+    expandAllDefault: !!config.expandAllDefault,
     tipVisible: false,
     tipHtml: '',
+
+    init() {
+      if (this.expandAllDefault) {
+        this.expandAll();
+      }
+    },
 
     isOpen(key) {
       return !!this.open[key];
@@ -22,6 +30,26 @@ document.addEventListener('alpine:init', () => {
     toggle(key) {
       // Immutable update so Alpine always re-renders this one node only.
       this.open = { ...this.open, [key]: !this.open[key] };
+    },
+
+    expandAll() {
+      const next = { ...this.open };
+      this.expandKeys.forEach((key) => {
+        next[key] = true;
+      });
+      this.open = next;
+    },
+
+    collapseAll() {
+      const next = { ...this.open };
+      this.expandKeys.forEach((key) => {
+        next[key] = false;
+      });
+      this.open = next;
+    },
+
+    allOpen() {
+      return this.expandKeys.length > 0 && this.expandKeys.every((key) => !!this.open[key]);
     },
 
     showStartTip() {

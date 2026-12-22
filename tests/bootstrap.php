@@ -15,6 +15,19 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/../vendor/autoload.php';
 
+if ( ! function_exists( 'apply_filters' ) ) {
+	/**
+	 * @param string $hook_name Filter name.
+	 * @param mixed  $value     Unfiltered value.
+	 * @param mixed  ...$args   Extra args.
+	 * @return mixed
+	 */
+	function apply_filters( $hook_name, $value, ...$args ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $hook_name, $args );
+		return $value;
+	}
+}
+
 if ( ! function_exists( 'get_option' ) ) {
 	/**
 	 * @param mixed $default Default value.

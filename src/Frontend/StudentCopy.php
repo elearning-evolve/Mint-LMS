@@ -122,6 +122,9 @@ final class StudentCopy {
 					if ( array_key_exists( 'isDraft', $quiz ) ) {
 						$quizRow['isDraft'] = ! empty( $quiz['isDraft'] );
 					}
+					if ( array_key_exists( 'draftQuestionCount', $quiz ) ) {
+						$quizRow['draftQuestionCount'] = max( 0, (int) $quiz['draftQuestionCount'] );
+					}
 					$quizzes[] = $quizRow;
 				}
 
@@ -178,14 +181,30 @@ final class StudentCopy {
 	}
 
 	/**
+	 * Whether the course content table starts fully expanded.
+	 */
+	public static function courseContentExpandAll(): bool {
+		return (bool) apply_filters( 'mintlms_course_content_expand_all', false );
+	}
+
+	/**
 	 * Editor draft notice. Each combination is one translatable sentence.
 	 */
 	public static function editorDraftNotice( int $draftLessons, int $draftQuizzes, int $draftQuestions = 0 ): string {
 		$hasLessons   = $draftLessons > 0;
 		$hasQuizzes   = $draftQuizzes > 0;
 		$hasQuestions = $draftQuestions > 0;
+		$totalDrafts  = max( 0, $draftLessons ) + max( 0, $draftQuizzes ) + max( 0, $draftQuestions );
 
 		if ( $hasLessons && ! $hasQuizzes && ! $hasQuestions ) {
+			if ( 1 === $totalDrafts ) {
+				return sprintf(
+					/* translators: %d: draft lesson count */
+					__( '%d draft lesson. Students will see it after you publish it.', 'mint-lms' ),
+					$draftLessons
+				);
+			}
+
 			return sprintf(
 				/* translators: %d: draft lesson count */
 				_n(
@@ -199,6 +218,14 @@ final class StudentCopy {
 		}
 
 		if ( ! $hasLessons && $hasQuizzes && ! $hasQuestions ) {
+			if ( 1 === $totalDrafts ) {
+				return sprintf(
+					/* translators: %d: draft quiz count */
+					__( '%d draft quiz. Students will see it after you publish it.', 'mint-lms' ),
+					$draftQuizzes
+				);
+			}
+
 			return sprintf(
 				/* translators: %d: draft quiz count */
 				_n(
@@ -212,6 +239,14 @@ final class StudentCopy {
 		}
 
 		if ( ! $hasLessons && ! $hasQuizzes && $hasQuestions ) {
+			if ( 1 === $totalDrafts ) {
+				return sprintf(
+					/* translators: %d: draft question count */
+					__( '%d draft question. Students will see it after you publish it.', 'mint-lms' ),
+					$draftQuestions
+				);
+			}
+
 			return sprintf(
 				/* translators: %d: draft question count */
 				_n(
