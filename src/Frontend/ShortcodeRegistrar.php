@@ -757,7 +757,7 @@ final class ShortcodeRegistrar {
 					'purchaseUrl'      => $purchaseUrl,
 					'productPrice'     => $productPrice,
 					'previewDraftsUrl' => $overview->previewDraftLessonId > 0
-						? $this->previewLessonUrl( $courseId, $overview->previewDraftLessonId )
+						? $this->draftPreviewPlayerUrl( $courseId, $overview->previewDraftLessonId )
 						: '',
 					'expandAll'        => StudentCopy::courseContentExpandAll(),
 				)
@@ -832,6 +832,11 @@ final class ShortcodeRegistrar {
 				);
 			}
 
+			$draftPreview = $this->wantsDraftPreview( $courseId, $userId );
+			if ( $lessonId <= 0 && $draftPreview && $overview->previewDraftLessonId > 0 ) {
+				$lessonId = $overview->previewDraftLessonId;
+			}
+
 			if ( $lessonId <= 0 ) {
 				return $this->wrap(
 					$this->emptyCoursePlayer( $overview )
@@ -842,9 +847,10 @@ final class ShortcodeRegistrar {
 		$settings = $this->settings();
 
 		$preferredQuizId = $this->queryInt( 'mint_quiz' );
+		$draftPreview    = $this->wantsDraftPreview( $courseId, $userId );
 
 		try {
-			$context = $this->studentExperience->getPlayerContext( $courseId, $lessonId, $userId, $preferredQuizId );
+			$context = $this->studentExperience->getPlayerContext( $courseId, $lessonId, $userId, $preferredQuizId, $draftPreview );
 		} catch ( NotFoundException $exception ) {
 			return $this->wrap(
 				$this->errorMessage( __( 'Lesson not found.', 'mint-lms' ) )
@@ -860,7 +866,7 @@ final class ShortcodeRegistrar {
 			);
 		}
 
-		if ( $context->isCourseComplete ) {
+		if ( $context->isCourseComplete && empty( $context->isDraftPreview ) ) {
 			$certificateUrl = null;
 
 			if ( null !== $this->certificateService && $userId > 0 && $this->certificateService->isEligible( $userId, $courseId ) ) {
@@ -895,7 +901,9 @@ final class ShortcodeRegistrar {
 		}
 
 		$attachmentUrl  = $this->attachmentUrl( $context->currentLesson->attachmentId );
-		$lessonUrl      = fn( int $id ): string => $this->lessonUrl( $courseId, $id );
+		$lessonUrl      = fn( int $id ): string => $draftPreview
+			? $this->draftPreviewPlayerUrl( $courseId, $id )
+			: $this->lessonUrl( $courseId, $id );
 		$lessonSettings = $this->lessonPlayerSettings( (int) $context->currentLesson->id );
 
 		return $this->wrap(
@@ -1045,7 +1053,7 @@ final class ShortcodeRegistrar {
 
 	private function emptyCoursePlayer( \MintLMS\Application\Student\Dto\StudentCourseOverviewDto $overview ): string {
 		$previewUrl = $overview->previewDraftLessonId > 0
-			? $this->previewLessonUrl( $overview->courseId, $overview->previewDraftLessonId )
+			? $this->draftPreviewPlayerUrl( $overview->courseId, $overview->previewDraftLessonId )
 			: '';
 
 		return $this->templateLoader->render(
@@ -1206,6 +1214,33 @@ final class ShortcodeRegistrar {
 			),
 			$base
 		);
+	}
+
+	private function wantsDraftPreview( int $courseId, int $userId ): bool {
+		$requested = isset( $_GET['mint_draft_preview'] ) ? sanitize_key( (string) wp_unslash( $_GET['mint_draft_preview'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		if ( '1' !== $requested && 'true' !== $requested ) {
+			return false;
+		}
+
+		return $this->studentExperience->isEditorPreviewing( $courseId, $userId );
+	}
+
+	private function draftPreviewPlayerUrl( int $courseId, int $lessonId, int $quizId = 0 ): string {
+		$args = array(
+			'mint_course'        => (string) $courseId,
+			'mint_lesson'        => (string) $lessonId,
+			'mint_draft_preview' => '1',
+		);
+		if ( $courseId > 0 ) {
+			$args['mintlms_course'] = (string) $courseId;
+		}
+		if ( $quizId > 0 ) {
+			$args['mint_quiz']  = (string) $quizId;
+			$args['mint_focus'] = 'quiz';
+		}
+
+		return add_query_arg( $args, $this->settings()->resolvePlayerUrl( '' ) );
 	}
 
 	private function previewLessonUrl( int $courseId, int $lessonId ): string {

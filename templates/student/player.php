@@ -84,6 +84,7 @@ $player_config = array(
 	'orderedLessonIds' => array_map( 'intval', $orderedLessonIds ),
 	'isEnrolled'       => (bool) $context->isEnrolled,
 	'studentPreview'   => ! empty( $context->isStudentPreview ),
+	'draftPreview'     => ! empty( $context->isDraftPreview ),
 	'quizRequired'     => (bool) $context->quizRequired,
 	'hasPassedQuiz'    => (bool) $context->hasPassedQuiz,
 	'quizPhase'        => (bool) $start_quiz_phase,
@@ -98,15 +99,39 @@ $player_config_json = wp_json_encode( $player_config );
 if ( ! is_string( $player_config_json ) ) {
 	$player_config_json = '{}';
 }
+$draft_lesson_ids = array_map( 'intval', is_array( $context->draftLessonIds ) ? $context->draftLessonIds : array() );
+$draft_quiz_ids   = array_map( 'intval', is_array( $context->draftQuizIds ) ? $context->draftQuizIds : array() );
+$lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $lesson->id, $draft_lesson_ids, true );
 ?>
 <div
 	class="lview"
 	x-data="mintCoursePlayer(<?php echo esc_attr( $player_config_json ); ?>)"
 >
-	<?php if ( ! empty( $context->isStudentPreview ) ) : ?>
-		<div class="banner"><span></span><span><?php esc_html_e( 'Student preview', 'mint-lms' ); ?><?php if ( '' !== $leave_url ) : ?> — <a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a><?php endif; ?></span></div>
+	<?php if ( ! empty( $context->isDraftPreview ) ) : ?>
+		<div class="banner">
+			<span></span>
+			<span>
+				<?php esc_html_e( 'Draft preview. Draft items are included and nothing is saved.', 'mint-lms' ); ?>
+				<?php if ( '' !== $leave_url ) : ?>
+					<a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave preview', 'mint-lms' ); ?></a>
+				<?php endif; ?>
+			</span>
+		</div>
+	<?php elseif ( ! empty( $context->isStudentPreview ) ) : ?>
+		<div class="banner">
+			<span></span>
+			<span>
+				<?php esc_html_e( 'Student preview', 'mint-lms' ); ?>
+				<?php if ( '' !== $leave_url ) : ?>
+					— <a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a>
+				<?php endif; ?>
+			</span>
+		</div>
 	<?php elseif ( ! empty( $context->isReviewMode ) ) : ?>
-		<div class="banner"><span></span><span><?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?></span></div>
+		<div class="banner">
+			<span></span>
+			<span><?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?></span>
+		</div>
 	<?php endif; ?>
 
 	<div class="lv-top">
@@ -219,6 +244,7 @@ if ( ! is_string( $player_config_json ) ) {
 							if ( $isCurrent ) {
 								$it_class .= ' on';
 							}
+							$lesson_is_draft_item = ! empty( $context->isDraftPreview ) && in_array( (int) $sectionLesson->id, $draft_lesson_ids, true );
 							?>
 							<li>
 								<?php if ( $accessible ) : ?>
@@ -240,7 +266,12 @@ if ( ! is_string( $player_config_json ) ) {
 										</span>
 										<span class="lv-meta">
 											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
-											<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
+											<span class="lv-sub">
+												<?php echo esc_html( $sub ); ?>
+												<?php if ( $lesson_is_draft_item ) : ?>
+													<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+												<?php endif; ?>
+											</span>
 										</span>
 									</a>
 								<?php else : ?>
@@ -250,7 +281,12 @@ if ( ! is_string( $player_config_json ) ) {
 												<span class="lv-node"><?php echo esc_html( (string) $rail_lesson_n ); ?></span>
 												<span class="lv-meta">
 													<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
-													<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
+													<span class="lv-sub">
+														<?php echo esc_html( $sub ); ?>
+														<?php if ( $lesson_is_draft_item ) : ?>
+															<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+														<?php endif; ?>
+													</span>
 												</span>
 											</a>
 										</template>
@@ -264,7 +300,12 @@ if ( ! is_string( $player_config_json ) ) {
 										<span class="lv-node"><?php echo $lock_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 										<span class="lv-meta">
 											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
-											<span class="lv-sub"><?php echo esc_html( $sub ); ?></span>
+											<span class="lv-sub">
+												<?php echo esc_html( $sub ); ?>
+												<?php if ( $lesson_is_draft_item ) : ?>
+													<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+												<?php endif; ?>
+											</span>
 										</span>
 									</div>
 								<?php endif; ?>
@@ -329,7 +370,12 @@ if ( ! is_string( $player_config_json ) ) {
 					);
 					?>
 				</div>
-				<h2><?php echo esc_html( $lesson->title ); ?></h2>
+				<h2>
+					<?php echo esc_html( $lesson->title ); ?>
+					<?php if ( $lesson_is_draft ) : ?>
+						<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+					<?php endif; ?>
+				</h2>
 
 				<div class="lv-body" x-show="!quizPhase">
 					<?php if ( $showVideoBefore ) : ?>
@@ -386,13 +432,15 @@ if ( ! is_string( $player_config_json ) ) {
 						x-bind:hidden="!(quizPhase || hasPassedQuiz)"
 					>
 						<?php
-						$quiz          = $context->quiz;
-						$quizRequired  = true;
-						$hasPassedQuiz = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
-						$isEnrolled    = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
-						$isReviewMode  = ! empty( $context->isStudentPreview );
-						$attemptsUsed  = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
-						$quizHeading   = false;
+						$quiz           = $context->quiz;
+						$quizRequired   = true;
+						$hasPassedQuiz  = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
+						$isEnrolled     = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
+						$isReviewMode   = ! empty( $context->isStudentPreview );
+						$attemptsUsed   = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
+						$quizHeading    = false;
+						$quizIsDraft    = ! empty( $context->isDraftPreview ) && in_array( (int) $quiz->id, $draft_quiz_ids, true );
+						$isDraftPreview = ! empty( $context->isDraftPreview );
 						require MINTLMS_PATH . 'templates/student/quiz.php';
 						?>
 					</div>

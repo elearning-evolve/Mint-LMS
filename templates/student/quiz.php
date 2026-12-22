@@ -14,12 +14,14 @@ use MintLMS\Infrastructure\PostType\PostTypes;
 /** @var bool $isEnrolled */
 /** @var bool $isReviewMode */
 /** @var bool $quizHeading */
-$quiz          = $quiz ?? null;
-$quizRequired  = $quizRequired ?? false;
-$hasPassedQuiz = $hasPassedQuiz ?? false;
-$isEnrolled    = $isEnrolled ?? false;
-$isReviewMode  = ! empty( $isReviewMode );
-$quizHeading   = ! isset( $quizHeading ) || (bool) $quizHeading;
+$quiz           = $quiz ?? null;
+$quizRequired   = $quizRequired ?? false;
+$hasPassedQuiz  = $hasPassedQuiz ?? false;
+$isEnrolled     = $isEnrolled ?? false;
+$isReviewMode   = ! empty( $isReviewMode );
+$quizHeading    = ! isset( $quizHeading ) || (bool) $quizHeading;
+$quizIsDraft    = ! empty( $quizIsDraft );
+$isDraftPreview = ! empty( $isDraftPreview );
 
 if ( null === $quiz || ( ! $isEnrolled && ! $isReviewMode ) ) {
 	return;
@@ -49,6 +51,7 @@ $quizBoot       = wp_json_encode(
 		'passPercent'     => (int) $quiz->passPercent,
 		'hasPassed'       => (bool) $hasPassedQuiz,
 		'previewMode'     => (bool) $isReviewMode,
+		'draftPreview'    => ! empty( $isDraftPreview ),
 		'attemptsUsed'    => $attemptsUsed,
 		'focusQuestionId' => (int) ( $focusQuestionId ?? 0 ),
 		'settings'        => array(
@@ -102,10 +105,17 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 	class="mint-lv-quiz"
 	x-data="mintLessonQuiz(<?php echo esc_attr( $quizBoot ); ?>)"
 >
+	<?php if ( $quizIsDraft && ( ! $quizHeading || ! $showQuizTitle ) ) : ?>
+		<p class="mint-lv-quiz__draft"><span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span></p>
+	<?php endif; ?>
+
 	<?php if ( $quizHeading && $showQuizTitle ) : ?>
 		<div class="q-head" style="margin-bottom:12px">
 			<span class="q-chip"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 			<span class="q-name"><?php echo esc_html( $quiz->title ); ?></span>
+			<?php if ( $quizIsDraft ) : ?>
+				<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
+			<?php endif; ?>
 			<?php if ( $questionCount > 0 ) : ?>
 				<span class="q-count"><b><?php echo esc_html( (string) $questionCount ); ?></b></span>
 			<?php endif; ?>

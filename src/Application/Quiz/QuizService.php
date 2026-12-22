@@ -665,7 +665,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	/**
 	 * @param array<string, mixed> $runtimeSettings Optional attempt runtime (e.g. timer attestation).
 	 */
-	public function submitAttempt( int $quizId, SubmitQuizAttemptDto $dto, int $userId, array $runtimeSettings = array() ): QuizAttemptDto {
+	public function submitAttempt( int $quizId, SubmitQuizAttemptDto $dto, int $userId, array $runtimeSettings = array(), bool $draftPreview = false ): QuizAttemptDto {
 		if ( $userId <= 0 ) {
 			throw new ForbiddenException( 'You must be logged in to submit a quiz.' );
 		}
@@ -687,6 +687,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lesson->id );
 		}
+
+		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview );
+		$this->assertSubmittedQuestionsArePublished( $dto->answers );
 
 		if ( array() === $questions ) {
 			throw new ValidationException( 'Validation failed.', array( 'quiz' => 'Quiz has no questions.' ) );
@@ -736,7 +739,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @param array<string, mixed> $settings
 	 * @return array{startedAt:int, deadlineAt:int, remainingSeconds:int, limitSeconds:int}|null
 	 */
-	public function startTimedAttempt( int $quizId, int $userId, array $settings ): ?array {
+	public function startTimedAttempt( int $quizId, int $userId, array $settings, bool $draftPreview = false ): ?array {
 		if ( $userId <= 0 ) {
 			throw new ForbiddenException( 'You must be logged in to start a quiz.' );
 		}
@@ -755,6 +758,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lesson->id );
 		}
+
+		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview );
 
 		// Same retake budget as submitAttempt — exhausted learners must not start a timer.
 		if ( ! empty( $settings['restrictRetakes'] ) ) {
@@ -1390,7 +1395,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	/**
 	 * Authorize essay file upload; controller persists the media attachment.
 	 */
-	public function assertCanUploadEssay( int $quizId, int $questionId, int $userId ): void {
+	public function assertCanUploadEssay( int $quizId, int $questionId, int $userId, bool $draftPreview = false ): void {
 		if ( $userId <= 0 ) {
 			throw new ForbiddenException( 'You must be logged in to upload.' );
 		}
@@ -1414,6 +1419,39 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lesson->id );
+		}
+
+		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview, $questionId );
+	}
+
+	/**
+	 * Learner quiz writes require a published lesson, quiz, and question.
+	 * Draft preview is ignored unless the user can edit the course.
+	 */
+	private function assertLearnerQuizWriteAllowed( int $userId, Quiz $quiz, int $lessonId, bool $draftPreview, int $questionId = 0 ): void {
+		if ( 'published' !== $this->lessonRepository->publicationState( $lessonId )
+			|| 'published' !== $this->quizRepository->quizPublicationState( $quiz->id ) ) {
+			throw new ForbiddenException( 'Draft quizzes cannot save attempts.' );
+		}
+
+		if ( $questionId > 0 && 'published' !== $this->quizRepository->questionPublicationState( $questionId ) ) {
+			throw new ForbiddenException( 'Draft questions cannot save attempts.' );
+		}
+
+		if ( $draftPreview && $this->isCourseEditor( $userId, $quiz ) ) {
+			throw new ForbiddenException( 'Draft preview does not save quiz attempts.' );
+		}
+	}
+
+	/**
+	 * @param array<int, string> $answers Question id => answer.
+	 */
+	private function assertSubmittedQuestionsArePublished( array $answers ): void {
+		foreach ( array_keys( $answers ) as $questionId ) {
+			$questionId = (int) $questionId;
+			if ( $questionId > 0 && 'published' !== $this->quizRepository->questionPublicationState( $questionId ) ) {
+				throw new ForbiddenException( 'Draft questions cannot save attempts.' );
+			}
 		}
 	}
 

@@ -128,7 +128,7 @@ final class ProgressController {
 			$lessonId = (int) $request->get_param( 'id' );
 			$courseId = $this->nullableInt( $request->get_param( 'course_id' ) );
 
-			$result = $this->progressService->completeLesson( $userId, $lessonId, $courseId );
+			$result = $this->progressService->completeLesson( $userId, $lessonId, $courseId, true, $this->wantsDraftPreview( $request ) );
 
 			return ApiResponse::success(
 				array(
@@ -157,7 +157,7 @@ final class ProgressController {
 				return ApiResponse::error( 'forbidden', 'Invalid video watch nonce.', 403 );
 			}
 
-			$result = $this->progressService->markVideoWatched( $userId, $lessonId, $courseId );
+			$result = $this->progressService->markVideoWatched( $userId, $lessonId, $courseId, $this->wantsDraftPreview( $request ) );
 
 			return ApiResponse::success(
 				array(
@@ -181,7 +181,7 @@ final class ProgressController {
 			$lessonId = (int) $request->get_param( 'id' );
 			$courseId = $this->nullableInt( $request->get_param( 'course_id' ) );
 
-			$result = $this->progressService->tryAutoCompleteLesson( $userId, $lessonId, $courseId );
+			$result = $this->progressService->tryAutoCompleteLesson( $userId, $lessonId, $courseId, $this->wantsDraftPreview( $request ) );
 
 			return ApiResponse::success(
 				array(
@@ -204,7 +204,7 @@ final class ProgressController {
 			$lessonId = (int) $request->get_param( 'id' );
 			$courseId = $this->nullableInt( $request->get_param( 'course_id' ) );
 
-			$this->progressService->uncompleteLesson( $userId, $lessonId, $courseId );
+			$this->progressService->uncompleteLesson( $userId, $lessonId, $courseId, $this->wantsDraftPreview( $request ) );
 
 			return ApiResponse::success( null, 204 );
 		} catch ( NotFoundException $exception ) {
@@ -250,6 +250,12 @@ final class ProgressController {
 		} catch ( ForbiddenException $exception ) {
 			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
 		}
+	}
+
+	private function wantsDraftPreview( \WP_REST_Request $request ): bool {
+		$value = $request->get_param( 'mint_draft_preview' );
+
+		return true === $value || 1 === $value || '1' === $value || 'true' === $value;
 	}
 
 	private function nullableInt( mixed $value ): ?int {

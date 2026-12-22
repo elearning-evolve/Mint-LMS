@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.129  
+**Stable tag:** 1.1.130  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,13 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.130
+
+- Preview drafts now opens the course player as a student would see it, with drafts included and nothing saved.
+- Course content table uses the same lesson and quiz cards as Builder Preview; each lesson and quiz expands on its own.
+- Students see question counts only, never question text, on the course page.
+- Progress, quiz attempts and essay uploads are refused on draft lessons, quizzes and questions, and during draft preview (checked on the server).
 
 ### 1.1.129
 

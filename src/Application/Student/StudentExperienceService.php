@@ -52,7 +52,8 @@ final class StudentExperienceService {
 	 *   courseId: int,
 	 *   lessonStates: array<int, string>,
 	 *   quizzesByLesson: array<int, list<array{id: int, lessonId: int, title: string, state: string}>>,
-	 *   questionCounts: array<int, array{published: int, draft: int}>
+	 *   questionCounts: array<int, array{published: int, draft: int}>,
+	 *   questionsByQuiz: array<int, list<array{id: int, text: string, state: string}>>
 	 * }|null
 	 */
 	private ?array $editorContentBatch = null;
@@ -1183,7 +1184,7 @@ final class StudentExperienceService {
 		return $this->quizzesOutlineForLesson( $lessonId, $userId, $isEditorPreview );
 	}
 
-	public function getPlayerContext( int $courseId, int $lessonId, int $userId, int $preferredQuizId = 0 ): StudentPlayerContextDto {
+	public function getPlayerContext( int $courseId, int $lessonId, int $userId, int $preferredQuizId = 0, bool $draftPreview = false ): StudentPlayerContextDto {
 		$course = $this->courseRepository->findById( $courseId );
 
 		if ( null === $course ) {
@@ -1194,13 +1195,14 @@ final class StudentExperienceService {
 			throw new NotFoundException( 'Course not found.' );
 		}
 
-		$canEdit        = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
-		$publicBrowse   = $course->enrollmentType->allowsPublicBrowse();
-		$enrolled       = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
+		$canEdit      = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
+		$draftPreview = $draftPreview && $canEdit;
+		$publicBrowse = $course->enrollmentType->allowsPublicBrowse();
+		$enrolled     = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
 		// Enrolled staff learn for real. Unenrolled editors get a student preview:
 		// published lessons and the same locks, with nothing saved. Builder Preview
 		// (mint_preview) is a separate page and still shows drafts with locks off.
-		$studentPreview = $canEdit && ! $enrolled;
+		$studentPreview = $draftPreview || ( $canEdit && ! $enrolled );
 
 		if ( $enrolled || $studentPreview ) {
 			$this->assertCourseAccessWindow( $course, $userId );
@@ -1210,12 +1212,20 @@ final class StudentExperienceService {
 			$courseId,
 			$enrolled || $studentPreview || $publicBrowse,
 			$userId,
-			false,
-			$enrolled,
-			$studentPreview
+			$draftPreview,
+			$draftPreview ? false : $enrolled,
+			$draftPreview ? false : $studentPreview
 		);
-		$flat      = $this->flattenLessons( $structure );
-		$current   = $this->findLessonInStructure( $structure, $lessonId );
+		$draftLessonIds = array();
+		$draftQuizIds   = array();
+		if ( $draftPreview ) {
+			$annotated      = $this->annotateDraftPreviewStructure( $structure, $courseId );
+			$structure      = $annotated['structure'];
+			$draftLessonIds = $annotated['draftLessonIds'];
+			$draftQuizIds   = $annotated['draftQuizIds'];
+		}
+		$flat    = $this->flattenLessons( $structure );
+		$current = $this->findLessonInStructure( $structure, $lessonId );
 
 		if ( null === $current ) {
 			throw new NotFoundException( 'Lesson not found.' );
@@ -1227,7 +1237,7 @@ final class StudentExperienceService {
 			throw $exception;
 		}
 
-		if ( $current->isDripLocked ) {
+		if ( ! $draftPreview && $current->isDripLocked ) {
 			// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Plain-text drip/progression copy; stripped below before reaching clients.
 			$message   = preg_replace(
 				'/[\r\n\t\x00-\x08\x0B\x0C\x0E-\x1F<>]/',
@@ -1254,7 +1264,7 @@ final class StudentExperienceService {
 		$completedLessonIds = array();
 		$isCurrentComplete  = false;
 
-		if ( $enrolled ) {
+		if ( $enrolled && ! $draftPreview ) {
 			$summary = $this->progressRepository->getSummary( $userId, $courseId );
 
 			if ( null !== $summary ) {
@@ -1274,8 +1284,8 @@ final class StudentExperienceService {
 		$quizAttemptsUsed = 0;
 
 		if ( null !== $this->quizService && $userId > 0 ) {
-			// Same published quizzes as a student. Builder preview passes editorReview separately.
-			$quizDtos      = $this->quizService->listByLessonId( $lessonId, $userId, true, false );
+			// Same published quizzes as a student. Draft preview includes drafts.
+			$quizDtos      = $this->quizService->listByLessonId( $lessonId, $userId, true, $draftPreview );
 			$withQuestions = array();
 			foreach ( $quizDtos as $quizDto ) {
 				if ( array() !== $quizDto->questions ) {
@@ -1284,11 +1294,13 @@ final class StudentExperienceService {
 			}
 
 			if ( array() !== $withQuestions ) {
-				$selected         = $this->selectPlayerQuiz( $withQuestions, $preferredQuizId, $userId, false );
-				$quiz             = $selected;
-				$quizRequired     = true;
-				$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
-				$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
+				$selected     = $this->selectPlayerQuiz( $withQuestions, $preferredQuizId, $userId, $draftPreview );
+				$quiz         = $selected;
+				$quizRequired = true;
+				if ( ! $draftPreview ) {
+					$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
+					$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
+				}
 			}
 		}
 
@@ -1307,10 +1319,13 @@ final class StudentExperienceService {
 			$quiz,
 			$quizRequired,
 			$hasPassedQuiz,
-			$course->settings->studentComplete && $enrolled,
-			false,
+			$course->settings->studentComplete && $enrolled && ! $draftPreview,
+			$draftPreview,
 			$quizAttemptsUsed,
 			$studentPreview,
+			$draftPreview,
+			$draftLessonIds,
+			$draftQuizIds,
 		);
 	}
 
@@ -1435,6 +1450,102 @@ final class StudentExperienceService {
 			$exception->forReason( ForbiddenException::REASON_EXPIRED );
 			throw $exception;
 		}
+	}
+
+	/**
+	 * Mark draft lessons/quizzes and treat draft quizzes as player quizzes.
+	 *
+	 * @return array{structure: CourseStructureDto, draftLessonIds: list<int>, draftQuizIds: list<int>}
+	 */
+	private function annotateDraftPreviewStructure( CourseStructureDto $structure, int $courseId ): array {
+		$lessonIds = array();
+		foreach ( $structure->sections as $section ) {
+			foreach ( $section->lessons as $lesson ) {
+				$lessonIds[] = $lesson->id;
+			}
+		}
+
+		$lessonStates = array();
+		if ( null !== $this->lessonRepository && $courseId > 0 ) {
+			$lessonStates = $this->lessonRepository->publicationStatesByCourseId( $courseId );
+		}
+
+		$quizzesByLesson = array();
+		if ( null !== $this->quizRepository && array() !== $lessonIds ) {
+			$quizzesByLesson = $this->quizRepository->outlineQuizzesByLessonIds( $lessonIds );
+		}
+
+		$draftLessonIds = array();
+		$draftQuizIds   = array();
+		$sections       = array();
+
+		foreach ( $structure->sections as $section ) {
+			$lessons = array();
+			foreach ( $section->lessons as $lesson ) {
+				if ( 'draft' === ( $lessonStates[ $lesson->id ] ?? '' ) ) {
+					$draftLessonIds[] = $lesson->id;
+				}
+
+				$hasQuiz       = $lesson->hasQuiz;
+				$primaryQuizId = $lesson->primaryQuizId;
+				foreach ( $quizzesByLesson[ $lesson->id ] ?? array() as $quiz ) {
+					$quizState = (string) ( $quiz['state'] ?? 'other' );
+					if ( 'published' !== $quizState && 'draft' !== $quizState ) {
+						continue;
+					}
+					$quizId = (int) ( $quiz['id'] ?? 0 );
+					if ( 'draft' === $quizState && $quizId > 0 ) {
+						$draftQuizIds[] = $quizId;
+					}
+					if ( ! $hasQuiz && $quizId > 0 ) {
+						$hasQuiz       = true;
+						$primaryQuizId = $quizId;
+					}
+				}
+
+				$lessons[] = new CourseStructureLessonDto(
+					$lesson->id,
+					$lesson->sectionId,
+					$lesson->title,
+					$lesson->slug,
+					$lesson->content,
+					$lesson->videoUrl,
+					$lesson->attachmentId,
+					$lesson->isPreview,
+					$lesson->availableAfterDays,
+					$lesson->isDripLocked,
+					$lesson->dripMessage,
+					$lesson->sortOrder,
+					$lesson->createdAt,
+					$lesson->updatedAt,
+					$lesson->featuredImageId,
+					$lesson->featuredImageUrl,
+					$lesson->lockReason,
+					$hasQuiz,
+					$primaryQuizId,
+				);
+			}
+
+			$sections[] = new CourseStructureSectionDto(
+				$section->id,
+				$section->title,
+				$section->sortOrder,
+				$section->createdAt,
+				$lessons,
+			);
+		}
+
+		return array(
+			'structure'      => new CourseStructureDto(
+				$structure->courseId,
+				$structure->title,
+				$structure->slug,
+				$structure->status,
+				$sections,
+			),
+			'draftLessonIds' => $draftLessonIds,
+			'draftQuizIds'   => $draftQuizIds,
+		);
 	}
 
 	private function loadGatedStructure( int $courseId, bool $canBrowseContent, int $userId, bool $skipDrip = false, ?bool $isReallyEnrolled = null, bool $lockLikeLearner = false ): CourseStructureDto {
@@ -1852,14 +1963,22 @@ final class StudentExperienceService {
 					$quizId         = (int) ( $quiz['id'] ?? 0 );
 					$publishedCount = (int) ( $batch['questionCounts'][ $quizId ]['published'] ?? 0 );
 					$draftCount     = (int) ( $batch['questionCounts'][ $quizId ]['draft'] ?? 0 );
-					$quizzes[]      = array(
+					$questions      = array();
+					foreach ( $batch['questionsByQuiz'][ $quizId ] ?? array() as $question ) {
+						$questions[] = array(
+							'id'      => (int) ( $question['id'] ?? 0 ),
+							'text'    => (string) ( $question['text'] ?? '' ),
+							'isDraft' => 'draft' === (string) ( $question['state'] ?? '' ),
+						);
+					}
+					$quizzes[] = array(
 						'id'                 => $quizId,
 						'title'              => (string) ( $quiz['title'] ?? '' ),
 						'meta'               => '',
 						'isDraft'            => 'draft' === $quizState,
 						'questionCount'      => $publishedCount + $draftCount,
 						'draftQuestionCount' => $draftCount,
-						'questions'          => array(),
+						'questions'          => $questions,
 					);
 				}
 
@@ -1896,7 +2015,8 @@ final class StudentExperienceService {
 	 *   courseId: int,
 	 *   lessonStates: array<int, string>,
 	 *   quizzesByLesson: array<int, list<array{id: int, lessonId: int, title: string, state: string}>>,
-	 *   questionCounts: array<int, array{published: int, draft: int}>
+	 *   questionCounts: array<int, array{published: int, draft: int}>,
+	 *   questionsByQuiz: array<int, list<array{id: int, text: string, state: string}>>
 	 * }
 	 */
 	private function editorContentBatch( int $courseId, array $lessonIds ): array {
@@ -1920,9 +2040,11 @@ final class StudentExperienceService {
 			}
 		}
 
-		$questionCounts = array();
+		$questionCounts  = array();
+		$questionsByQuiz = array();
 		if ( null !== $this->quizRepository && array() !== $quizIds ) {
-			$questionCounts = $this->quizRepository->questionCountsByQuizIds( $quizIds );
+			$questionCounts  = $this->quizRepository->questionCountsByQuizIds( $quizIds );
+			$questionsByQuiz = $this->quizRepository->outlineQuestionsByQuizIds( $quizIds );
 		}
 
 		$batch = array(
@@ -1930,6 +2052,7 @@ final class StudentExperienceService {
 			'lessonStates'    => $lessonStates,
 			'quizzesByLesson' => $quizzesByLesson,
 			'questionCounts'  => $questionCounts,
+			'questionsByQuiz' => $questionsByQuiz,
 		);
 
 		if ( $courseId > 0 ) {

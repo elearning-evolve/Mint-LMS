@@ -274,6 +274,10 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertSame(301, $overview->contentOutline[0]['lessons'][0]['quizzes'][0]['id']);
         $this->assertArrayNotHasKey('isDraft', $overview->contentOutline[0]['lessons'][0]['quizzes'][0]);
         $this->assertArrayNotHasKey('draftQuestionCount', $overview->contentOutline[0]['lessons'][0]['quizzes'][0]);
+        $this->assertSame([], $overview->contentOutline[0]['lessons'][0]['quizzes'][0]['questions']);
+        $encoded = (string) json_encode($overview->contentOutline);
+        $this->assertStringNotContainsString('Prompt', $encoded);
+        $this->assertStringNotContainsString('"text"', $encoded);
     }
 
     public function test_enrolled_learner_does_not_receive_editor_outline(): void
@@ -361,6 +365,7 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertSame(2, $quizzes[0]['questionCount']);
         $this->assertArrayNotHasKey('isDraft', $quizzes[0]);
         $this->assertArrayNotHasKey('draftQuestionCount', $quizzes[0]);
+        $this->assertSame([], $quizzes[0]['questions']);
         $this->assertSame([], $overview->editorContentOutline);
     }
 
@@ -455,12 +460,29 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->quizRepository->expects($this->never())->method('findQuestionsByQuizId');
         $this->quizRepository->expects($this->never())->method('quizPublicationState');
         $this->quizRepository->expects($this->never())->method('questionPublicationState');
+        $this->quizRepository->expects($this->once())->method('outlineQuestionsByQuizIds')->with([301])->willReturn([
+            301 => [
+                [
+                    'id' => 401,
+                    'text' => 'Published prompt',
+                    'state' => 'published',
+                ],
+                [
+                    'id' => 402,
+                    'text' => 'Draft prompt',
+                    'state' => 'draft',
+                ],
+            ],
+        ]);
 
         $overview = $this->service()->getCourseOverview(10, 7);
 
         $this->assertSame(3, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questionCount']);
         $this->assertSame(2, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['draftQuestionCount']);
-        $this->assertSame([], $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions']);
+        $this->assertTrue($overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['isDraft']);
+        $this->assertSame('Published prompt', $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions'][0]['text']);
+        $this->assertFalse($overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions'][0]['isDraft']);
+        $this->assertTrue($overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions'][1]['isDraft']);
         $this->assertSame(2, $overview->draftQuestionCount);
         $this->assertSame([], $overview->contentOutline);
     }
@@ -649,6 +671,30 @@ final class StudentCourseDraftSummaryTest extends TestCase
                     }
 
                     return $counts;
+                }
+            );
+
+        $this->quizRepository
+            ->method('outlineQuestionsByQuizIds')
+            ->willReturnCallback(
+                static function (array $quizIds) use ($questionsByQuiz, $questionStates): array {
+                    $grouped = [];
+                    foreach ($quizIds as $quizId) {
+                        $grouped[(int) $quizId] = [];
+                        foreach ($questionsByQuiz[(int) $quizId] ?? [] as $question) {
+                            $state = $questionStates[$question->id] ?? 'other';
+                            if ('published' !== $state && 'draft' !== $state) {
+                                continue;
+                            }
+                            $grouped[(int) $quizId][] = [
+                                'id' => $question->id,
+                                'text' => $question->prompt,
+                                'state' => $state,
+                            ];
+                        }
+                    }
+
+                    return $grouped;
                 }
             );
     }

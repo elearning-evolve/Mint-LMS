@@ -45,6 +45,7 @@ $editorOutline = isset( $editorOutline ) && is_array( $editorOutline )
 $tableOutline = $overview->canEditCourse ? $editorOutline : $outline;
 
 $lessonPlayerUrls = array();
+$quizPlayerUrls   = array();
 $group_count      = 0;
 $lesson_count     = 0;
 $quiz_count       = 0;
@@ -52,14 +53,21 @@ foreach ( $outline as $section ) {
 	++$group_count;
 	foreach ( $section['lessons'] as $lesson ) {
 		++$lesson_count;
-		$lessonPlayerUrls[ (int) $lesson['id'] ] = add_query_arg(
+		$lessonId                      = (int) $lesson['id'];
+		$lessonPlayerUrls[ $lessonId ] = add_query_arg(
 			array(
 				'mint_course' => (string) $overview->courseId,
-				'mint_lesson' => (string) $lesson['id'],
+				'mint_lesson' => (string) $lessonId,
 			),
 			$playerUrl
 		);
-		$quiz_count += count( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() );
+		$quiz_count                   += count( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() );
+		foreach ( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() as $quiz ) {
+			$quizId = (int) ( $quiz['id'] ?? 0 );
+			if ( $quizId > 0 ) {
+				$quizPlayerUrls[ $quizId ] = $lessonPlayerUrls[ $lessonId ];
+			}
+		}
 	}
 }
 
@@ -70,21 +78,28 @@ if ( $overview->canEditCourse ) {
 			if ( $lessonId <= 0 ) {
 				continue;
 			}
-			if ( ! empty( $lesson['isDraft'] ) || 'draft' === $overview->status ) {
-				$lessonPlayerUrls[ $lessonId ] = add_query_arg(
+			$lessonPlayerUrls[ $lessonId ] = add_query_arg(
+				array(
+					'mint_course'        => (string) $overview->courseId,
+					'mintlms_course'     => (string) $overview->courseId,
+					'mint_lesson'        => (string) $lessonId,
+					'mint_draft_preview' => '1',
+				),
+				$playerUrl
+			);
+			foreach ( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() as $quiz ) {
+				$quizId = (int) ( $quiz['id'] ?? 0 );
+				if ( $quizId <= 0 ) {
+					continue;
+				}
+				$quizPlayerUrls[ $quizId ] = add_query_arg(
 					array(
-						'mint_preview'   => 'lesson',
-						'mint_lesson'    => (string) $lessonId,
-						'mint_course'    => (string) $overview->courseId,
-						'mintlms_course' => (string) $overview->courseId,
-					),
-					$playerUrl
-				);
-			} elseif ( ! isset( $lessonPlayerUrls[ $lessonId ] ) ) {
-				$lessonPlayerUrls[ $lessonId ] = add_query_arg(
-					array(
-						'mint_course' => (string) $overview->courseId,
-						'mint_lesson' => (string) $lessonId,
+						'mint_course'        => (string) $overview->courseId,
+						'mintlms_course'     => (string) $overview->courseId,
+						'mint_lesson'        => (string) $lessonId,
+						'mint_quiz'          => (string) $quizId,
+						'mint_focus'         => 'quiz',
+						'mint_draft_preview' => '1',
 					),
 					$playerUrl
 				);
@@ -110,31 +125,15 @@ $cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $over
 	? __( 'Continue lesson', 'mint-lms' )
 	: __( 'Start course', 'mint-lms' );
 
-$canOpenLessons = $overview->isEnrolled || $overview->isEditorPreview;
-
-$expandKeys = array();
-foreach ( $tableOutline as $section ) {
-	$sectionId = (int) ( $section['id'] ?? 0 );
-	if ( $sectionId > 0 ) {
-		$expandKeys[] = 'sec-' . $sectionId;
-	}
-	foreach ( is_array( $section['lessons'] ?? null ) ? $section['lessons'] : array() as $lesson ) {
-		$quizzes = is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array();
-		if ( array() !== $quizzes ) {
-			$expandKeys[] = 'lesson-' . (int) ( $lesson['id'] ?? 0 );
-		}
-	}
-}
+$canOpenLessons = $overview->isEnrolled || $overview->isEditorPreview || $overview->canEditCourse;
 
 $overview_alpine = array(
-	'startTip'         => sprintf(
+	'startTip'  => sprintf(
 		/* translators: %s: bold Start course label */
 		__( 'Click %s to open this lesson and attempt its quiz.', 'mint-lms' ),
 		'<b>' . esc_html__( 'Start course', 'mint-lms' ) . '</b>'
 	),
-	'lockedTip'        => esc_html__( 'Complete the previous lesson first.', 'mint-lms' ),
-	'expandKeys'       => $expandKeys,
-	'expandAllDefault' => $expandAll,
+	'lockedTip' => esc_html__( 'Complete the previous lesson first.', 'mint-lms' ),
 );
 ?>
 
@@ -298,21 +297,9 @@ $overview_alpine = array(
 			<div class="course-tip show" role="status"><?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?></div>
 		<?php elseif ( array() !== $tableOutline ) : ?>
 			<div class="course-tip" id="courseTip" role="status" :class="{ 'show': tipVisible }" x-html="tipHtml"></div>
-			<div class="mint-course-overview__toolbar">
-				<button
-					type="button"
-					class="mint-course-overview__expand-all"
-					@click="allOpen() ? collapseAll() : expandAll()"
-					:aria-expanded="allOpen() ? 'true' : 'false'"
-					aria-controls="courseTree"
-				>
-					<span x-text="allOpen() ? '<?php echo esc_js( __( 'Collapse all', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand all', 'mint-lms' ) ); ?>'"><?php echo $expandAll ? esc_html__( 'Collapse all', 'mint-lms' ) : esc_html__( 'Expand all', 'mint-lms' ); ?></span>
-				</button>
-			</div>
 			<div class="content-box" id="courseTree">
 				<?php
-				$gi        = 0;
-				$global_li = 0;
+				$gi = 0;
 				foreach ( $tableOutline as $section ) :
 					++$gi;
 					$sectionId    = (int) ( $section['id'] ?? 0 );
@@ -356,126 +343,79 @@ $overview_alpine = array(
 								</span>
 							</button>
 						<?php endif; ?>
-						<ol class="ov-list">
+						<div class="mint-s3-curriculum mint-course-overview__cards">
 							<?php
 							foreach ( $lessons as $lesson ) :
-								++$global_li;
 								$lessonId    = (int) ( $lesson['id'] ?? 0 );
 								$lessonTitle = (string) ( $lesson['title'] ?? '' );
 								$lessonUrl   = $lessonPlayerUrls[ $lessonId ] ?? $continueUrl;
-								$accessible  = ! empty( $lesson['accessible'] );
+								$accessible  = ! empty( $lesson['accessible'] ) || $overview->canEditCourse;
 								$quizzes     = is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array();
 								$locked_tip  = __( 'Complete the previous lesson first', 'mint-lms' );
 								$lessonDraft = $overview->canEditCourse && ! empty( $lesson['isDraft'] );
-								$lessonKey   = 'lesson-' . $lessonId;
-								$quizListId  = 'mint-course-overview-quizzes-' . $lessonId;
 								$canNavigate = $accessible && $canOpenLessons;
-								?>
-								<li
-									class="mint-course-overview__lesson<?php echo $accessible ? '' : ' locked'; ?>"
-									:class="{ 'open': isOpen('<?php echo esc_js( $lessonKey ); ?>') }"
-								>
-									<div
-										class="ov-row<?php echo $accessible ? '' : ' locked'; ?>"
-										<?php if ( ! $accessible ) : ?>
-											aria-disabled="true"
-											data-tip="<?php echo esc_attr( $locked_tip ); ?>"
-										<?php endif; ?>
-									>
-										<span class="ov-i"><?php echo esc_html( (string) $global_li ); ?></span>
-										<?php if ( $canNavigate ) : ?>
-											<a class="ov-t mint-course-overview__lesson-title mint-no-underline" href="<?php echo esc_url( $lessonUrl ); ?>"><?php echo esc_html( $lessonTitle ); ?></a>
-										<?php elseif ( $accessible ) : ?>
-											<button type="button" class="ov-t mint-course-overview__lesson-title" @click="showStartTip()"><?php echo esc_html( $lessonTitle ); ?></button>
-										<?php else : ?>
-											<button type="button" class="ov-t mint-course-overview__lesson-title" @click="showLockedTip()"><?php echo esc_html( $lessonTitle ); ?></button>
-										<?php endif; ?>
-										<?php if ( $lessonDraft ) : ?>
-											<span class="ov-q mint-course-overview__draft"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
-										<?php endif; ?>
-										<?php if ( array() !== $quizzes ) : ?>
-											<button
-												type="button"
-												class="ov-pill mint-course-overview__lesson-toggle"
-												@click.stop="toggle('<?php echo esc_js( $lessonKey ); ?>')"
-												:aria-expanded="isOpen('<?php echo esc_js( $lessonKey ); ?>') ? 'true' : 'false'"
-												aria-controls="<?php echo esc_attr( $quizListId ); ?>"
-												aria-label="<?php echo esc_attr( sprintf( /* translators: %s: lesson title */ __( 'Show quizzes for %s', 'mint-lms' ), $lessonTitle ) ); ?>"
-											>
-												<span class="ov-pill__label" x-text="isOpen('<?php echo esc_js( $lessonKey ); ?>') ? '<?php echo esc_js( __( 'Collapse', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Expand', 'mint-lms' ) ); ?>'"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-												<svg class="lv-chev" width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
-											</button>
-										<?php endif; ?>
-									</div>
-									<?php if ( array() !== $quizzes ) : ?>
-										<ol class="mint-course-overview__quiz-list" id="<?php echo esc_attr( $quizListId ); ?>">
-											<?php foreach ( $quizzes as $quiz ) : ?>
-												<?php
-												$quizId             = (int) ( $quiz['id'] ?? 0 );
-												$quizTitle          = (string) ( $quiz['title'] ?? '' );
-												$quizQuestions      = is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
-												$quizQCount         = array() !== $quizQuestions
-													? count( $quizQuestions )
-													: (int) ( $quiz['questionCount'] ?? 0 );
-												$quizDraft          = $overview->canEditCourse && ! empty( $quiz['isDraft'] );
-												$draftQuestionCount = $overview->canEditCourse ? (int) ( $quiz['draftQuestionCount'] ?? 0 ) : 0;
-												$quizUrl            = $lessonUrl;
-												if ( $overview->canEditCourse && $quizId > 0 ) {
-													$quizUrl = add_query_arg(
-														array(
-															'mint_preview'   => 'quiz',
-															'mint_quiz'      => (string) $quizId,
-															'mint_lesson'    => (string) $lessonId,
-															'mint_course'    => (string) $overview->courseId,
-															'mintlms_course' => (string) $overview->courseId,
-														),
-														$playerUrl
-													);
-												}
-												?>
-												<li
-													class="ov-row mint-course-overview__quiz-row<?php echo $accessible ? '' : ' locked'; ?>"
-													<?php if ( ! $accessible ) : ?>
-														aria-disabled="true"
-														data-tip="<?php echo esc_attr( $locked_tip ); ?>"
-													<?php endif; ?>
-												>
-													<?php if ( $canNavigate && '' !== $quizUrl ) : ?>
-														<a class="ov-t mint-course-overview__quiz-title mint-no-underline" href="<?php echo esc_url( $quizUrl ); ?>"><?php echo esc_html( $quizTitle ); ?></a>
-													<?php elseif ( $accessible ) : ?>
-														<button type="button" class="ov-t mint-course-overview__quiz-title" @click="showStartTip()"><?php echo esc_html( $quizTitle ); ?></button>
-													<?php else : ?>
-														<button type="button" class="ov-t mint-course-overview__quiz-title" @click="showLockedTip()"><?php echo esc_html( $quizTitle ); ?></button>
-													<?php endif; ?>
-													<span class="ov-q">
-														<?php
-														printf(
-															/* translators: %d: question count */
-															esc_html( _n( '%d question', '%d questions', $quizQCount, 'mint-lms' ) ),
-															(int) $quizQCount
-														);
-														?>
-													</span>
-													<?php if ( $quizDraft ) : ?>
-														<span class="ov-q mint-course-overview__draft"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
-													<?php elseif ( $draftQuestionCount > 0 ) : ?>
-														<span class="ov-q mint-course-overview__draft">
-															<?php
-															printf(
-																/* translators: %d: draft question count */
-																esc_html( _n( '%d draft question', '%d draft questions', $draftQuestionCount, 'mint-lms' ) ),
-																(int) $draftQuestionCount
-															);
-															?>
-														</span>
-													<?php endif; ?>
-												</li>
-											<?php endforeach; ?>
-										</ol>
-									<?php endif; ?>
-								</li>
-							<?php endforeach; ?>
-						</ol>
+								$quizCards   = array();
+								foreach ( $quizzes as $quiz ) {
+									$quizId        = (int) ( $quiz['id'] ?? 0 );
+									$quizTitle     = (string) ( $quiz['title'] ?? '' );
+									$quizQuestions = $overview->canEditCourse && is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
+									$quizQCount    = $overview->canEditCourse && array() !== $quizQuestions
+										? count( $quizQuestions )
+										: (int) ( $quiz['questionCount'] ?? 0 );
+									$quizUrl       = $overview->canEditCourse
+										? ( $quizPlayerUrls[ $quizId ] ?? $lessonUrl )
+										: ( $lessonPlayerUrls[ $lessonId ] ?? $continueUrl );
+									$questionRows  = array();
+									foreach ( $quizQuestions as $question ) {
+										if ( ! is_array( $question ) ) {
+											continue;
+										}
+										$questionRows[] = array(
+											'text'    => (string) ( $question['text'] ?? '' ),
+											'isDraft' => ! empty( $question['isDraft'] ),
+										);
+									}
+									$quizMeta = sprintf(
+										/* translators: %d: question count */
+										_n( '%d question', '%d questions', $quizQCount, 'mint-lms' ),
+										$quizQCount
+									);
+									$quizCards[] = array(
+										'title'       => $quizTitle,
+										'url'         => $canNavigate ? $quizUrl : '',
+										'startUrl'    => $canNavigate ? $quizUrl : '',
+										'meta'        => $quizMeta,
+										'isDraft'     => $overview->canEditCourse && ! empty( $quiz['isDraft'] ),
+										'draftCount'  => $overview->canEditCourse ? (int) ( $quiz['draftQuestionCount'] ?? 0 ) : 0,
+										'canExpand'   => $overview->canEditCourse,
+										'open'        => $expandAll,
+										'questions'   => $questionRows,
+										'locked'      => ! $accessible,
+										'tip'         => $accessible ? '' : $locked_tip,
+										'showDrafts'  => $overview->canEditCourse,
+										'titleButton' => $canNavigate ? '' : ( $accessible ? 'showStartTip()' : 'showLockedTip()' ),
+									);
+								}
+								$mintContentLessonDraft       = $lessonDraft;
+								$mintContentLessonCanExpand   = array() !== $quizzes;
+								$mintContentLessonOpen        = $expandAll;
+								$mintContentLessonLocked      = ! $accessible;
+								$mintContentLessonTip         = $accessible ? '' : $locked_tip;
+								$mintContentLessonTitleButton = $canNavigate ? '' : ( $accessible ? 'showStartTip()' : 'showLockedTip()' );
+								$mintContentLessonQuizzes     = $quizCards;
+								$mintContentLessonTitle       = $lessonTitle;
+								$mintContentLessonUrl         = $canNavigate ? $lessonUrl : '';
+								$mintContentLessonMeta        = array() === $quizzes
+									? ''
+									: sprintf(
+										/* translators: %d: quiz count */
+										_n( '%d quiz', '%d quizzes', count( $quizzes ), 'mint-lms' ),
+										count( $quizzes )
+									);
+								require MINTLMS_PATH . 'templates/student/partials/content-lesson.php';
+							endforeach;
+							?>
+						</div>
 					</section>
 				<?php endforeach; ?>
 			</div>

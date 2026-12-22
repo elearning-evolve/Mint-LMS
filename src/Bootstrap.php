@@ -323,7 +323,7 @@ final class Bootstrap {
 			$quizTimer
 		);
 		$lessonRequirements  = new LessonRequirementService( new WpLessonVideoProgress(), $quizService );
-		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements );
+		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements, $lessonRepo, $authorization );
 		$enrollmentService   = new EnrollmentService(
 			$enrollmentRepo,
 			$courseRepo,

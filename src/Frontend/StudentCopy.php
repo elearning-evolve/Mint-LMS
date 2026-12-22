@@ -96,10 +96,14 @@ final class StudentCopy {
 							$text = __( 'Untitled question', 'mint-lms' );
 						}
 
-						$questions[] = array(
+						$questionRow = array(
 							'id'   => (int) ( $question['id'] ?? 0 ),
 							'text' => $text,
 						);
+						if ( array_key_exists( 'isDraft', $question ) ) {
+							$questionRow['isDraft'] = ! empty( $question['isDraft'] );
+						}
+						$questions[] = $questionRow;
 					}
 
 					$questionCount = count( $questions );

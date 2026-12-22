@@ -816,7 +816,7 @@ final class QuizController {
 		try {
 			$userId = $this->authorization->getCurrentUserId();
 			$id     = (int) $request->get_param( 'id' );
-			$timer  = $this->quizService->startTimedAttempt( $id, $userId, $this->readQuizSettings( $id ) );
+			$timer  = $this->quizService->startTimedAttempt( $id, $userId, $this->readQuizSettings( $id ), $this->wantsDraftPreview( $request ) );
 
 			return ApiResponse::success(
 				null === $timer
@@ -835,7 +835,7 @@ final class QuizController {
 			$userId  = $this->authorization->getCurrentUserId();
 			$id      = (int) $request->get_param( 'id' );
 			$dto     = new SubmitQuizAttemptDto( $this->answersFromRequest( $request ) );
-			$attempt = $this->quizService->submitAttempt( $id, $dto, $userId, $this->readQuizSettings( $id ) );
+			$attempt = $this->quizService->submitAttempt( $id, $dto, $userId, $this->readQuizSettings( $id ), $this->wantsDraftPreview( $request ) );
 
 			if ( $attempt->passed && null !== $this->progressService ) {
 				try {
@@ -844,7 +844,8 @@ final class QuizController {
 						$this->progressService->tryAutoCompleteLesson(
 							$userId,
 							$quiz->lessonId,
-							$quiz->courseId > 0 ? $quiz->courseId : null
+							$quiz->courseId > 0 ? $quiz->courseId : null,
+							$this->wantsDraftPreview( $request )
 						);
 					}
 				} catch ( NotFoundException | ForbiddenException ) { // phpcs:ignore Generic.CodeAnalysis.EmptyStatement.DetectedCatch -- Auto-complete is best-effort after a successful submit.
@@ -872,7 +873,7 @@ final class QuizController {
 				return ApiResponse::error( 'validation_error', __( 'Choose a file to upload.', 'mint-lms' ), 400 );
 			}
 
-			$this->quizService->assertCanUploadEssay( $quizId, $questionId, $userId );
+			$this->quizService->assertCanUploadEssay( $quizId, $questionId, $userId, $this->wantsDraftPreview( $request ) );
 
 			if ( ! function_exists( 'media_handle_upload' ) ) {
 				require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -1206,6 +1207,12 @@ final class QuizController {
 		}
 
 		return $data;
+	}
+
+	private function wantsDraftPreview( \WP_REST_Request $request ): bool {
+		$value = $request->get_param( 'mint_draft_preview' );
+
+		return true === $value || 1 === $value || '1' === $value || 'true' === $value;
 	}
 
 	private function mintPostStatus( string $wpStatus ): string {

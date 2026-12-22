@@ -5,6 +5,7 @@ namespace MintLMS\Application\Progress;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ProgressLifecycleInterface;
 use MintLMS\Application\Event\DomainEventPublisher;
 use MintLMS\Application\Exception\ForbiddenException;
@@ -15,6 +16,7 @@ use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
 use MintLMS\Domain\Event\CourseCompleted;
 use MintLMS\Domain\Event\LessonCompleted;
+use MintLMS\Domain\Lesson\LessonRepositoryInterface;
 use MintLMS\Domain\Progress\CompleteLessonResult;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
@@ -33,6 +35,8 @@ final class ProgressService implements ProgressLifecycleInterface {
 		private ?LessonAccessService $lessonAccessService = null,
 		private ?CourseRepositoryInterface $courseRepository = null,
 		private ?LessonRequirementService $lessonRequirements = null,
+		private ?LessonRepositoryInterface $lessonRepository = null,
+		private ?AuthorizationInterface $authorization = null,
 	) {
 	}
 
@@ -45,9 +49,11 @@ final class ProgressService implements ProgressLifecycleInterface {
 		int $lessonId,
 		?int $expectedCourseId = null,
 		bool $studentInitiated = true,
+		bool $draftPreview = false,
 	): CompleteLessonResult {
 		$courseId = $this->resolveLessonCourse( $lessonId, $expectedCourseId );
 		$this->assertEnrolled( $userId, $courseId );
+		$this->assertLearnerProgressWriteAllowed( $userId, $lessonId, $courseId, $draftPreview );
 
 		if ( $studentInitiated && null !== $this->courseRepository ) {
 			$course = $this->courseRepository->findById( $courseId );
@@ -74,8 +80,9 @@ final class ProgressService implements ProgressLifecycleInterface {
 	 * Auto-complete when requirements are met (used when student mark-complete is off,
 	 * or after video/quiz gates clear).
 	 */
-	public function tryAutoCompleteLesson( int $userId, int $lessonId, ?int $expectedCourseId = null ): ?CompleteLessonResult {
+	public function tryAutoCompleteLesson( int $userId, int $lessonId, ?int $expectedCourseId = null, bool $draftPreview = false ): ?CompleteLessonResult {
 		$courseId = $this->resolveLessonCourse( $lessonId, $expectedCourseId );
+		$this->assertLearnerProgressWriteAllowed( $userId, $lessonId, $courseId, $draftPreview );
 
 		if ( ! $this->repository->isUserEnrolled( $userId, $courseId ) ) {
 			return null;
@@ -95,22 +102,23 @@ final class ProgressService implements ProgressLifecycleInterface {
 		}
 
 		try {
-			return $this->completeLesson( $userId, $lessonId, $courseId, false );
+			return $this->completeLesson( $userId, $lessonId, $courseId, false, $draftPreview );
 		} catch ( ForbiddenException | NotFoundException ) {
 			return null;
 		}
 	}
 
-	public function markVideoWatched( int $userId, int $lessonId, ?int $expectedCourseId = null ): ?CompleteLessonResult {
+	public function markVideoWatched( int $userId, int $lessonId, ?int $expectedCourseId = null, bool $draftPreview = false ): ?CompleteLessonResult {
 		$courseId = $this->resolveLessonCourse( $lessonId, $expectedCourseId );
 		$this->assertEnrolled( $userId, $courseId );
+		$this->assertLearnerProgressWriteAllowed( $userId, $lessonId, $courseId, $draftPreview );
 
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lessonId );
 		}
 
 		if ( null === $this->lessonRequirements ) {
-			return $this->tryAutoCompleteLesson( $userId, $lessonId, $courseId );
+			return $this->tryAutoCompleteLesson( $userId, $lessonId, $courseId, $draftPreview );
 		}
 
 		// Refuse attestation when progression is not enforceable (setting off / oEmbed).
@@ -120,7 +128,7 @@ final class ProgressService implements ProgressLifecycleInterface {
 
 		$this->lessonRequirements->markVideoWatched( $userId, $lessonId );
 
-		return $this->tryAutoCompleteLesson( $userId, $lessonId, $courseId );
+		return $this->tryAutoCompleteLesson( $userId, $lessonId, $courseId, $draftPreview );
 	}
 
 	private function persistCompletion( int $userId, int $lessonId, int $courseId ): CompleteLessonResult {
@@ -151,9 +159,10 @@ final class ProgressService implements ProgressLifecycleInterface {
 		return $result;
 	}
 
-	public function uncompleteLesson( int $userId, int $lessonId, ?int $expectedCourseId = null ): void {
+	public function uncompleteLesson( int $userId, int $lessonId, ?int $expectedCourseId = null, bool $draftPreview = false ): void {
 		$courseId = $this->resolveLessonCourse( $lessonId, $expectedCourseId );
 		$this->assertEnrolled( $userId, $courseId );
+		$this->assertLearnerProgressWriteAllowed( $userId, $lessonId, $courseId, $draftPreview );
 
 		if ( ! $this->repository->isLessonComplete( $userId, $lessonId ) ) {
 			return;
@@ -316,6 +325,30 @@ final class ProgressService implements ProgressLifecycleInterface {
 		}
 
 		return $courseId;
+	}
+
+	/**
+	 * Learner progress writes require a published lesson. Draft preview is ignored
+	 * unless the user can edit the course.
+	 */
+	private function assertLearnerProgressWriteAllowed( int $userId, int $lessonId, int $courseId, bool $draftPreview ): void {
+		if ( null !== $this->lessonRepository && 'published' !== $this->lessonRepository->publicationState( $lessonId ) ) {
+			throw new ForbiddenException( 'Draft lessons cannot save progress.' );
+		}
+
+		if ( $this->isEditorDraftPreview( $userId, $courseId, $draftPreview ) ) {
+			throw new ForbiddenException( 'Draft preview does not save progress.' );
+		}
+	}
+
+	private function isEditorDraftPreview( int $userId, int $courseId, bool $draftPreview ): bool {
+		if ( ! $draftPreview || $userId <= 0 || null === $this->courseRepository || null === $this->authorization ) {
+			return false;
+		}
+
+		$course = $this->courseRepository->findById( $courseId );
+
+		return null !== $course && $this->authorization->canEditCourse( $userId, $course->authorId );
 	}
 
 	private function assertEnrolled( int $userId, int $courseId ): void {

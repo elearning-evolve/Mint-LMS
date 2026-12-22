@@ -112,4 +112,12 @@ interface QuizRepositoryInterface {
 	 * @return array<int, array{published: int, draft: int}>
 	 */
 	public function questionCountsByQuizIds( array $quizIds ): array;
+
+	/**
+	 * Question titles for outline cards. Does not load answers or options.
+	 *
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, list<array{id: int, text: string, state: 'published'|'draft'|'other'}>>
+	 */
+	public function outlineQuestionsByQuizIds( array $quizIds ): array;
 }

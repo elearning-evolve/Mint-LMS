@@ -57,7 +57,25 @@ final class QuizServiceTest extends TestCase
         );
 
         $this->clock->method('now')->willReturn(new \DateTimeImmutable('2026-01-15 10:00:00'));
+        $this->lessonRepository->method('publicationState')->willReturnCallback(
+            fn (int $lessonId): string => in_array($lessonId, $this->draftLessonIds, true) ? 'draft' : 'published'
+        );
+        $this->quizRepository->method('quizPublicationState')->willReturnCallback(
+            fn (int $quizId): string => in_array($quizId, $this->draftQuizIds, true) ? 'draft' : 'published'
+        );
+        $this->quizRepository->method('questionPublicationState')->willReturnCallback(
+            fn (int $questionId): string => in_array($questionId, $this->draftQuestionIds, true) ? 'draft' : 'published'
+        );
     }
+
+    /** @var list<int> */
+    private array $draftLessonIds = [];
+
+    /** @var list<int> */
+    private array $draftQuizIds = [];
+
+    /** @var list<int> */
+    private array $draftQuestionIds = [];
 
     public function test_grade_attempt_all_correct_scores_100(): void
     {
@@ -384,6 +402,107 @@ final class QuizServiceTest extends TestCase
         $this->expectExceptionMessage('Student preview does not save quiz attempts.');
 
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
+    }
+
+    public function test_enrolled_editor_draft_preview_refuses_quiz_writes(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 7));
+        $this->authorization->method('canEditCourse')->with(7, 7)->willReturn(true);
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Write', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+
+        try {
+            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7, [], true);
+            $this->fail('Draft preview submit must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save quiz attempts.', $exception->getMessage());
+        }
+
+        try {
+            $this->service->startTimedAttempt(5, 7, ['timeLimitEnabled' => true], true);
+            $this->fail('Draft preview timer start must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save quiz attempts.', $exception->getMessage());
+        }
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Draft preview does not save quiz attempts.');
+        $this->service->assertCanUploadEssay(5, 9, 7, true);
+    }
+
+    public function test_draft_preview_flag_is_ignored_for_non_editors(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $questions = [$this->mcqQuestion(1, 'A')];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(7, 99)->willReturn(false);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                101,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+            ));
+
+        $result = $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7, [], true);
+
+        $this->assertTrue($result->passed);
+    }
+
+    public function test_draft_quiz_and_draft_question_refuse_writes_for_every_user(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Draft quiz', 70, 0);
+        $this->draftQuizIds = [5];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        try {
+            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
+            $this->fail('Draft quiz submit must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft quizzes cannot save attempts.', $exception->getMessage());
+        }
+
+        $this->draftQuizIds = [];
+        $this->draftQuestionIds = [1];
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn([$this->mcqQuestion(1, 'A')]);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Draft questions cannot save attempts.');
+        $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
+    }
+
+    private function sampleCourse(int $courseId, int $authorId): \MintLMS\Domain\Course\Course
+    {
+        return new \MintLMS\Domain\Course\Course(
+            $courseId,
+            'Course',
+            'course',
+            '',
+            null,
+            \MintLMS\Domain\Course\CourseStatus::Published,
+            \MintLMS\Domain\Course\EnrollmentType::Free,
+            $authorId,
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+        );
     }
 
     private function mcqQuestion(int $id, string $correct): QuizQuestion

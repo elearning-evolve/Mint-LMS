@@ -12,16 +12,8 @@ document.addEventListener('alpine:init', () => {
     lockedTip: config.lockedTip || 'Complete the previous lesson first.',
     // Per-node expand state — section / lesson / quiz each toggle independently.
     open: {},
-    expandKeys: Array.isArray(config.expandKeys) ? config.expandKeys : [],
-    expandAllDefault: !!config.expandAllDefault,
     tipVisible: false,
     tipHtml: '',
-
-    init() {
-      if (this.expandAllDefault) {
-        this.expandAll();
-      }
-    },
 
     isOpen(key) {
       return !!this.open[key];
@@ -30,26 +22,6 @@ document.addEventListener('alpine:init', () => {
     toggle(key) {
       // Immutable update so Alpine always re-renders this one node only.
       this.open = { ...this.open, [key]: !this.open[key] };
-    },
-
-    expandAll() {
-      const next = { ...this.open };
-      this.expandKeys.forEach((key) => {
-        next[key] = true;
-      });
-      this.open = next;
-    },
-
-    collapseAll() {
-      const next = { ...this.open };
-      this.expandKeys.forEach((key) => {
-        next[key] = false;
-      });
-      this.open = next;
-    },
-
-    allOpen() {
-      return this.expandKeys.length > 0 && this.expandKeys.every((key) => !!this.open[key]);
     },
 
     showStartTip() {
@@ -79,6 +51,7 @@ document.addEventListener('alpine:init', () => {
     orderedLessonIds: [...(config.orderedLessonIds || [])].map(Number),
     isEnrolled: config.isEnrolled,
     studentPreview: !!config.studentPreview,
+    draftPreview: !!config.draftPreview,
     quizRequired: config.quizRequired || false,
     hasPassedQuiz: config.hasPassedQuiz || false,
     /** Content-first: quiz UI opens after Start Quiz (or mint_focus=quiz / mint_quiz). */
@@ -193,7 +166,7 @@ document.addEventListener('alpine:init', () => {
 
     async onVideoEnded() {
       this.videoWatched = true;
-      if (!this.isEnrolled || this.isComplete || !this.watchNonce) {
+      if (!this.isEnrolled || this.studentPreview || this.isComplete || !this.watchNonce) {
         return;
       }
       try {
@@ -208,6 +181,7 @@ document.addEventListener('alpine:init', () => {
             body: JSON.stringify({
               course_id: this.courseId,
               watch_nonce: this.watchNonce,
+              mint_draft_preview: this.draftPreview ? 1 : 0,
             }),
           }
         );
@@ -240,7 +214,10 @@ document.addEventListener('alpine:init', () => {
               'Content-Type': 'application/json',
               'X-WP-Nonce': mintLmsStudent.nonce,
             },
-            body: JSON.stringify({ course_id: this.courseId }),
+            body: JSON.stringify({
+              course_id: this.courseId,
+              mint_draft_preview: this.draftPreview ? 1 : 0,
+            }),
           }
         );
         const payload = await response.json();
@@ -300,7 +277,10 @@ document.addEventListener('alpine:init', () => {
               'Content-Type': 'application/json',
               'X-WP-Nonce': mintLmsStudent.nonce,
             },
-            body: JSON.stringify({ course_id: this.courseId }),
+            body: JSON.stringify({
+              course_id: this.courseId,
+              mint_draft_preview: this.draftPreview ? 1 : 0,
+            }),
           }
         );
 
@@ -560,6 +540,7 @@ document.addEventListener('alpine:init', () => {
     answers: {},
     hasPassed: config.hasPassed || false,
     previewMode: !!config.previewMode,
+    draftPreview: !!config.draftPreview,
     attemptsUsed: Math.max(0, Number(config.attemptsUsed || 0)),
     submitted: false,
     submitting: false,
@@ -722,7 +703,7 @@ document.addEventListener('alpine:init', () => {
               'Content-Type': 'application/json',
               'X-WP-Nonce': mintLmsStudent.nonce,
             },
-            body: '{}',
+            body: JSON.stringify({ mint_draft_preview: this.draftPreview ? 1 : 0 }),
           }
         );
         const payload = await response.json();
@@ -813,6 +794,7 @@ document.addEventListener('alpine:init', () => {
       try {
         const body = new FormData();
         body.append('file', file);
+        body.append('mint_draft_preview', this.draftPreview ? '1' : '0');
         const response = await fetch(
           joinRestUrl(mintLmsStudent.restUrl, `quizzes/${this.quizId}/questions/${question.id}/essay-upload`),
           {
@@ -1273,7 +1255,10 @@ document.addEventListener('alpine:init', () => {
             'Content-Type': 'application/json',
             'X-WP-Nonce': mintLmsStudent.nonce,
           },
-          body: JSON.stringify({ answers: this.buildSubmitAnswers() }),
+          body: JSON.stringify({
+            answers: this.buildSubmitAnswers(),
+            mint_draft_preview: this.draftPreview ? 1 : 0,
+          }),
         });
 
         const payload = await response.json();

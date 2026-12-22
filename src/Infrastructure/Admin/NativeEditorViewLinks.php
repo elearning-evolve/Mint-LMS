@@ -440,10 +440,10 @@ final class NativeEditorViewLinks {
 		}
 
 		$args = array(
-			'mint_preview'   => 'lesson',
-			'mint_lesson'    => (string) $previewLessonId,
-			'mintlms_course' => (string) $post->ID,
-			'mint_course'    => (string) $post->ID,
+			'mint_draft_preview' => '1',
+			'mint_lesson'        => (string) $previewLessonId,
+			'mintlms_course'     => (string) $post->ID,
+			'mint_course'        => (string) $post->ID,
 		);
 
 		return add_query_arg( $args, $this->previewBaseUrl() );

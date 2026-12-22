@@ -1094,6 +1094,77 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	}
 
 	/**
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, list<array{id: int, text: string, state: 'published'|'draft'|'other'}>>
+	 */
+	public function outlineQuestionsByQuizIds( array $quizIds ): array {
+		$quizIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'intval', $quizIds ),
+					static fn( int $quizId ): bool => $quizId > 0
+				)
+			)
+		);
+
+		$grouped = array();
+		foreach ( $quizIds as $quizId ) {
+			$grouped[ $quizId ] = array();
+		}
+
+		if ( array() === $quizIds ) {
+			return $grouped;
+		}
+
+		$wpdb         = $this->wpdb;
+		$junction     = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$posts        = $wpdb->posts;
+		$placeholders = implode( ', ', array_fill( 0, count( $quizIds ), '%d' ) );
+		$query_args   = array_merge( array( $junction, $posts, PostTypes::QUESTION ), $quizIds );
+
+		$sql = 'SELECT j.quiz_id, p.ID AS id, p.post_title, p.post_content, p.post_status
+			FROM %i j
+			INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s
+			WHERE j.quiz_id IN (' . $placeholders . ') AND p.post_status IN (\'publish\', \'draft\')
+			ORDER BY j.sort_order ASC, j.question_id ASC';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Batch outline titles; IN list is generated %d placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$query_args ) );
+
+		if ( ! is_array( $rows ) ) {
+			return $grouped;
+		}
+
+		foreach ( $rows as $row ) {
+			$quizId = (int) ( $row->quiz_id ?? 0 );
+			if ( ! isset( $grouped[ $quizId ] ) ) {
+				continue;
+			}
+
+			$status = (string) ( $row->post_status ?? '' );
+			$state  = 'other';
+			if ( 'publish' === $status ) {
+				$state = 'published';
+			} elseif ( 'draft' === $status ) {
+				$state = 'draft';
+			}
+
+			$text = trim( (string) ( $row->post_title ?? '' ) );
+			if ( '' === $text ) {
+				$text = (string) ( $row->post_content ?? '' );
+			}
+
+			$grouped[ $quizId ][] = array(
+				'id'    => (int) ( $row->id ?? 0 ),
+				'text'  => $text,
+				'state' => $state,
+			);
+		}
+
+		return $grouped;
+	}
+
+	/**
 	 * @return 'published'|'draft'|'other'
 	 */
 	private function publicationStateForType( int $id, string $postType ): string {

@@ -87,120 +87,56 @@ unset( $nextQuizUrl ); // Quizzes are started from the list below — not a sing
 		<?php else : ?>
 			<?php
 			$quizCount  = count( $quizzes );
-			$lessonMeta = 1 === $quizCount
-				? __( '1 quiz', 'mint-lms' )
-				: sprintf(
-					/* translators: %d: quiz count */
-					__( '%d quizzes', 'mint-lms' ),
-					$quizCount
+			$lessonMeta = sprintf(
+				/* translators: %d: quiz count */
+				_n( '%d quiz', '%d quizzes', $quizCount, 'mint-lms' ),
+				$quizCount
+			);
+			$mintContentLessonQuizzes = array();
+			foreach ( $quizzes as $quiz ) {
+				$quizTitle     = (string) ( $quiz['title'] ?? __( 'Quiz', 'mint-lms' ) );
+				$quizId        = (int) ( $quiz['id'] ?? 0 );
+				$quizPreview   = $quizId > 0 && isset( $quizUrls[ $quizId ] ) ? (string) $quizUrls[ $quizId ] : '';
+				$questions     = is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
+				$questionCount = count( $questions );
+				$quizMeta      = trim( (string) ( $quiz['meta'] ?? '' ) );
+				if ( '' === $quizMeta ) {
+					$quizMeta = sprintf(
+						/* translators: %d: question count */
+						_n( '%d question', '%d questions', $questionCount, 'mint-lms' ),
+						$questionCount
+					);
+				}
+				$questionRows = array();
+				foreach ( $questions as $question ) {
+					$questionRows[] = array(
+						'text'    => is_array( $question ) ? (string) ( $question['text'] ?? '' ) : '',
+						'isDraft' => false,
+					);
+				}
+				$mintContentLessonQuizzes[] = array(
+					'title'      => $quizTitle,
+					'url'        => $quizPreview,
+					'startUrl'   => $quizPreview,
+					'meta'       => $quizMeta,
+					'canExpand'  => true,
+					'open'       => true,
+					'questions'  => $questionRows,
+					'showDrafts' => false,
 				);
+			}
+			$mintContentLessonTitle       = $displayLesson;
+			$mintContentLessonUrl         = '';
+			$mintContentLessonMeta        = $lessonMeta;
+			$mintContentLessonDraft       = false;
+			$mintContentLessonCanExpand   = true;
+			$mintContentLessonOpen        = true;
+			$mintContentLessonLocked      = false;
+			$mintContentLessonTip         = '';
+			$mintContentLessonTitleButton = '';
 			?>
 			<div class="mint-s3-curriculum">
-				<div class="mint-s3-rail--lesson">
-					<details class="mint-s3-lesson mint-s3b-stack__item" open>
-						<summary class="mint-s3-row">
-							<span class="mint-s3b-stack__icon" aria-hidden="true">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-							</span>
-							<div class="mint-s3b-stack__quiz-copy">
-								<div class="mint-s3b-stack__quiz-title"><?php echo esc_html( $displayLesson ); ?></div>
-								<div class="mint-s3b-stack__quiz-meta">
-									<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
-									<span><?php echo esc_html( $lessonMeta ); ?></span>
-								</div>
-							</div>
-							<span class="mint-s3b-expand">
-								<span class="mint-s3b-expand__label mint-s3b-expand__label--open"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-								<span class="mint-s3b-expand__label mint-s3b-expand__label--close"><?php esc_html_e( 'Collapse', 'mint-lms' ); ?></span>
-								<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-									<path class="mint-s3b-expand__chevron--open" d="M5.5 8 10 12.5 14.5 8" />
-									<path class="mint-s3b-expand__chevron--close" d="M5.5 12 10 7.5 14.5 12" />
-								</svg>
-							</span>
-						</summary>
-						<div class="mint-s3-lesson__body">
-				<?php foreach ( $quizzes as $quiz ) : ?>
-					<?php
-					$quizTitle     = (string) ( $quiz['title'] ?? __( 'Quiz', 'mint-lms' ) );
-					$quizId        = (int) ( $quiz['id'] ?? 0 );
-					$quizPreview   = $quizId > 0 && isset( $quizUrls[ $quizId ] ) ? (string) $quizUrls[ $quizId ] : '';
-					$questions     = is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
-					$questionCount = count( $questions );
-					$quizMeta      = trim( (string) ( $quiz['meta'] ?? '' ) );
-					if ( '' === $quizMeta ) {
-						$quizMeta = 1 === $questionCount
-							? __( '1 question', 'mint-lms' )
-							: sprintf(
-								/* translators: %d: question count */
-								__( '%d questions', 'mint-lms' ),
-								$questionCount
-							);
-					}
-					?>
-					<div class="mint-s3-rail--quiz">
-					<details class="mint-s3-quiz mint-s3b-stack__item" open>
-						<summary class="mint-s3b-stack__quiz">
-							<span class="mint-s3b-stack__icon mint-s3b-stack__icon--quiz" aria-hidden="true">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>
-							</span>
-							<div class="mint-s3b-stack__quiz-copy">
-								<div class="mint-s3b-stack__quiz-title">
-									<?php if ( '' !== $quizPreview ) : ?>
-										<a href="<?php echo esc_url( $quizPreview ); ?>" class="mint-s3-quiz-name-link" @click.stop><?php echo esc_html( $quizTitle ); ?></a>
-									<?php else : ?>
-										<?php echo esc_html( $quizTitle ); ?>
-									<?php endif; ?>
-								</div>
-								<div class="mint-s3b-stack__quiz-meta">
-									<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
-									<span><?php echo esc_html( $quizMeta ); ?></span>
-								</div>
-							</div>
-							<span class="mint-s3-quiz-actions">
-								<?php if ( '' !== $quizPreview ) : ?>
-									<a
-										href="<?php echo esc_url( $quizPreview ); ?>"
-										class="mint-s3-quiz-start"
-										@click.stop
-									><?php esc_html_e( 'Start quiz', 'mint-lms' ); ?></a>
-								<?php endif; ?>
-								<span class="mint-s3b-expand">
-									<span class="mint-s3b-expand__label mint-s3b-expand__label--open"><?php esc_html_e( 'Expand', 'mint-lms' ); ?></span>
-									<span class="mint-s3b-expand__label mint-s3b-expand__label--close"><?php esc_html_e( 'Collapse', 'mint-lms' ); ?></span>
-									<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-										<path class="mint-s3b-expand__chevron--open" d="M5.5 8 10 12.5 14.5 8" />
-										<path class="mint-s3b-expand__chevron--close" d="M5.5 12 10 7.5 14.5 12" />
-									</svg>
-								</span>
-							</span>
-						</summary>
-						<div class="mint-s3-quiz__body">
-							<?php if ( array() === $questions ) : ?>
-								<div class="mint-s3-question">
-									<div class="mint-text-[13px] mint-text-[#5C5C77]"><?php esc_html_e( 'No questions yet.', 'mint-lms' ); ?></div>
-								</div>
-							<?php else : ?>
-								<?php foreach ( $questions as $question ) : ?>
-									<div class="mint-s3-row mint-s3-row--nested">
-										<span class="mint-s3b-stack__icon mint-s3b-stack__icon--quiz" aria-hidden="true">
-											<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-										</span>
-										<div class="mint-s3b-stack__quiz-copy">
-											<div class="mint-s3b-stack__quiz-title"><?php echo esc_html( (string) ( $question['text'] ?? '' ) ); ?></div>
-											<div class="mint-s3b-stack__quiz-meta">
-												<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
-											</div>
-										</div>
-									</div>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</div>
-					</details>
-					</div>
-				<?php endforeach; ?>
-						</div>
-					</details>
-				</div>
+				<?php require MINTLMS_PATH . 'templates/student/partials/content-lesson.php'; ?>
 			</div>
 		<?php endif; ?>
 

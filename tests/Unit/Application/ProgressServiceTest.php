@@ -3,13 +3,19 @@ declare(strict_types=1);
 
 namespace MintLMS\Tests\Unit\Application;
 
+use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Event\DomainEventPublisher;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Progress\ProgressService;
+use MintLMS\Domain\Course\Course;
+use MintLMS\Domain\Course\CourseRepositoryInterface;
+use MintLMS\Domain\Course\CourseStatus;
+use MintLMS\Domain\Course\EnrollmentType;
 use MintLMS\Domain\Event\CourseCompleted;
 use MintLMS\Domain\Event\DomainEvent;
 use MintLMS\Domain\Event\LessonCompleted;
+use MintLMS\Domain\Lesson\LessonRepositoryInterface;
 use MintLMS\Domain\Progress\CompleteLessonResult;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressSummary;
@@ -176,6 +182,118 @@ final class ProgressServiceTest extends TestCase
         $this->service->completeLesson(1, 404);
     }
 
+    public function test_enrolled_editor_draft_preview_refuses_progress_writes(): void
+    {
+        $repository = $this->createMock(ProgressRepositoryInterface::class);
+        $lessons = $this->createMock(LessonRepositoryInterface::class);
+        $courses = $this->createMock(CourseRepositoryInterface::class);
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $service = new ProgressService(
+            $repository,
+            $this->events,
+            $this->clock,
+            null,
+            null,
+            $courses,
+            null,
+            $lessons,
+            $authorization,
+        );
+
+        $repository->method('findLessonCourseId')->with(10)->willReturn(1);
+        $repository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $lessons->method('publicationState')->with(10)->willReturn('published');
+        $courses->method('findById')->with(1)->willReturn($this->sampleCourse(1, 7));
+        $authorization->method('canEditCourse')->with(7, 7)->willReturn(true);
+        $repository->expects($this->never())->method('completeLesson');
+        $repository->expects($this->never())->method('uncompleteLesson');
+
+        try {
+            $service->completeLesson(7, 10, 1, true, true);
+            $this->fail('Draft preview complete must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save progress.', $exception->getMessage());
+        }
+
+        try {
+            $service->markVideoWatched(7, 10, 1, true);
+            $this->fail('Draft preview video watch must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save progress.', $exception->getMessage());
+        }
+
+        try {
+            $service->tryAutoCompleteLesson(7, 10, 1, true);
+            $this->fail('Draft preview auto-complete must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save progress.', $exception->getMessage());
+        }
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Draft preview does not save progress.');
+        $service->uncompleteLesson(7, 10, 1, true);
+    }
+
+    public function test_draft_lesson_refuses_progress_writes_for_every_user(): void
+    {
+        $repository = $this->createMock(ProgressRepositoryInterface::class);
+        $lessons = $this->createMock(LessonRepositoryInterface::class);
+        $service = new ProgressService(
+            $repository,
+            $this->events,
+            $this->clock,
+            null,
+            null,
+            null,
+            null,
+            $lessons,
+            null,
+        );
+
+        $repository->method('findLessonCourseId')->with(22)->willReturn(1);
+        $repository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+        $lessons->method('publicationState')->with(22)->willReturn('draft');
+        $repository->expects($this->never())->method('completeLesson');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Draft lessons cannot save progress.');
+        $service->completeLesson(8, 22, 1);
+    }
+
+    public function test_draft_preview_flag_is_ignored_for_non_editors(): void
+    {
+        $repository = $this->createMock(ProgressRepositoryInterface::class);
+        $lessons = $this->createMock(LessonRepositoryInterface::class);
+        $courses = $this->createMock(CourseRepositoryInterface::class);
+        $authorization = $this->createMock(AuthorizationInterface::class);
+        $service = new ProgressService(
+            $repository,
+            $this->events,
+            $this->clock,
+            null,
+            null,
+            $courses,
+            null,
+            $lessons,
+            $authorization,
+        );
+        $summary = $this->sampleSummary(8, 1, 1, 2, 50.0);
+
+        $repository->method('findLessonCourseId')->with(10)->willReturn(1);
+        $repository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+        $lessons->method('publicationState')->with(10)->willReturn('published');
+        $courses->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+        $repository
+            ->expects($this->once())
+            ->method('completeLesson')
+            ->willReturn(new CompleteLessonResult(true, $summary, false));
+
+        $result = $service->completeLesson(8, 10, 1, true, true);
+
+        $this->assertTrue($result->wasNewlyCompleted);
+    }
+
     public function test_get_progress_requires_enrollment(): void
     {
         $this->repository->method('isUserEnrolled')->with(2, 3)->willReturn(false);
@@ -183,6 +301,22 @@ final class ProgressServiceTest extends TestCase
         $this->expectException(ForbiddenException::class);
 
         $this->service->getProgressForUser(2, 3);
+    }
+
+    private function sampleCourse(int $courseId, int $authorId): Course
+    {
+        return new Course(
+            $courseId,
+            'Course',
+            'course',
+            '',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Free,
+            $authorId,
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+        );
     }
 
     private function sampleSummary(

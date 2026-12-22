@@ -33,6 +33,11 @@ final readonly class StudentPlayerContextDto {
 		public bool $isReviewMode = false,
 		public int $quizAttemptsUsed = 0,
 		public bool $isStudentPreview = false,
+		public bool $isDraftPreview = false,
+		/** @var list<int> */
+		public array $draftLessonIds = array(),
+		/** @var list<int> */
+		public array $draftQuizIds = array(),
 	) {
 	}
 
@@ -59,6 +64,9 @@ final readonly class StudentPlayerContextDto {
 			'isReviewMode'            => $this->isReviewMode,
 			'quizAttemptsUsed'        => $this->quizAttemptsUsed,
 			'isStudentPreview'        => $this->isStudentPreview,
+			'isDraftPreview'          => $this->isDraftPreview,
+			'draftLessonIds'          => $this->draftLessonIds,
+			'draftQuizIds'            => $this->draftQuizIds,
 		);
 	}
 }
