@@ -13,6 +13,9 @@ use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInterface {
 
+	/** @var array<string, list<array{user_id: int, course_id: int, done: int, total: int, pct: float, completed: bool}>> */
+	private array $publishedPercentCache = array();
+
 	public function __construct(
 		private \wpdb $wpdb,
 	) {
@@ -95,15 +98,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
-			$finishedCount = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND completed_at IS NOT NULL',
-						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
-				)
-			);
+			$finishedCount = $this->countPublishedCourseCompletions( $courseIds );
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
 			$startedCount = (int) $wpdb->get_var(
 				$wpdb->prepare(
@@ -126,12 +121,15 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
 			$lessonsDone7d = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					'SELECT COUNT(*) FROM %i p
+					"SELECT COUNT(*) FROM %i p
 					INNER JOIN %i c ON c.ID = p.course_id AND c.post_type = %s
-					WHERE c.post_author = %d AND p.completed_at >= %s',
+					INNER JOIN %i l ON l.ID = p.lesson_id AND l.post_type = %s AND l.post_status = 'publish'
+					WHERE c.post_author = %d AND p.completed_at >= %s",
 					$progressTable,
 					$postsTable,
 					$courseType,
+					$postsTable,
+					$lessonType,
 					$authorId,
 					$weekAgo
 				)
@@ -341,7 +339,6 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$postsTable       = $wpdb->posts;
 		$postmetaTable    = $wpdb->postmeta;
 		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $prefix ), $prefix );
-		$summaryTable     = Schema::validateTable( Schema::progressSummaryTable( $prefix ), $prefix );
 		$lessonType       = PostTypes::LESSON;
 		$courseMeta       = PostTypes::META_COURSE_ID;
 		$stats            = array();
@@ -400,17 +397,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		}
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
-		$completionRows = $wpdb->get_results(
-			$wpdb->prepare(
-				sprintf(
-					'SELECT course_id, AVG(pct_complete) AS avg_pct,
-						SUM(CASE WHEN pct_complete >= 100 THEN 1 ELSE 0 END) AS finished_count
-					FROM %%i WHERE course_id IN (%s) GROUP BY course_id',
-					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $summaryTable ), $courseIds )
-			)
-		);
+		$completionRows = $this->publishedCompletionRows( $courseIds );
 		if ( is_array( $completionRows ) ) {
 			foreach ( $completionRows as $row ) {
 				$courseId = (int) $row->course_id;
@@ -595,15 +582,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
-			$completionsTotal = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND completed_at IS NOT NULL',
-						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
-				)
-			);
+			$completionsTotal = $this->countPublishedCourseCompletions( $courseIds );
 			$activity         = $this->getAuthorStats( $authorId ?? 0, $courseIds )['activity'] ?? array();
 		}
 
@@ -613,12 +592,15 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
 			$lessonsCompleted = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					'SELECT COUNT(*) FROM %i p
+					"SELECT COUNT(*) FROM %i p
 					INNER JOIN %i c ON c.ID = p.course_id AND c.post_type = %s
-					WHERE c.post_author = %d',
+					INNER JOIN %i l ON l.ID = p.lesson_id AND l.post_type = %s AND l.post_status = 'publish'
+					WHERE c.post_author = %d",
 					$progressTable,
 					$postsTable,
 					$courseType,
+					$postsTable,
+					PostTypes::LESSON,
 					$authorId
 				)
 			);
@@ -626,8 +608,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
 			$lessonsCompleted = (int) $wpdb->get_var(
 				$wpdb->prepare(
-					'SELECT COUNT(*) FROM %i',
-					$progressTable
+					"SELECT COUNT(*) FROM %i p
+					INNER JOIN %i l ON l.ID = p.lesson_id AND l.post_type = %s AND l.post_status = 'publish'",
+					$progressTable,
+					$postsTable,
+					PostTypes::LESSON
 				)
 			);
 		}
@@ -869,10 +854,12 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$empty['lessons'] = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND completed_at >= %%s',
+					"SELECT COUNT(*) FROM %%i p
+					INNER JOIN %%i l ON l.ID = p.lesson_id AND l.post_type = %%s AND l.post_status = 'publish'
+					WHERE p.course_id IN (%s) AND p.completed_at >= %%s",
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
-				array_merge( array( $progressTable ), $courseIds, array( $since ) )
+				array_merge( array( $progressTable, $postsTable, PostTypes::LESSON ), $courseIds, array( $since ) )
 			)
 		);
 
@@ -1574,9 +1561,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 
 		$wpdb             = $this->wpdb;
 		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
-		$summaryTable     = Schema::validateTable( Schema::progressSummaryTable( $wpdb->prefix ), $wpdb->prefix );
 		$limit            = max( 1, min( 100, $limit ) );
-		$completed        = EnrollmentStatus::Completed->value;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$rows = $wpdb->get_results(
@@ -1584,22 +1569,15 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				sprintf(
 					'SELECT e.user_id,
 						COUNT(*) AS course_count,
-						MIN(e.enrolled_at) AS joined_at,
-						AVG(
-							CASE
-								WHEN e.status = %%s OR e.completed_at IS NOT NULL THEN 100
-								ELSE COALESCE(s.pct_complete, 0)
-							END
-						) AS avg_pct
+						MIN(e.enrolled_at) AS joined_at
 					FROM %%i e
-					LEFT JOIN %%i s ON s.user_id = e.user_id AND s.course_id = e.course_id
 					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . '
 					GROUP BY e.user_id
 					ORDER BY joined_at DESC
 					LIMIT %%d',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
-				array_merge( array( $completed, $enrollmentsTable, $summaryTable ), $courseIds, array( $limit ) )
+				array_merge( array( $enrollmentsTable ), $courseIds, array( $limit ) )
 			)
 		);
 
@@ -1620,7 +1598,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				'initials' => \MintLMS\Infrastructure\Ui\MintUi::initials( $name ),
 				'courses'  => (int) $row->course_count,
 				'joined'   => false !== $joinTs ? wp_date( 'j M', $joinTs ) : '',
-				'progress' => (int) max( 0, min( 100, round( (float) $row->avg_pct ) ) ),
+				'progress' => $this->publishedProgressForUser( $userId, $courseIds ),
 			);
 		}
 
@@ -1857,5 +1835,185 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	private function orderHasMintCourse( \WC_Order $order ): bool {
 		$records = $order->get_meta( \MintLMS\Infrastructure\WooCommerce\EnrollmentBridge::ORDER_META_ENROLLMENTS, true );
 		return is_array( $records ) && array() !== $records;
+	}
+
+	/**
+	 * Current completions: enrollment completed_at is set.
+	 *
+	 * @param list<int> $courseIds
+	 */
+	private function countPublishedCourseCompletions( array $courseIds ): int {
+		$finished = 0;
+		foreach ( $this->publishedLearnerPercents( $courseIds ) as $row ) {
+			if ( $row['completed'] ) {
+				++$finished;
+			}
+		}
+
+		return $finished;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return list<object{course_id: int, avg_pct: float|null, finished_count: int}>
+	 */
+	private function publishedCompletionRows( array $courseIds ): array {
+		$byCourse = array();
+		foreach ( $this->publishedLearnerPercents( $courseIds ) as $row ) {
+			$courseId = $row['course_id'];
+			if ( ! isset( $byCourse[ $courseId ] ) ) {
+				$byCourse[ $courseId ] = array(
+					'sum'      => 0.0,
+					'students' => 0,
+					'finished' => 0,
+				);
+			}
+			++$byCourse[ $courseId ]['students'];
+			$byCourse[ $courseId ]['sum'] += $row['pct'];
+			if ( $row['completed'] ) {
+				++$byCourse[ $courseId ]['finished'];
+			}
+		}
+
+		$out = array();
+		foreach ( $byCourse as $courseId => $agg ) {
+			$out[] = (object) array(
+				'course_id'      => (int) $courseId,
+				'avg_pct'        => $agg['sum'] / $agg['students'],
+				'finished_count' => (int) $agg['finished'],
+			);
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 */
+	private function publishedProgressForUser( int $userId, array $courseIds ): int {
+		$sum   = 0.0;
+		$count = 0;
+		foreach ( $this->publishedLearnerPercents( $courseIds ) as $row ) {
+			if ( $row['user_id'] !== $userId ) {
+				continue;
+			}
+			$sum += $row['pct'];
+			++$count;
+		}
+
+		if ( $count <= 0 ) {
+			return 0;
+		}
+
+		return (int) max( 0, min( 100, round( $sum / $count ) ) );
+	}
+
+	/**
+	 * Enrolled learners and live published lesson percent. Draft, private, and
+	 * archived lessons are excluded from both the total and the completed count.
+	 *
+	 * @param list<int> $courseIds
+	 * @return list<array{user_id: int, course_id: int, done: int, total: int, pct: float, completed: bool}>
+	 */
+	private function publishedLearnerPercents( array $courseIds ): array {
+		$courseIds = array_values( array_filter( array_map( 'intval', $courseIds ) ) );
+		if ( array() === $courseIds ) {
+			return array();
+		}
+
+		$cacheKey = implode( ',', $courseIds );
+		if ( isset( $this->publishedPercentCache[ $cacheKey ] ) ) {
+			return $this->publishedPercentCache[ $cacheKey ];
+		}
+
+		$wpdb             = $this->wpdb;
+		$postsTable       = $wpdb->posts;
+		$postmetaTable    = $wpdb->postmeta;
+		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+		$progressTable    = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$lessonType       = PostTypes::LESSON;
+		$courseMeta       = PostTypes::META_COURSE_ID;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$enrollments = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT user_id, course_id, completed_at FROM %%i WHERE course_id IN (%s) AND status IN (%%s, %%s)',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge(
+					array( $enrollmentsTable ),
+					$courseIds,
+					array( EnrollmentStatus::Active->value, EnrollmentStatus::Completed->value )
+				)
+			)
+		);
+
+		$totals = array();
+		foreach ( $courseIds as $courseId ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Course lesson count; request-scoped.
+			$totals[ $courseId ] = (int) $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT COUNT(*)
+					FROM %i p
+					INNER JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+					WHERE p.post_type = %s AND p.post_status = 'publish'",
+					$postsTable,
+					$postmetaTable,
+					$courseMeta,
+					(string) $courseId,
+					$lessonType
+				)
+			);
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$doneRows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					"SELECT p.user_id, p.course_id, COUNT(*) AS done
+					FROM %%i p
+					INNER JOIN %%i l ON l.ID = p.lesson_id AND l.post_type = %%s AND l.post_status = 'publish'
+					INNER JOIN %%i cm ON cm.post_id = l.ID AND cm.meta_key = %%s
+					WHERE p.course_id IN (%s) AND CAST(cm.meta_value AS UNSIGNED) = p.course_id
+					GROUP BY p.user_id, p.course_id",
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $progressTable, $postsTable, $lessonType, $postmetaTable, $courseMeta ), $courseIds )
+			)
+		);
+
+		$doneMap = array();
+		if ( is_array( $doneRows ) ) {
+			foreach ( $doneRows as $doneRow ) {
+				$doneMap[ (int) $doneRow->user_id . ':' . (int) $doneRow->course_id ] = (int) $doneRow->done;
+			}
+		}
+
+		$out = array();
+		if ( ! is_array( $enrollments ) ) {
+			$this->publishedPercentCache[ $cacheKey ] = $out;
+			return $out;
+		}
+
+		foreach ( $enrollments as $enrollment ) {
+			$userId      = (int) $enrollment->user_id;
+			$courseId    = (int) $enrollment->course_id;
+			$total       = $totals[ $courseId ] ?? 0;
+			$done        = $doneMap[ $userId . ':' . $courseId ] ?? 0;
+			$completedAt = isset( $enrollment->completed_at ) ? (string) $enrollment->completed_at : '';
+			$out[]       = array(
+				'user_id'   => $userId,
+				'course_id' => $courseId,
+				'done'      => $done,
+				'total'     => $total,
+				'pct'       => $total > 0 ? round( ( $done / $total ) * 100, 2 ) : 0.0,
+				'completed' => '' !== $completedAt,
+			);
+		}
+
+		$this->publishedPercentCache[ $cacheKey ] = $out;
+
+		return $out;
 	}
 }

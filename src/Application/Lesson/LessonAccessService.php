@@ -37,18 +37,10 @@ final class LessonAccessService {
 			throw new NotFoundException( 'Lesson not found.' );
 		}
 
-		// Guests only get published lessons. Enrolled students can open a draft
-		// lesson that is already attached to their course (Start course).
-		if ( function_exists( 'get_post_status' ) ) {
-			$status   = get_post_status( $lessonId );
-			$allowed  = array( 'publish' );
-			$enrolled = $userId > 0 && $lesson->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $lesson->courseId );
-			if ( $enrolled ) {
-				$allowed[] = 'draft';
-			}
-			if ( false === $status || ( is_string( $status ) && ! in_array( $status, $allowed, true ) ) ) {
-				throw new NotFoundException( 'Lesson not found.' );
-			}
+		// Learners can open a published lesson only. Draft, private, and archived
+		// lessons stay hidden, including for enrolled students.
+		if ( 'published' !== $this->lessonRepository->publicationState( $lessonId ) ) {
+			throw new NotFoundException( 'Lesson not found.' );
 		}
 
 		$course       = null !== $this->courseRepository ? $this->courseRepository->findById( $lesson->courseId ) : null;

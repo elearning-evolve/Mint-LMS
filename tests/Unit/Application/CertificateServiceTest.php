@@ -63,6 +63,10 @@ final class CertificateServiceTest extends TestCase
             ->method('getSummary')
             ->with($userId, $courseId)
             ->willReturn(new ProgressSummary(UserId::fromInt($userId), $courseId, 3, 3, 100.0, 101, $now));
+        $this->progressRepository
+            ->method('isEnrollmentCompleted')
+            ->with($userId, $courseId)
+            ->willReturn(true);
 
         $this->userLookup
             ->method('getDisplayName')
@@ -82,6 +86,36 @@ final class CertificateServiceTest extends TestCase
 
         $this->assertStringContainsString('Jane Student', $html);
         $this->assertStringContainsString('Advanced WordPress', $html);
+    }
+
+    public function test_certificate_stays_available_when_published_percent_drops(): void
+    {
+        $userId = 5;
+        $courseId = 10;
+        $now = new \DateTimeImmutable('2026-03-01 12:00:00');
+
+        $this->courseRepository
+            ->method('findById')
+            ->with($courseId)
+            ->willReturn($this->sampleCourse($courseId, 'Advanced WordPress'));
+        $this->progressRepository
+            ->method('getSummary')
+            ->willReturn(new ProgressSummary(UserId::fromInt($userId), $courseId, 2, 3, 66.67, 101, $now));
+        $this->progressRepository
+            ->method('isEnrollmentCompleted')
+            ->with($userId, $courseId)
+            ->willReturn(true);
+
+        $service = new CertificateService(
+            $this->courseRepository,
+            $this->progressRepository,
+            $this->clock,
+            $this->templateProvider,
+            $this->urlBuilder,
+            $this->userLookup,
+        );
+
+        $this->assertTrue($service->isEligible($userId, $courseId));
     }
 
     private function sampleCourse(int $id, string $title): Course

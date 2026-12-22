@@ -19,6 +19,7 @@ require_once $mintlms_autoload;
 
 use MintLMS\Infrastructure\Admin\FirstRunState;
 use MintLMS\Infrastructure\Database\Schema;
+use MintLMS\Infrastructure\Progress\ContentStatusProgressSync;
 use MintLMS\Infrastructure\Setup\PageSettings;
 use MintLMS\Infrastructure\WooCommerce\EnrollmentBridge;
 
@@ -213,6 +214,13 @@ function mintlms_uninstall_remove_roles_and_caps(): void {
 }
 
 /**
+ * Drop scheduled progress-refresh events for the current site.
+ */
+function mintlms_uninstall_clear_cron(): void {
+	wp_clear_scheduled_hook( ContentStatusProgressSync::CRON_HOOK );
+}
+
+/**
  * Full wipe for the current blog (only when opted in).
  */
 function mintlms_uninstall_site(): void {
@@ -248,6 +256,7 @@ function mintlms_run_uninstall(): void {
 
 		foreach ( $site_ids as $site_id ) {
 			switch_to_blog( (int) $site_id );
+			mintlms_uninstall_clear_cron();
 			mintlms_uninstall_site();
 			restore_current_blog();
 		}
@@ -255,6 +264,7 @@ function mintlms_run_uninstall(): void {
 		return;
 	}
 
+	mintlms_uninstall_clear_cron();
 	mintlms_uninstall_site();
 }
 

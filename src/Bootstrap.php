@@ -15,6 +15,7 @@ use MintLMS\Application\Progress\LessonRequirementService;
 use MintLMS\Application\Progress\ProgressService;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Application\Quiz\QuizTimerService;
+use MintLMS\Infrastructure\Progress\ContentStatusProgressSync;
 use MintLMS\Infrastructure\Progress\WpLessonVideoProgress;
 use MintLMS\Application\Section\SectionService;
 use MintLMS\Application\Student\StudentExperienceService;
@@ -109,6 +110,7 @@ final class Bootstrap {
 	}
 
 	public static function deactivate(): void {
+		wp_clear_scheduled_hook( ContentStatusProgressSync::CRON_HOOK );
 		flush_rewrite_rules();
 	}
 
@@ -323,7 +325,7 @@ final class Bootstrap {
 			$quizTimer
 		);
 		$lessonRequirements  = new LessonRequirementService( new WpLessonVideoProgress(), $quizService );
-		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements, $lessonRepo, $authorization );
+		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements, $lessonRepo, $authorization, $enrollmentRepo );
 		$enrollmentService   = new EnrollmentService(
 			$enrollmentRepo,
 			$courseRepo,
@@ -332,6 +334,7 @@ final class Bootstrap {
 			Plugin::eventPublisher(),
 			$progressRepo
 		);
+		( new \MintLMS\Infrastructure\Progress\ContentStatusProgressSync( $progressService ) )->register();
 		// Quiz lifecycle wired so Lesson Group delete cascades quizzes/questions.
 		$sectionService   = new SectionService(
 			$sectionRepo,

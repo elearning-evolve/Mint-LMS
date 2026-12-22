@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.130
+Stable tag: 1.1.131
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.131 =
+* Learners no longer see draft lessons; progress and completion count published content only.
+* A completed course stays completed, with its certificate, even if lessons are added later.
 
 = 1.1.130 =
 * Preview drafts now opens the course player as a student would see it, with drafts included and nothing saved.

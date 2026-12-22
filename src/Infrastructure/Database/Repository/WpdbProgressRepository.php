@@ -127,7 +127,6 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 			);
 
 			$this->recalculateSummaryInternal( $userId, $courseId, $updatedAt, null );
-			$this->clearEnrollmentCompleted( $userId, $courseId );
 
 			$this->commitTransaction();
 
@@ -161,7 +160,45 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 			return null;
 		}
 
-		return $this->mapRowToSummary( $row );
+		$summary = $this->mapRowToSummary( $row );
+		$total   = $this->countLessonsInCourse( $courseId );
+		$done    = $this->countCompletedLessons( $userId, $courseId );
+
+		if ( $summary->lessonsTotal === $total && $summary->lessonsDone === $done ) {
+			return $summary;
+		}
+
+		$lastLessonId = $summary->lastLessonId;
+		if ( null !== $lastLessonId && ! in_array( $lastLessonId, $this->getCompletedLessonIds( $userId, $courseId ), true ) ) {
+			$lastLessonId = $this->findLastCompletedLessonId( $userId, $courseId );
+		}
+
+		return new ProgressSummary(
+			$summary->userId,
+			$courseId,
+			$done,
+			$total,
+			$this->calculatePercent( $done, $total ),
+			$lastLessonId,
+			$summary->updatedAt,
+		);
+	}
+
+	public function isEnrollmentCompleted( int $userId, int $courseId ): bool {
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$completedAt = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT completed_at FROM %i WHERE user_id = %d AND course_id = %d',
+				$table,
+				$userId,
+				$courseId
+			)
+		);
+
+		return is_string( $completedAt ) && '' !== $completedAt;
 	}
 
 	public function recalculateSummary(
@@ -248,20 +285,25 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 		$toKey     = $toLocal->format( 'Y-m-d' );
 		// Pad UTC window so rows stored as UTC *or* site-local wall time still load,
 		// then keep only days that fall inside the requested local range.
-		$fromUtc = $fromLocal->setTimezone( $utc )->modify( '-14 hours' );
-		$toUtc   = $toLocal->setTimezone( $utc )->modify( '+14 hours' );
+		$fromUtc    = $fromLocal->setTimezone( $utc )->modify( '-14 hours' );
+		$toUtc      = $toLocal->setTimezone( $utc )->modify( '+14 hours' );
+		$postsTable = $wpdb->posts;
+		$lessonType = \MintLMS\Infrastructure\PostType\PostTypes::LESSON;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT completed_at
-				FROM %i
-				WHERE user_id = %d
-					AND completed_at IS NOT NULL
-					AND completed_at >= %s
-					AND completed_at < %s
-				ORDER BY completed_at ASC',
+				"SELECT p.completed_at
+				FROM %i p
+				INNER JOIN %i l ON l.ID = p.lesson_id AND l.post_type = %s AND l.post_status = 'publish'
+				WHERE p.user_id = %d
+					AND p.completed_at IS NOT NULL
+					AND p.completed_at >= %s
+					AND p.completed_at < %s
+				ORDER BY p.completed_at ASC",
 				$table,
+				$postsTable,
+				$lessonType,
 				$userId,
 				$fromUtc->format( 'Y-m-d H:i:s' ),
 				$toUtc->format( 'Y-m-d H:i:s' )
@@ -350,7 +392,6 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 			if ( is_array( $userIds ) ) {
 				foreach ( $userIds as $userId ) {
 					$this->recalculateSummaryInternal( (int) $userId, $courseId, $updatedAt, null );
-					$this->clearEnrollmentCompleted( (int) $userId, $courseId );
 				}
 			}
 
@@ -441,17 +482,22 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 	}
 
 	private function findLastCompletedLessonId( int $userId, int $courseId ): ?int {
-		$wpdb  = $this->wpdb;
-		$table = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$wpdb       = $this->wpdb;
+		$table      = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$postsTable = $wpdb->posts;
+		$lessonType = \MintLMS\Infrastructure\PostType\PostTypes::LESSON;
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$lessonId = $wpdb->get_var(
 			$wpdb->prepare(
-				'SELECT lesson_id FROM %i
-				WHERE user_id = %d AND course_id = %d
-				ORDER BY completed_at DESC, id DESC
-				LIMIT 1',
+				"SELECT p.lesson_id FROM %i p
+				INNER JOIN %i l ON l.ID = p.lesson_id AND l.post_type = %s AND l.post_status = 'publish'
+				WHERE p.user_id = %d AND p.course_id = %d
+				ORDER BY p.completed_at DESC, p.id DESC
+				LIMIT 1",
 				$table,
+				$postsTable,
+				$lessonType,
 				$userId,
 				$courseId
 			)
@@ -464,7 +510,7 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 		return (int) $lessonId;
 	}
 
-	private function markEnrollmentCompletedIfNeeded(
+	public function markEnrollmentCompletedIfNeeded(
 		int $userId,
 		int $courseId,
 		ProgressSummary $summary,
@@ -507,26 +553,6 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 		);
 
 		return true;
-	}
-
-	private function clearEnrollmentCompleted( int $userId, int $courseId ): void {
-		$wpdb  = $this->wpdb;
-		$table = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$wpdb->update(
-			$table,
-			array(
-				'completed_at' => null,
-				'status'       => 'active',
-			),
-			array(
-				'user_id'   => $userId,
-				'course_id' => $courseId,
-			),
-			array( '%s', '%s' ),
-			array( '%d', '%d' )
-		);
 	}
 
 	private function calculatePercent( int $lessonsDone, int $lessonsTotal ): float {

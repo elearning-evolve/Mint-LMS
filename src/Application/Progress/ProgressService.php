@@ -14,6 +14,8 @@ use MintLMS\Application\Progress\Dto\ProgressDto;
 use MintLMS\Application\Lesson\LessonAccessService;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
+use MintLMS\Domain\Enrollment\EnrollmentRepositoryInterface;
+use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Domain\Event\CourseCompleted;
 use MintLMS\Domain\Event\LessonCompleted;
 use MintLMS\Domain\Lesson\LessonRepositoryInterface;
@@ -37,6 +39,7 @@ final class ProgressService implements ProgressLifecycleInterface {
 		private ?LessonRequirementService $lessonRequirements = null,
 		private ?LessonRepositoryInterface $lessonRepository = null,
 		private ?AuthorizationInterface $authorization = null,
+		private ?EnrollmentRepositoryInterface $enrollmentRepository = null,
 	) {
 	}
 
@@ -176,16 +179,79 @@ final class ProgressService implements ProgressLifecycleInterface {
 
 		$summary = $this->repository->getSummary( $userId, $courseId );
 		$total   = $this->repository->countLessonsInCourse( $courseId );
+		$doneIds = $this->repository->getCompletedLessonIds( $userId, $courseId );
+		$done    = count( $doneIds );
+		$percent = $total > 0 ? round( ( $done / $total ) * 100, 2 ) : 0.0;
+		$updated = null !== $summary ? $summary->updatedAt : $this->clock->now();
+		$lastId  = null !== $summary ? $summary->lastLessonId : null;
 
-		if ( null === $summary || $summary->lessonsTotal !== $total ) {
-			$summary = $this->repository->recalculateSummary(
-				$userId,
-				$courseId,
-				$this->clock->now(),
-			);
+		return new ProgressDto(
+			$courseId,
+			$done,
+			$total,
+			$percent,
+			$lastId,
+			$this->repository->isEnrollmentCompleted( $userId, $courseId ) || ( $total > 0 && $done >= $total ),
+			$updated->format( 'c' ),
+		);
+	}
+
+	/**
+	 * Enrollment rows for a course, including cancelled rows.
+	 */
+	public function countCourseEnrollments( int $courseId ): int {
+		if ( $courseId <= 0 || null === $this->enrollmentRepository ) {
+			return 0;
 		}
 
-		return ProgressDto::fromSummary( $summary );
+		$result = $this->enrollmentRepository->listByCourse( $courseId, 1, 1, null );
+
+		return (int) $result['total'];
+	}
+
+	/**
+	 * Recalculate the first enrollment batch after a lesson, quiz, or question changes status.
+	 * Already completed enrollments keep completed_at and do not get another email.
+	 */
+	public function refreshLearnersAfterContentChange( int $courseId ): void {
+		$this->refreshLearnersBatch( $courseId, 0 );
+	}
+
+	/**
+	 * Recalculate one enrollment batch. Offset is a multiple of 50.
+	 * Already completed enrollments keep completed_at and do not get another email.
+	 */
+	public function refreshLearnersBatch( int $courseId, int $offset ): void {
+		if ( $courseId <= 0 || $offset < 0 || 0 !== $offset % 50 || null === $this->enrollmentRepository ) {
+			return;
+		}
+
+		$page   = intdiv( $offset, 50 ) + 1;
+		$result = $this->enrollmentRepository->listByCourse( $courseId, $page, 50, null );
+
+		foreach ( $result['enrollments'] as $enrollment ) {
+			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
+				continue;
+			}
+
+			$userId  = $enrollment->userId;
+			$already = $this->repository->isEnrollmentCompleted( $userId, $courseId );
+			$summary = $this->repository->recalculateSummary( $userId, $courseId, $this->clock->now() );
+
+			if ( $already || ! $summary->isCourseComplete() ) {
+				continue;
+			}
+
+			if ( $this->repository->markEnrollmentCompletedIfNeeded( $userId, $courseId, $summary, $this->clock->now() ) ) {
+				$this->events->publish(
+					new CourseCompleted(
+						UserId::fromInt( $userId ),
+						$courseId,
+						$this->clock->now(),
+					)
+				);
+			}
+		}
 	}
 
 	public function isLessonComplete( int $userId, int $lessonId ): bool {
@@ -332,8 +398,13 @@ final class ProgressService implements ProgressLifecycleInterface {
 	 * unless the user can edit the course.
 	 */
 	private function assertLearnerProgressWriteAllowed( int $userId, int $lessonId, int $courseId, bool $draftPreview ): void {
-		if ( null !== $this->lessonRepository && 'published' !== $this->lessonRepository->publicationState( $lessonId ) ) {
-			throw new ForbiddenException( 'Draft lessons cannot save progress.' );
+		if ( null !== $this->lessonRepository ) {
+			$state = $this->lessonRepository->publicationState( $lessonId );
+			if ( 'published' !== $state ) {
+				throw new ForbiddenException(
+					'draft' === $state ? 'Draft lessons cannot save progress.' : 'This lesson is not available.'
+				);
+			}
 		}
 
 		if ( $this->isEditorDraftPreview( $userId, $courseId, $draftPreview ) ) {

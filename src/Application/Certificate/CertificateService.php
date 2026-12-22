@@ -69,9 +69,7 @@ final class CertificateService {
 			return false;
 		}
 
-		$summary = $this->progressRepository->getSummary( $userId, $courseId );
-
-		return null !== $summary && $summary->isCourseComplete();
+		return $this->progressRepository->isEnrollmentCompleted( $userId, $courseId );
 	}
 
 	private function assertEligible( int $userId, int $courseId ): void {

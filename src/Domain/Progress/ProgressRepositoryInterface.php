@@ -28,6 +28,15 @@ interface ProgressRepositoryInterface {
 
 	public function getSummary( int $userId, int $courseId ): ?ProgressSummary;
 
+	public function isEnrollmentCompleted( int $userId, int $courseId ): bool;
+
+	public function markEnrollmentCompletedIfNeeded(
+		int $userId,
+		int $courseId,
+		ProgressSummary $summary,
+		\DateTimeImmutable $completedAt,
+	): bool;
+
 	public function recalculateSummary(
 		int $userId,
 		int $courseId,

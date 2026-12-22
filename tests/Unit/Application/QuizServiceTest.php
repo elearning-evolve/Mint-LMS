@@ -61,7 +61,13 @@ final class QuizServiceTest extends TestCase
             fn (int $lessonId): string => in_array($lessonId, $this->draftLessonIds, true) ? 'draft' : 'published'
         );
         $this->quizRepository->method('quizPublicationState')->willReturnCallback(
-            fn (int $quizId): string => in_array($quizId, $this->draftQuizIds, true) ? 'draft' : 'published'
+            function (int $quizId): string {
+                if (in_array($quizId, $this->otherQuizIds, true)) {
+                    return 'other';
+                }
+
+                return in_array($quizId, $this->draftQuizIds, true) ? 'draft' : 'published';
+            }
         );
         $this->quizRepository->method('questionPublicationState')->willReturnCallback(
             fn (int $questionId): string => in_array($questionId, $this->draftQuestionIds, true) ? 'draft' : 'published'
@@ -73,6 +79,9 @@ final class QuizServiceTest extends TestCase
 
     /** @var list<int> */
     private array $draftQuizIds = [];
+
+    /** @var list<int> */
+    private array $otherQuizIds = [];
 
     /** @var list<int> */
     private array $draftQuestionIds = [];
@@ -462,6 +471,20 @@ final class QuizServiceTest extends TestCase
         $result = $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7, [], true);
 
         $this->assertTrue($result->passed);
+    }
+
+    public function test_private_or_archived_quiz_refuses_writes(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Private quiz', 70, 0);
+        $this->otherQuizIds = [5];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Draft quizzes cannot save attempts.');
+        $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
     }
 
     public function test_draft_quiz_and_draft_question_refuse_writes_for_every_user(): void

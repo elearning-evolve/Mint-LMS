@@ -12,6 +12,9 @@ use MintLMS\Domain\Course\Course;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
 use MintLMS\Domain\Course\CourseStatus;
 use MintLMS\Domain\Course\EnrollmentType;
+use MintLMS\Domain\Enrollment\Enrollment;
+use MintLMS\Domain\Enrollment\EnrollmentRepositoryInterface;
+use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Domain\Event\CourseCompleted;
 use MintLMS\Domain\Event\DomainEvent;
 use MintLMS\Domain\Event\LessonCompleted;
@@ -115,11 +118,9 @@ final class ProgressServiceTest extends TestCase
         $this->repository->method('isUserEnrolled')->with($userId, $courseId)->willReturn(true);
         $this->repository->method('getSummary')->with($userId, $courseId)->willReturn($staleSummary);
         $this->repository->method('countLessonsInCourse')->with($courseId)->willReturn(3);
-        $this->repository
-            ->expects($this->once())
-            ->method('recalculateSummary')
-            ->with($userId, $courseId, $now)
-            ->willReturn($freshSummary);
+        $this->repository->method('getCompletedLessonIds')->with($userId, $courseId)->willReturn([1, 2]);
+        $this->repository->expects($this->never())->method('recalculateSummary');
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(false);
 
         $progress = $this->service->getProgressForUser($userId, $courseId);
 
@@ -127,6 +128,109 @@ final class ProgressServiceTest extends TestCase
         $this->assertSame(3, $progress->lessonsTotal);
         $this->assertSame(66.67, $progress->pctComplete);
         $this->assertFalse($progress->isCourseComplete);
+    }
+
+    public function test_completed_course_stays_complete_when_a_lesson_is_added(): void
+    {
+        $userId = 7;
+        $courseId = 4;
+        $summary = $this->sampleSummary($userId, $courseId, 2, 2, 100.0);
+
+        $this->repository->method('isUserEnrolled')->with($userId, $courseId)->willReturn(true);
+        $this->repository->method('getSummary')->with($userId, $courseId)->willReturn($summary);
+        $this->repository->method('countLessonsInCourse')->with($courseId)->willReturn(3);
+        $this->repository->method('getCompletedLessonIds')->with($userId, $courseId)->willReturn([1, 2]);
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+        $this->repository->expects($this->never())->method('recalculateSummary');
+        $this->repository->expects($this->never())->method('markEnrollmentCompletedIfNeeded');
+
+        $progress = $this->service->getProgressForUser($userId, $courseId);
+
+        $this->assertSame(2, $progress->lessonsDone);
+        $this->assertSame(3, $progress->lessonsTotal);
+        $this->assertSame(66.67, $progress->pctComplete);
+        $this->assertTrue($progress->isCourseComplete);
+    }
+
+    public function test_drafted_lesson_keeps_old_record_out_of_percent_and_leaves_completion(): void
+    {
+        $userId = 8;
+        $courseId = 1;
+        $staleSummary = $this->sampleSummary($userId, $courseId, 3, 3, 100.0);
+
+        $this->repository->method('isUserEnrolled')->with($userId, $courseId)->willReturn(true);
+        $this->repository->method('getSummary')->with($userId, $courseId)->willReturn($staleSummary);
+        $this->repository->method('countLessonsInCourse')->with($courseId)->willReturn(2);
+        $this->repository->method('getCompletedLessonIds')->with($userId, $courseId)->willReturn([201, 202]);
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+        $this->repository->expects($this->never())->method('recalculateSummary');
+        $this->repository->expects($this->never())->method('uncompleteLesson');
+        $this->repository->expects($this->never())->method('completeLesson');
+        $this->repository->expects($this->never())->method('markEnrollmentCompletedIfNeeded');
+
+        $progress = $this->service->getProgressForUser($userId, $courseId);
+
+        $this->assertSame(2, $progress->lessonsDone);
+        $this->assertSame(2, $progress->lessonsTotal);
+        $this->assertSame(100.0, $progress->pctComplete);
+        $this->assertTrue($progress->isCourseComplete);
+    }
+
+    public function test_content_change_does_not_email_an_already_completed_learner(): void
+    {
+        $userId = 7;
+        $courseId = 4;
+        $enrollments = $this->createMock(EnrollmentRepositoryInterface::class);
+        $service = new ProgressService(
+            $this->repository,
+            $this->events,
+            $this->clock,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            $enrollments,
+        );
+        $summary = $this->sampleSummary($userId, $courseId, 2, 3, 66.67);
+
+        $enrollments->method('listByCourse')->with($courseId, 1, 50, null)->willReturn([
+            'enrollments' => [
+                new Enrollment(1, $userId, $courseId, EnrollmentStatus::Completed, new \DateTimeImmutable('2026-01-01 00:00:00'), null, new \DateTimeImmutable('2026-01-10 09:00:00')),
+            ],
+            'total' => 1,
+        ]);
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+        $this->repository->expects($this->once())->method('recalculateSummary')->willReturn($summary);
+        $this->repository->expects($this->never())->method('markEnrollmentCompletedIfNeeded');
+
+        $service->refreshLearnersAfterContentChange($courseId);
+
+        $this->assertSame([], $this->publishedEvents);
+    }
+
+    public function test_get_progress_does_not_write_summary(): void
+    {
+        $userId = 8;
+        $courseId = 1;
+        $staleSummary = $this->sampleSummary($userId, $courseId, 3, 3, 100.0);
+
+        $this->repository->method('isUserEnrolled')->with($userId, $courseId)->willReturn(true);
+        $this->repository->method('getSummary')->with($userId, $courseId)->willReturn($staleSummary);
+        $this->repository->method('countLessonsInCourse')->with($courseId)->willReturn(2);
+        $this->repository->method('getCompletedLessonIds')->with($userId, $courseId)->willReturn([201]);
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+        $this->repository->expects($this->never())->method('recalculateSummary');
+        $this->repository->expects($this->never())->method('completeLesson');
+        $this->repository->expects($this->never())->method('markEnrollmentCompletedIfNeeded');
+
+        $progress = $this->service->getProgressForUser($userId, $courseId);
+
+        $this->assertSame(1, $progress->lessonsDone);
+        $this->assertSame(2, $progress->lessonsTotal);
+        $this->assertSame(50.0, $progress->pctComplete);
+        $this->assertTrue($progress->isCourseComplete);
     }
 
     public function test_deleting_lesson_recalculates_progress(): void
@@ -232,6 +336,53 @@ final class ProgressServiceTest extends TestCase
         $this->expectException(ForbiddenException::class);
         $this->expectExceptionMessage('Draft preview does not save progress.');
         $service->uncompleteLesson(7, 10, 1, true);
+    }
+
+    public function test_course_completes_from_published_lessons_when_a_draft_completion_remains(): void
+    {
+        $userId = 8;
+        $courseId = 1;
+        $staleSummary = $this->sampleSummary($userId, $courseId, 3, 3, 100.0);
+
+        $this->repository->method('isUserEnrolled')->with($userId, $courseId)->willReturn(true);
+        $this->repository->method('getSummary')->with($userId, $courseId)->willReturn($staleSummary);
+        $this->repository->method('countLessonsInCourse')->with($courseId)->willReturn(2);
+        $this->repository->method('getCompletedLessonIds')->with($userId, $courseId)->willReturn([201, 202]);
+        $this->repository->expects($this->never())->method('recalculateSummary');
+        $this->repository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+
+        $progress = $this->service->getProgressForUser($userId, $courseId);
+
+        $this->assertSame(2, $progress->lessonsDone);
+        $this->assertSame(2, $progress->lessonsTotal);
+        $this->assertSame(100.0, $progress->pctComplete);
+        $this->assertTrue($progress->isCourseComplete);
+    }
+
+    public function test_archived_or_private_lesson_refuses_progress_writes(): void
+    {
+        $repository = $this->createMock(ProgressRepositoryInterface::class);
+        $lessons = $this->createMock(LessonRepositoryInterface::class);
+        $service = new ProgressService(
+            $repository,
+            $this->events,
+            $this->clock,
+            null,
+            null,
+            null,
+            null,
+            $lessons,
+            null,
+        );
+
+        $repository->method('findLessonCourseId')->with(33)->willReturn(1);
+        $repository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+        $lessons->method('publicationState')->with(33)->willReturn('other');
+        $repository->expects($this->never())->method('completeLesson');
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('This lesson is not available.');
+        $service->completeLesson(8, 33, 1);
     }
 
     public function test_draft_lesson_refuses_progress_writes_for_every_user(): void

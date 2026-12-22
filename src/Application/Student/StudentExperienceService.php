@@ -221,7 +221,7 @@ final class StudentExperienceService {
 			$completedSet = array_fill_keys( array_map( 'intval', $completedIds ), true );
 			$summary      = $this->progressRepository->getSummary( $userId, $course->id );
 			$progressPct  = null !== $summary ? (int) round( $summary->pctComplete ) : 0;
-			$isComplete   = null !== $summary && $summary->isCourseComplete();
+			$isComplete   = null !== $enrollment->completedAt || EnrollmentStatus::Completed === $enrollment->status;
 			$lessonsDone  = count( $completedIds );
 			$lessonsTotal = count( $flat );
 			$sectionCount = 0;
@@ -474,7 +474,7 @@ final class StudentExperienceService {
 		if ( $isEnrolled ) {
 			$summary            = $this->progressRepository->getSummary( $userId, $courseId );
 			$progressPct        = null !== $summary ? $summary->pctComplete : 0.0;
-			$lastLessonId       = null !== $summary ? $summary->lastLessonId : null;
+			$lastLessonId       = $this->publishedResumeLessonId( null !== $summary ? $summary->lastLessonId : null, $flat );
 			$completedLessonIds = $this->progressRepository->getCompletedLessonIds( $userId, $courseId );
 			if ( null !== $summary ) {
 				$lastActivityLabel = $summary->updatedAt->format( 'M j, Y g:i a' );
@@ -1396,10 +1396,10 @@ final class StudentExperienceService {
 
 		$summary      = $this->progressRepository->getSummary( $userId, $course->id );
 		$progressPct  = null !== $summary ? $summary->pctComplete : 0.0;
-		$lastLessonId = null !== $summary ? $summary->lastLessonId : null;
-		$isComplete   = null !== $summary && $summary->isCourseComplete();
+		$isComplete   = null !== $enrollment->completedAt || EnrollmentStatus::Completed === $enrollment->status;
 		$structure    = $this->loadGatedStructure( $course->id, true, $userId, false, true );
 		$flat         = $this->flattenLessons( $structure );
+		$lastLessonId = $this->publishedResumeLessonId( null !== $summary ? $summary->lastLessonId : null, $flat );
 		$completedIds = $this->progressRepository->getCompletedLessonIds( $userId, $course->id );
 
 		return new StudentCourseItemDto(
@@ -1563,14 +1563,11 @@ final class StudentExperienceService {
 			$enrolledAt = $this->clock->now();
 		}
 		$locksApply = $reallyEnrolled || $lockLikeLearner;
-		// Guests see published lessons only. An enrolled student must see lessons the
-		// author already attached, including drafts — otherwise Start course has no
-		// lesson id and the player opens with no course id. Instructor preview
-		// ($skipDrip) includes drafts as well. $isReallyEnrolled is the explicit
-		// enrollment flag; public browse must not be treated as enrolled.
-		$includeDraftLessons = $skipDrip || true === $isReallyEnrolled;
-		$publishedOnly       = ! $includeDraftLessons;
-		$rows                = $this->sectionRepository->loadStructureRows( $courseId, $publishedOnly );
+		// Learners, including enrolled students, see published lessons only.
+		// Draft preview and builder preview pass $skipDrip and include drafts.
+		// A course with no published lesson opens the empty player screen.
+		$publishedOnly = ! $skipDrip;
+		$rows          = $this->sectionRepository->loadStructureRows( $courseId, $publishedOnly );
 		// Same order as LessonAccessService / curriculum display (ungrouped first).
 		$orderedLessonIds = CourseLessonSequence::orderedLessonIds( $rows );
 
@@ -2170,6 +2167,23 @@ final class StudentExperienceService {
 		}
 
 		return false;
+	}
+
+	/**
+	 * @param list<CourseStructureLessonDto> $lessons Published lessons in player order.
+	 */
+	private function publishedResumeLessonId( ?int $lastLessonId, array $lessons ): ?int {
+		if ( null === $lastLessonId || $lastLessonId <= 0 ) {
+			return null;
+		}
+
+		foreach ( $lessons as $lesson ) {
+			if ( (int) $lesson->id === $lastLessonId ) {
+				return $lastLessonId;
+			}
+		}
+
+		return null;
 	}
 
 	/**

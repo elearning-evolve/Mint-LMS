@@ -357,9 +357,7 @@ final class EnrollmentService {
 					return false;
 				}
 
-				$summary = $this->progressRepository->getSummary( $userId, $prereqCourseId );
-
-				return null !== $summary && $summary->isCourseComplete();
+				return $this->progressRepository->isEnrollmentCompleted( $userId, $prereqCourseId );
 			}
 		) ) {
 			throw new ForbiddenException( 'Finish the required courses first.' );

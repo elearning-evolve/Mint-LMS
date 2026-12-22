@@ -14,9 +14,11 @@ use MintLMS\Domain\Course\Course;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
 use MintLMS\Domain\Course\CourseStatus;
 use MintLMS\Domain\Course\EnrollmentType;
+use MintLMS\Domain\Course\CourseSettings;
 use MintLMS\Domain\Enrollment\Enrollment;
 use MintLMS\Domain\Enrollment\EnrollmentRepositoryInterface;
 use MintLMS\Domain\Enrollment\EnrollmentStatus;
+use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Event\EnrollmentCancelled;
 use MintLMS\Domain\Event\EnrollmentCreated;
 use MintLMS\Domain\Shared\Clock;
@@ -346,6 +348,56 @@ final class EnrollmentServiceTest extends TestCase
         $this->expectException(ValidationException::class);
 
         $this->service->enroll(5, 1, 5);
+    }
+
+    public function test_prerequisite_stays_met_when_completed_course_percent_drops(): void
+    {
+        $progress = $this->createMock(ProgressRepositoryInterface::class);
+        $service = new EnrollmentService(
+            $this->enrollmentRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->events,
+            $progress,
+        );
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $course = new Course(
+            1,
+            'Sample Course',
+            'sample-course',
+            'Description',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Open,
+            2,
+            $now,
+            $now,
+            new CourseSettings(true, true, false, CourseSettings::PROGRESSION_LINEAR, false, 30, true, [9]),
+        );
+
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->enrollmentRepository->method('findByUserAndCourse')->with(5, 1)->willReturn(null);
+        $progress->expects($this->once())->method('isEnrollmentCompleted')->with(5, 9)->willReturn(true);
+        $progress->expects($this->never())->method('getSummary');
+        $this->enrollmentRepository
+            ->expects($this->once())
+            ->method('save')
+            ->willReturnCallback(static function (Enrollment $enrollment): Enrollment {
+                return new Enrollment(
+                    10,
+                    $enrollment->userId,
+                    $enrollment->courseId,
+                    $enrollment->status,
+                    $enrollment->enrolledAt,
+                    $enrollment->expiresAt,
+                    $enrollment->completedAt,
+                );
+            });
+
+        $result = $service->enroll(5, 1, 5);
+
+        $this->assertSame(10, $result->id);
     }
 
     private function sampleCourse(

@@ -214,6 +214,37 @@ if ( ! function_exists( 'wp_json_encode' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wp_next_scheduled' ) ) {
+	/**
+	 * @param string            $hook Hook name.
+	 * @param array<int, mixed> $args Event args.
+	 * @return int|false
+	 */
+	function wp_next_scheduled( $hook, $args = array() ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$key = $hook . ':' . wp_json_encode( $args );
+
+		return isset( $GLOBALS['mintlms_test_scheduled'][ $key ] ) ? (int) $GLOBALS['mintlms_test_scheduled'][ $key ] : false;
+	}
+}
+
+if ( ! function_exists( 'wp_schedule_single_event' ) ) {
+	/**
+	 * @param int               $timestamp Unix time.
+	 * @param string            $hook      Hook name.
+	 * @param array<int, mixed> $args      Event args.
+	 */
+	function wp_schedule_single_event( $timestamp, $hook, $args = array() ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$key = $hook . ':' . wp_json_encode( $args );
+		$GLOBALS['mintlms_test_scheduled'][ $key ] = (int) $timestamp;
+		$GLOBALS['mintlms_test_schedule_calls'][]  = array(
+			'hook' => $hook,
+			'args' => $args,
+		);
+
+		return true;
+	}
+}
+
 if ( ! defined( 'OBJECT' ) ) {
 	define( 'OBJECT', 'OBJECT' );
 }

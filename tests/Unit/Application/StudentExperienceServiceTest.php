@@ -69,7 +69,7 @@ final class StudentExperienceServiceTest extends TestCase
             ->willReturn([
                 'enrollments' => [
                     new Enrollment(1, $userId, 10, EnrollmentStatus::Active, $now, null, null),
-                    new Enrollment(2, $userId, 20, EnrollmentStatus::Active, $now, null, null),
+                    new Enrollment(2, $userId, 20, EnrollmentStatus::Completed, $now, null, $now),
                 ],
                 'total' => 2,
             ]);
@@ -92,7 +92,7 @@ final class StudentExperienceServiceTest extends TestCase
                 [
                     $userId,
                     20,
-                    new ProgressSummary(UserId::fromInt($userId), 20, 3, 3, 100.0, 201, $now),
+                    new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
                 ],
             ]);
 
@@ -121,7 +121,7 @@ final class StudentExperienceServiceTest extends TestCase
             ->willReturn([
                 'enrollments' => [
                     new Enrollment(1, $userId, 10, EnrollmentStatus::Active, $now, null, null),
-                    new Enrollment(2, $userId, 20, EnrollmentStatus::Active, $now, null, null),
+                    new Enrollment(2, $userId, 20, EnrollmentStatus::Completed, $now, null, $now),
                 ],
                 'total' => 2,
             ]);
@@ -144,7 +144,7 @@ final class StudentExperienceServiceTest extends TestCase
                 [
                     $userId,
                     20,
-                    new ProgressSummary(UserId::fromInt($userId), 20, 3, 3, 100.0, 201, $now),
+                    new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
                 ],
             ]);
 
@@ -406,6 +406,40 @@ final class StudentExperienceServiceTest extends TestCase
         $this->assertTrue($context->quizRequired);
         $this->assertFalse($context->hasPassedQuiz);
         $this->assertSame(1, $context->quizAttemptsUsed);
+    }
+
+    public function test_enrolled_learner_does_not_see_draft_lesson(): void
+    {
+        $userId = 7;
+        $course = $this->sampleCourse(10, 'Sample Course');
+        $published = $this->sampleStructureRows();
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->progressRepository->method('isUserEnrolled')->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+        $this->enrollmentRepository
+            ->method('findByUserAndCourse')
+            ->willReturn(new Enrollment(1, $userId, 10, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null));
+        $this->sectionRepository
+            ->expects($this->atLeastOnce())
+            ->method('loadStructureRows')
+            ->with(10, true)
+            ->willReturn($published);
+
+        $context = $this->service->getPlayerContext(10, 100, $userId);
+        $ids = [];
+        foreach ($context->structure->sections as $section) {
+            foreach ($section->lessons as $lesson) {
+                $ids[] = $lesson->id;
+            }
+        }
+
+        $this->assertSame([100, 101], $ids);
+        $this->assertSame(101, $context->nextLessonId);
+
+        $this->expectException(NotFoundException::class);
+        $this->service->getPlayerContext(10, 202, $userId);
     }
 
     public function test_unpublished_course_is_not_found(): void

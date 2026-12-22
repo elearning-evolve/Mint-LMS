@@ -33,6 +33,7 @@ final class LessonAccessServiceTest extends TestCase
         $this->progressRepository = $this->createMock(ProgressRepositoryInterface::class);
         $this->clock = $this->createMock(Clock::class);
         $this->clock->method('now')->willReturn(new \DateTimeImmutable('2026-01-02 00:00:00'));
+        $this->lessonRepository->method('publicationState')->willReturn('published');
 
         $this->service = new LessonAccessService(
             $this->lessonRepository,
@@ -72,6 +73,53 @@ final class LessonAccessServiceTest extends TestCase
         } catch (ForbiddenException $exception) {
             $this->assertSame(ForbiddenException::REASON_ENROLLMENT, $exception->reason());
         }
+    }
+
+    public function test_enrolled_learner_cannot_open_draft_private_or_archived_lesson(): void
+    {
+        $lesson = $this->sampleLesson(10, 5, null);
+        $lessons = $this->createMock(LessonRepositoryInterface::class);
+        $lessons->method('findById')->with(10)->willReturn($lesson);
+        $lessons->method('publicationState')->with(10)->willReturn('other');
+        $this->progressRepository->method('isUserEnrolled')->with(3, 5)->willReturn(true);
+
+        $service = new LessonAccessService(
+            $lessons,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+        );
+
+        $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
+        $service->assertCanAccessLesson(3, 10);
+    }
+
+    public function test_linear_progression_uses_published_lessons_only(): void
+    {
+        $sections = $this->createMock(\MintLMS\Domain\Section\SectionRepositoryInterface::class);
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00');
+        $section = new \MintLMS\Domain\Section\Section(1, 5, 'Group', 0, $now);
+        $sections
+            ->expects($this->once())
+            ->method('loadStructureRows')
+            ->with(5, true)
+            ->willReturn([
+                ['section' => $section, 'lesson' => $this->sampleLesson(201, 5)],
+                ['section' => $section, 'lesson' => $this->sampleLesson(203, 5)],
+            ]);
+        $this->progressRepository->method('getCompletedLessonIds')->with(3, 5)->willReturn([201]);
+
+        $service = new LessonAccessService(
+            $this->lessonRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            null,
+            $sections,
+        );
+
+        $settings = new \MintLMS\Domain\Course\CourseSettings();
+        $this->assertFalse($service->isProgressionLocked(3, 5, 203, $settings));
     }
 
     public function test_allows_preview_without_enrollment(): void

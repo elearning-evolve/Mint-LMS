@@ -9,6 +9,7 @@ use MintLMS\Domain\Enrollment\Enrollment;
 use MintLMS\Domain\Enrollment\EnrollmentRepositoryInterface;
 use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Infrastructure\Database\Schema;
+use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class WpdbEnrollmentRepository implements EnrollmentRepositoryInterface {
 
@@ -223,30 +224,66 @@ final class WpdbEnrollmentRepository implements EnrollmentRepositoryInterface {
 
 	public function getProgressPercentagesForCourse( int $courseId, array $userIds ): array {
 		$wpdb = $this->wpdb;
+		if ( array() === $userIds || $courseId <= 0 ) {
+			return array();
+		}
+
+		$userIds = array_values( array_filter( array_map( 'intval', $userIds ) ) );
 		if ( array() === $userIds ) {
 			return array();
 		}
 
-		$table = Schema::validateTable( Schema::progressSummaryTable( $wpdb->prefix ), $wpdb->prefix );
+		$postsTable    = $wpdb->posts;
+		$postmetaTable = $wpdb->postmeta;
+		$progressTable = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$lessonType    = PostTypes::LESSON;
+		$courseMeta    = PostTypes::META_COURSE_ID;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*)
+				FROM %i p
+				INNER JOIN %i pm ON pm.post_id = p.ID AND pm.meta_key = %s AND pm.meta_value = %s
+				WHERE p.post_type = %s AND p.post_status = 'publish'",
+				$postsTable,
+				$postmetaTable,
+				$courseMeta,
+				(string) $courseId,
+				$lessonType
+			)
+		);
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT user_id, pct_complete
-					FROM %%i
-					WHERE course_id = %%d AND user_id IN (%s)',
+					"SELECT p.user_id, COUNT(*) AS done
+					FROM %%i p
+					INNER JOIN %%i l ON l.ID = p.lesson_id AND l.post_type = %%s AND l.post_status = 'publish'
+					INNER JOIN %%i cm ON cm.post_id = l.ID AND cm.meta_key = %%s AND cm.meta_value = %%s
+					WHERE p.course_id = %%d AND p.user_id IN (%s)
+					GROUP BY p.user_id",
 					implode( ',', array_fill( 0, count( $userIds ), '%d' ) )
 				),
-				array_merge( array( $table, $courseId ), $userIds )
+				array_merge(
+					array( $progressTable, $postsTable, $lessonType, $postmetaTable, $courseMeta, (string) $courseId, $courseId ),
+					$userIds
+				)
 			)
 		);
-		$map  = array();
 
+		$doneMap = array();
 		if ( is_array( $rows ) ) {
 			foreach ( $rows as $row ) {
-				$map[ (int) $row->user_id ] = (float) $row->pct_complete;
+				$doneMap[ (int) $row->user_id ] = (int) $row->done;
 			}
+		}
+
+		$map = array();
+		foreach ( $userIds as $userId ) {
+			$done           = $doneMap[ $userId ] ?? 0;
+			$map[ $userId ] = $total > 0 ? round( ( $done / $total ) * 100, 2 ) : 0.0;
 		}
 
 		return $map;
