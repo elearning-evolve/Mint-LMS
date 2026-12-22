@@ -5,6 +5,9 @@ namespace MintLMS\Infrastructure\Admin;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Domain\Course\CourseLessonSequence;
+use MintLMS\Infrastructure\Database\Repository\WpdbSectionRepository;
+use MintLMS\Infrastructure\Database\Repository\WpPostLessonRepository;
 use MintLMS\Infrastructure\PostType\PostTypes;
 use MintLMS\Infrastructure\PostType\QuestionLinkResolver;
 use MintLMS\Infrastructure\Setup\PageSettings;
@@ -41,6 +44,9 @@ final class NativeEditorViewLinks {
 
 		add_action( 'template_redirect', array( $this, 'redirectLegacyCourseQuery' ), 3 );
 		add_action( 'template_redirect', array( $this, 'redirectSingularToStudentView' ), 4 );
+		add_filter( 'post_row_actions', array( $this, 'filterCourseRowActions' ), 10, 2 );
+		add_filter( 'get_sample_permalink_html', array( $this, 'filterSamplePermalinkHtml' ), 10, 2 );
+		add_action( 'admin_footer', array( $this, 'printCoursePreviewDraftsLink' ) );
 	}
 
 	/**
@@ -360,6 +366,117 @@ final class NativeEditorViewLinks {
 		}
 
 		return home_url( '/' );
+	}
+
+	/**
+	 * @param array<string, string> $actions Row actions.
+	 * @return array<string, string>
+	 */
+	public function filterCourseRowActions( array $actions, \WP_Post $post ): array {
+		$url = $this->coursePreviewDraftsUrl( $post );
+
+		if ( '' === $url ) {
+			return $actions;
+		}
+
+		$actions['mintlms_preview_drafts'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Preview drafts', 'mint-lms' ) . '</a>';
+
+		return $actions;
+	}
+
+	/**
+	 * Keep the normal View / permalink and add Preview drafts beside it.
+	 *
+	 * @param string $html Sample permalink HTML.
+	 */
+	public function filterSamplePermalinkHtml( string $html, mixed $postId ): string {
+		$post = $this->postFromMixed( $postId );
+		$url  = $post instanceof \WP_Post ? $this->coursePreviewDraftsUrl( $post ) : '';
+
+		if ( '' === $url ) {
+			return $html;
+		}
+
+		return $html . ' <a href="' . esc_url( $url ) . '">' . esc_html__( 'Preview drafts', 'mint-lms' ) . '</a>';
+	}
+
+	public function printCoursePreviewDraftsLink(): void {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || PostTypes::COURSE !== $screen->post_type ) {
+			return;
+		}
+
+		if ( ! in_array( (string) $screen->base, array( 'post', 'post-new' ), true ) ) {
+			return;
+		}
+
+		$postId = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin editor screen; read-only post id.
+		$post   = $postId > 0 ? get_post( $postId ) : null;
+		$url    = $post instanceof \WP_Post ? $this->coursePreviewDraftsUrl( $post ) : '';
+
+		if ( '' === $url ) {
+			return;
+		}
+
+		echo '<script>(function(){var url=' . wp_json_encode( $url ) . ';var label=' . wp_json_encode( __( 'Preview drafts', 'mint-lms' ) ) . ';function add(){if(!url||document.getElementById("mintlms-preview-drafts-link")){return;}var host=document.querySelector(".editor-post-url__link, .edit-post-post-url__toggle, #sample-permalink a");if(!host||!host.parentNode){return;}var a=document.createElement("a");a.id="mintlms-preview-drafts-link";a.href=url;a.textContent=label;a.style.marginLeft="8px";host.parentNode.insertBefore(a,host.nextSibling);}if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",add);}else{add();}setTimeout(add,800);setTimeout(add,2000);})();</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- JSON-encoded URL and translated label.
+	}
+
+	private function coursePreviewDraftsUrl( \WP_Post $post ): string {
+		if ( ! $this->isMintCoursePost( $post ) || ! current_user_can( 'edit_post', $post->ID ) ) {
+			return '';
+		}
+
+		$courseIsDraft = 'draft' === $post->post_status;
+		$lessonIds     = $this->orderedCourseLessonIds( (int) $post->ID, true );
+		$hasPublished  = array() !== $lessonIds;
+
+		if ( ! $courseIsDraft && $hasPublished ) {
+			return '';
+		}
+
+		$previewLessonId = $this->firstPreviewLessonId( (int) $post->ID );
+		if ( $previewLessonId <= 0 ) {
+			return '';
+		}
+
+		$args = array(
+			'mint_preview'   => 'lesson',
+			'mint_lesson'    => (string) $previewLessonId,
+			'mintlms_course' => (string) $post->ID,
+			'mint_course'    => (string) $post->ID,
+		);
+
+		return add_query_arg( $args, $this->previewBaseUrl() );
+	}
+
+	private function firstPreviewLessonId( int $courseId ): int {
+		$allIds = $this->orderedCourseLessonIds( $courseId, false );
+		if ( array() === $allIds ) {
+			return 0;
+		}
+
+		foreach ( $allIds as $lessonId ) {
+			if ( 'draft' === get_post_status( $lessonId ) ) {
+				return $lessonId;
+			}
+		}
+
+		return (int) $allIds[0];
+	}
+
+	/**
+	 * @return list<int>
+	 */
+	private function orderedCourseLessonIds( int $courseId, bool $publishedOnly ): array {
+		$wpdb = mintlms_wpdb();
+		if ( null === $wpdb || $courseId <= 0 ) {
+			return array();
+		}
+
+		$lessons  = new WpPostLessonRepository();
+		$sections = new WpdbSectionRepository( $wpdb, $lessons );
+
+		return CourseLessonSequence::orderedLessonIds( $sections->loadStructureRows( $courseId, $publishedOnly ) );
 	}
 
 	private function postFromMixed( mixed $post ): ?\WP_Post {

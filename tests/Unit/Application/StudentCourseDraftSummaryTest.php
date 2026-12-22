@@ -1,0 +1,453 @@
+<?php
+declare(strict_types=1);
+
+namespace MintLMS\Tests\Unit\Application;
+
+use MintLMS\Application\Contract\AuthorizationInterface;
+use MintLMS\Application\Student\StudentExperienceService;
+use MintLMS\Domain\Course\Course;
+use MintLMS\Domain\Course\CourseRepositoryInterface;
+use MintLMS\Domain\Course\CourseSettings;
+use MintLMS\Domain\Course\CourseStatus;
+use MintLMS\Domain\Course\EnrollmentType;
+use MintLMS\Domain\Enrollment\EnrollmentRepositoryInterface;
+use MintLMS\Domain\Lesson\Lesson;
+use MintLMS\Domain\Lesson\LessonRepositoryInterface;
+use MintLMS\Domain\Progress\ProgressRepositoryInterface;
+use MintLMS\Domain\Quiz\Quiz;
+use MintLMS\Domain\Quiz\QuizQuestion;
+use MintLMS\Domain\Quiz\QuizRepositoryInterface;
+use MintLMS\Domain\Section\Section;
+use MintLMS\Domain\Section\SectionRepositoryInterface;
+use MintLMS\Domain\Shared\Clock;
+use PHPUnit\Framework\TestCase;
+
+final class StudentCourseDraftSummaryTest extends TestCase
+{
+    private CourseRepositoryInterface $courseRepository;
+
+    private SectionRepositoryInterface $sectionRepository;
+
+    private EnrollmentRepositoryInterface $enrollmentRepository;
+
+    private ProgressRepositoryInterface $progressRepository;
+
+    private LessonRepositoryInterface $lessonRepository;
+
+    private QuizRepositoryInterface $quizRepository;
+
+    private AuthorizationInterface $authorization;
+
+    private Clock $clock;
+
+    protected function setUp(): void
+    {
+        $this->courseRepository = $this->createMock(CourseRepositoryInterface::class);
+        $this->sectionRepository = $this->createMock(SectionRepositoryInterface::class);
+        $this->enrollmentRepository = $this->createMock(EnrollmentRepositoryInterface::class);
+        $this->progressRepository = $this->createMock(ProgressRepositoryInterface::class);
+        $this->lessonRepository = $this->createMock(LessonRepositoryInterface::class);
+        $this->quizRepository = $this->createMock(QuizRepositoryInterface::class);
+        $this->authorization = $this->createMock(AuthorizationInterface::class);
+        $this->clock = $this->createMock(Clock::class);
+        $this->clock->method('now')->willReturn(new \DateTimeImmutable('2026-01-05 00:00:00'));
+    }
+
+    public function test_only_drafts_counts_draft_lessons_and_quizzes(): void
+    {
+        $this->stubCourseContent(
+            publishedRows: [],
+            allRows: [
+                $this->row(201, 0),
+                $this->row(202, 0),
+            ],
+            lessonStates: [
+                201 => 'draft',
+                202 => 'draft',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201)],
+                202 => [],
+            ],
+            quizStates: [
+                301 => 'draft',
+            ],
+        );
+
+        $summary = $this->service()->courseContentPublicationSummary(10);
+
+        $this->assertTrue($summary['hasDraftContent']);
+        $this->assertSame(2, $summary['draftLessonCount']);
+        $this->assertSame(1, $summary['draftQuizCount']);
+        $this->assertSame(0, $summary['publishedLessonCount']);
+        $this->assertSame(0, $summary['publishedQuizCount']);
+        $this->assertSame(201, $summary['previewDraftLessonId']);
+    }
+
+    public function test_mixed_content_counts_drafts_and_published_separately(): void
+    {
+        $this->stubCourseContent(
+            publishedRows: [
+                $this->row(201, 1),
+            ],
+            allRows: [
+                $this->row(201, 1),
+                $this->row(202, 1),
+            ],
+            lessonStates: [
+                201 => 'published',
+                202 => 'draft',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201), $this->quiz(302, 201)],
+                202 => [$this->quiz(303, 202)],
+            ],
+            quizStates: [
+                301 => 'published',
+                302 => 'draft',
+                303 => 'draft',
+            ],
+        );
+
+        $summary = $this->service()->courseContentPublicationSummary(10);
+
+        $this->assertTrue($summary['hasDraftContent']);
+        $this->assertSame(1, $summary['draftLessonCount']);
+        $this->assertSame(2, $summary['draftQuizCount']);
+        $this->assertSame(1, $summary['publishedLessonCount']);
+        $this->assertSame(1, $summary['publishedQuizCount']);
+        $this->assertSame(202, $summary['previewDraftLessonId']);
+    }
+
+    public function test_only_published_has_no_drafts(): void
+    {
+        $this->stubCourseContent(
+            publishedRows: [
+                $this->row(201, 1),
+                $this->row(202, 1),
+            ],
+            allRows: [
+                $this->row(201, 1),
+                $this->row(202, 1),
+            ],
+            lessonStates: [
+                201 => 'published',
+                202 => 'published',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201)],
+                202 => [],
+            ],
+            quizStates: [
+                301 => 'published',
+            ],
+        );
+
+        $summary = $this->service()->courseContentPublicationSummary(10);
+
+        $this->assertFalse($summary['hasDraftContent']);
+        $this->assertSame(0, $summary['draftLessonCount']);
+        $this->assertSame(0, $summary['draftQuizCount']);
+        $this->assertSame(2, $summary['publishedLessonCount']);
+        $this->assertSame(1, $summary['publishedQuizCount']);
+        $this->assertSame(0, $summary['previewDraftLessonId']);
+    }
+
+    public function test_draft_questions_alone_mark_the_course_as_having_drafts(): void
+    {
+        $this->stubCourseContent(
+            publishedRows: [
+                $this->row(201, 1),
+            ],
+            allRows: [
+                $this->row(201, 1),
+            ],
+            lessonStates: [
+                201 => 'published',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201)],
+            ],
+            quizStates: [
+                301 => 'published',
+            ],
+            questionsByQuiz: [
+                301 => [$this->question(401, 301)],
+            ],
+            questionStates: [
+                401 => 'draft',
+            ],
+        );
+
+        $summary = $this->service()->courseContentPublicationSummary(10);
+
+        $this->assertTrue($summary['hasDraftContent']);
+        $this->assertSame(0, $summary['draftLessonCount']);
+        $this->assertSame(0, $summary['draftQuizCount']);
+        $this->assertSame(1, $summary['draftQuestionCount']);
+        $this->assertSame(201, $summary['previewDraftLessonId']);
+    }
+
+    public function test_editor_overview_exposes_draft_notice_fields(): void
+    {
+        $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
+        $this->authorization->method('canEditCourse')->with(7, 1)->willReturn(true);
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+        $this->stubCourseContent(
+            publishedRows: [],
+            allRows: [
+                $this->row(201, 0),
+            ],
+            lessonStates: [
+                201 => 'draft',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201)],
+            ],
+            quizStates: [
+                301 => 'draft',
+            ],
+        );
+
+        $overview = $this->service()->getCourseOverview(10, 7);
+
+        $this->assertTrue($overview->canEditCourse);
+        $this->assertTrue($overview->isEditorPreview);
+        $this->assertTrue($overview->hasDraftContent);
+        $this->assertSame(1, $overview->draftLessonCount);
+        $this->assertSame(1, $overview->draftQuizCount);
+        $this->assertSame(0, $overview->publishedLessonCount);
+        $this->assertSame(201, $overview->previewDraftLessonId);
+        $this->assertSame([], $overview->contentOutline);
+        $this->assertNull($overview->firstLessonId);
+    }
+
+    public function test_student_overview_hides_draft_fields_and_keeps_published_outline(): void
+    {
+        $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
+        $this->authorization->method('canEditCourse')->willReturn(false);
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+        $this->stubCourseContent(
+            publishedRows: [
+                $this->row(201, 1),
+            ],
+            allRows: [
+                $this->row(201, 1),
+                $this->row(202, 1),
+            ],
+            lessonStates: [
+                201 => 'published',
+                202 => 'draft',
+            ],
+            quizzesByLesson: [
+                201 => [$this->quiz(301, 201)],
+                202 => [$this->quiz(302, 202)],
+            ],
+            quizStates: [
+                301 => 'published',
+                302 => 'draft',
+            ],
+        );
+
+        $overview = $this->service()->getCourseOverview(10, 0);
+
+        $this->assertFalse($overview->canEditCourse);
+        $this->assertFalse($overview->isEditorPreview);
+        $this->assertFalse($overview->hasDraftContent);
+        $this->assertSame(0, $overview->draftLessonCount);
+        $this->assertSame(0, $overview->draftQuizCount);
+        $this->assertSame(0, $overview->previewDraftLessonId);
+        $this->assertSame(1, $overview->publishedLessonCount);
+        $this->assertSame(201, $overview->firstLessonId);
+        $this->assertNotSame([], $overview->contentOutline);
+        $this->assertSame(201, $overview->contentOutline[0]['lessons'][0]['id']);
+    }
+
+    public function test_guest_does_not_receive_editor_draft_notice(): void
+    {
+        $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+        $this->stubCourseContent(
+            publishedRows: [],
+            allRows: [
+                $this->row(201, 0),
+            ],
+            lessonStates: [
+                201 => 'draft',
+            ],
+            quizzesByLesson: [
+                201 => [],
+            ],
+            quizStates: [],
+        );
+
+        $overview = $this->service()->getCourseOverview(10, 0);
+
+        $this->assertFalse($overview->canEditCourse);
+        $this->assertFalse($overview->hasDraftContent);
+        $this->assertSame(0, $overview->publishedLessonCount);
+        $this->assertNull($overview->firstLessonId);
+        $this->assertSame([], $overview->contentOutline);
+    }
+
+    private function service(): StudentExperienceService
+    {
+        return new StudentExperienceService(
+            $this->courseRepository,
+            $this->sectionRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            null,
+            $this->authorization,
+            $this->lessonRepository,
+            $this->quizRepository,
+        );
+    }
+
+    /**
+     * @param list<array{section: Section, lesson: Lesson|null}> $publishedRows
+     * @param list<array{section: Section, lesson: Lesson|null}> $allRows
+     * @param array<int, string> $lessonStates
+     * @param array<int, list<Quiz>> $quizzesByLesson
+     * @param array<int, string> $quizStates
+     * @param array<int, list<QuizQuestion>> $questionsByQuiz
+     * @param array<int, string> $questionStates
+     */
+    private function stubCourseContent(
+        array $publishedRows,
+        array $allRows,
+        array $lessonStates,
+        array $quizzesByLesson,
+        array $quizStates,
+        array $questionsByQuiz = [],
+        array $questionStates = [],
+    ): void {
+        $this->sectionRepository
+            ->method('loadStructureRows')
+            ->willReturnCallback(
+                static function (int $courseId, bool $publishedOnly = false) use ($publishedRows, $allRows): array {
+                    unset($courseId);
+
+                    return $publishedOnly ? $publishedRows : $allRows;
+                }
+            );
+
+        $this->lessonRepository
+            ->method('publicationState')
+            ->willReturnCallback(
+                static function (int $lessonId) use ($lessonStates): string {
+                    return $lessonStates[$lessonId] ?? 'other';
+                }
+            );
+
+        $this->quizRepository
+            ->method('findAllByLessonId')
+            ->willReturnCallback(
+                static function (int $lessonId, bool $publishedOnly = false) use ($quizzesByLesson, $quizStates): array {
+                    $quizzes = $quizzesByLesson[$lessonId] ?? [];
+                    if (!$publishedOnly) {
+                        return $quizzes;
+                    }
+
+                    return array_values(
+                        array_filter(
+                            $quizzes,
+                            static fn(Quiz $quiz): bool => 'published' === ($quizStates[$quiz->id] ?? 'other')
+                        )
+                    );
+                }
+            );
+
+        $this->quizRepository
+            ->method('quizPublicationState')
+            ->willReturnCallback(
+                static function (int $quizId) use ($quizStates): string {
+                    return $quizStates[$quizId] ?? 'other';
+                }
+            );
+
+        $this->quizRepository
+            ->method('findQuestionsByQuizId')
+            ->willReturnCallback(
+                static function (int $quizId, bool $publishedOnly = false) use ($questionsByQuiz, $questionStates): array {
+                    $questions = $questionsByQuiz[$quizId] ?? [];
+                    if (!$publishedOnly) {
+                        return $questions;
+                    }
+
+                    return array_values(
+                        array_filter(
+                            $questions,
+                            static fn(QuizQuestion $question): bool => 'published' === ($questionStates[$question->id] ?? 'other')
+                        )
+                    );
+                }
+            );
+
+        $this->quizRepository
+            ->method('questionPublicationState')
+            ->willReturnCallback(
+                static function (int $questionId) use ($questionStates): string {
+                    return $questionStates[$questionId] ?? 'other';
+                }
+            );
+    }
+
+    /**
+     * @return array{section: Section, lesson: Lesson}
+     */
+    private function row(int $lessonId, int $sectionId): array
+    {
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00');
+        $section = 0 === $sectionId
+            ? new Section(0, 10, '', -1, $now)
+            : new Section($sectionId, 10, 'Section 1', 0, $now);
+
+        return [
+            'section' => $section,
+            'lesson' => new Lesson(
+                $lessonId,
+                $sectionId,
+                10,
+                'Lesson ' . $lessonId,
+                'lesson-' . $lessonId,
+                'Body',
+                null,
+                null,
+                false,
+                null,
+                $lessonId,
+                $now,
+                $now,
+            ),
+        ];
+    }
+
+    private function quiz(int $quizId, int $lessonId): Quiz
+    {
+        return new Quiz($quizId, $lessonId, 10, 'Quiz ' . $quizId, 70, 0);
+    }
+
+    private function question(int $questionId, int $quizId): QuizQuestion
+    {
+        return new QuizQuestion($questionId, $quizId, QuizQuestion::TYPE_MCQ, 'Prompt', ['A', 'B'], 'A', 0);
+    }
+
+    private function sampleCourse(): Course
+    {
+        return new Course(
+            10,
+            'Sample Course',
+            'sample-course',
+            'Description',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Open,
+            1,
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            new CourseSettings(),
+        );
+    }
+}

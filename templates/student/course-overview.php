@@ -14,8 +14,10 @@ $enrollUrl     = $enrollUrl ?? '';
 $enrollMessage = $enrollMessage ?? '';
 $purchaseUrl   = $purchaseUrl ?? '';
 $productPrice  = $productPrice ?? '';
-$featuredUrl   = is_string( $featuredUrl ?? null ) ? $featuredUrl : '';
-$categoryName  = is_string( $categoryName ?? null ) ? trim( $categoryName ) : '';
+
+$featuredUrl      = is_string( $featuredUrl ?? null ) ? $featuredUrl : '';
+$categoryName     = is_string( $categoryName ?? null ) ? trim( $categoryName ) : '';
+$previewDraftsUrl = is_string( $previewDraftsUrl ?? null ) ? $previewDraftsUrl : '';
 
 $startLessonId = $overview->lastLessonId ?? $overview->firstLessonId;
 $playerArgs    = array();
@@ -51,6 +53,13 @@ foreach ( $outline as $section ) {
 		);
 		$quiz_count += count( is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array() );
 	}
+}
+
+$showEditorDrafts  = $overview->canEditCourse && $overview->hasDraftContent;
+$noPublishedLesson = $overview->publishedLessonCount <= 0;
+if ( $showEditorDrafts ) {
+	$lesson_count = $overview->publishedLessonCount;
+	$quiz_count   = $overview->publishedQuizCount;
 }
 
 $done_count = count( $overview->completedLessonIds );
@@ -109,31 +118,56 @@ $overview_alpine = array(
 				</span>
 				<span class="chipx">
 					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: %d: lesson count */
-							_n( '%d lesson', '%d lessons', $lesson_count, 'mint-lms' ),
-							$lesson_count
-						)
-					);
+					if ( $showEditorDrafts ) {
+						echo esc_html(
+							sprintf(
+								/* translators: %d: published lesson count */
+								_n( '%d published lesson', '%d published lessons', $lesson_count, 'mint-lms' ),
+								$lesson_count
+							)
+						);
+					} else {
+						echo esc_html(
+							sprintf(
+								/* translators: %d: lesson count */
+								_n( '%d lesson', '%d lessons', $lesson_count, 'mint-lms' ),
+								$lesson_count
+							)
+						);
+					}
 					?>
 				</span>
 				<span class="chipx">
 					<?php
-					echo esc_html(
-						sprintf(
-							/* translators: %d: quiz count */
-							_n( '%d quiz', '%d quizzes', $quiz_count, 'mint-lms' ),
-							$quiz_count
-						)
-					);
+					if ( $showEditorDrafts ) {
+						echo esc_html(
+							sprintf(
+								/* translators: %d: published quiz count */
+								_n( '%d published quiz', '%d published quizzes', $quiz_count, 'mint-lms' ),
+								$quiz_count
+							)
+						);
+					} else {
+						echo esc_html(
+							sprintf(
+								/* translators: %d: quiz count */
+								_n( '%d quiz', '%d quizzes', $quiz_count, 'mint-lms' ),
+								$quiz_count
+							)
+						);
+					}
 					?>
 				</span>
 			</div>
 			<?php if ( $showCta ) : ?>
-				<?php if ( $overview->isEnrolled || $overview->isEditorPreview ) : ?>
+				<?php if ( ( $overview->isEnrolled || $overview->isEditorPreview ) && ! $noPublishedLesson ) : ?>
 					<a href="<?php echo esc_url( $continueUrl ); ?>" class="cta mint-no-underline">
 						<?php echo esc_html( $cta_label ); ?>
+						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
+					</a>
+				<?php elseif ( $overview->canEditCourse && $noPublishedLesson && '' !== $previewDraftsUrl ) : ?>
+					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="cta mint-no-underline">
+						<?php esc_html_e( 'Preview drafts', 'mint-lms' ); ?>
 						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
 					</a>
 				<?php elseif ( $overview->canEnroll ) : ?>
@@ -198,11 +232,29 @@ $overview_alpine = array(
 		<div class="sec-t"><?php esc_html_e( 'Course content', 'mint-lms' ); ?></div>
 		<div class="sec-s"><?php esc_html_e( "Here's how your course is put together. Open a lesson group to see its lessons, open a lesson to see its quiz.", 'mint-lms' ); ?></div>
 
+		<?php if ( $showEditorDrafts ) : ?>
+			<div class="course-tip show" role="status">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: draft lesson count, 2: draft quiz count */
+						__( 'This course has %1$d draft lessons and %2$d draft quizzes. Students will see them after you publish them.', 'mint-lms' ),
+						$overview->draftLessonCount,
+						$overview->draftQuizCount
+					)
+				);
+				?>
+				<?php if ( '' !== $previewDraftsUrl ) : ?>
+					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Preview drafts', 'mint-lms' ); ?></a>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
+
 		<?php if ( ! $overview->curriculumVisible ) : ?>
 			<div class="course-tip show" role="status"><?php esc_html_e( 'Enroll to see the lessons in this course.', 'mint-lms' ); ?></div>
-		<?php elseif ( array() === $outline ) : ?>
+		<?php elseif ( array() === $outline && ! $showEditorDrafts ) : ?>
 			<div class="course-tip show" role="status"><?php esc_html_e( 'No lesson groups yet. Add content in the course builder.', 'mint-lms' ); ?></div>
-		<?php else : ?>
+		<?php elseif ( array() !== $outline ) : ?>
 			<div class="course-tip" id="courseTip" role="status" :class="{ 'show': tipVisible }" x-html="tipHtml"></div>
 			<div class="content-box" id="courseTree">
 				<?php

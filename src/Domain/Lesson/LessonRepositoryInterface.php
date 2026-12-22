@@ -51,4 +51,11 @@ interface LessonRepositoryInterface {
 	 * @return list<array{lesson: Lesson, status: string}>
 	 */
 	public function searchByTitle( string $query, ?int $courseId = null, int $limit = 10 ): array;
+
+	/**
+	 * Publication state for editor draft notices.
+	 *
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function publicationState( int $id ): string;
 }

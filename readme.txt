@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.125
+Stable tag: 1.1.126
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.126 =
+* Editors now see a draft notice and a Preview drafts button on courses whose content is still draft.
+* Students no longer see an error screen on courses with no published lessons.
+* Course builder shows ungrouped lessons on the Lesson Groups overview and no longer counts them as a lesson group.
 
 = 1.1.125 =
 * AI read abilities: list-courses, get-course, get-lesson, get-quiz, search-lessons (title only).

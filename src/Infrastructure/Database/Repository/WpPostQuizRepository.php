@@ -944,6 +944,41 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return is_array( $raw ) ? $raw : array();
 	}
 
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function quizPublicationState( int $quizId ): string {
+		return $this->publicationStateForType( $quizId, PostTypes::QUIZ );
+	}
+
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function questionPublicationState( int $questionId ): string {
+		return $this->publicationStateForType( $questionId, PostTypes::QUESTION );
+	}
+
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	private function publicationStateForType( int $id, string $postType ): string {
+		$post = get_post( $id );
+
+		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type ) {
+			return 'other';
+		}
+
+		if ( 'publish' === $post->post_status ) {
+			return 'published';
+		}
+
+		if ( 'draft' === $post->post_status ) {
+			return 'draft';
+		}
+
+		return 'other';
+	}
+
 	private function mapRowToAttempt( object $row ): QuizAttempt {
 		$decoded = json_decode( (string) ( $row->answers_json ?? '{}' ), true );
 		$answers = array();

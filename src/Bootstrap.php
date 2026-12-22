@@ -266,6 +266,7 @@ final class Bootstrap {
 			$quizService,
 			$authorization,
 			$lessonRepo,
+			$quizRepo,
 		);
 
 		$shortcodes = new ShortcodeRegistrar(

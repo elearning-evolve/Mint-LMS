@@ -582,13 +582,14 @@ final class ShortcodeRegistrar {
 			$this->templateLoader->render(
 				'student/preview-lesson.php',
 				array(
-					'preview'       => $preview,
-					'featuredUrl'   => $this->attachmentUrl( $featuredId > 0 ? $featuredId : null ) ?? '',
-					'courseUrl'     => $resolvedCourseId > 0 ? $settings->getCourseUrl( $resolvedCourseId ) : '',
-					'previousUrl'   => $previousId > 0 ? $this->previewLessonUrl( $resolvedCourseId, $previousId ) : '',
-					'nextLessonUrl' => $nextId > 0 ? $this->previewLessonUrl( $resolvedCourseId, $nextId ) : '',
-					'nextQuizUrl'   => $nextQuizUrl,
-					'quizUrls'      => $quizUrls,
+					'preview'         => $preview,
+					'featuredUrl'     => $this->attachmentUrl( $featuredId > 0 ? $featuredId : null ) ?? '',
+					'courseUrl'       => $resolvedCourseId > 0 ? $settings->getCourseUrl( $resolvedCourseId ) : '',
+					'previousUrl'     => $previousId > 0 ? $this->previewLessonUrl( $resolvedCourseId, $previousId ) : '',
+					'nextLessonUrl'   => $nextId > 0 ? $this->previewLessonUrl( $resolvedCourseId, $nextId ) : '',
+					'nextQuizUrl'     => $nextQuizUrl,
+					'quizUrls'        => $quizUrls,
+					'courseHasDrafts' => ! empty( $preview['courseHasDrafts'] ),
 				)
 			)
 		);
@@ -741,16 +742,19 @@ final class ShortcodeRegistrar {
 			$this->templateLoader->render(
 				'student/course-overview.php',
 				array(
-					'overview'       => $overview,
-					'contentOutline' => $contentOutline,
-					'playerUrl'      => $settings->resolvePlayerUrl( $atts['player_page'] ),
-					'dashboardUrl'   => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
-					'catalogUrl'     => $settings->getCatalogUrl(),
-					'enrollUrl'      => $this->enrollActionUrl( $courseId ),
-					'enrollMessage'  => $enrollMessage,
-					'featuredUrl'    => $this->attachmentUrl( $overview->featuredImageId ),
-					'purchaseUrl'    => $purchaseUrl,
-					'productPrice'   => $productPrice,
+					'overview'         => $overview,
+					'contentOutline'   => $contentOutline,
+					'playerUrl'        => $settings->resolvePlayerUrl( $atts['player_page'] ),
+					'dashboardUrl'     => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
+					'catalogUrl'       => $settings->getCatalogUrl(),
+					'enrollUrl'        => $this->enrollActionUrl( $courseId ),
+					'enrollMessage'    => $enrollMessage,
+					'featuredUrl'      => $this->attachmentUrl( $overview->featuredImageId ),
+					'purchaseUrl'      => $purchaseUrl,
+					'productPrice'     => $productPrice,
+					'previewDraftsUrl' => $overview->previewDraftLessonId > 0
+						? $this->previewLessonUrl( $courseId, $overview->previewDraftLessonId )
+						: '',
 				)
 			)
 		);
@@ -825,7 +829,7 @@ final class ShortcodeRegistrar {
 
 			if ( $lessonId <= 0 ) {
 				return $this->wrap(
-					$this->errorMessage( __( 'This course has no lessons yet.', 'mint-lms' ) )
+					$this->emptyCoursePlayer( $overview )
 				);
 			}
 		}
@@ -1031,6 +1035,20 @@ final class ShortcodeRegistrar {
 		return $this->templateLoader->render(
 			'student/error.php',
 			array( 'message' => $message )
+		);
+	}
+
+	private function emptyCoursePlayer( \MintLMS\Application\Student\Dto\StudentCourseOverviewDto $overview ): string {
+		$previewUrl = $overview->previewDraftLessonId > 0
+			? $this->previewLessonUrl( $overview->courseId, $overview->previewDraftLessonId )
+			: '';
+
+		return $this->templateLoader->render(
+			'student/course-empty.php',
+			array(
+				'overview'         => $overview,
+				'previewDraftsUrl' => $previewUrl,
+			)
 		);
 	}
 

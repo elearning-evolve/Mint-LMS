@@ -6973,6 +6973,25 @@ function courseBuilder(courseId, opts = {}) {
             updatedLabel: this.formatOverviewDate(updatedAt),
           };
         });
+        const ungrouped = (this.sections || []).find((section) => Number(section.id) === 0);
+        const ungroupedLessons = ungrouped && Array.isArray(ungrouped.lessons) ? ungrouped.lessons : [];
+        if (ungroupedLessons.length > 0) {
+          const ungroupedLabel = this.t('ungroupedLessons') || 'Ungrouped lessons';
+          const countLabel =
+            ungroupedLessons.length === 1 ? '1 lesson' : `${ungroupedLessons.length} lessons`;
+          rows.unshift({
+            id: 0,
+            title: ungroupedLabel,
+            kind: 'ungrouped',
+            index: 0,
+            lessonCount: ungroupedLessons.length,
+            isEmpty: false,
+            countLabel,
+            meta: countLabel,
+            updatedAt: '',
+            updatedLabel: '',
+          });
+        }
       } else if (this.overviewKind === 'lessons') {
         rows = this.navLessonList().map((lesson) => {
           const sectionId = Number(lesson.sectionId) || 0;
@@ -7140,6 +7159,12 @@ function courseBuilder(courseId, opts = {}) {
 
     async openOverviewItem(item) {
       if (!item) return;
+      if (item.kind === 'ungrouped') {
+        this.overviewKind = 'lessons';
+        this.overviewSearch = '';
+        this.overviewPage = 1;
+        return;
+      }
       this.overviewKind = null;
       if (item.kind === 'section') {
         this.selectItem('section', item.id);
@@ -9746,7 +9771,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     contentsSummaryLabel() {
-      const sectionCount = this.sections.length;
+      const sectionCount = this.navSectionList().length;
       const lessonCount = this.totalLessonCount();
       const sectionLabel = sectionCount === 1 ? '1 lesson group' : `${sectionCount} lesson groups`;
       const lessonLabel = lessonCount === 1 ? '1 lesson' : `${lessonCount} lessons`;

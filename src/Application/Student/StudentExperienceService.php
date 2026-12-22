@@ -39,6 +39,7 @@ use MintLMS\Domain\Lesson\Lesson;
 use MintLMS\Domain\Lesson\LessonRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Quiz\QuizQuestion;
+use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Section\SectionRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
 
@@ -55,6 +56,7 @@ final class StudentExperienceService {
 		private ?QuizStudentQueryInterface $quizService = null,
 		private ?AuthorizationInterface $authorization = null,
 		private ?LessonRepositoryInterface $lessonRepository = null,
+		private ?QuizRepositoryInterface $quizRepository = null,
 	) {
 	}
 
@@ -476,6 +478,10 @@ final class StudentExperienceService {
 			}
 		}
 
+		$publication = $canEdit
+			? $this->courseContentPublicationSummary( $courseId )
+			: $this->studentPublicationCounts( $courseId );
+
 		return new StudentCourseOverviewDto(
 			$course->id,
 			$course->title,
@@ -497,6 +503,125 @@ final class StudentExperienceService {
 			$studentPreview,
 			$showCurriculum ? $this->buildContentOutline( $structure, $userId, false, $canBrowse ) : array(),
 			$showCurriculum,
+			$canEdit,
+			$canEdit && $publication['hasDraftContent'],
+			$canEdit ? $publication['draftLessonCount'] : 0,
+			$canEdit ? $publication['draftQuizCount'] : 0,
+			$canEdit ? $publication['draftQuestionCount'] : 0,
+			$publication['publishedLessonCount'],
+			$publication['publishedQuizCount'],
+			$canEdit ? $publication['previewDraftLessonId'] : 0,
+		);
+	}
+
+	/**
+	 * Editor draft counts and published totals for a course.
+	 *
+	 * Draft means publication state `draft`. Private, archived, and other
+	 * non-published states are not counted as drafts.
+	 *
+	 * @return array{
+	 *   hasDraftContent: bool,
+	 *   draftLessonCount: int,
+	 *   draftQuizCount: int,
+	 *   draftQuestionCount: int,
+	 *   publishedLessonCount: int,
+	 *   publishedQuizCount: int,
+	 *   previewDraftLessonId: int
+	 * }
+	 */
+	public function courseContentPublicationSummary( int $courseId ): array {
+		$empty = array(
+			'hasDraftContent'      => false,
+			'draftLessonCount'     => 0,
+			'draftQuizCount'       => 0,
+			'draftQuestionCount'   => 0,
+			'publishedLessonCount' => 0,
+			'publishedQuizCount'   => 0,
+			'previewDraftLessonId' => 0,
+		);
+
+		if ( $courseId <= 0 ) {
+			return $empty;
+		}
+
+		$publishedRows      = $this->sectionRepository->loadStructureRows( $courseId, true );
+		$allRows            = $this->sectionRepository->loadStructureRows( $courseId, false );
+		$publishedLessonIds = array();
+
+		foreach ( $publishedRows as $row ) {
+			$lesson = $row['lesson'] ?? null;
+			if ( null !== $lesson ) {
+				$publishedLessonIds[ (int) $lesson->id ] = true;
+			}
+		}
+
+		$publishedLessonCount      = count( $publishedLessonIds );
+		$publishedQuizCount        = 0;
+		$draftLessonCount          = 0;
+		$draftQuizCount            = 0;
+		$draftQuestionCount        = 0;
+		$previewDraftLessonId      = 0;
+		$previewDraftChildLessonId = 0;
+		$orderedLessonIds          = CourseLessonSequence::orderedLessonIds( $allRows );
+
+		foreach ( $orderedLessonIds as $lessonId ) {
+			$lessonState = $this->lessonPublicationState( $lessonId, isset( $publishedLessonIds[ $lessonId ] ) );
+			if ( 'draft' === $lessonState ) {
+				++$draftLessonCount;
+				if ( 0 === $previewDraftLessonId ) {
+					$previewDraftLessonId = $lessonId;
+				}
+			}
+
+			$lessonHasDraftChild = false;
+			$quizzes             = null !== $this->quizRepository
+				? $this->quizRepository->findAllByLessonId( $lessonId, false )
+				: array();
+
+			foreach ( $quizzes as $quiz ) {
+				$quizState = $this->quizPublicationState( $quiz->id );
+				if ( 'published' === $quizState && isset( $publishedLessonIds[ $lessonId ] ) ) {
+					++$publishedQuizCount;
+				}
+				if ( 'draft' === $quizState ) {
+					++$draftQuizCount;
+					$lessonHasDraftChild = true;
+				}
+
+				if ( null === $this->quizRepository ) {
+					continue;
+				}
+
+				foreach ( $this->quizRepository->findQuestionsByQuizId( $quiz->id, false ) as $question ) {
+					if ( 'draft' === $this->quizRepository->questionPublicationState( $question->id ) ) {
+						++$draftQuestionCount;
+						$lessonHasDraftChild = true;
+					}
+				}
+			}
+
+			if ( 0 === $previewDraftChildLessonId && $lessonHasDraftChild ) {
+				$previewDraftChildLessonId = $lessonId;
+			}
+		}
+
+		$hasDraftContent = $draftLessonCount > 0 || $draftQuizCount > 0 || $draftQuestionCount > 0;
+		if ( 0 === $previewDraftLessonId ) {
+			$previewDraftLessonId = $previewDraftChildLessonId;
+		}
+		if ( $hasDraftContent && 0 === $previewDraftLessonId && array() !== $orderedLessonIds ) {
+			$previewDraftLessonId = (int) $orderedLessonIds[0];
+		}
+
+		return array(
+			'hasDraftContent'      => $hasDraftContent,
+			'draftLessonCount'     => $draftLessonCount,
+			'draftQuizCount'       => $draftQuizCount,
+			'draftQuestionCount'   => $draftQuestionCount,
+			'publishedLessonCount' => $publishedLessonCount,
+			'publishedQuizCount'   => $publishedQuizCount,
+			'previewDraftLessonId' => $previewDraftLessonId,
 		);
 	}
 
@@ -566,6 +691,10 @@ final class StudentExperienceService {
 					$progressPct = null !== $summary ? (float) $summary->pctComplete : 0.0;
 				}
 
+				$publication = $isEditorPreview
+					? $this->courseContentPublicationSummary( $courseId )
+					: array( 'hasDraftContent' => false );
+
 				return array(
 					'title'               => (string) $lesson['title'],
 					'meta'                => (string) $lesson['meta'],
@@ -582,6 +711,7 @@ final class StudentExperienceService {
 					'previousLessonTitle' => $previousLessonTitle,
 					'courseId'            => $courseId,
 					'lessonId'            => $lessonId,
+					'courseHasDrafts'     => ! empty( $publication['hasDraftContent'] ),
 				);
 			}
 		}
@@ -627,6 +757,12 @@ final class StudentExperienceService {
 			}
 		}
 
+		$courseHasDrafts = false;
+		if ( $lesson->courseId > 0 ) {
+			$publication     = $this->courseContentPublicationSummary( $lesson->courseId );
+			$courseHasDrafts = $publication['hasDraftContent'];
+		}
+
 		return array(
 			'title'               => $lesson->title,
 			'meta'                => $meta,
@@ -643,6 +779,7 @@ final class StudentExperienceService {
 			'previousLessonTitle' => '',
 			'courseId'            => $lesson->courseId,
 			'lessonId'            => $lesson->id,
+			'courseHasDrafts'     => $courseHasDrafts,
 		);
 	}
 
@@ -1588,6 +1725,74 @@ final class StudentExperienceService {
 		}
 
 		return $outline;
+	}
+
+	/**
+	 * Published lesson and quiz counts for student overview CTAs.
+	 *
+	 * @return array{
+	 *   hasDraftContent: bool,
+	 *   draftLessonCount: int,
+	 *   draftQuizCount: int,
+	 *   draftQuestionCount: int,
+	 *   publishedLessonCount: int,
+	 *   publishedQuizCount: int,
+	 *   previewDraftLessonId: int
+	 * }
+	 */
+	private function studentPublicationCounts( int $courseId ): array {
+		$publishedRows      = $this->sectionRepository->loadStructureRows( $courseId, true );
+		$publishedLessonIds = array();
+
+		foreach ( $publishedRows as $row ) {
+			$lesson = $row['lesson'] ?? null;
+			if ( null !== $lesson ) {
+				$publishedLessonIds[ (int) $lesson->id ] = true;
+			}
+		}
+
+		$publishedQuizCount = 0;
+		if ( null !== $this->quizRepository ) {
+			foreach ( array_keys( $publishedLessonIds ) as $lessonId ) {
+				foreach ( $this->quizRepository->findAllByLessonId( (int) $lessonId, true ) as $quiz ) {
+					if ( 'published' === $this->quizPublicationState( $quiz->id ) ) {
+						++$publishedQuizCount;
+					}
+				}
+			}
+		}
+
+		return array(
+			'hasDraftContent'      => false,
+			'draftLessonCount'     => 0,
+			'draftQuizCount'       => 0,
+			'draftQuestionCount'   => 0,
+			'publishedLessonCount' => count( $publishedLessonIds ),
+			'publishedQuizCount'   => $publishedQuizCount,
+			'previewDraftLessonId' => 0,
+		);
+	}
+
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	private function lessonPublicationState( int $lessonId, bool $inPublishedStructure ): string {
+		if ( null !== $this->lessonRepository ) {
+			return $this->lessonRepository->publicationState( $lessonId );
+		}
+
+		return $inPublishedStructure ? 'published' : 'other';
+	}
+
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	private function quizPublicationState( int $quizId ): string {
+		if ( null !== $this->quizRepository ) {
+			return $this->quizRepository->quizPublicationState( $quizId );
+		}
+
+		return 'other';
 	}
 
 	private function canEditorPreviewCourse( int $userId, CourseStatus $status, int $authorId ): bool {

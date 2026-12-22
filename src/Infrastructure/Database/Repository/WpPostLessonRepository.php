@@ -444,6 +444,34 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		);
 	}
 
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function publicationState( int $id ): string {
+		$post = get_post( $id );
+
+		if ( ! $post instanceof \WP_Post || PostTypes::LESSON !== $post->post_type ) {
+			return 'other';
+		}
+
+		return $this->mapPublicationState( (string) $post->post_status );
+	}
+
+	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	private function mapPublicationState( string $status ): string {
+		if ( 'publish' === $status ) {
+			return 'published';
+		}
+
+		if ( 'draft' === $status ) {
+			return 'draft';
+		}
+
+		return 'other';
+	}
+
 	private function nullableInt( mixed $value ): ?int {
 		if ( null === $value || false === $value || '' === $value ) {
 			return null;

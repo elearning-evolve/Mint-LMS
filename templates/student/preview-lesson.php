@@ -23,6 +23,7 @@ $previousUrl         = is_string( $previousUrl ?? null ) ? $previousUrl : '';
 $nextLessonUrl       = is_string( $nextLessonUrl ?? null ) ? $nextLessonUrl : '';
 $nextQuizUrl         = is_string( $nextQuizUrl ?? null ) ? $nextQuizUrl : '';
 $quizUrls            = is_array( $quizUrls ?? null ) ? $quizUrls : array();
+$courseHasDrafts     = ! empty( $courseHasDrafts ?? false );
 $displayLesson       = '' !== $lessonTitle ? $lessonTitle : __( 'Untitled lesson', 'mint-lms' );
 unset( $nextQuizUrl ); // Quizzes are started from the list below — not a single "Next Quiz".
 ?>
@@ -211,7 +212,12 @@ unset( $nextQuizUrl ); // Quizzes are started from the list below — not a sing
 			<?php endif; ?>
 
 			<?php if ( '' !== $courseUrl ) : ?>
-				<a href="<?php echo esc_url( $courseUrl ); ?>" class="mint-s3b-nav__back"><?php esc_html_e( 'Back to Course', 'mint-lms' ); ?></a>
+				<div class="mint-s3b-nav__back-wrap">
+					<a href="<?php echo esc_url( $courseUrl ); ?>" class="mint-s3b-nav__back"><?php esc_html_e( 'Back to Course', 'mint-lms' ); ?></a>
+					<?php if ( $courseHasDrafts ) : ?>
+						<p class="mint-s3b-nav__draft-note"><?php esc_html_e( 'Draft items are hidden on the course page until you publish them.', 'mint-lms' ); ?></p>
+					<?php endif; ?>
+				</div>
 			<?php else : ?>
 				<span></span>
 			<?php endif; ?>

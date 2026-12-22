@@ -82,4 +82,18 @@ interface QuizRepositoryInterface {
 	public function findBestPassedAttempt( int $userId, int $quizId ): ?QuizAttempt;
 
 	public function hasPassed( int $userId, int $quizId ): bool;
+
+	/**
+	 * Publication state for editor draft notices.
+	 *
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function quizPublicationState( int $quizId ): string;
+
+	/**
+	 * Publication state for editor draft notices.
+	 *
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function questionPublicationState( int $questionId ): string;
 }
