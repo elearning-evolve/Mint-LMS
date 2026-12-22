@@ -28,6 +28,20 @@ interface ProgressRepositoryInterface {
 
 	public function getSummary( int $userId, int $courseId ): ?ProgressSummary;
 
+	/**
+	 * Stored summaries for one learner, with live published counts overlaid.
+	 * Courses with no stored summary row are omitted.
+	 *
+	 * @param list<int> $courseIds
+	 * @return array<int, ProgressSummary> Keyed by course id.
+	 */
+	public function getSummariesForUser( int $userId, array $courseIds ): array;
+
+	/**
+	 * Drop the request-scoped summary cache for one learner and course.
+	 */
+	public function forgetCachedSummary( int $userId, int $courseId ): void;
+
 	public function isEnrollmentCompleted( int $userId, int $courseId ): bool;
 
 	public function markEnrollmentCompletedIfNeeded(

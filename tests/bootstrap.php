@@ -245,6 +245,56 @@ if ( ! function_exists( 'wp_schedule_single_event' ) ) {
 	}
 }
 
+if ( ! class_exists( 'WP_Post' ) ) {
+	/**
+	 * Minimal post object for unit tests.
+	 */
+	class WP_Post { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var int */
+		public $ID = 0;
+
+		/** @var string */
+		public $post_type = '';
+	}
+}
+
 if ( ! defined( 'OBJECT' ) ) {
 	define( 'OBJECT', 'OBJECT' );
+}
+
+if ( ! class_exists( 'wpdb' ) ) {
+	/**
+	 * Minimal $wpdb stand-in for unit tests.
+	 */
+	class wpdb { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var string */
+		public $prefix = 'wp_';
+
+		/** @var string */
+		public $posts = 'wp_posts';
+
+		/** @var string */
+		public $postmeta = 'wp_postmeta';
+	}
+}
+
+if ( ! class_exists( 'WP_Query' ) ) {
+	/**
+	 * Minimal query stand-in for unit tests.
+	 */
+	class WP_Query { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var int */
+		public $found_posts = 2;
+
+		/**
+		 * @param array<string, mixed> $args Query args.
+		 */
+		public function __construct( $args = array() ) {
+			unset( $args );
+			if ( ! isset( $GLOBALS['mintlms_test_wp_query_count'] ) ) {
+				$GLOBALS['mintlms_test_wp_query_count'] = 0;
+			}
+			++$GLOBALS['mintlms_test_wp_query_count'];
+		}
+	}
 }

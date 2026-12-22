@@ -38,6 +38,7 @@ use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Domain\Lesson\Lesson;
 use MintLMS\Domain\Lesson\LessonRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
+use MintLMS\Domain\Progress\ProgressSummary;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Section\SectionRepositoryInterface;
@@ -204,7 +205,8 @@ final class StudentExperienceService {
 		$comingUp            = array();
 		$allItems            = array();
 
-		$result = $this->enrollmentRepository->listByUser( $userId, 1, self::MAX_COURSES, null );
+		$result    = $this->enrollmentRepository->listByUser( $userId, 1, self::MAX_COURSES, null );
+		$summaries = $this->summariesForEnrollments( $userId, $result['enrollments'] );
 		foreach ( $result['enrollments'] as $enrollment ) {
 			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
 				continue;
@@ -219,7 +221,7 @@ final class StudentExperienceService {
 			$flat         = $this->flattenLessons( $structure );
 			$completedIds = $this->progressRepository->getCompletedLessonIds( $userId, $course->id );
 			$completedSet = array_fill_keys( array_map( 'intval', $completedIds ), true );
-			$summary      = $this->progressRepository->getSummary( $userId, $course->id );
+			$summary      = $summaries[ $course->id ] ?? null;
 			$progressPct  = null !== $summary ? (int) round( $summary->pctComplete ) : 0;
 			$isComplete   = null !== $enrollment->completedAt || EnrollmentStatus::Completed === $enrollment->status;
 			$lessonsDone  = count( $completedIds );
@@ -1370,14 +1372,15 @@ final class StudentExperienceService {
 			null,
 		);
 
-		$items = array();
+		$items     = array();
+		$summaries = $this->summariesForEnrollments( $userId, $result['enrollments'] );
 
 		foreach ( $result['enrollments'] as $enrollment ) {
 			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
 				continue;
 			}
 
-			$item = $this->buildCourseItemFromEnrollment( $enrollment, $userId );
+			$item = $this->buildCourseItemFromEnrollment( $enrollment, $userId, $summaries[ $enrollment->courseId ] ?? null );
 
 			if ( null !== $item ) {
 				$items[] = $item;
@@ -1387,14 +1390,29 @@ final class StudentExperienceService {
 		return $items;
 	}
 
-	private function buildCourseItemFromEnrollment( Enrollment $enrollment, int $userId ): ?StudentCourseItemDto {
+	/**
+	 * @param list<Enrollment> $enrollments
+	 * @return array<int, ProgressSummary>
+	 */
+	private function summariesForEnrollments( int $userId, array $enrollments ): array {
+		$courseIds = array();
+		foreach ( $enrollments as $enrollment ) {
+			if ( EnrollmentStatus::Cancelled === $enrollment->status ) {
+				continue;
+			}
+			$courseIds[] = $enrollment->courseId;
+		}
+
+		return $this->progressRepository->getSummariesForUser( $userId, $courseIds );
+	}
+
+	private function buildCourseItemFromEnrollment( Enrollment $enrollment, int $userId, ?ProgressSummary $summary ): ?StudentCourseItemDto {
 		$course = $this->courseRepository->findById( $enrollment->courseId );
 
 		if ( null === $course || ! $this->isCourseVisibleInStudentLibrary( $course->status ) ) {
 			return null;
 		}
 
-		$summary      = $this->progressRepository->getSummary( $userId, $course->id );
 		$progressPct  = null !== $summary ? $summary->pctComplete : 0.0;
 		$isComplete   = null !== $enrollment->completedAt || EnrollmentStatus::Completed === $enrollment->status;
 		$structure    = $this->loadGatedStructure( $course->id, true, $userId, false, true );

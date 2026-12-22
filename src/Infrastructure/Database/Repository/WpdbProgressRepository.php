@@ -13,6 +13,13 @@ use MintLMS\Infrastructure\Database\Schema;
 
 final class WpdbProgressRepository implements ProgressRepositoryInterface {
 
+	/**
+	 * Request-scoped summaries. Null means the learner has no stored row.
+	 *
+	 * @var array<string, ProgressSummary|null>
+	 */
+	private array $summaryCache = array();
+
 	public function __construct(
 		private \wpdb $wpdb,
 	) {
@@ -141,47 +148,57 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 	}
 
 	public function getSummary( int $userId, int $courseId ): ?ProgressSummary {
-		$wpdb  = $this->wpdb;
-		$table = Schema::validateTable( Schema::progressSummaryTable( $wpdb->prefix ), $wpdb->prefix );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
-		$row = $wpdb->get_row(
-			$wpdb->prepare(
-				'SELECT user_id, course_id, lessons_done, lessons_total, pct_complete, last_lesson_id, updated_at
-				FROM %i
-				WHERE user_id = %d AND course_id = %d',
-				$table,
-				$userId,
-				$courseId
-			)
-		);
-
-		if ( null === $row ) {
-			return null;
+		$key = $this->summaryCacheKey( $userId, $courseId );
+		if ( array_key_exists( $key, $this->summaryCache ) ) {
+			return $this->summaryCache[ $key ];
 		}
 
-		$summary = $this->mapRowToSummary( $row );
-		$total   = $this->countLessonsInCourse( $courseId );
-		$done    = $this->countCompletedLessons( $userId, $courseId );
+		$summaries = $this->getSummariesForUser( $userId, array( $courseId ) );
 
-		if ( $summary->lessonsTotal === $total && $summary->lessonsDone === $done ) {
-			return $summary;
+		return $summaries[ $courseId ] ?? null;
+	}
+
+	/**
+	 * @param list<int> $courseIds
+	 * @return array<int, ProgressSummary>
+	 */
+	public function getSummariesForUser( int $userId, array $courseIds ): array {
+		$courseIds = array_values( array_unique( array_filter( array_map( 'intval', $courseIds ) ) ) );
+		if ( $userId <= 0 || array() === $courseIds ) {
+			return array();
 		}
 
-		$lastLessonId = $summary->lastLessonId;
-		if ( null !== $lastLessonId && ! in_array( $lastLessonId, $this->getCompletedLessonIds( $userId, $courseId ), true ) ) {
-			$lastLessonId = $this->findLastCompletedLessonId( $userId, $courseId );
+		$missing = array();
+		$out     = array();
+		foreach ( $courseIds as $courseId ) {
+			$key = $this->summaryCacheKey( $userId, $courseId );
+			if ( array_key_exists( $key, $this->summaryCache ) ) {
+				if ( $this->summaryCache[ $key ] instanceof ProgressSummary ) {
+					$out[ $courseId ] = $this->summaryCache[ $key ];
+				}
+				continue;
+			}
+			$missing[] = $courseId;
 		}
 
-		return new ProgressSummary(
-			$summary->userId,
-			$courseId,
-			$done,
-			$total,
-			$this->calculatePercent( $done, $total ),
-			$lastLessonId,
-			$summary->updatedAt,
-		);
+		if ( array() === $missing ) {
+			return $out;
+		}
+
+		$loaded = $this->loadSummariesForUser( $userId, $missing );
+		foreach ( $missing as $courseId ) {
+			$summary = $loaded[ $courseId ] ?? null;
+			$this->summaryCache[ $this->summaryCacheKey( $userId, $courseId ) ] = $summary;
+			if ( $summary instanceof ProgressSummary ) {
+				$out[ $courseId ] = $summary;
+			}
+		}
+
+		return $out;
+	}
+
+	public function forgetCachedSummary( int $userId, int $courseId ): void {
+		unset( $this->summaryCache[ $this->summaryCacheKey( $userId, $courseId ) ] );
 	}
 
 	public function isEnrollmentCompleted( int $userId, int $courseId ): bool {
@@ -466,6 +483,8 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 			throw new \RuntimeException( 'Failed to update progress summary.' );
 		}
 
+		$this->forgetCachedSummary( $userId, $courseId );
+
 		return new ProgressSummary(
 			UserId::fromInt( $userId ),
 			$courseId,
@@ -475,6 +494,142 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 			$lastLessonId,
 			$updatedAt,
 		);
+	}
+
+	/**
+	 * Three read queries: stored rows, published lesson totals, completed published lessons.
+	 *
+	 * @param list<int> $courseIds
+	 * @return array<int, ProgressSummary>
+	 */
+	private function loadSummariesForUser( int $userId, array $courseIds ): array {
+		$wpdb          = $this->wpdb;
+		$summaryTable  = Schema::validateTable( Schema::progressSummaryTable( $wpdb->prefix ), $wpdb->prefix );
+		$progressTable = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+		$postsTable    = $wpdb->posts;
+		$postmetaTable = $wpdb->postmeta;
+		$lessonType    = \MintLMS\Infrastructure\PostType\PostTypes::LESSON;
+		$courseMeta    = \MintLMS\Infrastructure\PostType\PostTypes::META_COURSE_ID;
+		$metaValues    = array_map( 'strval', $courseIds );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$summaryRows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					'SELECT user_id, course_id, lessons_done, lessons_total, pct_complete, last_lesson_id, updated_at
+					FROM %%i
+					WHERE user_id = %%d AND course_id IN (%s)',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $summaryTable, $userId ), $courseIds )
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$totalRows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					"SELECT pm.meta_value AS course_id, COUNT(*) AS total
+					FROM %%i p
+					INNER JOIN %%i pm ON pm.post_id = p.ID AND pm.meta_key = %%s
+					WHERE p.post_type = %%s AND p.post_status = 'publish'
+						AND pm.meta_value IN (%s)
+					GROUP BY pm.meta_value",
+					implode( ',', array_fill( 0, count( $metaValues ), '%s' ) )
+				),
+				array_merge( array( $postsTable, $postmetaTable, $courseMeta, $lessonType ), $metaValues )
+			)
+		);
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$doneRows = $wpdb->get_results(
+			$wpdb->prepare(
+				sprintf(
+					"SELECT p.course_id, p.lesson_id, p.completed_at, p.id
+					FROM %%i p
+					INNER JOIN %%i l ON l.ID = p.lesson_id AND l.post_type = %%s AND l.post_status = 'publish'
+					INNER JOIN %%i cm ON cm.post_id = l.ID AND cm.meta_key = %%s
+					WHERE p.user_id = %%d AND p.course_id IN (%s)
+						AND CAST(cm.meta_value AS UNSIGNED) = p.course_id",
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				),
+				array_merge( array( $progressTable, $postsTable, $lessonType, $postmetaTable, $courseMeta, $userId ), $courseIds )
+			)
+		);
+
+		$totals = array();
+		if ( is_array( $totalRows ) ) {
+			foreach ( $totalRows as $totalRow ) {
+				$totals[ (int) $totalRow->course_id ] = (int) $totalRow->total;
+			}
+		}
+
+		$doneCounts = array();
+		$doneIds    = array();
+		$lastDone   = array();
+		if ( is_array( $doneRows ) ) {
+			foreach ( $doneRows as $doneRow ) {
+				$courseId = (int) $doneRow->course_id;
+				$lessonId = (int) $doneRow->lesson_id;
+				if ( ! isset( $doneCounts[ $courseId ] ) ) {
+					$doneCounts[ $courseId ] = 0;
+					$doneIds[ $courseId ]    = array();
+				}
+				++$doneCounts[ $courseId ];
+				$doneIds[ $courseId ][] = $lessonId;
+
+				$completedAt = (string) $doneRow->completed_at;
+				$rowId       = (int) $doneRow->id;
+				if ( ! isset( $lastDone[ $courseId ] )
+					|| $completedAt > $lastDone[ $courseId ]['at']
+					|| ( $completedAt === $lastDone[ $courseId ]['at'] && $rowId > $lastDone[ $courseId ]['id'] ) ) {
+					$lastDone[ $courseId ] = array(
+						'lesson' => $lessonId,
+						'at'     => $completedAt,
+						'id'     => $rowId,
+					);
+				}
+			}
+		}
+
+		$out = array();
+		if ( ! is_array( $summaryRows ) ) {
+			return $out;
+		}
+
+		foreach ( $summaryRows as $row ) {
+			$summary  = $this->mapRowToSummary( $row );
+			$courseId = $summary->courseId;
+			$total    = $totals[ $courseId ] ?? 0;
+			$done     = $doneCounts[ $courseId ] ?? 0;
+
+			if ( $summary->lessonsTotal === $total && $summary->lessonsDone === $done ) {
+				$out[ $courseId ] = $summary;
+				continue;
+			}
+
+			$lastLessonId = $summary->lastLessonId;
+			$completedIds = $doneIds[ $courseId ] ?? array();
+			if ( null !== $lastLessonId && ! in_array( $lastLessonId, $completedIds, true ) ) {
+				$lastLessonId = isset( $lastDone[ $courseId ] ) ? (int) $lastDone[ $courseId ]['lesson'] : null;
+			}
+
+			$out[ $courseId ] = new ProgressSummary(
+				$summary->userId,
+				$courseId,
+				$done,
+				$total,
+				$this->calculatePercent( $done, $total ),
+				$lastLessonId,
+				$summary->updatedAt,
+			);
+		}
+
+		return $out;
+	}
+
+	private function summaryCacheKey( int $userId, int $courseId ): string {
+		return $userId . ':' . $courseId;
 	}
 
 	private function countCompletedLessons( int $userId, int $courseId ): int {

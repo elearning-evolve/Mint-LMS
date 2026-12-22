@@ -12,6 +12,7 @@ use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressSummary;
 use MintLMS\Domain\Shared\Clock;
 use MintLMS\Domain\Shared\UserId;
+use MintLMS\Infrastructure\PostType\PostTypes;
 use MintLMS\Infrastructure\Progress\ContentStatusProgressSync;
 use PHPUnit\Framework\TestCase;
 
@@ -72,7 +73,7 @@ final class ContentStatusProgressSyncTest extends TestCase
 		$this->assertSame(array(), $GLOBALS['mintlms_test_schedule_calls']);
 	}
 
-	public function test_large_course_schedules_one_event_per_batch(): void
+	public function test_first_call_schedules_only_offset_zero(): void
 	{
 		$courseId = 4;
 
@@ -88,13 +89,56 @@ final class ContentStatusProgressSyncTest extends TestCase
 
 		$this->sync->queueCourseRefresh($courseId);
 
-		$this->assertCount(2, $GLOBALS['mintlms_test_schedule_calls']);
+		$this->assertCount(1, $GLOBALS['mintlms_test_schedule_calls']);
 		$this->assertSame(array( $courseId, 0 ), $GLOBALS['mintlms_test_schedule_calls'][0]['args']);
-		$this->assertSame(array( $courseId, 50 ), $GLOBALS['mintlms_test_schedule_calls'][1]['args']);
 		$this->assertSame(ContentStatusProgressSync::CRON_HOOK, $GLOBALS['mintlms_test_schedule_calls'][0]['hook']);
 	}
 
-	public function test_duplicate_status_change_does_not_schedule_twice(): void
+	public function test_full_batch_schedules_the_next_offset(): void
+	{
+		$courseId = 4;
+		$rows = array();
+		for ( $i = 1; $i <= 50; $i++ ) {
+			$rows[] = new Enrollment($i, $i, $courseId, EnrollmentStatus::Cancelled, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null);
+		}
+
+		$this->enrollmentRepository
+			->expects($this->once())
+			->method('listByCourse')
+			->with($courseId, 1, 50, null)
+			->willReturn(array(
+				'enrollments' => $rows,
+				'total'       => 51,
+			));
+		$this->progressRepository->expects($this->never())->method('recalculateSummary');
+
+		$this->sync->processScheduledBatch($courseId, 0);
+
+		$this->assertCount(1, $GLOBALS['mintlms_test_schedule_calls']);
+		$this->assertSame(array( $courseId, 50 ), $GLOBALS['mintlms_test_schedule_calls'][0]['args']);
+	}
+
+	public function test_short_batch_schedules_nothing(): void
+	{
+		$courseId = 4;
+		$row = new Enrollment(1, 7, $courseId, EnrollmentStatus::Cancelled, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null);
+
+		$this->enrollmentRepository
+			->expects($this->once())
+			->method('listByCourse')
+			->with($courseId, 2, 50, null)
+			->willReturn(array(
+				'enrollments' => array( $row ),
+				'total'       => 51,
+			));
+		$this->progressRepository->expects($this->never())->method('recalculateSummary');
+
+		$this->sync->processScheduledBatch($courseId, 50);
+
+		$this->assertSame(array(), $GLOBALS['mintlms_test_schedule_calls']);
+	}
+
+	public function test_duplicate_status_change_while_pending_does_not_schedule_again(): void
 	{
 		$courseId = 4;
 
@@ -110,6 +154,20 @@ final class ContentStatusProgressSyncTest extends TestCase
 		$this->sync->queueCourseRefresh($courseId);
 		$this->sync->queueCourseRefresh($courseId);
 
-		$this->assertCount(2, $GLOBALS['mintlms_test_schedule_calls']);
+		$this->assertCount(1, $GLOBALS['mintlms_test_schedule_calls']);
+	}
+
+	public function test_question_status_change_does_not_refresh_progress(): void
+	{
+		$post = new \WP_Post();
+		$post->ID = 90;
+		$post->post_type = PostTypes::QUESTION;
+
+		$this->enrollmentRepository->expects($this->never())->method('listByCourse');
+		$this->progressRepository->expects($this->never())->method('recalculateSummary');
+
+		$this->sync->onStatusChange('publish', 'draft', $post);
+
+		$this->assertSame(array(), $GLOBALS['mintlms_test_schedule_calls']);
 	}
 }

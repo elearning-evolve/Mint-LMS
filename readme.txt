@@ -5,7 +5,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.131
+Stable tag: 1.1.132
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.132 =
+* Background progress refresh runs one batch at a time on large courses.
+* Learner dashboard and My Courses load progress for all courses in a few queries.
 
 = 1.1.131 =
 * Learners no longer see draft lessons; progress and completion count published content only.

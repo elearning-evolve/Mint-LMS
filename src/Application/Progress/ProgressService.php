@@ -210,7 +210,7 @@ final class ProgressService implements ProgressLifecycleInterface {
 	}
 
 	/**
-	 * Recalculate the first enrollment batch after a lesson, quiz, or question changes status.
+	 * Recalculate the first enrollment batch after a lesson or quiz changes status.
 	 * Already completed enrollments keep completed_at and do not get another email.
 	 */
 	public function refreshLearnersAfterContentChange( int $courseId ): void {
@@ -220,10 +220,12 @@ final class ProgressService implements ProgressLifecycleInterface {
 	/**
 	 * Recalculate one enrollment batch. Offset is a multiple of 50.
 	 * Already completed enrollments keep completed_at and do not get another email.
+	 *
+	 * @return int Number of enrollment rows in the batch.
 	 */
-	public function refreshLearnersBatch( int $courseId, int $offset ): void {
+	public function refreshLearnersBatch( int $courseId, int $offset ): int {
 		if ( $courseId <= 0 || $offset < 0 || 0 !== $offset % 50 || null === $this->enrollmentRepository ) {
-			return;
+			return 0;
 		}
 
 		$page   = intdiv( $offset, 50 ) + 1;
@@ -252,6 +254,8 @@ final class ProgressService implements ProgressLifecycleInterface {
 				);
 			}
 		}
+
+		return count( $result['enrollments'] );
 	}
 
 	public function isLessonComplete( int $userId, int $lessonId ): bool {

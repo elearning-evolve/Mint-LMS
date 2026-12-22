@@ -728,6 +728,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		$this->persistEssaySubmissions( $attempt, $questions, $dto->answers, $grade );
 
+		if ( $quiz->courseId > 0 ) {
+			$this->progressRepository->forgetCachedSummary( $userId, $quiz->courseId );
+		}
+
 		if ( null !== $this->quizTimer ) {
 			$this->quizTimer->clear( $userId, $quizId );
 		}

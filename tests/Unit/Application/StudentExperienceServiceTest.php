@@ -82,19 +82,14 @@ final class StudentExperienceServiceTest extends TestCase
             ]);
 
         $this->progressRepository
-            ->method('getSummary')
-            ->willReturnMap([
-                [
-                    $userId,
-                    10,
-                    new ProgressSummary(UserId::fromInt($userId), 10, 1, 4, 25.0, 101, $now),
-                ],
-                [
-                    $userId,
-                    20,
-                    new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
-                ],
+            ->expects($this->once())
+            ->method('getSummariesForUser')
+            ->with($userId, [10, 20])
+            ->willReturn([
+                10 => new ProgressSummary(UserId::fromInt($userId), 10, 1, 4, 25.0, 101, $now),
+                20 => new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
             ]);
+        $this->progressRepository->expects($this->never())->method('getSummary');
 
         $this->sectionRepository
             ->method('loadStructureRows')
@@ -134,19 +129,14 @@ final class StudentExperienceServiceTest extends TestCase
             ]);
 
         $this->progressRepository
-            ->method('getSummary')
-            ->willReturnMap([
-                [
-                    $userId,
-                    10,
-                    new ProgressSummary(UserId::fromInt($userId), 10, 1, 4, 25.0, 101, $now),
-                ],
-                [
-                    $userId,
-                    20,
-                    new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
-                ],
+            ->expects($this->once())
+            ->method('getSummariesForUser')
+            ->with($userId, [10, 20])
+            ->willReturn([
+                10 => new ProgressSummary(UserId::fromInt($userId), 10, 1, 4, 25.0, 101, $now),
+                20 => new ProgressSummary(UserId::fromInt($userId), 20, 2, 3, 66.67, 201, $now),
             ]);
+        $this->progressRepository->expects($this->never())->method('getSummary');
 
         $this->sectionRepository
             ->method('loadStructureRows')
