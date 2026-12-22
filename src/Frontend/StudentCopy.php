@@ -91,7 +91,7 @@ final class StudentCopy {
 							continue;
 						}
 
-						$text = trim( (string) ( $question['text'] ?? '' ) );
+						$text = trim( wp_strip_all_tags( (string) ( $question['text'] ?? '' ) ) );
 						if ( '' === $text || 'Untitled question' === $text ) {
 							$text = __( 'Untitled question', 'mint-lms' );
 						}
@@ -102,16 +102,22 @@ final class StudentCopy {
 						);
 					}
 
+					$questionCount = count( $questions );
+					if ( 0 === $questionCount && isset( $quiz['questionCount'] ) ) {
+						$questionCount = max( 0, (int) $quiz['questionCount'] );
+					}
+
 					$title = trim( (string) ( $quiz['title'] ?? '' ) );
 					if ( '' === $title || 'Quiz' === $title ) {
 						$title = __( 'Quiz', 'mint-lms' );
 					}
 
 					$quizRow = array(
-						'id'        => (int) ( $quiz['id'] ?? 0 ),
-						'title'     => $title,
-						'meta'      => self::questionsMeta( count( $questions ) ),
-						'questions' => $questions,
+						'id'            => (int) ( $quiz['id'] ?? 0 ),
+						'title'         => $title,
+						'meta'          => self::questionsMeta( $questionCount ),
+						'questionCount' => $questionCount,
+						'questions'     => $questions,
 					);
 					if ( array_key_exists( 'isDraft', $quiz ) ) {
 						$quizRow['isDraft'] = ! empty( $quiz['isDraft'] );
@@ -172,33 +178,118 @@ final class StudentCopy {
 	}
 
 	/**
-	 * Editor draft notice. Omits a lessons or quizzes clause when that count is 0.
+	 * Editor draft notice. Each combination is one translatable sentence.
 	 */
-	public static function editorDraftNotice( int $draftLessons, int $draftQuizzes ): string {
-		$parts = array();
+	public static function editorDraftNotice( int $draftLessons, int $draftQuizzes, int $draftQuestions = 0 ): string {
+		$hasLessons   = $draftLessons > 0;
+		$hasQuizzes   = $draftQuizzes > 0;
+		$hasQuestions = $draftQuestions > 0;
 
-		if ( $draftLessons > 0 ) {
-			$parts[] = sprintf(
+		if ( $hasLessons && ! $hasQuizzes && ! $hasQuestions ) {
+			return sprintf(
 				/* translators: %d: draft lesson count */
-				_n( '%d draft lesson', '%d draft lessons', $draftLessons, 'mint-lms' ),
+				_n(
+					'%d draft lesson. Students will see them after you publish them.',
+					'%d draft lessons. Students will see them after you publish them.',
+					$draftLessons,
+					'mint-lms'
+				),
 				$draftLessons
 			);
 		}
 
-		if ( $draftQuizzes > 0 ) {
-			$parts[] = sprintf(
+		if ( ! $hasLessons && $hasQuizzes && ! $hasQuestions ) {
+			return sprintf(
 				/* translators: %d: draft quiz count */
-				_n( '%d draft quiz', '%d draft quizzes', $draftQuizzes, 'mint-lms' ),
+				_n(
+					'%d draft quiz. Students will see them after you publish them.',
+					'%d draft quizzes. Students will see them after you publish them.',
+					$draftQuizzes,
+					'mint-lms'
+				),
 				$draftQuizzes
 			);
 		}
 
-		$suffix = __( 'Students will see them after you publish them.', 'mint-lms' );
-		if ( array() === $parts ) {
-			return $suffix;
+		if ( ! $hasLessons && ! $hasQuizzes && $hasQuestions ) {
+			return sprintf(
+				/* translators: %d: draft question count */
+				_n(
+					'%d draft question. Students will see them after you publish them.',
+					'%d draft questions. Students will see them after you publish them.',
+					$draftQuestions,
+					'mint-lms'
+				),
+				$draftQuestions
+			);
 		}
 
-		return implode( ' and ', $parts ) . '. ' . $suffix;
+		$lessonPhrase   = $hasLessons ? self::draftLessonPhrase( $draftLessons ) : '';
+		$quizPhrase     = $hasQuizzes ? self::draftQuizPhrase( $draftQuizzes ) : '';
+		$questionPhrase = $hasQuestions ? self::draftQuestionPhrase( $draftQuestions ) : '';
+
+		if ( $hasLessons && $hasQuizzes && ! $hasQuestions ) {
+			return sprintf(
+				/* translators: 1: draft lesson phrase, 2: draft quiz phrase */
+				__( '%1$s and %2$s. Students will see them after you publish them.', 'mint-lms' ),
+				$lessonPhrase,
+				$quizPhrase
+			);
+		}
+
+		if ( $hasLessons && ! $hasQuizzes && $hasQuestions ) {
+			return sprintf(
+				/* translators: 1: draft lesson phrase, 2: draft question phrase */
+				__( '%1$s and %2$s. Students will see them after you publish them.', 'mint-lms' ),
+				$lessonPhrase,
+				$questionPhrase
+			);
+		}
+
+		if ( ! $hasLessons && $hasQuizzes && $hasQuestions ) {
+			return sprintf(
+				/* translators: 1: draft quiz phrase, 2: draft question phrase */
+				__( '%1$s and %2$s. Students will see them after you publish them.', 'mint-lms' ),
+				$quizPhrase,
+				$questionPhrase
+			);
+		}
+
+		if ( $hasLessons && $hasQuizzes && $hasQuestions ) {
+			return sprintf(
+				/* translators: 1: draft lesson phrase, 2: draft quiz phrase, 3: draft question phrase */
+				__( '%1$s, %2$s and %3$s. Students will see them after you publish them.', 'mint-lms' ),
+				$lessonPhrase,
+				$quizPhrase,
+				$questionPhrase
+			);
+		}
+
+		return '';
+	}
+
+	private static function draftLessonPhrase( int $count ): string {
+		return sprintf(
+			/* translators: %d: draft lesson count */
+			_n( '%d draft lesson', '%d draft lessons', $count, 'mint-lms' ),
+			$count
+		);
+	}
+
+	private static function draftQuizPhrase( int $count ): string {
+		return sprintf(
+			/* translators: %d: draft quiz count */
+			_n( '%d draft quiz', '%d draft quizzes', $count, 'mint-lms' ),
+			$count
+		);
+	}
+
+	private static function draftQuestionPhrase( int $count ): string {
+		return sprintf(
+			/* translators: %d: draft question count */
+			_n( '%d draft question', '%d draft questions', $count, 'mint-lms' ),
+			$count
+		);
 	}
 
 	public static function questionsMeta( int $count ): string {

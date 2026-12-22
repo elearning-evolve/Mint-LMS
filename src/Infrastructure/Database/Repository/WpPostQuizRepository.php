@@ -959,6 +959,141 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	}
 
 	/**
+	 * @param list<int> $lessonIds Lesson ids.
+	 * @return array<int, list<array{id: int, lessonId: int, title: string, state: 'published'|'draft'|'other'}>>
+	 */
+	public function outlineQuizzesByLessonIds( array $lessonIds ): array {
+		$lessonIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'intval', $lessonIds ),
+					static fn( int $lessonId ): bool => $lessonId > 0
+				)
+			)
+		);
+
+		if ( array() === $lessonIds ) {
+			return array();
+		}
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => PostTypes::QUIZ,
+				'post_status'            => array( 'publish', 'draft', 'private' ),
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => true,
+				'update_post_term_cache' => false,
+				'orderby'                => 'meta_value_num',
+				'meta_key'               => PostTypes::META_SORT_ORDER, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Ordered course quizzes.
+				'order'                  => 'ASC',
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Batch lesson quiz lookup.
+					array(
+						'key'     => PostTypes::META_LESSON_ID,
+						'value'   => $lessonIds,
+						'compare' => 'IN',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		$grouped = array();
+		foreach ( $lessonIds as $lessonId ) {
+			$grouped[ $lessonId ] = array();
+		}
+
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+
+			$lessonId = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
+			if ( $lessonId <= 0 || ! isset( $grouped[ $lessonId ] ) ) {
+				continue;
+			}
+
+			$state = 'other';
+			if ( 'publish' === $post->post_status ) {
+				$state = 'published';
+			} elseif ( 'draft' === $post->post_status ) {
+				$state = 'draft';
+			}
+
+			$grouped[ $lessonId ][] = array(
+				'id'       => (int) $post->ID,
+				'lessonId' => $lessonId,
+				'title'    => (string) $post->post_title,
+				'state'    => $state,
+			);
+		}
+
+		return $grouped;
+	}
+
+	/**
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, array{published: int, draft: int}>
+	 */
+	public function questionCountsByQuizIds( array $quizIds ): array {
+		$quizIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'intval', $quizIds ),
+					static fn( int $quizId ): bool => $quizId > 0
+				)
+			)
+		);
+
+		$counts = array();
+		foreach ( $quizIds as $quizId ) {
+			$counts[ $quizId ] = array(
+				'published' => 0,
+				'draft'     => 0,
+			);
+		}
+
+		if ( array() === $quizIds ) {
+			return $counts;
+		}
+
+		$wpdb         = $this->wpdb;
+		$junction     = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$posts        = $wpdb->posts;
+		$placeholders = implode( ', ', array_fill( 0, count( $quizIds ), '%d' ) );
+		$query_args   = array_merge( array( $junction, $posts, PostTypes::QUESTION ), $quizIds );
+
+		$sql = 'SELECT j.quiz_id, p.post_status, COUNT(*) AS total
+			FROM %i j
+			INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s
+			WHERE j.quiz_id IN (' . $placeholders . ') AND p.post_status IN (\'publish\', \'draft\')
+			GROUP BY j.quiz_id, p.post_status';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Batch count; IN list is generated %d placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$query_args ) );
+
+		if ( ! is_array( $rows ) ) {
+			return $counts;
+		}
+
+		foreach ( $rows as $row ) {
+			$quizId = (int) ( $row->quiz_id ?? 0 );
+			if ( ! isset( $counts[ $quizId ] ) ) {
+				continue;
+			}
+			$status = (string) ( $row->post_status ?? '' );
+			$total  = (int) ( $row->total ?? 0 );
+			if ( 'publish' === $status ) {
+				$counts[ $quizId ]['published'] = $total;
+			} elseif ( 'draft' === $status ) {
+				$counts[ $quizId ]['draft'] = $total;
+			}
+		}
+
+		return $counts;
+	}
+
+	/**
 	 * @return 'published'|'draft'|'other'
 	 */
 	private function publicationStateForType( int $id, string $postType ): string {

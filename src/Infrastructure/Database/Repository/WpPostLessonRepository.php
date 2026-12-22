@@ -458,6 +458,44 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 	}
 
 	/**
+	 * @return array<int, 'published'|'draft'|'other'>
+	 */
+	public function publicationStatesByCourseId( int $courseId ): array {
+		if ( $courseId <= 0 ) {
+			return array();
+		}
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => PostTypes::LESSON,
+				'post_status'            => array( 'publish', 'draft', 'private', PostTypes::STATUS_ARCHIVED ),
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Course-scoped lesson status lookup.
+					array(
+						'key'     => PostTypes::META_COURSE_ID,
+						'value'   => $courseId,
+						'compare' => '=',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		$states = array();
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			$states[ (int) $post->ID ] = $this->mapPublicationState( (string) $post->post_status );
+		}
+
+		return $states;
+	}
+
+	/**
 	 * @return 'published'|'draft'|'other'
 	 */
 	private function mapPublicationState( string $status ): string {

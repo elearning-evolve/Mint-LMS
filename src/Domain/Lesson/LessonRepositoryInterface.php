@@ -58,4 +58,11 @@ interface LessonRepositoryInterface {
 	 * @return 'published'|'draft'|'other'
 	 */
 	public function publicationState( int $id ): string;
+
+	/**
+	 * Publication states for every lesson on a course.
+	 *
+	 * @return array<int, 'published'|'draft'|'other'> Lesson id => state.
+	 */
+	public function publicationStatesByCourseId( int $courseId ): array;
 }

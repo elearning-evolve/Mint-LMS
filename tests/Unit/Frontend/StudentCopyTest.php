@@ -93,23 +93,56 @@ final class StudentCopyTest extends TestCase
         $this->assertTrue($localized[0]['lessons'][0]['quizzes'][0]['isDraft']);
     }
 
-    public function test_editor_draft_notice_uses_singular_and_plural(): void
+    public function test_localize_content_outline_uses_question_count_without_bodies(): void
     {
-        $this->assertSame(
-            '1 draft lesson and 1 draft quiz. Students will see them after you publish them.',
-            StudentCopy::editorDraftNotice(1, 1)
+        $outline = array(
+            array(
+                'id' => 1,
+                'title' => 'Section',
+                'lessons' => array(
+                    array(
+                        'id' => 10,
+                        'title' => 'Lesson A',
+                        'accessible' => true,
+                        'quizzes' => array(
+                            array(
+                                'id' => 20,
+                                'title' => '',
+                                'questionCount' => 3,
+                                'questions' => array(),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
         );
+
+        $localized = StudentCopy::localizeContentOutline($outline);
+
+        $this->assertSame('Quiz', $localized[0]['lessons'][0]['quizzes'][0]['title']);
+        $this->assertSame(3, $localized[0]['lessons'][0]['quizzes'][0]['questionCount']);
+        $this->assertSame('3 questions', $localized[0]['lessons'][0]['quizzes'][0]['meta']);
+    }
+
+    public function test_editor_draft_notice_covers_each_combination(): void
+    {
+        $suffix = ' Students will see them after you publish them.';
+
+        $this->assertSame('1 draft lesson.' . $suffix, StudentCopy::editorDraftNotice(1, 0, 0));
+        $this->assertSame('2 draft lessons.' . $suffix, StudentCopy::editorDraftNotice(2, 0, 0));
+        $this->assertSame('1 draft quiz.' . $suffix, StudentCopy::editorDraftNotice(0, 1, 0));
+        $this->assertSame('2 draft quizzes.' . $suffix, StudentCopy::editorDraftNotice(0, 2, 0));
+        $this->assertSame('1 draft question.' . $suffix, StudentCopy::editorDraftNotice(0, 0, 1));
+        $this->assertSame('2 draft questions.' . $suffix, StudentCopy::editorDraftNotice(0, 0, 2));
+        $this->assertSame('1 draft lesson and 1 draft quiz.' . $suffix, StudentCopy::editorDraftNotice(1, 1, 0));
+        $this->assertSame('2 draft lessons and 3 draft quizzes.' . $suffix, StudentCopy::editorDraftNotice(2, 3, 0));
+        $this->assertSame('1 draft lesson and 2 draft questions.' . $suffix, StudentCopy::editorDraftNotice(1, 0, 2));
+        $this->assertSame('1 draft quiz and 1 draft question.' . $suffix, StudentCopy::editorDraftNotice(0, 1, 1));
         $this->assertSame(
-            '2 draft lessons and 3 draft quizzes. Students will see them after you publish them.',
-            StudentCopy::editorDraftNotice(2, 3)
+            '1 draft lesson, 1 draft quiz and 2 draft questions.' . $suffix,
+            StudentCopy::editorDraftNotice(1, 1, 2)
         );
-        $this->assertSame(
-            '1 draft lesson. Students will see them after you publish them.',
-            StudentCopy::editorDraftNotice(1, 0)
-        );
-        $this->assertSame(
-            '2 draft quizzes. Students will see them after you publish them.',
-            StudentCopy::editorDraftNotice(0, 2)
-        );
+        $this->assertSame('', StudentCopy::editorDraftNotice(0, 0, 0));
+        $this->assertStringNotContainsString('Students will see them after you publish them.', StudentCopy::editorDraftNotice(0, 0, 0));
     }
 }

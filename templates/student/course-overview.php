@@ -271,7 +271,7 @@ $overview_alpine = array(
 
 		<?php if ( $showEditorDrafts ) : ?>
 			<div class="course-tip show" role="status">
-				<?php echo esc_html( StudentCopy::editorDraftNotice( $overview->draftLessonCount, $overview->draftQuizCount ) ); ?>
+				<?php echo esc_html( StudentCopy::editorDraftNotice( $overview->draftLessonCount, $overview->draftQuizCount, $overview->draftQuestionCount ) ); ?>
 			</div>
 		<?php endif; ?>
 
@@ -339,7 +339,10 @@ $overview_alpine = array(
 								$quizzes     = is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array();
 								$q_count     = 0;
 								foreach ( $quizzes as $quiz_row ) {
-									$q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
+									$quiz_questions = is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array();
+									$q_count       += array() !== $quiz_questions
+										? count( $quiz_questions )
+										: (int) ( $quiz_row['questionCount'] ?? 0 );
 								}
 								$locked_tip       = __( 'Complete the previous lesson first', 'mint-lms' );
 								$open_js          = wp_json_encode( $lessonUrl );
@@ -358,7 +361,10 @@ $overview_alpine = array(
 								}
 								$published_q_count = 0;
 								foreach ( $publishedQuizzes as $quiz_row ) {
-									$published_q_count += count( is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array() );
+									$quiz_questions     = is_array( $quiz_row['questions'] ?? null ) ? $quiz_row['questions'] : array();
+									$published_q_count += array() !== $quiz_questions
+										? count( $quiz_questions )
+										: (int) ( $quiz_row['questionCount'] ?? 0 );
 								}
 								?>
 								<li
@@ -401,9 +407,12 @@ $overview_alpine = array(
 									<?php if ( $editorQuizzes ) : ?>
 										<?php foreach ( $draftQuizzes as $quiz ) : ?>
 											<?php
-											$quizId     = (int) ( $quiz['id'] ?? 0 );
-											$quizQCount = count( is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array() );
-											$quizUrl    = '';
+											$quizId        = (int) ( $quiz['id'] ?? 0 );
+											$quizQuestions = is_array( $quiz['questions'] ?? null ) ? $quiz['questions'] : array();
+											$quizQCount    = array() !== $quizQuestions
+												? count( $quizQuestions )
+												: (int) ( $quiz['questionCount'] ?? 0 );
+											$quizUrl       = '';
 											if ( $quizId > 0 ) {
 												$quizUrl = add_query_arg(
 													array(

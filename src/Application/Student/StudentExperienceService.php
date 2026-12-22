@@ -47,6 +47,16 @@ final class StudentExperienceService {
 
 	private const MAX_COURSES = 100;
 
+	/**
+	 * @var array{
+	 *   courseId: int,
+	 *   lessonStates: array<int, string>,
+	 *   quizzesByLesson: array<int, list<array{id: int, lessonId: int, title: string, state: string}>>,
+	 *   questionCounts: array<int, array{published: int, draft: int}>
+	 * }|null
+	 */
+	private ?array $editorContentBatch = null;
+
 	public function __construct(
 		private CourseRepositoryInterface $courseRepository,
 		private SectionRepositoryInterface $sectionRepository,
@@ -571,9 +581,10 @@ final class StudentExperienceService {
 		$previewDraftLessonId      = 0;
 		$previewDraftChildLessonId = 0;
 		$orderedLessonIds          = CourseLessonSequence::orderedLessonIds( $allRows );
+		$batch                     = $this->editorContentBatch( $courseId, $orderedLessonIds );
 
 		foreach ( $orderedLessonIds as $lessonId ) {
-			$lessonState = $this->lessonPublicationState( $lessonId, isset( $publishedLessonIds[ $lessonId ] ) );
+			$lessonState = $batch['lessonStates'][ $lessonId ] ?? $this->lessonPublicationState( $lessonId, isset( $publishedLessonIds[ $lessonId ] ) );
 			if ( 'draft' === $lessonState ) {
 				++$draftLessonCount;
 				if ( 0 === $previewDraftLessonId ) {
@@ -582,12 +593,11 @@ final class StudentExperienceService {
 			}
 
 			$lessonHasDraftChild = false;
-			$quizzes             = null !== $this->quizRepository
-				? $this->quizRepository->findAllByLessonId( $lessonId, false )
-				: array();
+			$quizzes             = $batch['quizzesByLesson'][ $lessonId ] ?? array();
 
 			foreach ( $quizzes as $quiz ) {
-				$quizState = $this->quizPublicationState( $quiz->id );
+				$quizState = (string) ( $quiz['state'] ?? 'other' );
+				$quizId    = (int) ( $quiz['id'] ?? 0 );
 				if ( 'published' === $quizState && isset( $publishedLessonIds[ $lessonId ] ) ) {
 					++$publishedQuizCount;
 				}
@@ -596,15 +606,10 @@ final class StudentExperienceService {
 					$lessonHasDraftChild = true;
 				}
 
-				if ( null === $this->quizRepository ) {
-					continue;
-				}
-
-				foreach ( $this->quizRepository->findQuestionsByQuizId( $quiz->id, false ) as $question ) {
-					if ( 'draft' === $this->quizRepository->questionPublicationState( $question->id ) ) {
-						++$draftQuestionCount;
-						$lessonHasDraftChild = true;
-					}
+				$draftQuestions = (int) ( $batch['questionCounts'][ $quizId ]['draft'] ?? 0 );
+				if ( $draftQuestions > 0 ) {
+					$draftQuestionCount += $draftQuestions;
+					$lessonHasDraftChild = true;
 				}
 			}
 
@@ -1740,18 +1745,46 @@ final class StudentExperienceService {
 	 * @return list<array<string, mixed>>
 	 */
 	private function buildEditorContentOutline( CourseStructureDto $structure ): array {
-		$outline = array();
+		$outline   = array();
+		$lessonIds = array();
+
+		foreach ( $structure->sections as $section ) {
+			foreach ( $section->lessons as $lesson ) {
+				$lessonIds[] = $lesson->id;
+			}
+		}
+
+		$batch = $this->editorContentBatch( $structure->courseId, $lessonIds );
 
 		foreach ( $structure->sections as $section ) {
 			$lessons = array();
 
 			foreach ( $section->lessons as $lesson ) {
-				$lessonState = $this->lessonPublicationState( $lesson->id, false );
+				$lessonState = $batch['lessonStates'][ $lesson->id ] ?? $this->lessonPublicationState( $lesson->id, false );
 				if ( 'published' !== $lessonState && 'draft' !== $lessonState ) {
 					continue;
 				}
 
-				$quizzes   = $this->editorQuizzesOutlineForLesson( $lesson->id );
+				$quizzes = array();
+				foreach ( $batch['quizzesByLesson'][ $lesson->id ] ?? array() as $quiz ) {
+					$quizState = (string) ( $quiz['state'] ?? 'other' );
+					if ( 'published' !== $quizState && 'draft' !== $quizState ) {
+						continue;
+					}
+
+					$quizId         = (int) ( $quiz['id'] ?? 0 );
+					$publishedCount = (int) ( $batch['questionCounts'][ $quizId ]['published'] ?? 0 );
+					$draftCount     = (int) ( $batch['questionCounts'][ $quizId ]['draft'] ?? 0 );
+					$quizzes[]      = array(
+						'id'            => $quizId,
+						'title'         => (string) ( $quiz['title'] ?? '' ),
+						'meta'          => '',
+						'isDraft'       => 'draft' === $quizState,
+						'questionCount' => $publishedCount + $draftCount,
+						'questions'     => array(),
+					);
+				}
+
 				$lessons[] = array(
 					'id'         => $lesson->id,
 					'title'      => $lesson->title,
@@ -1778,49 +1811,54 @@ final class StudentExperienceService {
 	}
 
 	/**
-	 * @return list<array<string, mixed>>
+	 * Batched publication data for the editor course page.
+	 *
+	 * @param list<int> $lessonIds Lesson ids in course order.
+	 * @return array{
+	 *   courseId: int,
+	 *   lessonStates: array<int, string>,
+	 *   quizzesByLesson: array<int, list<array{id: int, lessonId: int, title: string, state: string}>>,
+	 *   questionCounts: array<int, array{published: int, draft: int}>
+	 * }
 	 */
-	private function editorQuizzesOutlineForLesson( int $lessonId ): array {
-		if ( null === $this->quizRepository || $lessonId <= 0 ) {
-			return array();
+	private function editorContentBatch( int $courseId, array $lessonIds ): array {
+		if ( null !== $this->editorContentBatch && $this->editorContentBatch['courseId'] === $courseId && $courseId > 0 ) {
+			return $this->editorContentBatch;
 		}
 
-		$quizzes = array();
-		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, false ) as $quiz ) {
-			$quizState = $this->quizPublicationState( $quiz->id );
-			if ( 'published' !== $quizState && 'draft' !== $quizState ) {
-				continue;
-			}
-
-			$questions = array();
-			foreach ( $this->quizRepository->findQuestionsByQuizId( $quiz->id, false ) as $question ) {
-				$questionState = $this->quizRepository->questionPublicationState( $question->id );
-				if ( 'published' !== $questionState && 'draft' !== $questionState ) {
-					continue;
-				}
-				$text = trim( wp_strip_all_tags( (string) $question->prompt ) );
-				if ( '' === $text ) {
-					$text = \MintLMS\Infrastructure\PostType\PostTypes::questionContentsTitle( $question->id, $question->prompt );
-				}
-				if ( '' === trim( $text ) ) {
-					$text = 'Untitled question';
-				}
-				$questions[] = array(
-					'id'   => $question->id,
-					'text' => $text,
-				);
-			}
-
-			$quizzes[] = array(
-				'id'        => $quiz->id,
-				'title'     => '' !== trim( $quiz->title ) ? $quiz->title : 'Quiz',
-				'meta'      => '',
-				'isDraft'   => 'draft' === $quizState,
-				'questions' => $questions,
-			);
+		$lessonStates = array();
+		if ( null !== $this->lessonRepository && $courseId > 0 ) {
+			$lessonStates = $this->lessonRepository->publicationStatesByCourseId( $courseId );
 		}
 
-		return $quizzes;
+		$quizzesByLesson = array();
+		$quizIds         = array();
+		if ( null !== $this->quizRepository && array() !== $lessonIds ) {
+			$quizzesByLesson = $this->quizRepository->outlineQuizzesByLessonIds( $lessonIds );
+			foreach ( $quizzesByLesson as $quizzes ) {
+				foreach ( $quizzes as $quiz ) {
+					$quizIds[] = (int) ( $quiz['id'] ?? 0 );
+				}
+			}
+		}
+
+		$questionCounts = array();
+		if ( null !== $this->quizRepository && array() !== $quizIds ) {
+			$questionCounts = $this->quizRepository->questionCountsByQuizIds( $quizIds );
+		}
+
+		$batch = array(
+			'courseId'        => $courseId,
+			'lessonStates'    => $lessonStates,
+			'quizzesByLesson' => $quizzesByLesson,
+			'questionCounts'  => $questionCounts,
+		);
+
+		if ( $courseId > 0 ) {
+			$this->editorContentBatch = $batch;
+		}
+
+		return $batch;
 	}
 
 	/**

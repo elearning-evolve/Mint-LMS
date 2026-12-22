@@ -359,6 +359,56 @@ final class StudentCourseDraftSummaryTest extends TestCase
         $this->assertSame(201, $overview->contentOutline[0]['lessons'][0]['id']);
     }
 
+    public function test_editor_outline_uses_batched_repository_reads(): void
+    {
+        $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
+        $this->authorization->method('canEditCourse')->with(7, 1)->willReturn(true);
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+        $this->sectionRepository
+            ->method('loadStructureRows')
+            ->willReturnCallback(
+                function (int $courseId, bool $publishedOnly = false): array {
+                    unset($courseId);
+
+                    return $publishedOnly ? [] : [$this->row(201, 0), $this->row(202, 0)];
+                }
+            );
+
+        $this->lessonRepository->expects($this->once())->method('publicationStatesByCourseId')->with(10)->willReturn([
+            201 => 'draft',
+            202 => 'draft',
+        ]);
+        $this->lessonRepository->expects($this->never())->method('publicationState');
+
+        $this->quizRepository->expects($this->once())->method('outlineQuizzesByLessonIds')->willReturn([
+            201 => [
+                [
+                    'id' => 301,
+                    'lessonId' => 201,
+                    'title' => 'Quiz 301',
+                    'state' => 'draft',
+                ],
+            ],
+            202 => [],
+        ]);
+        $this->quizRepository->expects($this->once())->method('questionCountsByQuizIds')->with([301])->willReturn([
+            301 => [
+                'published' => 1,
+                'draft' => 2,
+            ],
+        ]);
+        $this->quizRepository->expects($this->never())->method('findAllByLessonId');
+        $this->quizRepository->expects($this->never())->method('findQuestionsByQuizId');
+        $this->quizRepository->expects($this->never())->method('quizPublicationState');
+        $this->quizRepository->expects($this->never())->method('questionPublicationState');
+
+        $overview = $this->service()->getCourseOverview(10, 7);
+
+        $this->assertSame(3, $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questionCount']);
+        $this->assertSame([], $overview->editorContentOutline[0]['lessons'][0]['quizzes'][0]['questions']);
+        $this->assertSame(2, $overview->draftQuestionCount);
+    }
+
     public function test_guest_does_not_receive_editor_draft_notice(): void
     {
         $this->courseRepository->method('findById')->with(10)->willReturn($this->sampleCourse());
@@ -486,6 +536,63 @@ final class StudentCourseDraftSummaryTest extends TestCase
             ->willReturnCallback(
                 static function (int $questionId) use ($questionStates): string {
                     return $questionStates[$questionId] ?? 'other';
+                }
+            );
+
+        $this->lessonRepository
+            ->method('publicationStatesByCourseId')
+            ->willReturnCallback(
+                static function (int $courseId) use ($lessonStates): array {
+                    unset($courseId);
+
+                    return $lessonStates;
+                }
+            );
+
+        $this->quizRepository
+            ->method('outlineQuizzesByLessonIds')
+            ->willReturnCallback(
+                static function (array $lessonIds) use ($quizzesByLesson, $quizStates): array {
+                    $grouped = [];
+                    foreach ($lessonIds as $lessonId) {
+                        $grouped[(int) $lessonId] = [];
+                        foreach ($quizzesByLesson[(int) $lessonId] ?? [] as $quiz) {
+                            $grouped[(int) $lessonId][] = [
+                                'id' => $quiz->id,
+                                'lessonId' => $quiz->lessonId,
+                                'title' => $quiz->title,
+                                'state' => $quizStates[$quiz->id] ?? 'other',
+                            ];
+                        }
+                    }
+
+                    return $grouped;
+                }
+            );
+
+        $this->quizRepository
+            ->method('questionCountsByQuizIds')
+            ->willReturnCallback(
+                static function (array $quizIds) use ($questionsByQuiz, $questionStates): array {
+                    $counts = [];
+                    foreach ($quizIds as $quizId) {
+                        $published = 0;
+                        $draft = 0;
+                        foreach ($questionsByQuiz[(int) $quizId] ?? [] as $question) {
+                            $state = $questionStates[$question->id] ?? 'other';
+                            if ('published' === $state) {
+                                ++$published;
+                            } elseif ('draft' === $state) {
+                                ++$draft;
+                            }
+                        }
+                        $counts[(int) $quizId] = [
+                            'published' => $published,
+                            'draft' => $draft,
+                        ];
+                    }
+
+                    return $counts;
                 }
             );
     }

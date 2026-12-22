@@ -126,6 +126,34 @@ final class LayerBoundaryTest extends TestCase
         $this->assertSame([], $violations, implode("\n", $violations));
     }
 
+    /**
+     * Fully qualified Infrastructure references in Application.
+     * Existing allowlist covers older call sites; new code must not add more.
+     *
+     * @var list<string>
+     */
+    private const KNOWN_APPLICATION_INFRA_FQCN = [
+        'StudentExperienceService.php references \\MintLMS\\Infrastructure\\',
+        'LessonService.php references \\MintLMS\\Infrastructure\\',
+    ];
+
+    /** Application must not reference Infrastructure by fully qualified name (beyond allowlist). */
+    public function test_application_does_not_reference_infrastructure_fqcn(): void
+    {
+        $violations = [];
+
+        foreach ($this->phpFilesIn(__DIR__ . '/../../src/Application') as $file) {
+            $contents = file_get_contents($file);
+            if (is_string($contents) && str_contains($contents, '\\MintLMS\\Infrastructure\\')) {
+                $violations[] = basename($file) . ' references \\MintLMS\\Infrastructure\\';
+            }
+        }
+
+        $new = array_values(array_diff($violations, self::KNOWN_APPLICATION_INFRA_FQCN));
+
+        $this->assertSame([], $new, implode("\n", $new));
+    }
+
     /** Application must not depend on Infrastructure or Http (beyond allowlist). */
     public function test_application_does_not_depend_on_infrastructure(): void
     {

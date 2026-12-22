@@ -96,4 +96,20 @@ interface QuizRepositoryInterface {
 	 * @return 'published'|'draft'|'other'
 	 */
 	public function questionPublicationState( int $questionId ): string;
+
+	/**
+	 * Quizzes attached to the given lessons, including publication state.
+	 *
+	 * @param list<int> $lessonIds Lesson ids.
+	 * @return array<int, list<array{id: int, lessonId: int, title: string, state: 'published'|'draft'|'other'}>>
+	 */
+	public function outlineQuizzesByLessonIds( array $lessonIds ): array;
+
+	/**
+	 * Published and draft question counts per quiz. Does not load question bodies.
+	 *
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, array{published: int, draft: int}>
+	 */
+	public function questionCountsByQuizIds( array $quizIds ): array;
 }
