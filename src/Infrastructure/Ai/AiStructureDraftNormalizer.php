@@ -5,6 +5,7 @@ namespace MintLMS\Infrastructure\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiQuestionNormalizer;
 use MintLMS\Application\Ai\AiScope;
 use MintLMS\Application\Exception\ValidationException;
@@ -38,35 +39,36 @@ final class AiStructureDraftNormalizer {
 		$out = array( 'root' => $root );
 
 		if ( AiScope::ROOT_COURSE === $root ) {
-			$course = $this->normalizeCourse( is_array( $raw['course'] ?? null ) ? $raw['course'] : array() );
-			if ( null === $course ) {
-				throw new ValidationException(
-					esc_html__( 'AI did not return a usable Mint LMS course.', 'mint-lms' ),
-					array( 'ai' => 'invalid_course' )
-				);
-			}
-			$out['course'] = $course;
+			$out['course'] = $this->normalizeCourse( is_array( $raw['course'] ?? null ) ? $raw['course'] : array() );
 		} elseif ( AiScope::ROOT_LESSON === $root ) {
-			$lesson = $this->normalizeLesson( is_array( $raw['lesson'] ?? null ) ? $raw['lesson'] : array() );
-			if ( null === $lesson ) {
-				throw new ValidationException(
-					esc_html__( 'AI did not return a usable Mint LMS lesson.', 'mint-lms' ),
-					array( 'ai' => 'invalid_lesson' )
-				);
-			}
-			$out['lesson'] = $lesson;
+			$out['lesson'] = $this->normalizeLesson( is_array( $raw['lesson'] ?? null ) ? $raw['lesson'] : array() );
 		} else {
-			$quiz = $this->normalizeQuiz( is_array( $raw['quiz'] ?? null ) ? $raw['quiz'] : array() );
-			if ( null === $quiz ) {
-				throw new ValidationException(
-					esc_html__( 'AI did not return a usable Mint LMS quiz.', 'mint-lms' ),
-					array( 'ai' => 'invalid_quiz' )
-				);
-			}
-			$out['quiz'] = $quiz;
+			$out['quiz'] = $this->normalizeQuiz( is_array( $raw['quiz'] ?? null ) ? $raw['quiz'] : array() );
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Plain warnings for keys this ability does not use.
+	 *
+	 * @param array<string, mixed> $raw Raw ability input.
+	 * @return list<string>
+	 */
+	public function ignoredWarnings( array $raw ): array {
+		$warnings = array();
+		$this->collectUnknownKeys( $raw, '', array( 'root', 'course', 'lesson', 'quiz' ), $warnings );
+
+		$root = sanitize_key( (string) ( $raw['root'] ?? '' ) );
+		if ( AiScope::ROOT_COURSE === $root && isset( $raw['course'] ) && is_array( $raw['course'] ) ) {
+			$this->collectCourseWarnings( $raw['course'], 'course', $warnings );
+		} elseif ( AiScope::ROOT_LESSON === $root && isset( $raw['lesson'] ) && is_array( $raw['lesson'] ) ) {
+			$this->collectLessonWarnings( $raw['lesson'], 'lesson', $warnings );
+		} elseif ( AiScope::ROOT_QUIZ === $root && isset( $raw['quiz'] ) && is_array( $raw['quiz'] ) ) {
+			$this->collectQuizWarnings( $raw['quiz'], 'quiz', $warnings );
+		}
+
+		return $warnings;
 	}
 
 	/**
@@ -101,13 +103,10 @@ final class AiStructureDraftNormalizer {
 
 	/**
 	 * @param array<string, mixed> $course
-	 * @return array{title: string, description: string, lesson_groups: list<array<string, mixed>>}|null
+	 * @return array{title: string, description: string, lesson_groups: list<array<string, mixed>>}
 	 */
-	private function normalizeCourse( array $course ): ?array {
-		$title = sanitize_text_field( (string) ( $course['title'] ?? '' ) );
-		if ( '' === $title ) {
-			return null;
-		}
+	private function normalizeCourse( array $course ): array {
+		$title = AiDraftContentService::cleanTitle( (string) ( $course['title'] ?? '' ), 'course.title' );
 
 		$groups_in = $course['lesson_groups'] ?? $course['sections'] ?? array();
 		$groups    = array();
@@ -132,7 +131,9 @@ final class AiStructureDraftNormalizer {
 	 * @return array{title: string, lessons: list<array<string, mixed>>}
 	 */
 	private function normalizeLessonGroup( array $group ): array {
-		$title      = sanitize_text_field( (string) ( $group['title'] ?? __( 'Lesson Group', 'mint-lms' ) ) );
+		$title      = array_key_exists( 'title', $group )
+			? AiDraftContentService::cleanTitle( (string) $group['title'], 'lesson_groups.title' )
+			: __( 'Lesson Group', 'mint-lms' );
 		$lessons_in = $group['lessons'] ?? array();
 		$lessons    = array();
 		if ( is_array( $lessons_in ) ) {
@@ -140,10 +141,7 @@ final class AiStructureDraftNormalizer {
 				if ( ! is_array( $lesson ) ) {
 					continue;
 				}
-				$normalized = $this->normalizeLesson( $lesson );
-				if ( null !== $normalized ) {
-					$lessons[] = $normalized;
-				}
+				$lessons[] = $this->normalizeLesson( $lesson );
 			}
 		}
 
@@ -155,13 +153,10 @@ final class AiStructureDraftNormalizer {
 
 	/**
 	 * @param array<string, mixed> $lesson
-	 * @return array{title: string, description: string, quizzes: list<array<string, mixed>>}|null
+	 * @return array{title: string, description: string, quizzes: list<array<string, mixed>>}
 	 */
-	private function normalizeLesson( array $lesson ): ?array {
-		$title = sanitize_text_field( (string) ( $lesson['title'] ?? '' ) );
-		if ( '' === $title ) {
-			return null;
-		}
+	private function normalizeLesson( array $lesson ): array {
+		$title = AiDraftContentService::cleanTitle( (string) ( $lesson['title'] ?? '' ), 'lesson.title' );
 
 		$quizzes_in = $lesson['quizzes'] ?? array();
 		$quizzes    = array();
@@ -170,10 +165,7 @@ final class AiStructureDraftNormalizer {
 				if ( ! is_array( $quiz ) ) {
 					continue;
 				}
-				$normalized = $this->normalizeQuiz( $quiz );
-				if ( null !== $normalized ) {
-					$quizzes[] = $normalized;
-				}
+				$quizzes[] = $this->normalizeQuiz( $quiz );
 			}
 		}
 
@@ -186,13 +178,10 @@ final class AiStructureDraftNormalizer {
 
 	/**
 	 * @param array<string, mixed> $quiz
-	 * @return array{title: string, description: string, questions: list<array<string, mixed>>}|null
+	 * @return array{title: string, description: string, questions: list<array<string, mixed>>}
 	 */
-	private function normalizeQuiz( array $quiz ): ?array {
-		$title = sanitize_text_field( (string) ( $quiz['title'] ?? '' ) );
-		if ( '' === $title ) {
-			return null;
-		}
+	private function normalizeQuiz( array $quiz ): array {
+		$title = AiDraftContentService::cleanTitle( (string) ( $quiz['title'] ?? '' ), 'quiz.title' );
 
 		$questions_in = $quiz['questions'] ?? array();
 		$questions    = array();
@@ -255,5 +244,134 @@ final class AiStructureDraftNormalizer {
 		}
 
 		return AiQuestionNormalizer::normalize( $item, (int) $index );
+	}
+
+	/**
+	 * @param array<string, mixed> $course
+	 * @param list<string>         $warnings
+	 */
+	private function collectCourseWarnings( array $course, string $path, array &$warnings ): void {
+		$this->collectUnknownKeys( $course, $path, array( 'title', 'description', 'lesson_groups', 'sections' ), $warnings );
+
+		$groups_key = array_key_exists( 'lesson_groups', $course ) ? 'lesson_groups' : 'sections';
+		$groups_in  = $course[ $groups_key ] ?? array();
+		if ( ! is_array( $groups_in ) ) {
+			return;
+		}
+
+		foreach ( $groups_in as $index => $group ) {
+			if ( ! is_array( $group ) ) {
+				continue;
+			}
+			$group_path = $path . '.' . $groups_key . '[' . (int) $index . ']';
+			$this->collectUnknownKeys( $group, $group_path, array( 'title', 'lessons' ), $warnings );
+			$lessons_in = $group['lessons'] ?? array();
+			if ( ! is_array( $lessons_in ) ) {
+				continue;
+			}
+			foreach ( $lessons_in as $lesson_index => $lesson ) {
+				if ( ! is_array( $lesson ) ) {
+					continue;
+				}
+				$this->collectLessonWarnings( $lesson, $group_path . '.lessons[' . (int) $lesson_index . ']', $warnings );
+			}
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $lesson
+	 * @param list<string>         $warnings
+	 */
+	private function collectLessonWarnings( array $lesson, string $path, array &$warnings ): void {
+		$this->collectUnknownKeys( $lesson, $path, array( 'title', 'description', 'quizzes' ), $warnings );
+		$quizzes_in = $lesson['quizzes'] ?? array();
+		if ( ! is_array( $quizzes_in ) ) {
+			return;
+		}
+		foreach ( $quizzes_in as $index => $quiz ) {
+			if ( ! is_array( $quiz ) ) {
+				continue;
+			}
+			$this->collectQuizWarnings( $quiz, $path . '.quizzes[' . (int) $index . ']', $warnings );
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $quiz
+	 * @param list<string>         $warnings
+	 */
+	private function collectQuizWarnings( array $quiz, string $path, array &$warnings ): void {
+		$this->collectUnknownKeys( $quiz, $path, array( 'title', 'description', 'questions' ), $warnings );
+		$questions_in = $quiz['questions'] ?? array();
+		if ( ! is_array( $questions_in ) ) {
+			return;
+		}
+		foreach ( $questions_in as $index => $question ) {
+			if ( ! is_array( $question ) ) {
+				continue;
+			}
+			$question_path = $path . '.questions[' . (int) $index . ']';
+			$this->collectUnknownKeys(
+				$question,
+				$question_path,
+				array(
+					'type',
+					'prompt',
+					'title',
+					'options',
+					'statements',
+					'correct_answer',
+					'correctAnswer',
+					'correct_answers',
+					'correctAnswers',
+					'is_true',
+				),
+				$warnings
+			);
+			$statements = $question['statements'] ?? array();
+			if ( ! is_array( $statements ) ) {
+				continue;
+			}
+			foreach ( $statements as $statement_index => $statement ) {
+				if ( ! is_array( $statement ) ) {
+					continue;
+				}
+				$this->collectUnknownKeys(
+					$statement,
+					$question_path . '.statements[' . (int) $statement_index . ']',
+					array( 'text', 'is_true' ),
+					$warnings
+				);
+			}
+		}
+	}
+
+	/**
+	 * @param array<string, mixed> $node
+	 * @param list<string>         $known
+	 * @param list<string>         $warnings
+	 */
+	private function collectUnknownKeys( array $node, string $path, array $known, array &$warnings ): void {
+		foreach ( $node as $key => $value ) {
+			unset( $value );
+			$key = (string) $key;
+			if ( in_array( $key, $known, true ) ) {
+				continue;
+			}
+			$full = '' === $path ? $key : $path . '.' . $key;
+			if ( 'status' === $key ) {
+				$warnings[] = sprintf(
+					/* translators: %s: ignored field path, for example course.status */
+					__( '%s was ignored: AI content is always created as draft.', 'mint-lms' ),
+					$full
+				);
+				continue;
+			}
+			$warnings[] = sprintf(
+				/* translators: %s: ignored field path, for example course.lesons */
+				__( '%s was ignored.', 'mint-lms' ),
+				$full
+			);
+		}
 	}
 }

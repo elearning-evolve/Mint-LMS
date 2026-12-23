@@ -35,10 +35,7 @@ final class AiDraftContentService {
 	 * @return array{id: int, title: string, status: string, type: string}
 	 */
 	public function createCourseDraft( string $title, string $description, int $userId ): array {
-		$title = trim( $title );
-		if ( '' === $title ) {
-			throw new ValidationException( 'Course title is required.', array( 'title' => 'required' ) );
-		}
+		$title = self::cleanTitle( $title, 'title' );
 
 		$course = $this->courses->create(
 			new CreateCourseDto(
@@ -69,10 +66,7 @@ final class AiDraftContentService {
 		?int $courseId = null,
 		?int $sectionId = null
 	): array {
-		$title = trim( $title );
-		if ( '' === $title ) {
-			throw new ValidationException( 'Lesson title is required.', array( 'title' => 'required' ) );
-		}
+		$title = self::cleanTitle( $title, 'title' );
 
 		$dto = new CreateLessonDto(
 			$title,
@@ -109,10 +103,7 @@ final class AiDraftContentService {
 		?int $lessonId = null,
 		?array $questions = null
 	): array {
-		$title = trim( $title );
-		if ( '' === $title ) {
-			throw new ValidationException( 'Quiz title is required.', array( 'title' => 'required' ) );
-		}
+		$title = self::cleanTitle( $title, 'title' );
 
 		$normalizedQuestions = null;
 		if ( is_array( $questions ) && array() !== $questions ) {
@@ -298,11 +289,10 @@ final class AiDraftContentService {
 			if ( ! is_array( $groupIn ) ) {
 				continue;
 			}
-			$group_title = trim( (string) ( $groupIn['title'] ?? 'Lesson Group' ) );
-			if ( '' === $group_title ) {
-				$group_title = 'Lesson Group';
-			}
-			$section = $this->sections->create(
+			$group_title = array_key_exists( 'title', $groupIn )
+				? self::cleanTitle( (string) $groupIn['title'], 'title' )
+				: 'Lesson Group';
+			$section     = $this->sections->create(
 				$created['id'],
 				new CreateSectionDto( $group_title ),
 				$userId
@@ -344,6 +334,35 @@ final class AiDraftContentService {
 			'course'        => $created,
 			'lesson_groups' => $groupsOut,
 		);
+	}
+
+	/**
+	 * Trim, collapse inner spaces, and strip HTML from an AI title.
+	 * Empty titles after cleaning are rejected.
+	 */
+	public static function cleanTitle( string $title, string $field = 'title' ): string {
+		$title     = strip_tags( $title );
+		$collapsed = preg_replace( '/\s+/u', ' ', $title );
+		$title     = trim( is_string( $collapsed ) ? $collapsed : '' );
+
+		if ( '' === $title ) {
+			if ( 'course.title' === $field ) {
+				throw new ValidationException( 'course.title is required.', array( 'title' => 'required' ) );
+			}
+			if ( 'lesson.title' === $field ) {
+				throw new ValidationException( 'lesson.title is required.', array( 'title' => 'required' ) );
+			}
+			if ( 'quiz.title' === $field ) {
+				throw new ValidationException( 'quiz.title is required.', array( 'title' => 'required' ) );
+			}
+			if ( 'lesson_groups.title' === $field ) {
+				throw new ValidationException( 'lesson_groups.title is required.', array( 'title' => 'required' ) );
+			}
+
+			throw new ValidationException( 'title is required.', array( 'title' => 'required' ) );
+		}
+
+		return $title;
 	}
 
 	/**

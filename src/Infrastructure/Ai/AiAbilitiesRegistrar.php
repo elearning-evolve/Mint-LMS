@@ -505,6 +505,7 @@ final class AiAbilitiesRegistrar {
 						'status'    => 'draft',
 						'scope'     => 'mintlms_only',
 						'note'      => __( 'Draft Mint LMS content created. WordPress pages/posts were not touched.', 'mint-lms' ),
+						'warnings'  => $this->normalizer->ignoredWarnings( $input ),
 					)
 				);
 			}

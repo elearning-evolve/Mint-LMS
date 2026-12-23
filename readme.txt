@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.136
+Stable tag: 1.1.137
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.137 =
+* Publish dialog radio buttons use the Mint accent colour.
+* AI structure drafts report ignored fields as warnings.
+* AI titles are cleaned and slugs always come from the cleaned title.
+* AI Assistant page explains connector plugins for Claude web and recommends a limited account.
 
 = 1.1.136 =
 * Course publish dialog: two clear choices and one Publish button, easier to use on desktop and mobile.

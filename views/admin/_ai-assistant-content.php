@@ -213,7 +213,11 @@ $missing_label = __( 'Missing', 'mint-lms' );
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option B: Claude web or a no-code connection', 'mint-lms' ); ?></h2>
 			</header>
 			<div class="mint-settings-card__body">
-				<p class="mint-ai-page__plain"><?php esc_html_e( 'Claude web needs a sign-in (OAuth) layer that Mint LMS does not provide. You can add a third-party connector plugin that provides OAuth for the WordPress MCP Adapter.', 'mint-lms' ); ?></p>
+				<ul class="mint-ai-page__bullets">
+					<li><?php esc_html_e( 'Claude web needs a sign-in (OAuth) connection. Mint LMS does not provide that. A connector plugin such as WPVibe can provide it.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'Connect with a limited account, for example a Mint LMS instructor, not an administrator. The connector acts with that account\'s permissions.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'Connector plugins can also use general WordPress tools outside Mint LMS. Mint draft-only rules apply only to Mint LMS AI actions. Through the connector\'s general tools, content may be changed or published without Mint asking for approval.', 'mint-lms' ); ?></li>
+				</ul>
 			</div>
 		</section>
 

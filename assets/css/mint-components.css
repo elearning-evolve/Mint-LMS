@@ -15672,16 +15672,23 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   width: 18px;
   height: 18px;
   margin: 2px 0 0;
-  border: 2px solid #5c5c77;
-  border-radius: 999px;
+  border: 2px solid var(--mint-ink-3);
+  border-radius: var(--mint-r-full);
   background: #fff;
-  appearance: auto;
-  -webkit-appearance: auto;
-  accent-color: #0f0e1a;
+  appearance: none;
+  -webkit-appearance: none;
+  accent-color: var(--mint-choice-selected-border);
+}
+
+#mint-lms-root .mint-publish-choice input[type="radio"]:checked {
+  border-color: var(--mint-ink);
+  background:
+    radial-gradient(circle, var(--mint-ink) 0 3.5px, transparent 4px),
+    var(--mint-choice-selected-border);
 }
 
 #mint-lms-root .mint-publish-choice input[type="radio"]:focus-visible {
-  outline: 2px solid #0f0e1a;
+  outline: 2px solid var(--mint-ink);
   outline-offset: 2px;
 }
 
