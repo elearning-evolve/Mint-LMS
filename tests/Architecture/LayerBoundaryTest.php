@@ -62,7 +62,6 @@ final class LayerBoundaryTest extends TestCase
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses WP_* class',
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses __() translation',
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses get_userdata()',
-        'tests/Architecture/../../src/Application/Certificate/CertificateService.php uses esc_* function',
         'tests/Architecture/../../src/Application/Progress/ProgressService.php uses add_action/do_action',
         'tests/Architecture/../../src/Application/Progress/ProgressService.php uses sanitize_* function',
     ];
@@ -70,7 +69,6 @@ final class LayerBoundaryTest extends TestCase
     /** @var list<string> */
     private const KNOWN_APPLICATION_INFRA_IMPORTS = [
         'SampleCourseSeeder.php imports MintLMS\Infrastructure',
-        'QuizService.php imports MintLMS\Infrastructure',
     ];
 
     /** @var list<string> */

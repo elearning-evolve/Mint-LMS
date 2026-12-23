@@ -34,7 +34,6 @@ use MintLMS\Domain\Quiz\QuizAttempt;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
-use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInterface {
 
@@ -243,8 +242,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$userId
 		);
 
-		if ( ! get_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, true ) ) {
-			update_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, 1 );
+		if ( ! $this->quizRepository->isQuestionShell( $quiz->id ) ) {
+			$this->quizRepository->markQuestionShell( $quiz->id );
 		}
 
 		$updated = $this->addQuestion(
@@ -422,7 +421,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$this->lessonRepository->delete( $previousLessonId );
 		}
 
-		delete_post_meta( $quizId, PostTypes::META_QUESTION_SHELL );
+		$this->quizRepository->clearQuestionShell( $quizId );
 
 		return $this->get( $quizId, $userId );
 	}
@@ -496,7 +495,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		);
 
 		$remaining           = $this->quizRepository->findQuestionsByQuizId( $previousQuizId );
-		$isQuestionShell     = (bool) get_post_meta( $previousQuizId, PostTypes::META_QUESTION_SHELL, true );
+		$isQuestionShell     = $this->quizRepository->isQuestionShell( $previousQuizId );
 		$wasDisposableLesson = false;
 		if ( $previousLessonId > 0 ) {
 			$previousLesson      = $this->lessonRepository->findById( $previousLessonId );
@@ -524,7 +523,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$current  = $this->findQuizOrFail( $question->quizId );
 		$this->assertCanManageQuiz( $userId, $current );
 
-		$isQuestionShell = (bool) get_post_meta( $current->id, PostTypes::META_QUESTION_SHELL, true );
+		$isQuestionShell = $this->quizRepository->isQuestionShell( $current->id );
 
 		// Already a library question (shell host) — nothing to detach.
 		if ( $isQuestionShell && $current->lessonId <= 0 && $current->courseId <= 0 ) {
@@ -542,7 +541,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			)
 		);
 
-		update_post_meta( (int) $hostQuiz->id, PostTypes::META_QUESTION_SHELL, 1 );
+		$this->quizRepository->markQuestionShell( (int) $hostQuiz->id );
 
 		$this->quizRepository->saveQuestion(
 			new QuizQuestion(
@@ -671,6 +670,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertLearnerQuizPublished( $quizId );
 		// Grade only published questions — same set the student player can see/answer.
 		// Drafts must not pull the score down (unanswered) or appear empty in review.
 		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId, true );
@@ -748,7 +748,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ForbiddenException( 'You must be logged in to start a quiz.' );
 		}
 
-		$quiz     = $this->findQuizOrFail( $quizId );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertLearnerQuizPublished( $quizId );
 		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
 
@@ -1207,7 +1208,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Legacy disposable host lessons only — new authoring uses lessonId = 0.
 	 */
 	private function isDisposableHostLesson( \MintLMS\Domain\Lesson\Lesson $lesson ): bool {
-		return PostTypes::isDisposableHostLesson( (int) $lesson->id );
+		return $this->lessonRepository->isDisposableHost( (int) $lesson->id );
 	}
 
 	private function findQuizOrFail( int $id ): Quiz {
@@ -1218,6 +1219,26 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		return $quiz;
+	}
+
+	/**
+	 * Learners may only write attempts against a published quiz.
+	 */
+	private function assertLearnerQuizPublished( int $quizId ): void {
+		$status = function_exists( 'get_post_status' ) ? get_post_status( $quizId ) : 'publish';
+		if ( ! is_string( $status ) || 'publish' !== $status ) {
+			throw new NotFoundException( 'Quiz not found.' );
+		}
+	}
+
+	/**
+	 * Learners may only upload against a published question.
+	 */
+	private function assertLearnerQuestionPublished( int $questionId ): void {
+		$status = function_exists( 'get_post_status' ) ? get_post_status( $questionId ) : 'publish';
+		if ( ! is_string( $status ) || 'publish' !== $status ) {
+			throw new NotFoundException( 'Question not found.' );
+		}
 	}
 
 	private function findQuestionOrFail( int $id ): QuizQuestion {
@@ -1413,11 +1434,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ForbiddenException( 'You must be logged in to upload.' );
 		}
 
-		$quiz     = $this->findQuizOrFail( $quizId );
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertLearnerQuizPublished( $quizId );
 		$question = $this->findQuestionOrFail( $questionId );
 		if ( $question->quizId !== $quizId || QuizQuestion::TYPE_ESSAY !== $question->type ) {
 			throw new NotFoundException( 'Question not found.' );
 		}
+		$this->assertLearnerQuestionPublished( $questionId );
 		if ( 'Upload' !== $question->submitMethod ) {
 			throw new ValidationException( 'Validation failed.', array( 'upload' => 'This essay does not accept file uploads.' ) );
 		}

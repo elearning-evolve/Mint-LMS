@@ -199,52 +199,76 @@ final class PostTypes {
 	}
 
 	/**
-	 * LearnDash-style: WP post_title = admin label (displayTitle); student prompt in post_content.
-	 * Repairs legacy rows that stored the prompt only in post_title.
+	 * Compute the admin title/body a question should show, without writing.
 	 *
-	 * @return bool True when the post was updated.
+	 * @return array{title: string, content: string}|null Null when no display title is stored.
 	 */
-	public static function syncQuestionAdminTitle( int $questionId ): bool {
+	public static function presentedQuestionAdminFields( int $questionId ): ?array {
 		if ( $questionId <= 0 ) {
-			return false;
+			return null;
 		}
 
 		$post = get_post( $questionId );
 		if ( ! $post instanceof \WP_Post || self::QUESTION !== $post->post_type ) {
-			return false;
+			return null;
 		}
 
 		$raw     = get_post_meta( $questionId, self::META_QUESTION_SETTINGS, true );
 		$display = is_array( $raw ) ? sanitize_text_field( (string) ( $raw['displayTitle'] ?? '' ) ) : '';
 		$display = trim( $display );
 		if ( '' === $display ) {
-			return false;
+			return null;
 		}
 
 		$content  = trim( (string) $post->post_content );
 		$oldTitle = trim( (string) $post->post_title );
+		$title    = $display;
 
-		$update = array(
+		if ( 'New Question' === $content ) {
+			$content = '';
+		}
+
+		if ( '' === $content && '' !== $oldTitle && $oldTitle !== $display && 'New Question' !== $oldTitle ) {
+			$content = $oldTitle;
+		}
+
+		return array(
+			'title'   => $title,
+			'content' => $content,
+		);
+	}
+
+	/**
+	 * LearnDash-style: WP post_title = admin label (displayTitle); student prompt in post_content.
+	 * Repairs legacy rows that stored the prompt only in post_title.
+	 *
+	 * Call only from a nonce-protected save, never from a GET screen load.
+	 *
+	 * @return bool True when the post was updated.
+	 */
+	public static function syncQuestionAdminTitle( int $questionId ): bool {
+		$presented = self::presentedQuestionAdminFields( $questionId );
+		if ( null === $presented ) {
+			return false;
+		}
+
+		$post = get_post( $questionId );
+		if ( ! $post instanceof \WP_Post ) {
+			return false;
+		}
+
+		$update  = array(
 			'ID' => $questionId,
 		);
 		$changed = false;
 
-		if ( $oldTitle !== $display ) {
-			$update['post_title'] = $display;
+		if ( trim( (string) $post->post_title ) !== $presented['title'] ) {
+			$update['post_title'] = $presented['title'];
 			$changed              = true;
 		}
 
-		// Clear storage placeholder so WP editor stays empty until the author writes the body.
-		if ( 'New Question' === $content ) {
-			$update['post_content'] = '';
-			$changed                = true;
-			$content                = '';
-		}
-
-		// Move legacy prompt-in-title into the body so students keep the question text.
-		// Skip when the old title was only the admin placeholder.
-		if ( '' === $content && '' !== $oldTitle && $oldTitle !== $display && 'New Question' !== $oldTitle ) {
-			$update['post_content'] = $oldTitle;
+		if ( trim( (string) $post->post_content ) !== $presented['content'] ) {
+			$update['post_content'] = $presented['content'];
 			$changed                = true;
 		}
 

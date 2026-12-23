@@ -25,7 +25,6 @@ final class AiAssistantPage {
 
 	public function register(): void {
 		add_action( 'admin_menu', array( $this, 'registerMenu' ) );
-		add_action( 'admin_init', array( $this, 'cleanupLegacyByokOptions' ) );
 	}
 
 	public function registerMenu(): void {
@@ -62,14 +61,14 @@ final class AiAssistantPage {
 
 	/**
 	 * Remove leftover BYOK options from older releases (idempotent).
+	 *
+	 * Runs on activation/upgrade only — not on admin page loads.
 	 */
-	public function cleanupLegacyByokOptions(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			return;
-		}
-
+	public static function cleanupLegacyByokOptions(): void {
 		foreach ( self::LEGACY_BYOK_OPTIONS as $option ) {
-			delete_option( $option );
+			if ( false !== get_option( $option, false ) ) {
+				delete_option( $option );
+			}
 		}
 	}
 

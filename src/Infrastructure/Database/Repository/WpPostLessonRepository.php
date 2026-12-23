@@ -518,6 +518,10 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		return (int) $value;
 	}
 
+	public function isDisposableHost( int $lessonId ): bool {
+		return PostTypes::isDisposableHostLesson( $lessonId );
+	}
+
 	private function nullablePositiveInt( mixed $value ): ?int {
 		$int = $this->nullableInt( $value );
 

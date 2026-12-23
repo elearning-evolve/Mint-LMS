@@ -174,6 +174,59 @@ final class WpdbEnrollmentRepository implements EnrollmentRepositoryInterface {
 		);
 	}
 
+	public function listRosterByCourse(
+		int $courseId,
+		int $page,
+		int $perPage,
+	): array {
+		$wpdb   = $this->wpdb;
+		$table  = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
+		$offset = ( $page - 1 ) * $perPage;
+
+		$countSql = 'SELECT COUNT(*) FROM %i WHERE course_id = %d AND status IN (%s, %s)';
+		$listSql  = 'SELECT id, user_id, course_id, status, enrolled_at, expires_at, completed_at
+			FROM %i
+			WHERE course_id = %d AND status IN (%s, %s)
+			ORDER BY enrolled_at DESC
+			LIMIT %d OFFSET %d';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom LMS table; SQL fragments use placeholders and $wpdb->prepare() with Schema::validateTable().
+		$total = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				$countSql,
+				$table,
+				$courseId,
+				EnrollmentStatus::Active->value,
+				EnrollmentStatus::Completed->value
+			)
+		);
+		$rows  = $wpdb->get_results(
+			$wpdb->prepare(
+				$listSql,
+				$table,
+				$courseId,
+				EnrollmentStatus::Active->value,
+				EnrollmentStatus::Completed->value,
+				$perPage,
+				$offset
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
+
+		$enrollments = array();
+
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				$enrollments[] = $this->mapRowToEnrollment( $row );
+			}
+		}
+
+		return array(
+			'enrollments' => $enrollments,
+			'total'       => $total,
+		);
+	}
+
 	public function listByUser(
 		int $userId,
 		int $page,

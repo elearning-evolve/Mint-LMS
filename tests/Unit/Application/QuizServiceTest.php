@@ -249,6 +249,26 @@ final class QuizServiceTest extends TestCase
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
     }
 
+    public function test_submit_attempt_rejects_unpublished_quiz(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->expects($this->never())->method('findQuestionsByQuizId');
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        $GLOBALS['mintlms_test_post_status'] = [5 => 'draft'];
+
+        $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
+        $this->expectExceptionMessage('Quiz not found.');
+
+        try {
+            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
+        } finally {
+            unset($GLOBALS['mintlms_test_post_status']);
+        }
+    }
+
     public function test_true_false_comparison_is_case_insensitive(): void
     {
         $question = $this->trueFalseQuestion(1, 'true');

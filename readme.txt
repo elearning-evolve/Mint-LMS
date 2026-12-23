@@ -1,6 +1,5 @@
 === Mint LMS by Evolve ===
 Contributors: elearningevolve
-Donate link: https://elearningevolve.com/products/mint-lms/
 Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2

@@ -466,7 +466,7 @@ final class StudentExperienceService {
 		} else {
 			$structure = $this->loadGatedStructure( $courseId, $canBrowse, $userId, false, false, false );
 		}
-		$flat            = $this->flattenLessons( $structure );
+		$flat = $this->flattenLessons( $structure );
 
 		$progressPct        = null;
 		$lastLessonId       = null;

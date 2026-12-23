@@ -120,4 +120,10 @@ interface QuizRepositoryInterface {
 	 * @return array<int, list<array{id: int, text: string, state: 'published'|'draft'|'other'}>>
 	 */
 	public function outlineQuestionsByQuizIds( array $quizIds ): array;
+
+	public function isQuestionShell( int $quizId ): bool;
+
+	public function markQuestionShell( int $quizId ): void;
+
+	public function clearQuestionShell( int $quizId ): void;
 }

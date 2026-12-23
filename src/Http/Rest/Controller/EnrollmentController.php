@@ -11,6 +11,7 @@ use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Http\Rest\Response\ApiResponse;
+use MintLMS\Infrastructure\Capability\Roles;
 
 final class EnrollmentController {
 
@@ -29,7 +30,7 @@ final class EnrollmentController {
 			array(
 				'methods'             => \WP_REST_Server::READABLE,
 				'callback'            => array( $this, 'listStudents' ),
-				'permission_callback' => array( $this, 'isAuthenticated' ),
+				'permission_callback' => array( $this, 'canManageEnrollments' ),
 				'args'                => $this->paginationArgs(),
 			)
 		);
@@ -85,7 +86,10 @@ final class EnrollmentController {
 	}
 
 	public function isAuthenticated(): bool {
-		return $this->authorization->getCurrentUserId() > 0;
+		$userId = $this->authorization->getCurrentUserId();
+
+		// Subscribers enroll before the Student role is assigned, so `read` is the capability gate.
+		return $userId > 0 && user_can( $userId, 'read' );
 	}
 
 	public function listStudents( \WP_REST_Request $request ): \WP_REST_Response {
@@ -111,6 +115,10 @@ final class EnrollmentController {
 			$courseId    = (int) $request->get_param( 'id' );
 			$targetUser  = $request->get_param( 'user_id' );
 			$userId      = null !== $targetUser && '' !== $targetUser ? (int) $targetUser : $actorUserId;
+
+			if ( $userId !== $actorUserId && ! $this->canEnrollTargetUser( $userId ) ) {
+				return ApiResponse::error( 'forbidden', 'You cannot enroll this user.', 403 );
+			}
 
 			$enrollment = $this->enrollmentService->enroll( $userId, $courseId, $actorUserId );
 			$payload    = $enrollment->toArray();
@@ -180,6 +188,31 @@ final class EnrollmentController {
 		} catch ( ForbiddenException $exception ) {
 			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
 		}
+	}
+
+	/**
+	 * Staff without list_users may enroll learner-role users only.
+	 */
+	private function canEnrollTargetUser( int $userId ): bool {
+		if ( $userId <= 0 ) {
+			return false;
+		}
+
+		$user = get_userdata( $userId );
+		if ( ! $user instanceof \WP_User ) {
+			return false;
+		}
+
+		if ( current_user_can( 'list_users' ) ) {
+			return true;
+		}
+
+		$roles = array( Roles::STUDENT, 'subscriber' );
+		if ( get_role( 'customer' ) ) {
+			$roles[] = 'customer';
+		}
+
+		return (bool) array_intersect( (array) $user->roles, $roles );
 	}
 
 	/**

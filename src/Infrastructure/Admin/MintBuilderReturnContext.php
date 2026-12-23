@@ -116,7 +116,7 @@ final class MintBuilderReturnContext {
 			return $empty;
 		}
 
-		$raw = sanitize_text_field( wp_unslash( (string) $_COOKIE[ self::COOKIE_NAME ] ) );
+		$raw   = sanitize_text_field( wp_unslash( (string) $_COOKIE[ self::COOKIE_NAME ] ) );
 		$parts = explode( '|', $raw );
 		if ( count( $parts ) < 2 ) {
 			return $empty;

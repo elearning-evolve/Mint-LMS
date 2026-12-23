@@ -175,25 +175,25 @@ final class OutputKses {
 			$allowed[ $tag ] = array_merge( $base, $alpine, self::commonUiAttributes() );
 		}
 
-		$allowed['iframe'] = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
-		$allowed['video']  = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
-		$allowed['svg']    = array_merge(
+		$allowed['iframe']   = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
+		$allowed['video']    = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
+		$allowed['svg']      = array_merge(
 			$allowed['svg'] ?? array(),
 			array(
-				'viewbox'       => true,
-				'fill'          => true,
-				'stroke'        => true,
-				'stroke-width'  => true,
-				'stroke-linecap' => true,
+				'viewbox'         => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
 				'stroke-linejoin' => true,
-				'aria-hidden'   => true,
-				'width'         => true,
-				'height'        => true,
-				'class'         => true,
+				'aria-hidden'     => true,
+				'width'           => true,
+				'height'          => true,
+				'class'           => true,
 			),
 			$alpine
 		);
-		$allowed['path']   = array_merge(
+		$allowed['path']     = array_merge(
 			$allowed['path'] ?? array(),
 			array(
 				'd'               => true,
@@ -237,15 +237,15 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
-		$allowed['line'] = array_merge(
+		$allowed['line']     = array_merge(
 			$allowed['line'] ?? array(),
 			array(
-				'x1' => true,
-				'y1' => true,
-				'x2' => true,
-				'y2' => true,
-				'stroke' => true,
-				'stroke-width' => true,
+				'x1'             => true,
+				'y1'             => true,
+				'x2'             => true,
+				'y2'             => true,
+				'stroke'         => true,
+				'stroke-width'   => true,
 				'stroke-linecap' => true,
 			)
 		);
@@ -332,7 +332,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['input'] = array_merge(
+		$allowed['input']    = array_merge(
 			$allowed['input'] ?? array(),
 			array(
 				'type'        => true,
@@ -349,7 +349,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['button'] = array_merge(
+		$allowed['button']   = array_merge(
 			$allowed['button'] ?? array(),
 			array(
 				'type'     => true,

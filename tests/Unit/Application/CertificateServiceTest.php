@@ -6,6 +6,7 @@ namespace MintLMS\Tests\Unit\Application;
 use MintLMS\Application\Certificate\CertificateService;
 use MintLMS\Application\Contract\CertificateTemplateProviderInterface;
 use MintLMS\Application\Contract\CertificateUrlBuilderInterface;
+use MintLMS\Application\Contract\HtmlEscaperInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
 use MintLMS\Domain\Course\Course;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
@@ -32,6 +33,8 @@ final class CertificateServiceTest extends TestCase
 
     private UserLookupInterface $userLookup;
 
+    private HtmlEscaperInterface $htmlEscaper;
+
     protected function setUp(): void
     {
         $this->courseRepository = $this->createMock(CourseRepositoryInterface::class);
@@ -40,6 +43,10 @@ final class CertificateServiceTest extends TestCase
         $this->templateProvider = $this->createMock(CertificateTemplateProviderInterface::class);
         $this->urlBuilder = $this->createMock(CertificateUrlBuilderInterface::class);
         $this->userLookup = $this->createMock(UserLookupInterface::class);
+        $this->htmlEscaper = $this->createMock(HtmlEscaperInterface::class);
+        $this->htmlEscaper->method('escape')->willReturnCallback(
+            static fn(string $text): string => htmlspecialchars($text, ENT_QUOTES, 'UTF-8')
+        );
 
         $this->clock->method('now')->willReturn(new \DateTimeImmutable('2026-03-01 12:00:00'));
         $this->templateProvider->method('getDateFormat')->willReturn('F j, Y');
@@ -80,6 +87,7 @@ final class CertificateServiceTest extends TestCase
             $this->templateProvider,
             $this->urlBuilder,
             $this->userLookup,
+            $this->htmlEscaper,
         );
 
         $html = $service->generateCertificate($userId, $courseId);
@@ -113,6 +121,7 @@ final class CertificateServiceTest extends TestCase
             $this->templateProvider,
             $this->urlBuilder,
             $this->userLookup,
+            $this->htmlEscaper,
         );
 
         $this->assertTrue($service->isEligible($userId, $courseId));

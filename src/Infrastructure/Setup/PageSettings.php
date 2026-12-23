@@ -227,11 +227,11 @@ final class PageSettings {
 		return home_url( '/' );
 	}
 
-	private function option( string $key, mixed $default ): mixed {
+	private function option( string $key, mixed $fallback ): mixed {
 		if ( null !== $this->optionsOverride && array_key_exists( $key, $this->optionsOverride ) ) {
 			return $this->optionsOverride[ $key ];
 		}
 
-		return get_option( $key, $default );
+		return get_option( $key, $fallback );
 	}
 }

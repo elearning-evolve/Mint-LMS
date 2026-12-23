@@ -233,7 +233,7 @@ final class QuizController {
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'startAttempt' ),
-					'permission_callback' => array( $this, 'canTrackProgress' ),
+					'permission_callback' => array( $this, 'canWritePublishedQuiz' ),
 				),
 			)
 		);
@@ -245,7 +245,7 @@ final class QuizController {
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'submitAttempt' ),
-					'permission_callback' => array( $this, 'canTrackProgress' ),
+					'permission_callback' => array( $this, 'canWritePublishedQuiz' ),
 					'args'                => $this->attemptArgs(),
 				),
 			)
@@ -295,7 +295,7 @@ final class QuizController {
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'uploadEssay' ),
-					'permission_callback' => array( $this, 'canTrackProgress' ),
+					'permission_callback' => array( $this, 'canWritePublishedQuiz' ),
 				),
 			)
 		);
@@ -337,12 +337,67 @@ final class QuizController {
 		return $userId > 0 && $this->authorization->canCreateCourse( $userId );
 	}
 
-	public function canTrackProgress(): bool {
-		return $this->authorization->getCurrentUserId() > 0;
+	/**
+	 * Learner quiz/progress routes: capability check, not merely logged in.
+	 *
+	 * Preview lessons stay open to logged-in readers who do not yet have the Student role.
+	 *
+	 * @param \WP_REST_Request|null $request Current request, when WordPress passes it.
+	 */
+	public function canTrackProgress( $request = null ): bool {
+		$userId = $this->authorization->getCurrentUserId();
+		if ( $userId <= 0 ) {
+			return false;
+		}
+
+		if ( user_can( $userId, 'take_mintlms_courses' )
+			|| user_can( $userId, 'edit_mintlms_courses' )
+			|| user_can( $userId, 'manage_mintlms' ) ) {
+			return true;
+		}
+
+		return user_can( $userId, 'read' ) && $this->requestTargetsPreviewLesson( $request );
 	}
 
-	public function canReadQuiz(): bool {
-		return $this->canManageCourses() || $this->canTrackProgress();
+	/**
+	 * Attempt, timer start, and essay upload require a published quiz.
+	 */
+	public function canWritePublishedQuiz( \WP_REST_Request $request ): bool {
+		if ( ! $this->canTrackProgress( $request ) ) {
+			return false;
+		}
+
+		$quizId = (int) $request->get_param( 'id' );
+		if ( $quizId <= 0 ) {
+			return false;
+		}
+
+		return 'publish' === get_post_status( $quizId );
+	}
+
+	/**
+	 * @param \WP_REST_Request|null $request Current request, when WordPress passes it.
+	 */
+	public function canReadQuiz( $request = null ): bool {
+		return $this->canManageCourses() || $this->canTrackProgress( $request );
+	}
+
+	/**
+	 * @param \WP_REST_Request|null $request Current request.
+	 */
+	private function requestTargetsPreviewLesson( $request ): bool {
+		if ( ! $request instanceof \WP_REST_Request ) {
+			return false;
+		}
+
+		$quizId = (int) $request->get_param( 'id' );
+		if ( $quizId <= 0 ) {
+			return false;
+		}
+
+		$lessonId = (int) get_post_meta( $quizId, PostTypes::META_LESSON_ID, true );
+
+		return $lessonId > 0 && (bool) get_post_meta( $lessonId, PostTypes::META_IS_PREVIEW, true );
 	}
 
 	public function listByCourse( \WP_REST_Request $request ): \WP_REST_Response {
@@ -383,8 +438,7 @@ final class QuizController {
 			)
 		);
 
-		$items            = array();
-		$repairedLessons  = array();
+		$items = array();
 
 		foreach ( $query->posts as $post ) {
 			if ( ! $post instanceof \WP_Post ) {
@@ -393,15 +447,10 @@ final class QuizController {
 
 			$lessonId = (int) get_post_meta( $post->ID, PostTypes::META_LESSON_ID, true );
 
-			// Host lesson already in trash (e.g. native WP trash skipped Mint cascade):
-			// hide from the course and repair by cascading quiz/question trash once.
+			// Host lesson already in trash: hide from this GET list. Do not write on a read request.
 			if ( $lessonId > 0 ) {
 				$lessonPost = get_post( $lessonId );
 				if ( $lessonPost instanceof \WP_Post && PostTypes::LESSON === $lessonPost->post_type && 'trash' === $lessonPost->post_status ) {
-					if ( ! isset( $repairedLessons[ $lessonId ] ) ) {
-						$repairedLessons[ $lessonId ] = true;
-						$this->quizService->onLessonTrashed( $lessonId );
-					}
 					continue;
 				}
 				// Quiz may already have been trashed earlier in this loop.

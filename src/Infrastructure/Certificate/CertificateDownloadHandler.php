@@ -33,7 +33,7 @@ final class CertificateDownloadHandler {
 			wp_die( esc_html__( 'Invalid certificate request.', 'mint-lms' ), '', array( 'response' => 400 ) );
 		}
 
-		if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( (string) $_GET['_wpnonce'] ) ), 'mintlms_certificate_' . $userId . '_' . $courseId ) ) {
+		if ( ! check_ajax_referer( 'mintlms_certificate_' . $userId . '_' . $courseId, '_wpnonce', false ) ) {
 			wp_die( esc_html__( 'Invalid security token.', 'mint-lms' ), '', array( 'response' => 403 ) );
 		}
 

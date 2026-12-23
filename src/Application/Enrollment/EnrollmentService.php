@@ -144,7 +144,7 @@ final class EnrollmentService {
 		$page    = max( 1, $page );
 		$perPage = max( 1, min( self::MAX_PER_PAGE, $perPage > 0 ? $perPage : self::DEFAULT_PER_PAGE ) );
 
-		$result = $this->enrollmentRepository->listByCourse( $courseId, $page, $perPage, EnrollmentStatus::Active );
+		$result = $this->enrollmentRepository->listRosterByCourse( $courseId, $page, $perPage );
 
 		$userIds = array_map(
 			static fn( Enrollment $enrollment ): int => $enrollment->userId,
@@ -350,7 +350,7 @@ final class EnrollmentService {
 			throw new ForbiddenException( 'This course is full.' );
 		}
 
-		if ( ! CourseAccessRules::prerequisitesMet(
+		$prerequisitesMet = CourseAccessRules::prerequisitesMet(
 			$course->settings,
 			function ( int $prereqCourseId ) use ( $userId ): bool {
 				if ( null === $this->progressRepository ) {
@@ -359,7 +359,9 @@ final class EnrollmentService {
 
 				return $this->progressRepository->isEnrollmentCompleted( $userId, $prereqCourseId );
 			}
-		) ) {
+		);
+
+		if ( ! $prerequisitesMet ) {
 			throw new ForbiddenException( 'Finish the required courses first.' );
 		}
 	}

@@ -113,7 +113,7 @@ function mintlms_uninstall_delete_student_pages(): void {
 		}
 
 		wp_delete_post( $page_id, true );
-	}
+	}//end foreach
 }
 
 /**
