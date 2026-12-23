@@ -4593,6 +4593,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		x-cloak
 		role="presentation"
 		@keydown.escape.window="cancelPublishConfirm()"
+		@keydown.tab="trapPublishConfirmFocus($event)"
 	>
 		<div class="mint-move-confirm__backdrop" @click="cancelPublishConfirm()"></div>
 		<div
@@ -4619,26 +4620,64 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 				<h2 id="mint-publish-confirm-title" class="mint-move-confirm__title"><?php esc_html_e( 'Publish course', 'mint-lms' ); ?></h2>
 			</div>
 
-			<p id="mint-publish-confirm-body" class="mint-move-confirm__body" x-text="publishConfirm.message"></p>
+			<div id="mint-publish-confirm-body" class="mint-publish-confirm__body">
+				<p class="mint-move-confirm__body"><?php esc_html_e( 'Some content is still in draft:', 'mint-lms' ); ?></p>
+				<p class="mint-publish-confirm__counts" x-text="publishConfirm.counts"></p>
+
+				<fieldset class="mint-publish-choices">
+					<legend class="mint-sr-only"><?php esc_html_e( 'Publish options', 'mint-lms' ); ?></legend>
+					<label
+						class="mint-publish-choice"
+						:class="{ 'is-selected': !publishConfirm.includeDrafts }"
+					>
+						<input
+							id="mint-publish-option-course-only"
+							type="radio"
+							name="mint-publish-scope"
+							value="course"
+							:checked="!publishConfirm.includeDrafts"
+							@change="publishConfirm.includeDrafts = false"
+						/>
+						<span class="mint-publish-choice__copy">
+							<span class="mint-publish-choice__label"><?php esc_html_e( 'Publish the course only', 'mint-lms' ); ?></span>
+							<span class="mint-publish-choice__help"><?php esc_html_e( 'Drafts stay hidden from students.', 'mint-lms' ); ?></span>
+						</span>
+					</label>
+					<label
+						class="mint-publish-choice"
+						:class="{ 'is-selected': publishConfirm.includeDrafts }"
+					>
+						<input
+							id="mint-publish-option-with-drafts"
+							type="radio"
+							name="mint-publish-scope"
+							value="drafts"
+							:checked="publishConfirm.includeDrafts"
+							@change="publishConfirm.includeDrafts = true"
+						/>
+						<span class="mint-publish-choice__copy">
+							<span class="mint-publish-choice__label"><?php esc_html_e( 'Publish the course and its drafts', 'mint-lms' ); ?></span>
+							<span class="mint-publish-choice__help"><?php esc_html_e( 'Ready drafts go live too. Unfinished questions stay draft.', 'mint-lms' ); ?></span>
+						</span>
+					</label>
+				</fieldset>
+			</div>
 
 			<div class="mint-move-confirm__foot mint-move-confirm__foot--publish">
-				<button type="button" class="mint-move-confirm__cancel" @click="cancelPublishConfirm()">
+				<button type="button" class="mint-publish-confirm__cancel" @click="cancelPublishConfirm()">
 					<?php esc_html_e( 'Cancel', 'mint-lms' ); ?>
 				</button>
 				<button
 					type="button"
-					class="mint-btn mint-btn--secondary"
-					@click="confirmPublishCourse(true)"
-				>
-					<?php esc_html_e( 'Publish course and all drafts', 'mint-lms' ); ?>
-				</button>
-				<button
-					type="button"
-					id="mint-publish-course-only"
+					id="mint-publish-confirm-submit"
 					class="mint-move-confirm__submit"
-					@click="confirmPublishCourse(false)"
+					@click="confirmPublishCourse()"
 				>
-					<?php esc_html_e( 'Publish course only', 'mint-lms' ); ?>
+					<span
+						x-text="publishConfirm.includeDrafts
+							? '<?php echo esc_js( __( 'Publish course and drafts', 'mint-lms' ) ); ?>'
+							: '<?php echo esc_js( __( 'Publish course', 'mint-lms' ) ); ?>'"
+					></span>
 				</button>
 			</div>
 		</div>

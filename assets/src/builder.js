@@ -53,7 +53,8 @@ function courseBuilder(courseId, opts = {}) {
     lessonSectionAttachMenuOpen: false,
     course: {},
     draftCounts: { lessons: 0, quizzes: 0, questions: 0 },
-    publishConfirm: { open: false, includeDrafts: false, message: '' },
+    publishConfirm: { open: false, includeDrafts: false, counts: '' },
+    publishConfirmTrigger: null,
     publishSkipped: [],
     sections: [],
     loading: true,
@@ -11575,7 +11576,7 @@ function courseBuilder(courseId, opts = {}) {
       return this.t(manyKey, fallbackMany).replace('%d', String(count));
     },
 
-    draftPublishMessage() {
+    draftPublishCounts() {
       const parts = [];
       const lessons = this.draftCountValue('lessons');
       const quizzes = this.draftCountValue('quizzes');
@@ -11583,35 +11584,76 @@ function courseBuilder(courseId, opts = {}) {
       if (lessons > 0) parts.push(this.draftCountPhrase('lessons', lessons));
       if (quizzes > 0) parts.push(this.draftCountPhrase('quizzes', quizzes));
       if (questions > 0) parts.push(this.draftCountPhrase('questions', questions));
-      const total = lessons + quizzes + questions;
-      let listed = parts[0] || '';
       if (parts.length === 2) {
-        listed = `${parts[0]} ${this.t('listAnd', 'and')} ${parts[1]}`;
-      } else if (parts.length > 2) {
-        listed = `${parts.slice(0, -1).join(', ')} ${this.t('listAnd', 'and')} ${parts[parts.length - 1]}`;
+        return `${parts[0]} ${this.t('listAnd', 'and')} ${parts[1]}`;
       }
-      const tail = total === 1
-        ? this.t('draftsStillOne', 'is still a draft. Students will not see it until it is published.')
-        : this.t('draftsStillMany', 'are still drafts. Students will not see them until they are published.');
-      return `${listed} ${tail}`;
+      if (parts.length > 2) {
+        return `${parts.slice(0, -1).join(', ')} ${this.t('listAnd', 'and')} ${parts[parts.length - 1]}`;
+      }
+      return parts[0] || '';
+    },
+
+    publishConfirmFocusables() {
+      const dialog = document.querySelector('.mint-move-confirm__dialog--publish');
+      if (!dialog) return [];
+      return Array.from(
+        dialog.querySelectorAll('button, input, [href], [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => {
+        if (el.disabled || el.getAttribute('aria-hidden') === 'true') return false;
+        if (el instanceof HTMLInputElement && el.type === 'radio' && !el.checked) return false;
+        return el.tabIndex !== -1;
+      });
+    },
+
+    trapPublishConfirmFocus(event) {
+      if (!this.publishConfirm.open || event.key !== 'Tab') return;
+      const nodes = this.publishConfirmFocusables();
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+
+    restorePublishConfirmFocus() {
+      const trigger = this.publishConfirmTrigger;
+      this.publishConfirmTrigger = null;
+      this.$nextTick(() => {
+        if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) {
+          trigger.focus();
+          return;
+        }
+        document.querySelector('#mint-lms-root .mint-builder-btn-publish')?.focus();
+      });
     },
 
     cancelPublishConfirm() {
+      if (!this.publishConfirm.open) return;
       this.publishConfirm.open = false;
+      this.restorePublishConfirmFocus();
     },
 
-    async confirmPublishCourse(includeDrafts) {
+    async confirmPublishCourse() {
+      const includeDrafts = !!this.publishConfirm.includeDrafts;
       this.publishConfirm.open = false;
-      await this.runPublishCourse(!!includeDrafts);
+      this.restorePublishConfirmFocus();
+      await this.runPublishCourse(includeDrafts);
     },
 
     async publishCourse() {
       if (!this.courseId) return;
       if (this.hasDraftCounts() && this.course?.status !== 'published') {
-        this.publishConfirm.message = this.draftPublishMessage();
+        this.publishConfirmTrigger = document.activeElement;
+        this.publishConfirm.includeDrafts = false;
+        this.publishConfirm.counts = this.draftPublishCounts();
         this.publishConfirm.open = true;
         this.$nextTick(() => {
-          document.getElementById('mint-publish-course-only')?.focus();
+          document.getElementById('mint-publish-option-course-only')?.focus();
         });
         return;
       }

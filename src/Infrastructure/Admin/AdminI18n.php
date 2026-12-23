@@ -94,6 +94,14 @@ final class AdminI18n {
 			'publishCourseTitle'     => __( 'Publish course', 'mint-lms' ),
 			'publishCourseOnly'      => __( 'Publish course only', 'mint-lms' ),
 			'publishCourseAndDrafts' => __( 'Publish course and all drafts', 'mint-lms' ),
+			'publishDraftIntro'      => __( 'Some content is still in draft:', 'mint-lms' ),
+			'publishOptions'         => __( 'Publish options', 'mint-lms' ),
+			'publishOnlyChoice'      => __( 'Publish the course only', 'mint-lms' ),
+			'publishOnlyHelp'        => __( 'Drafts stay hidden from students.', 'mint-lms' ),
+			'publishDraftsChoice'    => __( 'Publish the course and its drafts', 'mint-lms' ),
+			'publishDraftsHelp'      => __( 'Ready drafts go live too. Unfinished questions stay draft.', 'mint-lms' ),
+			'publishCourseAction'    => __( 'Publish course', 'mint-lms' ),
+			'publishDraftsAction'    => __( 'Publish course and drafts', 'mint-lms' ),
 			'cancel'                 => __( 'Cancel', 'mint-lms' ),
 			'draftLessonOne'         => sprintf(
 				// translators: %d: number of draft lessons.
