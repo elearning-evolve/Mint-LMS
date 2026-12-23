@@ -8163,11 +8163,12 @@ function courseBuilder(courseId, opts = {}) {
       if (answer && (options.includes(answer) || answer === 'true' || answer === 'false' || answer.startsWith('['))) {
         return true;
       }
-      if (type === 'mcq_multi' || type === 'true_false') {
-        if (answers.length > 0) return true;
-        if (flags.some((flag) => flag === 'true') && options.length >= 2) return true;
-        // Saved TF rows with flags / options count as ready even before a re-pick.
-        return options.length >= 2 && flags.length >= 2;
+      if (type === 'mcq_multi') {
+        return answers.length > 0 || options.length >= 2;
+      }
+      if (type === 'true_false') {
+        // All-false is a valid key. One statement is a classic True/False question.
+        return options.length >= 1 && flags.some((flag) => flag === 'true' || flag === 'false');
       }
       // Default MCQ single with options is ready enough once type is chosen.
       return options.length >= 2;
@@ -8727,11 +8728,11 @@ function courseBuilder(courseId, opts = {}) {
       }
       if (kind === 'true_false') {
         this.activeQuestion.type = 'true_false';
-        if (!Array.isArray(this.activeQuestion.options) || this.activeQuestion.options.length < 2) {
-          this.activeQuestion.options = ['Option 1', 'Option 2'];
+        if (!Array.isArray(this.activeQuestion.options) || this.activeQuestion.options.length < 1) {
+          this.activeQuestion.options = ['Option 1'];
         }
         if (this.activeQuestion.options.includes('True') && this.activeQuestion.options.includes('False')) {
-          this.activeQuestion.options = ['Option 1', 'Option 2'];
+          this.activeQuestion.options = ['Option 1'];
         }
         this.activeQuestion.correctAnswer = '';
         this.activeQuestion.extraTf = [];
@@ -12647,14 +12648,14 @@ function courseBuilder(courseId, opts = {}) {
         type: normalizedType,
         title: 'New Question',
         prompt: '',
-        options: normalizedType === 'essay' ? [] : ['Option 1', 'Option 2'],
+        options: normalizedType === 'essay' ? [] : (normalizedType === 'true_false' ? ['Option 1'] : ['Option 1', 'Option 2']),
         correctAnswer: normalizedType === 'mcq' ? 'Option 1' : '',
         correctAnswers: normalizedType === 'true_false' ? ['Option 1'] : [],
         featuredImageId: null,
         featuredImageUrl: '',
         settings: this.normalizeQuestionSettings(
           { answerTypePending: false },
-          normalizedType === 'essay' ? 0 : 2
+          normalizedType === 'essay' ? 0 : (normalizedType === 'true_false' ? 1 : 2)
         ),
         sortOrder: this.lessonQuiz.questions.length,
       };
@@ -12688,7 +12689,8 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     removeMcqOption(question, index) {
-      if (question.options.length <= 2) return;
+      const minOptions = question?.type === 'true_false' ? 1 : 2;
+      if (!question || question.options.length <= minOptions) return;
       const removed = question.options[index];
       question.options.splice(index, 1);
       if (question.settings && Array.isArray(question.settings.allowHtml)) {
@@ -13116,8 +13118,12 @@ function courseBuilder(courseId, opts = {}) {
         type === 'essay'
           ? []
           : (question.options || []).filter((o) => String(o || '').trim());
-      if ((type === 'mcq' || type === 'mcq_multi' || type === 'true_false') && options.length < 2) {
+      if ((type === 'mcq' || type === 'mcq_multi') && options.length < 2) {
         window.MintLMS.toast.info('Add at least two answer options');
+        return false;
+      }
+      if (type === 'true_false' && (options.length < 1 || options.length > 6)) {
+        window.MintLMS.toast.info('Add between 1 and 6 statements');
         return false;
       }
       let correctAnswer = question.correctAnswer || '';
@@ -13132,10 +13138,6 @@ function courseBuilder(courseId, opts = {}) {
       } else if (type === 'true_false') {
         this.syncTfCorrectAnswers(question);
         correctAnswer = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
-        if (!Array.isArray(correctAnswer) || correctAnswer.length === 0) {
-          window.MintLMS.toast.info('Mark at least one option as True');
-          return false;
-        }
       } else if (!options.includes(String(correctAnswer))) {
         window.MintLMS.toast.info('Select a correct answer');
         return false;

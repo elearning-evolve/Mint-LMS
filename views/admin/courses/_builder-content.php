@@ -3520,14 +3520,16 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-qeditor__answers-title"><?php esc_html_e( 'Answer options', 'mint-lms' ); ?></div>
 												<p class="mint-qeditor__answers-hint" x-show="activeQuestion.type === 'mcq'"><?php esc_html_e( 'Write your two options, then pick the correct one. Add more options if you need them.', 'mint-lms' ); ?></p>
 												<p class="mint-qeditor__answers-hint" x-show="activeQuestion.type === 'mcq_multi'"><?php esc_html_e( 'Write your options, then select every correct answer. Add more options if you need them.', 'mint-lms' ); ?></p>
-												<p class="mint-qeditor__answers-hint" x-show="activeQuestion.type === 'true_false'"><?php esc_html_e( 'Write each option, then mark that option True or False.', 'mint-lms' ); ?></p>
+												<p class="mint-qeditor__answers-hint" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length === 1"><?php esc_html_e( 'Write the statement, then choose the correct answer: True or False.', 'mint-lms' ); ?></p>
+												<p class="mint-qeditor__answers-hint" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length !== 1"><?php esc_html_e( 'Write each statement, then mark that statement True or False.', 'mint-lms' ); ?></p>
 											</div>
 											<div id="mint-answer-options-sort" class="mint-qeditor__answers-list">
 											<template x-for="(option, oIndex) in activeQuestion.options" :key="'opt-' + oIndex">
 												<div class="mint-qeditor__option-card" :data-option-index="oIndex">
 													<div class="mint-qeditor__option-grid">
 														<div class="mint-qeditor__option-text">
-															<span class="mint-qeditor__option-col-label"><?php esc_html_e( 'Answer text', 'mint-lms' ); ?></span>
+															<span class="mint-qeditor__option-col-label" x-show="activeQuestion.type !== 'true_false' || (activeQuestion.options || []).length !== 1"><?php esc_html_e( 'Answer text', 'mint-lms' ); ?></span>
+															<span class="mint-qeditor__option-col-label" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length === 1"><?php esc_html_e( 'Statement', 'mint-lms' ); ?></span>
 															<div class="mint-qeditor__option-text-row">
 																<span class="mint-qeditor__answer-num" x-text="oIndex + 1"></span>
 																<input
@@ -3539,7 +3541,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															</div>
 														</div>
 														<div class="mint-qeditor__option-opts">
-															<span class="mint-qeditor__option-col-label"><?php esc_html_e( 'Options', 'mint-lms' ); ?></span>
+															<span class="mint-qeditor__option-col-label" x-show="activeQuestion.type !== 'true_false' || (activeQuestion.options || []).length !== 1"><?php esc_html_e( 'Options', 'mint-lms' ); ?></span>
+															<span class="mint-qeditor__option-col-label" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length === 1"><?php esc_html_e( 'Correct answer: True / False', 'mint-lms' ); ?></span>
 															<div class="mint-qeditor__tf-flags" x-show="activeQuestion.type === 'true_false'">
 																<button
 																	type="button"
@@ -3597,14 +3600,15 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															type="button"
 															class="mint-qeditor__btn-danger"
 															@click="removeMcqOption(activeQuestion, oIndex)"
-															:disabled="activeQuestion.options.length <= 2"
+															:disabled="activeQuestion.options.length <= (activeQuestion.type === 'true_false' ? 1 : 2)"
 														><?php esc_html_e( 'Delete', 'mint-lms' ); ?></button>
 													</div>
 												</div>
 											</template>
 											</div>
 											<p class="mint-qeditor__answers-foot" x-show="activeQuestion.type === 'mcq_multi'"><?php esc_html_e( 'Select every option that should be marked correct.', 'mint-lms' ); ?></p>
-											<p class="mint-qeditor__answers-foot" x-show="activeQuestion.type === 'true_false'"><?php esc_html_e( 'Mark each option True or False.', 'mint-lms' ); ?></p>
+											<p class="mint-qeditor__answers-foot" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length === 1"><?php esc_html_e( 'Choose True or False as the correct answer.', 'mint-lms' ); ?></p>
+											<p class="mint-qeditor__answers-foot" x-show="activeQuestion.type === 'true_false' && (activeQuestion.options || []).length !== 1"><?php esc_html_e( 'Mark each statement True or False.', 'mint-lms' ); ?></p>
 											<p class="mint-qeditor__answers-foot" x-show="activeQuestion.type === 'mcq'"><?php esc_html_e( 'Select which option is the correct answer.', 'mint-lms' ); ?></p>
 											<button
 												type="button"

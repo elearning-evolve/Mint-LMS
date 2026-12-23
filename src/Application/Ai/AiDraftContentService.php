@@ -16,7 +16,6 @@ use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Application\Section\Dto\CreateSectionDto;
 use MintLMS\Application\Section\SectionService;
 use MintLMS\Domain\Course\EnrollmentType;
-use MintLMS\Domain\Quiz\QuizQuestion;
 
 /**
  * Creates Mint LMS content as drafts for AI / MCP abilities.
@@ -118,11 +117,14 @@ final class AiDraftContentService {
 		$normalizedQuestions = null;
 		if ( is_array( $questions ) && array() !== $questions ) {
 			$normalizedQuestions = array();
-			foreach ( $questions as $question ) {
+			foreach ( $questions as $index => $question ) {
 				if ( ! is_array( $question ) ) {
-					continue;
+					throw new ValidationException(
+						'questions[' . (int) $index . '] must be an object',
+						array( 'questions' => 'invalid' )
+					);
 				}
-				$normalizedQuestions[] = $this->mapQuestionPayload( $question );
+				$normalizedQuestions[] = AiQuestionNormalizer::normalize( $question, (int) $index );
 			}
 		}
 
@@ -146,7 +148,9 @@ final class AiDraftContentService {
 	}
 
 	/**
-	 * @param list<string> $options
+	 * @param list<string>               $options
+	 * @param mixed                      $correctAnswer Correct option text, list, or encoded list.
+	 * @param list<array<string, mixed>> $statements True/false statements ({ text, is_true }).
 	 * @return array{id: int, quiz_id: int, type: string, prompt: string, status: string, type_cpt: string}
 	 */
 	public function createQuestionDraft(
@@ -154,18 +158,33 @@ final class AiDraftContentService {
 		string $type,
 		string $prompt,
 		array $options,
-		string $correctAnswer,
-		int $userId
+		mixed $correctAnswer,
+		int $userId,
+		array $statements = array()
 	): array {
-		$prompt = trim( $prompt );
-		if ( '' === $prompt ) {
-			throw new ValidationException( 'Question prompt is required.', array( 'prompt' => 'required' ) );
-		}
 		if ( $quizId <= 0 ) {
 			throw new ValidationException( 'quiz_id is required.', array( 'quiz_id' => 'required' ) );
 		}
 
-		$type = $this->normalizeQuestionType( $type );
+		$normalized = AiQuestionNormalizer::normalize(
+			array(
+				'type'           => $type,
+				'prompt'         => $prompt,
+				'options'        => $options,
+				'correct_answer' => $correctAnswer,
+				'statements'     => $statements,
+			),
+			0
+		);
+		$prompt     = $normalized['prompt'];
+		if ( '' === $prompt ) {
+			throw new ValidationException( 'Question prompt is required.', array( 'prompt' => 'required' ) );
+		}
+
+		$type          = $normalized['type'];
+		$options       = $normalized['options'];
+		$correctAnswer = $normalized['correct_answer'];
+
 		$quiz = $this->quizzes->addQuestion(
 			$quizId,
 			new CreateQuestionDto( $type, $prompt, array_values( $options ), $correctAnswer ),
@@ -332,10 +351,14 @@ final class AiDraftContentService {
 	 */
 	private function persistQuizOnLesson( array $quizIn, ?int $lessonId, int $userId ): array {
 		$questions = array();
-		foreach ( (array) ( $quizIn['questions'] ?? array() ) as $question ) {
-			if ( is_array( $question ) ) {
-				$questions[] = $this->mapQuestionPayload( $question );
+		foreach ( (array) ( $quizIn['questions'] ?? array() ) as $index => $question ) {
+			if ( ! is_array( $question ) ) {
+				throw new ValidationException(
+					'questions[' . (int) $index . '] must be an object',
+					array( 'questions' => 'invalid' )
+				);
 			}
+			$questions[] = AiQuestionNormalizer::normalize( $question, (int) $index );
 		}
 
 		return $this->createQuizDraft(
@@ -344,48 +367,5 @@ final class AiDraftContentService {
 			$lessonId,
 			array() !== $questions ? $questions : null
 		);
-	}
-
-	/**
-	 * @param array<string, mixed> $question
-	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
-	 */
-	private function mapQuestionPayload( array $question ): array {
-		$type    = $this->normalizeQuestionType( (string) ( $question['type'] ?? QuizQuestion::TYPE_MCQ ) );
-		$prompt  = trim( (string) ( $question['prompt'] ?? $question['title'] ?? '' ) );
-		$options = array();
-		if ( isset( $question['options'] ) && is_array( $question['options'] ) ) {
-			foreach ( $question['options'] as $option ) {
-				$clean = trim( (string) $option );
-				if ( '' !== $clean ) {
-					$options[] = $clean;
-				}
-			}
-		}
-		$correct = trim( (string) ( $question['correct_answer'] ?? $question['correctAnswer'] ?? '' ) );
-
-		if ( QuizQuestion::TYPE_TRUE_FALSE === $type ) {
-			$options = array( 'True', 'False' );
-			$correct = in_array( strtolower( $correct ), array( 'true', '1', 'yes' ), true ) ? 'True' : 'False';
-		}
-
-		return array(
-			'type'           => $type,
-			'prompt'         => $prompt,
-			'options'        => $options,
-			'correct_answer' => $correct,
-		);
-	}
-
-	private function normalizeQuestionType( string $type ): string {
-		$type = strtolower( trim( $type ) );
-		if ( in_array( $type, array( 'true_false', 'truefalse', 'boolean' ), true ) ) {
-			return QuizQuestion::TYPE_TRUE_FALSE;
-		}
-		if ( in_array( $type, AiScope::allowedQuestionTypes(), true ) ) {
-			return $type;
-		}
-
-		return QuizQuestion::TYPE_MCQ;
 	}
 }

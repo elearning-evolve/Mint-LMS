@@ -122,13 +122,29 @@ final class AiAbilitiesRegistrar {
 						'items' => array(
 							'type'       => 'object',
 							'properties' => array(
-								'type'           => array( 'type' => 'string' ),
+								'type'           => array(
+									'type'        => 'string',
+									'description' => 'mcq is single-answer multiple choice and correct_answer must match one option. mcq_multi is multiple-answer and correct_answer is a list of matching options. true_false uses 1 to 6 statements with text and is_true; one statement is a classic True/False question, and statements may all be true or all be false. Statement text cannot be True or False. With no statements, the prompt is the single statement and correct_answer True or False or is_true sets it. essay has no options and no correct answer and keeps the builder defaults.',
+								),
 								'prompt'         => array( 'type' => 'string' ),
 								'options'        => array(
 									'type'  => 'array',
 									'items' => array( 'type' => 'string' ),
 								),
-								'correct_answer' => array( 'type' => 'string' ),
+								'correct_answer' => array(
+									'description' => 'For mcq this is the correct option text; for mcq_multi this is a list of correct option texts.',
+								),
+								'statements'     => array(
+									'type'        => 'array',
+									'description' => 'True/false statements as objects with text and is_true.',
+									'items'       => array(
+										'type'       => 'object',
+										'properties' => array(
+											'text'    => array( 'type' => 'string' ),
+											'is_true' => array( 'type' => 'boolean' ),
+										),
+									),
+								),
 							),
 						),
 					),
@@ -141,7 +157,7 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/create-question-draft',
 			__( 'Create Mint LMS question draft', 'mint-lms' ),
-			__( 'Creates a draft Mint LMS question on an existing quiz. Types: mcq, true_false. Never creates pages/posts.', 'mint-lms' ),
+			__( 'Creates a draft Mint LMS question on an existing quiz. Types: mcq, mcq_multi, true_false, essay. Never creates pages/posts.', 'mint-lms' ),
 			array(
 				'type'       => 'object',
 				'properties' => array(
@@ -151,7 +167,7 @@ final class AiAbilitiesRegistrar {
 					),
 					'type'           => array(
 						'type'        => 'string',
-						'description' => 'mcq or true_false',
+						'description' => 'mcq is single-answer multiple choice and correct_answer must match one option. mcq_multi is multiple-answer and correct_answer is a list of matching options. true_false uses 1 to 6 statements with text and is_true; one statement is a classic True/False question, and statements may all be true or all be false. Statement text cannot be True or False. With no statements, the prompt is the single statement and correct_answer True or False or is_true sets it. essay has no options and no correct answer and keeps the builder defaults.',
 					),
 					'prompt'         => array(
 						'type'        => 'string',
@@ -162,8 +178,18 @@ final class AiAbilitiesRegistrar {
 						'items' => array( 'type' => 'string' ),
 					),
 					'correct_answer' => array(
-						'type'        => 'string',
-						'description' => 'Exact correct option text, or True/False',
+						'description' => 'For mcq this is the correct option text; for mcq_multi this is a list of correct option texts.',
+					),
+					'statements'     => array(
+						'type'        => 'array',
+						'description' => 'True/false statements as objects with text and is_true.',
+						'items'       => array(
+							'type'       => 'object',
+							'properties' => array(
+								'text'    => array( 'type' => 'string' ),
+								'is_true' => array( 'type' => 'boolean' ),
+							),
+						),
 					),
 				),
 				'required'   => array( 'quiz_id', 'prompt' ),
@@ -184,7 +210,10 @@ final class AiAbilitiesRegistrar {
 					),
 					'course' => array( 'type' => 'object' ),
 					'lesson' => array( 'type' => 'object' ),
-					'quiz'   => array( 'type' => 'object' ),
+					'quiz'   => array(
+						'type'        => 'object',
+						'description' => 'Quiz tree. mcq is single-answer multiple choice and correct_answer must match one option. mcq_multi is multiple-answer and correct_answer is a list of matching options. true_false uses 1 to 6 statements with text and is_true; one statement is a classic True/False question, and statements may all be true or all be false. Statement text cannot be True or False. With no statements, the prompt is the single statement and correct_answer True or False or is_true sets it. essay has no options and no correct answer and keeps the builder defaults.',
+					),
 				),
 				'required'   => array( 'root' ),
 			),
@@ -433,13 +462,17 @@ final class AiAbilitiesRegistrar {
 					}
 				}
 
+				$statements = isset( $input['statements'] ) && is_array( $input['statements'] ) ? $input['statements'] : array();
+				$correct    = $input['correct_answer'] ?? '';
+
 				$result = $this->drafts->createQuestionDraft(
 					(int) ( $input['quiz_id'] ?? 0 ),
 					(string) ( $input['type'] ?? 'mcq' ),
 					(string) ( $input['prompt'] ?? '' ),
 					$options,
-					(string) ( $input['correct_answer'] ?? '' ),
-					get_current_user_id()
+					$correct,
+					get_current_user_id(),
+					$statements
 				);
 
 				if ( $result['id'] > 0 ) {

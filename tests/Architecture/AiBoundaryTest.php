@@ -41,6 +41,8 @@ final class AiBoundaryTest extends TestCase
         // WordPress direct-access guard. Same allowance as LayerBoundaryTest.
         'src/Application/Ai/AiDraftContentService.php:exit/die',
         'src/Application/Ai/AiReadContentService.php:exit/die',
+        'src/Application/Ai/TrueFalseDraft.php:exit/die',
+        'src/Application/Ai/AiQuestionNormalizer.php:exit/die',
         'src/Application/Ai/AiScope.php:exit/die',
         'src/Infrastructure/Ai/AiAbilitiesRegistrar.php:exit/die',
         'src/Infrastructure/Ai/AiStructureDraftNormalizer.php:exit/die',

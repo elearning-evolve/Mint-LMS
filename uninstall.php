@@ -218,6 +218,7 @@ function mintlms_uninstall_remove_roles_and_caps(): void {
  */
 function mintlms_uninstall_clear_cron(): void {
 	wp_clear_scheduled_hook( ContentStatusProgressSync::CRON_HOOK );
+	ContentStatusProgressSync::clearDirtyFlags();
 }
 
 /**

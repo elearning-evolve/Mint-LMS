@@ -5,6 +5,7 @@ namespace MintLMS\Infrastructure\Ai;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Ai\AiQuestionNormalizer;
 use MintLMS\Application\Ai\AiScope;
 use MintLMS\Application\Exception\ValidationException;
 
@@ -196,14 +197,14 @@ final class AiStructureDraftNormalizer {
 		$questions_in = $quiz['questions'] ?? array();
 		$questions    = array();
 		if ( is_array( $questions_in ) ) {
-			foreach ( $questions_in as $question ) {
+			foreach ( $questions_in as $index => $question ) {
 				if ( ! is_array( $question ) ) {
-					continue;
+					throw new ValidationException(
+						'questions[' . (int) $index . '] must be an object',
+						array( 'questions' => 'invalid' )
+					);
 				}
-				$normalized = $this->normalizeQuestion( $question );
-				if ( null !== $normalized ) {
-					$questions[] = $normalized;
-				}
+				$questions[] = $this->normalizeQuestion( $question, (int) $index );
 			}
 		}
 
@@ -216,45 +217,43 @@ final class AiStructureDraftNormalizer {
 
 	/**
 	 * @param array<string, mixed> $item
-	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}|null
+	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
 	 */
-	private function normalizeQuestion( array $item ): ?array {
-		$type   = sanitize_key( (string) ( $item['type'] ?? 'mcq' ) );
-		$prompt = sanitize_text_field( (string) ( $item['prompt'] ?? $item['title'] ?? '' ) );
-		if ( '' === $prompt ) {
-			return null;
-		}
+	private function normalizeQuestion( array $item, int $index ): array {
+		$item['type']   = sanitize_key( (string) ( $item['type'] ?? '' ) );
+		$item['prompt'] = sanitize_text_field( (string) ( $item['prompt'] ?? $item['title'] ?? '' ) );
 
-		if ( ! in_array( $type, AiScope::allowedQuestionTypes(), true ) ) {
-			$type = 'mcq';
-		}
-
-		$options = array();
 		if ( isset( $item['options'] ) && is_array( $item['options'] ) ) {
+			$options = array();
 			foreach ( $item['options'] as $option ) {
-				$clean = sanitize_text_field( (string) $option );
-				if ( '' !== $clean ) {
-					$options[] = $clean;
+				$options[] = sanitize_text_field( (string) $option );
+			}
+			$item['options'] = $options;
+		}
+
+		if ( isset( $item['statements'] ) && is_array( $item['statements'] ) ) {
+			$statements = array();
+			foreach ( $item['statements'] as $row ) {
+				if ( is_array( $row ) ) {
+					$row['text']  = sanitize_text_field( (string) ( $row['text'] ?? '' ) );
+					$statements[] = $row;
+				} else {
+					$statements[] = $row;
 				}
 			}
+			$item['statements'] = $statements;
 		}
 
-		$correct = sanitize_text_field( (string) ( $item['correct_answer'] ?? '' ) );
-
-		if ( 'true_false' === $type ) {
-			$options = array( 'True', 'False' );
-			$correct = in_array( strtolower( $correct ), array( 'true', '1', 'yes' ), true ) ? 'True' : 'False';
-		} elseif ( count( $options ) < 2 ) {
-			return null;
-		} elseif ( '' === $correct || ! in_array( $correct, $options, true ) ) {
-			$correct = $options[0];
+		if ( isset( $item['correct_answer'] ) && is_array( $item['correct_answer'] ) ) {
+			$answers = array();
+			foreach ( $item['correct_answer'] as $answer ) {
+				$answers[] = sanitize_text_field( (string) $answer );
+			}
+			$item['correct_answer'] = $answers;
+		} elseif ( isset( $item['correct_answer'] ) ) {
+			$item['correct_answer'] = sanitize_text_field( (string) $item['correct_answer'] );
 		}
 
-		return array(
-			'type'           => $type,
-			'prompt'         => $prompt,
-			'options'        => $options,
-			'correct_answer' => $correct,
-		);
+		return AiQuestionNormalizer::normalize( $item, (int) $index );
 	}
 }

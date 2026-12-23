@@ -19,6 +19,8 @@ final class ContentStatusProgressSync {
 
 	public const CHAIN_DELAY = 30;
 
+	public const DIRTY_OPTION_PREFIX = 'mintlms_progress_dirty_';
+
 	public function __construct(
 		private ProgressService $progressService,
 	) {
@@ -63,6 +65,7 @@ final class ContentStatusProgressSync {
 		}
 
 		if ( $this->courseHasPendingRefresh( $courseId, $total ) ) {
+			$this->markCourseDirty( $courseId );
 			return;
 		}
 
@@ -74,14 +77,73 @@ final class ContentStatusProgressSync {
 
 	public function processScheduledBatch( int $courseId, int $offset ): void {
 		$rows = $this->progressService->refreshLearnersBatch( $courseId, $offset );
-		if ( $rows < self::BATCH_SIZE ) {
+		if ( $rows >= self::BATCH_SIZE ) {
+			$next = $offset + self::BATCH_SIZE;
+			$args = array( $courseId, $next );
+			if ( ! wp_next_scheduled( self::CRON_HOOK, $args ) ) {
+				wp_schedule_single_event( time() + self::CHAIN_DELAY, self::CRON_HOOK, $args );
+			}
 			return;
 		}
 
-		$next = $offset + self::BATCH_SIZE;
-		$args = array( $courseId, $next );
+		$this->restartIfDirty( $courseId );
+	}
+
+	/**
+	 * Remove coalesced refresh flags left by status changes during a chain.
+	 */
+	public static function clearDirtyFlags(): void {
+		global $wpdb;
+
+		if ( ! $wpdb instanceof \wpdb ) {
+			return;
+		}
+
+		$like = $wpdb->esc_like( self::DIRTY_OPTION_PREFIX ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup of known option prefix.
+		$names = $wpdb->get_col(
+			$wpdb->prepare(
+				'SELECT option_name FROM %i WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s',
+				$wpdb->options,
+				$like,
+				$wpdb->esc_like( '_transient_' . self::DIRTY_OPTION_PREFIX ) . '%',
+				$wpdb->esc_like( '_transient_timeout_' . self::DIRTY_OPTION_PREFIX ) . '%'
+			)
+		);
+
+		if ( ! is_array( $names ) ) {
+			return;
+		}
+
+		foreach ( $names as $name ) {
+			$option = (string) $name;
+			if ( str_starts_with( $option, '_transient_timeout_' ) ) {
+				delete_transient( substr( $option, strlen( '_transient_timeout_' ) ) );
+				continue;
+			}
+			if ( str_starts_with( $option, '_transient_' ) ) {
+				delete_transient( substr( $option, strlen( '_transient_' ) ) );
+				continue;
+			}
+			delete_option( $option );
+		}
+	}
+
+	private function markCourseDirty( int $courseId ): void {
+		update_option( self::DIRTY_OPTION_PREFIX . $courseId, 1, false );
+	}
+
+	private function restartIfDirty( int $courseId ): void {
+		$key = self::DIRTY_OPTION_PREFIX . $courseId;
+		if ( ! get_option( $key, false ) ) {
+			return;
+		}
+
+		delete_option( $key );
+
+		$args = array( $courseId, 0 );
 		if ( ! wp_next_scheduled( self::CRON_HOOK, $args ) ) {
-			wp_schedule_single_event( time() + self::CHAIN_DELAY, self::CRON_HOOK, $args );
+			wp_schedule_single_event( time() + 1, self::CRON_HOOK, $args );
 		}
 	}
 

@@ -276,7 +276,35 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 						</div>
 					</template>
 
-					<template x-if="question.type === 'true_false'">
+					<template x-if="question.type === 'true_false' && (question.options || []).length === 1">
+						<div>
+							<p class="q-txt" x-show="classicTfStatementVisible(question)" x-text="(question.options || [])[0]"></p>
+							<div class="q-opts">
+								<button
+									type="button"
+									class="q-o"
+									:class="{ sel: isTfPicked(question.id, (question.options || [])[0], 'true') }"
+									@click="setTfAnswer(question.id, (question.options || [])[0], 'true')"
+								>
+									<span class="q-l">A</span>
+									<span class="q-txt"><?php esc_html_e( 'True', 'mint-lms' ); ?></span>
+									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+								</button>
+								<button
+									type="button"
+									class="q-o"
+									:class="{ sel: isTfPicked(question.id, (question.options || [])[0], 'false') }"
+									@click="setTfAnswer(question.id, (question.options || [])[0], 'false')"
+								>
+									<span class="q-l">B</span>
+									<span class="q-txt"><?php esc_html_e( 'False', 'mint-lms' ); ?></span>
+									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
+								</button>
+							</div>
+						</div>
+					</template>
+
+					<template x-if="question.type === 'true_false' && (question.options || []).length !== 1">
 						<div class="q-opts mint-lv-quiz__tf">
 							<template x-for="(option, oIndex) in question.options" :key="'tf-' + question.id + '-' + oIndex">
 								<div class="mint-lv-quiz__tf-row">

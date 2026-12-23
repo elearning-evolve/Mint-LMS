@@ -1043,10 +1043,14 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				return strtolower( trim( $submitted ) ) === strtolower( $raw );
 			}
 
+			if ( '' === trim( $submitted ) ) {
+				return false;
+			}
+
 			$expected = QuestionAnswerCodec::decodeMulti( $question->correctAnswer );
 			$actual   = QuestionAnswerCodec::decodeMulti( $submitted );
 
-			return $expected === $actual && array() !== $expected;
+			return $expected === $actual;
 		}
 
 		if ( QuizQuestion::TYPE_MCQ_MULTI === $question->type ) {
@@ -1143,11 +1147,16 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$optionCount = count( $options );
+		$minOptions  = QuizQuestion::TYPE_TRUE_FALSE === $type ? 1 : 2;
 
-		if ( $optionCount < 2 || $optionCount > 6 ) {
+		if ( $optionCount < $minOptions || $optionCount > 6 ) {
 			throw new ValidationException(
 				'Validation failed.',
-				array( 'options' => 'This question must have between 2 and 6 options.' )
+				array(
+					'options' => QuizQuestion::TYPE_TRUE_FALSE === $type
+						? 'This question must have between 1 and 6 options.'
+						: 'This question must have between 2 and 6 options.',
+				)
 			);
 		}
 
@@ -1163,10 +1172,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		if ( QuizQuestion::TYPE_MCQ_MULTI === $type || QuizQuestion::TYPE_TRUE_FALSE === $type ) {
 			$answers = QuestionAnswerCodec::decodeMulti( $correctAnswer );
 
-			if ( count( $answers ) < 1 ) {
+			if ( QuizQuestion::TYPE_MCQ_MULTI === $type && count( $answers ) < 1 ) {
 				throw new ValidationException(
 					'Validation failed.',
-					array( 'correct_answer' => 'Mark at least one option as True.' )
+					array( 'correct_answer' => 'Select at least one correct answer.' )
 				);
 			}
 

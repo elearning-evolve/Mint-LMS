@@ -89,7 +89,7 @@ final class AiScope {
 	 * @return list<string>
 	 */
 	public static function allowedQuestionTypes(): array {
-		return array( 'mcq', 'true_false' );
+		return array( 'mcq', 'mcq_multi', 'true_false', 'essay' );
 	}
 
 	/**

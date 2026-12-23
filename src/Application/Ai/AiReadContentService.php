@@ -9,6 +9,7 @@ use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\CourseStructureService;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Lesson\LessonService;
+use MintLMS\Application\Quiz\QuestionAnswerCodec;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Course\CourseStatus;
 
@@ -139,7 +140,62 @@ final class AiReadContentService {
 	 * @return array<string, mixed>
 	 */
 	public function getQuiz( int $quizId, int $userId ): array {
-		return $this->quizzes->get( $quizId, $userId, false )->toArray();
+		$data = $this->quizzes->get( $quizId, $userId, false )->toArray();
+		if ( ! isset( $data['questions'] ) || ! is_array( $data['questions'] ) ) {
+			return $data;
+		}
+
+		foreach ( $data['questions'] as $index => $question ) {
+			if ( ! is_array( $question ) ) {
+				continue;
+			}
+
+			$data['questions'][ $index ] = $this->questionForAi( $question );
+		}
+
+		return $data;
+	}
+
+	/**
+	 * @param array<string, mixed> $question Stored quiz question.
+	 * @return array<string, mixed>
+	 */
+	private function questionForAi( array $question ): array {
+		$type    = (string) ( $question['type'] ?? '' );
+		$out     = array(
+			'id'     => (int) ( $question['id'] ?? 0 ),
+			'type'   => $type,
+			'prompt' => (string) ( $question['prompt'] ?? '' ),
+		);
+		$options = isset( $question['options'] ) && is_array( $question['options'] )
+			? array_values( array_map( 'strval', $question['options'] ) )
+			: array();
+		$correct = isset( $question['correctAnswer'] ) ? (string) $question['correctAnswer'] : '';
+
+		if ( 'essay' === $type ) {
+			$out['settings'] = array(
+				'submitMethod' => (string) ( $question['submitMethod'] ?? 'Text Box' ),
+				'gradingMode'  => (string) ( $question['gradingMode'] ?? 'Not Graded, No Points Awarded' ),
+				'points'       => (int) ( $question['points'] ?? 1 ),
+			);
+
+			return $out;
+		}
+
+		if ( 'true_false' === $type ) {
+			$out['statements'] = TrueFalseDraft::statementsFromStored( $options, $correct );
+
+			return $out;
+		}
+
+		$out['options'] = $options;
+		if ( 'mcq_multi' === $type ) {
+			$out['correct_answer'] = QuestionAnswerCodec::decodeMulti( $correct );
+		} else {
+			$out['correct_answer'] = $correct;
+		}
+
+		return $out;
 	}
 
 	/**

@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.132  
+**Stable tag:** 1.1.133  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,14 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.133
+
+- AI-created true/false questions now use Mint's statement format and render correctly.
+- Progress refresh no longer misses a content change made while a background refresh is running.
+- AI-created true/false questions that stored options True and False should be recreated.
+- AI can create multiple-answer and essay questions; invalid answer keys now return a clear error instead of being changed silently.
+- True/false questions: one statement works as a classic True/False question, and authors can mark statements all true or all false.
 
 ### 1.1.132
 

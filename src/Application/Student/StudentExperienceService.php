@@ -1104,7 +1104,7 @@ final class StudentExperienceService {
 			$options = array();
 		} elseif ( QuizQuestion::TYPE_TRUE_FALSE === $found->type ) {
 			$trueSet = QuestionAnswerCodec::decodeMulti( (string) $found->correctAnswer );
-			$labels  = count( $found->options ) >= 2
+			$labels  = count( $found->options ) >= 1
 				? $found->options
 				: array( __( 'True', 'mint-lms' ), __( 'False', 'mint-lms' ) );
 			foreach ( $labels as $label ) {

@@ -257,6 +257,61 @@ final class QuizServiceTest extends TestCase
         $this->assertFalse($this->service->isAnswerCorrect($question, 'false'));
     }
 
+    public function test_one_statement_true_and_false_grade(): void
+    {
+        $trueQuestion = new QuizQuestion(
+            1,
+            5,
+            QuizQuestion::TYPE_TRUE_FALSE,
+            'Water boils at 100 C.',
+            ['Water boils at 100 C.'],
+            '["Water boils at 100 C."]',
+            0,
+        );
+        $falseQuestion = new QuizQuestion(
+            2,
+            5,
+            QuizQuestion::TYPE_TRUE_FALSE,
+            'Ice is a gas.',
+            ['Ice is a gas.'],
+            '[]',
+            1,
+        );
+
+        $this->assertTrue($this->service->isAnswerCorrect($trueQuestion, '["Water boils at 100 C."]'));
+        $this->assertFalse($this->service->isAnswerCorrect($trueQuestion, '[]'));
+        $this->assertTrue($this->service->isAnswerCorrect($falseQuestion, '[]'));
+        $this->assertFalse($this->service->isAnswerCorrect($falseQuestion, '["Ice is a gas."]'));
+        $this->assertFalse($this->service->isAnswerCorrect($falseQuestion, ''));
+    }
+
+    public function test_all_true_and_all_false_multi_grade(): void
+    {
+        $allTrue = new QuizQuestion(
+            3,
+            5,
+            QuizQuestion::TYPE_TRUE_FALSE,
+            'Mark each statement.',
+            ['Water boils at 100 C.', 'Ice is solid.'],
+            '["Ice is solid.","Water boils at 100 C."]',
+            0,
+        );
+        $allFalse = new QuizQuestion(
+            4,
+            5,
+            QuizQuestion::TYPE_TRUE_FALSE,
+            'Mark each statement.',
+            ['Ice is a gas.', 'Water is dry.'],
+            '[]',
+            1,
+        );
+
+        $this->assertTrue($this->service->isAnswerCorrect($allTrue, '["Water boils at 100 C.","Ice is solid."]'));
+        $this->assertFalse($this->service->isAnswerCorrect($allTrue, '["Water boils at 100 C."]'));
+        $this->assertTrue($this->service->isAnswerCorrect($allFalse, '[]'));
+        $this->assertFalse($this->service->isAnswerCorrect($allFalse, '["Ice is a gas."]'));
+    }
+
     public function test_true_false_marks_each_option(): void
     {
         $question = new QuizQuestion(
@@ -526,6 +581,62 @@ final class QuizServiceTest extends TestCase
             new \DateTimeImmutable('2026-01-01 00:00:00'),
             new \DateTimeImmutable('2026-01-01 00:00:00'),
         );
+    }
+
+    public function test_save_allows_one_true_false_statement_and_all_false(): void
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $saved = [];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('nextQuestionSortOrder')->willReturn(0);
+        $this->quizRepository->method('saveQuestion')->willReturnCallback(
+            function (QuizQuestion $question) use (&$saved): QuizQuestion {
+                $saved[] = $question;
+
+                return new QuizQuestion(
+                    count($saved),
+                    $question->quizId,
+                    $question->type,
+                    $question->prompt,
+                    $question->options,
+                    $question->correctAnswer,
+                    $question->sortOrder
+                );
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->willReturnCallback(
+            function () use (&$saved): array {
+                return $saved;
+            }
+        );
+
+        $this->service->addQuestion(
+            5,
+            new \MintLMS\Application\Quiz\Dto\CreateQuestionDto(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                'Ice is a gas.',
+                ['Ice is a gas.'],
+                '[]'
+            ),
+            2
+        );
+        $this->service->addQuestion(
+            5,
+            new \MintLMS\Application\Quiz\Dto\CreateQuestionDto(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                'Mark each statement.',
+                ['Ice is a gas.', 'Water is dry.'],
+                '[]'
+            ),
+            2
+        );
+
+        $this->assertCount(2, $saved);
+        $this->assertSame(['Ice is a gas.'], $saved[0]->options);
+        $this->assertSame('[]', $saved[0]->correctAnswer);
+        $this->assertSame('[]', $saved[1]->correctAnswer);
     }
 
     private function mcqQuestion(int $id, string $correct): QuizQuestion

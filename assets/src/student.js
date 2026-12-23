@@ -893,6 +893,12 @@ document.addEventListener('alpine:init', () => {
       return Array.isArray(selected) && selected.includes(option);
     },
 
+    classicTfStatementVisible(question) {
+      const statement = String((question?.options || [])[0] || '').trim();
+      const prompt = this.stripHtml(question?.prompt || '').trim();
+      return statement !== '' && statement !== prompt;
+    },
+
     isTfPicked(questionId, option, flag) {
       const map = this.answers[questionId];
       return !!(map && typeof map === 'object' && !Array.isArray(map) && map[option] === flag);
@@ -1171,11 +1177,53 @@ document.addEventListener('alpine:init', () => {
       }
       const given = this.asAnswerList(item.given);
       const correct = this.asAnswerList(item.correctAnswer);
-      const keysHidden = correct.length === 0;
+      // An empty true/false key means every statement is false. Only a missing key is hidden.
+      const keysHidden = item.correctAnswer == null;
       const labels = {
         true: i18n.trueLabel || 'True',
         false: i18n.falseLabel || 'False',
       };
+      if (type === 'true_false' && options.length === 1) {
+        const statement = options[0];
+        const givenTrue = given.includes(statement);
+        const correctTrue = !keysHidden && correct.includes(statement);
+        return ['true', 'false'].map((flag, index) => {
+          const selected = givenTrue === (flag === 'true');
+          let isRight = !keysHidden && correctTrue === (flag === 'true');
+          if (keysHidden && selected && item.correct === true) {
+            isRight = true;
+          }
+          return {
+            key: String.fromCharCode(65 + index),
+            label: labels[flag],
+            selected,
+            isRight,
+            isWrongPick: selected && !isRight,
+            isMissed: !selected && isRight,
+            state: selected && isRight ? 'is-right' : selected && !isRight ? 'is-wrong' : !selected && isRight ? 'is-missed' : '',
+          };
+        });
+      }
+      if (type === 'true_false') {
+        return options.map((option, index) => {
+          const selected = given.includes(option);
+          const correctTrue = correct.includes(option);
+          let isRight = !keysHidden;
+          if (keysHidden && selected && item.correct === true) {
+            isRight = true;
+          }
+          const verdict = correctTrue ? labels.true : labels.false;
+          return {
+            key: String.fromCharCode(65 + index),
+            label: keysHidden ? option : option + ' — ' + verdict,
+            selected,
+            isRight: keysHidden ? selected && item.correct === true : isRight && selected === correctTrue,
+            isWrongPick: keysHidden ? selected && item.correct !== true : selected !== correctTrue,
+            isMissed: !keysHidden && selected !== correctTrue,
+            state: '',
+          };
+        });
+      }
       return options.map((option, index) => {
         const selected = given.includes(option);
         // When answer keys are withheld, fall back to the server correct flag for the selected row.
