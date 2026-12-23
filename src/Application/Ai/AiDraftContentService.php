@@ -273,93 +273,95 @@ final class AiDraftContentService {
 			$userId
 		);
 
-		$groupsOut = array();
-		$groupsIn  = $course['lesson_groups'] ?? array();
-		if ( ! is_array( $groupsIn ) || array() === $groupsIn ) {
-			// Prompt asked for a course — ensure at least one lesson group shell for hierarchy.
-			$groupsIn = array(
-				array(
-					'title'   => 'Lesson Group 1',
-					'lessons' => array(),
-				),
-			);
-		}
-
-		foreach ( $groupsIn as $groupIn ) {
-			if ( ! is_array( $groupIn ) ) {
+		$lessonsOut = array();
+		foreach ( (array) ( $course['lessons'] ?? array() ) as $lessonIn ) {
+			if ( ! is_array( $lessonIn ) ) {
 				continue;
 			}
-			$group_title = array_key_exists( 'title', $groupIn )
-				? self::cleanTitle( (string) $groupIn['title'], 'title' )
-				: 'Lesson Group';
-			$section     = $this->sections->create(
-				$created['id'],
-				new CreateSectionDto( $group_title ),
-				$userId
-			);
+			$lessonsOut[] = $this->persistLessonOnCourse( $lessonIn, $created['id'], 0, $userId );
+		}
 
-			$lessonsOut = array();
-			foreach ( (array) ( $groupIn['lessons'] ?? array() ) as $lessonIn ) {
-				if ( ! is_array( $lessonIn ) ) {
+		$groupsOut = array();
+		$groupsIn  = $course['lesson_groups'] ?? array();
+		if ( is_array( $groupsIn ) ) {
+			foreach ( $groupsIn as $groupIndex => $groupIn ) {
+				if ( ! is_array( $groupIn ) ) {
 					continue;
 				}
-				$lesson = $this->createLessonDraft(
-					(string) ( $lessonIn['title'] ?? '' ),
-					(string) ( $lessonIn['description'] ?? '' ),
-					$userId,
+				$group_title = self::cleanTitle(
+					(string) ( $groupIn['title'] ?? '' ),
+					'course.lesson_groups[' . (int) $groupIndex . '].title'
+				);
+				$section     = $this->sections->create(
 					$created['id'],
-					$section->id
+					new CreateSectionDto( $group_title ),
+					$userId
 				);
 
-				$quizzesOut = array();
-				foreach ( (array) ( $lessonIn['quizzes'] ?? array() ) as $quizIn ) {
-					if ( ! is_array( $quizIn ) ) {
+				$groupLessons = array();
+				foreach ( (array) ( $groupIn['lessons'] ?? array() ) as $lessonIn ) {
+					if ( ! is_array( $lessonIn ) ) {
 						continue;
 					}
-					$quizzesOut[] = $this->persistQuizOnLesson( $quizIn, $lesson['id'], $userId );
+					$groupLessons[] = $this->persistLessonOnCourse( $lessonIn, $created['id'], $section->id, $userId );
 				}
 
-				$lessonsOut[] = array_merge( $lesson, array( 'quizzes' => $quizzesOut ) );
+				$groupsOut[] = array(
+					'id'      => $section->id,
+					'title'   => $section->title,
+					'lessons' => $groupLessons,
+				);
 			}
-
-			$groupsOut[] = array(
-				'id'      => $section->id,
-				'title'   => $section->title,
-				'lessons' => $lessonsOut,
-			);
 		}
 
 		return array(
 			'root'          => 'course',
 			'course'        => $created,
+			'lessons'       => $lessonsOut,
 			'lesson_groups' => $groupsOut,
 		);
 	}
 
 	/**
-	 * Trim, collapse inner spaces, and strip HTML from an AI title.
-	 * Empty titles after cleaning are rejected.
+	 * @param array<string, mixed> $lessonIn
+	 * @return array<string, mixed>
+	 */
+	private function persistLessonOnCourse( array $lessonIn, int $courseId, int $sectionId, int $userId ): array {
+		$lesson     = $this->createLessonDraft(
+			(string) ( $lessonIn['title'] ?? '' ),
+			(string) ( $lessonIn['description'] ?? '' ),
+			$userId,
+			$courseId,
+			$sectionId
+		);
+		$quizzesOut = array();
+		foreach ( (array) ( $lessonIn['quizzes'] ?? array() ) as $quizIn ) {
+			if ( ! is_array( $quizIn ) ) {
+				continue;
+			}
+			$quizzesOut[] = $this->persistQuizOnLesson( $quizIn, $lesson['id'], $userId );
+		}
+
+		return array_merge( $lesson, array( 'quizzes' => $quizzesOut ) );
+	}
+
+	/**
+	 * Drop script/style contents, strip tags, collapse spaces, and trim.
+	 * Empty titles after cleaning are rejected. Drops script and style contents the same way WordPress tag stripping does.
 	 */
 	public static function cleanTitle( string $title, string $field = 'title' ): string {
-		$title     = strip_tags( $title );
-		$collapsed = preg_replace( '/\s+/u', ' ', $title );
-		$title     = trim( is_string( $collapsed ) ? $collapsed : '' );
+		$without_blocks = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $title );
+		$title          = strip_tags( is_string( $without_blocks ) ? $without_blocks : '' );
+		$collapsed      = preg_replace( '/\s+/u', ' ', $title );
+		$title          = trim( is_string( $collapsed ) ? $collapsed : '' );
 
 		if ( '' === $title ) {
-			if ( 'course.title' === $field ) {
-				throw new ValidationException( 'course.title is required.', array( 'title' => 'required' ) );
-			}
-			if ( 'lesson.title' === $field ) {
-				throw new ValidationException( 'lesson.title is required.', array( 'title' => 'required' ) );
-			}
-			if ( 'quiz.title' === $field ) {
-				throw new ValidationException( 'quiz.title is required.', array( 'title' => 'required' ) );
-			}
-			if ( 'lesson_groups.title' === $field ) {
-				throw new ValidationException( 'lesson_groups.title is required.', array( 'title' => 'required' ) );
-			}
-
-			throw new ValidationException( 'title is required.', array( 'title' => 'required' ) );
+			$path = preg_replace( '/[^a-z0-9_.\[\]]/', '', $field );
+			$path = is_string( $path ) && '' !== $path ? $path : 'title';
+			throw new ValidationException(
+				filter_var( $path, FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' is required.',
+				array( 'title' => 'required' )
+			);
 		}
 
 		return $title;

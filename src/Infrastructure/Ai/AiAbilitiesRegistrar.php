@@ -200,7 +200,7 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/create-structure-drafts',
 			__( 'Create Mint LMS structure as drafts', 'mint-lms' ),
-			__( 'Creates a full Mint LMS hierarchy as drafts from structured JSON (root: course, lesson, or quiz). Use when the user prompt describes an entire course tree or standalone lesson/quiz with nested items. Only mint-course, mint-lesson, mint-quiz, mint-question. Never creates WordPress pages, posts, or other plugin content.', 'mint-lms' ),
+			__( 'Creates a full Mint LMS hierarchy as drafts from structured JSON (root: course, lesson, or quiz). Lessons can sit directly in a course. Lesson groups are optional and only for when the user asks for groups. Use when the user prompt describes an entire course tree or standalone lesson/quiz with nested items. Only mint-course, mint-lesson, mint-quiz, mint-question. Never creates WordPress pages, posts, or other plugin content.', 'mint-lms' ),
 			array(
 				'type'       => 'object',
 				'properties' => array(
@@ -208,12 +208,9 @@ final class AiAbilitiesRegistrar {
 						'type'        => 'string',
 						'description' => 'course, lesson, or quiz',
 					),
-					'course' => array( 'type' => 'object' ),
-					'lesson' => array( 'type' => 'object' ),
-					'quiz'   => array(
-						'type'        => 'object',
-						'description' => 'Quiz tree. mcq is single-answer multiple choice and correct_answer must match one option. mcq_multi is multiple-answer and correct_answer is a list of matching options. true_false uses 1 to 6 statements with text and is_true; one statement is a classic True/False question, and statements may all be true or all be false. Statement text cannot be True or False. With no statements, the prompt is the single statement and correct_answer True or False or is_true sets it. essay has no options and no correct answer and keeps the builder defaults.',
-					),
+					'course' => $this->structureCourseSchema(),
+					'lesson' => $this->structureLessonSchema(),
+					'quiz'   => $this->structureQuizSchema(),
 				),
 				'required'   => array( 'root' ),
 			),
@@ -482,6 +479,144 @@ final class AiAbilitiesRegistrar {
 
 				return $result;
 			}
+		);
+	}
+
+	/**
+	 * Nested schema for a course structure draft.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function structureCourseSchema(): array {
+		return array(
+			'type'        => 'object',
+			'description' => 'A Mint LMS course. Put lessons in lessons when they belong directly to the course. Lesson groups are optional. Include lesson_groups only when the user asks for groups. If both are present, ungrouped lessons come first, then groups, keeping input order.',
+			'properties'  => array(
+				'title'         => array(
+					'type'        => 'string',
+					'description' => 'Course title',
+				),
+				'description'   => array(
+					'type'        => 'string',
+					'description' => 'Course description',
+				),
+				'lessons'       => array(
+					'type'        => 'array',
+					'description' => 'Lessons that sit directly in the course with no lesson group.',
+					'items'       => $this->structureLessonSchema(),
+				),
+				'lesson_groups' => array(
+					'type'        => 'array',
+					'description' => 'Optional. Include lesson groups only when the user asks for groups.',
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'title'   => array(
+								'type'        => 'string',
+								'description' => 'Lesson group title. Required when a group is included.',
+							),
+							'lessons' => array(
+								'type'        => 'array',
+								'description' => 'Lessons inside this group.',
+								'items'       => $this->structureLessonSchema(),
+							),
+						),
+					),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Nested schema for a lesson structure draft.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function structureLessonSchema(): array {
+		return array(
+			'type'        => 'object',
+			'description' => 'A Mint LMS lesson. Quizzes are optional.',
+			'properties'  => array(
+				'title'       => array(
+					'type'        => 'string',
+					'description' => 'Lesson title',
+				),
+				'description' => array(
+					'type'        => 'string',
+					'description' => 'Lesson description',
+				),
+				'quizzes'     => array(
+					'type'        => 'array',
+					'description' => 'Quizzes on this lesson.',
+					'items'       => $this->structureQuizSchema(),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Nested schema for a quiz structure draft, including documented question fields.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function structureQuizSchema(): array {
+		return array(
+			'type'        => 'object',
+			'description' => 'A Mint LMS quiz. mcq is single-answer multiple choice and correct_answer must match one option. mcq_multi is multiple-answer and correct_answer is a list of matching options. true_false uses 1 to 6 statements with text and is_true; one statement is a classic True/False question, and statements may all be true or all be false. Statement text cannot be True or False. With no statements, the prompt is the single statement and correct_answer True or False or is_true sets it. essay has no options and no correct answer and keeps the builder defaults.',
+			'properties'  => array(
+				'title'       => array(
+					'type'        => 'string',
+					'description' => 'Quiz title',
+				),
+				'description' => array(
+					'type'        => 'string',
+					'description' => 'Quiz description',
+				),
+				'questions'   => array(
+					'type'        => 'array',
+					'description' => 'Quiz questions.',
+					'items'       => $this->structureQuestionSchema(),
+				),
+			),
+		);
+	}
+
+	/**
+	 * Nested schema for one quiz question.
+	 *
+	 * @return array<string, mixed>
+	 */
+	private function structureQuestionSchema(): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'type'           => array(
+					'type'        => 'string',
+					'description' => 'mcq, mcq_multi, true_false, or essay.',
+				),
+				'prompt'         => array(
+					'type'        => 'string',
+					'description' => 'Question text',
+				),
+				'options'        => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'string' ),
+				),
+				'correct_answer' => array(
+					'description' => 'For mcq this is the correct option text; for mcq_multi this is a list of correct option texts.',
+				),
+				'statements'     => array(
+					'type'        => 'array',
+					'description' => 'True/false statements as objects with text and is_true.',
+					'items'       => array(
+						'type'       => 'object',
+						'properties' => array(
+							'text'    => array( 'type' => 'string' ),
+							'is_true' => array( 'type' => 'boolean' ),
+						),
+					),
+				),
+			),
 		);
 	}
 

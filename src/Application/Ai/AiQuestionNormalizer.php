@@ -19,8 +19,8 @@ final class AiQuestionNormalizer {
 	 * @param array<string, mixed> $question AI question payload.
 	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
 	 */
-	public static function normalize( array $question, int $questionIndex, bool $standalone = false ): array {
-		$type   = self::normalizeType( $question, $questionIndex, $standalone );
+	public static function normalize( array $question, int $questionIndex, bool $standalone = false, string $questionPath = '' ): array {
+		$type   = self::normalizeType( $question, $questionIndex, $standalone, $questionPath );
 		$prompt = trim( (string) ( $question['prompt'] ?? $question['title'] ?? '' ) );
 
 		if ( QuizQuestion::TYPE_ESSAY === $type ) {
@@ -33,28 +33,28 @@ final class AiQuestionNormalizer {
 		}
 
 		if ( QuizQuestion::TYPE_TRUE_FALSE === $type ) {
-			return self::normalizeTrueFalse( $question, $prompt, $type, $questionIndex, $standalone );
+			return self::normalizeTrueFalse( $question, $prompt, $type, $questionIndex, $standalone, $questionPath );
 		}
 
-		$options = self::normalizeOptions( $question, $questionIndex, $standalone );
+		$options = self::normalizeOptions( $question, $questionIndex, $standalone, $questionPath );
 		if ( count( $options ) < 2 ) {
 			throw new ValidationException(
-				( $standalone ? 'options' : 'questions[' . (int) $questionIndex . '].options' ) . ' must have at least 2 options',
+				filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'options' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' must have at least 2 options',
 				array( 'options' => 'min' )
 			);
 		}
 		if ( count( $options ) > 6 ) {
 			throw new ValidationException(
-				( $standalone ? 'options' : 'questions[' . (int) $questionIndex . '].options' ) . ' must have at most 6 options',
+				filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'options' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' must have at most 6 options',
 				array( 'options' => 'max' )
 			);
 		}
 
 		if ( QuizQuestion::TYPE_MCQ_MULTI === $type ) {
-			$matched = self::matchAnswers( self::answerList( $question ), $options, $questionIndex, $standalone );
+			$matched = self::matchAnswers( self::answerList( $question ), $options, $questionIndex, $standalone, $questionPath );
 			if ( array() === $matched ) {
 				throw new ValidationException(
-					( $standalone ? 'correct_answer' : 'questions[' . (int) $questionIndex . '].correct_answer' ) . ' must include at least one option',
+					filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'correct_answer' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' must include at least one option',
 					array( 'correct_answer' => 'required' )
 				);
 			}
@@ -75,7 +75,7 @@ final class AiQuestionNormalizer {
 		$matched = self::matchOption( is_scalar( $raw ) ? (string) $raw : '', $options );
 		if ( null === $matched ) {
 			throw new ValidationException(
-				( $standalone ? 'correct_answer' : 'questions[' . (int) $questionIndex . '].correct_answer' ) . ' does not match any option',
+				filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'correct_answer' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' does not match any option',
 				array( 'correct_answer' => 'mismatch' )
 			);
 		}
@@ -91,7 +91,7 @@ final class AiQuestionNormalizer {
 	/**
 	 * @param array<string, mixed> $question AI question payload.
 	 */
-	private static function normalizeType( array $question, int $questionIndex, bool $standalone ): string {
+	private static function normalizeType( array $question, int $questionIndex, bool $standalone, string $questionPath ): string {
 		$raw = strtolower( trim( (string) ( $question['type'] ?? '' ) ) );
 		if ( '' === $raw ) {
 			return QuizQuestion::TYPE_MCQ;
@@ -102,7 +102,7 @@ final class AiQuestionNormalizer {
 		}
 
 		throw new ValidationException(
-			( $standalone ? 'type' : 'questions[' . (int) $questionIndex . '].type' ) . ' must be one of: mcq, mcq_multi, true_false, essay',
+			filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'type' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' must be one of: mcq, mcq_multi, true_false, essay',
 			array( 'type' => 'invalid' )
 		);
 	}
@@ -111,13 +111,13 @@ final class AiQuestionNormalizer {
 	 * @param array<string, mixed> $question AI question payload.
 	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
 	 */
-	private static function normalizeTrueFalse( array $question, string $prompt, string $type, int $questionIndex, bool $standalone ): array {
-		$shaped = TrueFalseDraft::shape( $question, $prompt, $questionIndex, $standalone );
+	private static function normalizeTrueFalse( array $question, string $prompt, string $type, int $questionIndex, bool $standalone, string $questionPath ): array {
+		$shaped = TrueFalseDraft::shape( $question, $prompt, $questionIndex, $standalone, $questionPath );
 		$count  = count( $shaped['options'] );
 
 		if ( $count < 1 || $count > 6 ) {
 			throw new ValidationException(
-				( $standalone ? 'statements' : 'questions[' . (int) $questionIndex . '].statements' ) . ' must contain 1 to 6 statements',
+				filter_var( self::fieldPath( $questionIndex, $standalone, $questionPath, 'statements' ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' must contain 1 to 6 statements',
 				array( 'statements' => 'invalid' )
 			);
 		}
@@ -134,7 +134,7 @@ final class AiQuestionNormalizer {
 	 * @param array<string, mixed> $question AI question payload.
 	 * @return list<string>
 	 */
-	private static function normalizeOptions( array $question, int $questionIndex, bool $standalone ): array {
+	private static function normalizeOptions( array $question, int $questionIndex, bool $standalone, string $questionPath ): array {
 		$options = array();
 		if ( ! isset( $question['options'] ) || ! is_array( $question['options'] ) ) {
 			return $options;
@@ -144,7 +144,7 @@ final class AiQuestionNormalizer {
 			$clean = trim( (string) $option );
 			if ( '' === $clean ) {
 				throw new ValidationException(
-					( $standalone ? 'options[' . (int) $index . ']' : 'questions[' . (int) $questionIndex . '].options[' . (int) $index . ']' ) . ' cannot be empty',
+					filter_var( self::indexedPath( $questionIndex, $standalone, $questionPath, 'options', (int) $index ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' cannot be empty',
 					array( 'options' => 'empty' )
 				);
 			}
@@ -184,13 +184,13 @@ final class AiQuestionNormalizer {
 	 * @param list<string> $options Stored option texts.
 	 * @return list<string>
 	 */
-	private static function matchAnswers( array $answers, array $options, int $questionIndex, bool $standalone ): array {
+	private static function matchAnswers( array $answers, array $options, int $questionIndex, bool $standalone, string $questionPath ): array {
 		$matched = array();
 		foreach ( $answers as $index => $answer ) {
 			$option = self::matchOption( $answer, $options );
 			if ( null === $option ) {
 				throw new ValidationException(
-					( $standalone ? 'correct_answer[' . (int) $index . ']' : 'questions[' . (int) $questionIndex . '].correct_answer[' . (int) $index . ']' ) . ' does not match any option',
+					filter_var( self::indexedPath( $questionIndex, $standalone, $questionPath, 'correct_answer', (int) $index ), FILTER_SANITIZE_FULL_SPECIAL_CHARS ) . ' does not match any option',
 					array( 'correct_answer' => 'mismatch' )
 				);
 			}
@@ -216,5 +216,29 @@ final class AiQuestionNormalizer {
 		}
 
 		return null;
+	}
+
+	private static function fieldPath( int $questionIndex, bool $standalone, string $questionPath, string $field ): string {
+		if ( $standalone ) {
+			return $field;
+		}
+
+		return self::questionPrefix( $questionIndex, $questionPath ) . '.' . $field;
+	}
+
+	private static function indexedPath( int $questionIndex, bool $standalone, string $questionPath, string $field, int $index ): string {
+		if ( $standalone ) {
+			return $field . '[' . $index . ']';
+		}
+
+		return self::questionPrefix( $questionIndex, $questionPath ) . '.' . $field . '[' . $index . ']';
+	}
+
+	private static function questionPrefix( int $questionIndex, string $questionPath ): string {
+		if ( '' !== $questionPath ) {
+			return $questionPath;
+		}
+
+		return 'questions[' . $questionIndex . ']';
 	}
 }

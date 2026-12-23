@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.137
+Stable tag: 1.1.138
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.138 =
+* AI course drafts can add lessons without a lesson group; groups are created only when asked.
+* AI structure schema describes courses, lessons, groups, quizzes and questions.
+* AI errors show the exact item path.
+* AI titles drop script and style content.
 
 = 1.1.137 =
 * Publish dialog radio buttons use the Mint accent colour.

@@ -41,9 +41,9 @@ final class AiStructureDraftNormalizer {
 		if ( AiScope::ROOT_COURSE === $root ) {
 			$out['course'] = $this->normalizeCourse( is_array( $raw['course'] ?? null ) ? $raw['course'] : array() );
 		} elseif ( AiScope::ROOT_LESSON === $root ) {
-			$out['lesson'] = $this->normalizeLesson( is_array( $raw['lesson'] ?? null ) ? $raw['lesson'] : array() );
+			$out['lesson'] = $this->normalizeLesson( is_array( $raw['lesson'] ?? null ) ? $raw['lesson'] : array(), 'lesson' );
 		} else {
-			$out['quiz'] = $this->normalizeQuiz( is_array( $raw['quiz'] ?? null ) ? $raw['quiz'] : array() );
+			$out['quiz'] = $this->normalizeQuiz( is_array( $raw['quiz'] ?? null ) ? $raw['quiz'] : array(), 'quiz' );
 		}
 
 		return $out;
@@ -103,25 +103,38 @@ final class AiStructureDraftNormalizer {
 
 	/**
 	 * @param array<string, mixed> $course
-	 * @return array{title: string, description: string, lesson_groups: list<array<string, mixed>>}
+	 * @return array{title: string, description: string, lessons: list<array<string, mixed>>, lesson_groups: list<array<string, mixed>>}
 	 */
 	private function normalizeCourse( array $course ): array {
 		$title = AiDraftContentService::cleanTitle( (string) ( $course['title'] ?? '' ), 'course.title' );
 
-		$groups_in = $course['lesson_groups'] ?? $course['sections'] ?? array();
-		$groups    = array();
+		$lessons    = array();
+		$lessons_in = $course['lessons'] ?? array();
+		if ( is_array( $lessons_in ) ) {
+			foreach ( $lessons_in as $index => $lesson ) {
+				if ( ! is_array( $lesson ) ) {
+					continue;
+				}
+				$lessons[] = $this->normalizeLesson( $lesson, 'course.lessons[' . (int) $index . ']' );
+			}
+		}
+
+		$groups_key = array_key_exists( 'lesson_groups', $course ) ? 'lesson_groups' : 'sections';
+		$groups_in  = $course[ $groups_key ] ?? array();
+		$groups     = array();
 		if ( is_array( $groups_in ) ) {
-			foreach ( $groups_in as $group ) {
+			foreach ( $groups_in as $index => $group ) {
 				if ( ! is_array( $group ) ) {
 					continue;
 				}
-				$groups[] = $this->normalizeLessonGroup( $group );
+				$groups[] = $this->normalizeLessonGroup( $group, 'course.' . $groups_key . '[' . (int) $index . ']' );
 			}
 		}
 
 		return array(
 			'title'         => $title,
 			'description'   => sanitize_textarea_field( (string) ( $course['description'] ?? '' ) ),
+			'lessons'       => $lessons,
 			'lesson_groups' => $groups,
 		);
 	}
@@ -130,18 +143,16 @@ final class AiStructureDraftNormalizer {
 	 * @param array<string, mixed> $group
 	 * @return array{title: string, lessons: list<array<string, mixed>>}
 	 */
-	private function normalizeLessonGroup( array $group ): array {
-		$title      = array_key_exists( 'title', $group )
-			? AiDraftContentService::cleanTitle( (string) $group['title'], 'lesson_groups.title' )
-			: __( 'Lesson Group', 'mint-lms' );
+	private function normalizeLessonGroup( array $group, string $path ): array {
+		$title      = AiDraftContentService::cleanTitle( (string) ( $group['title'] ?? '' ), $path . '.title' );
 		$lessons_in = $group['lessons'] ?? array();
 		$lessons    = array();
 		if ( is_array( $lessons_in ) ) {
-			foreach ( $lessons_in as $lesson ) {
+			foreach ( $lessons_in as $index => $lesson ) {
 				if ( ! is_array( $lesson ) ) {
 					continue;
 				}
-				$lessons[] = $this->normalizeLesson( $lesson );
+				$lessons[] = $this->normalizeLesson( $lesson, $path . '.lessons[' . (int) $index . ']' );
 			}
 		}
 
@@ -155,17 +166,17 @@ final class AiStructureDraftNormalizer {
 	 * @param array<string, mixed> $lesson
 	 * @return array{title: string, description: string, quizzes: list<array<string, mixed>>}
 	 */
-	private function normalizeLesson( array $lesson ): array {
-		$title = AiDraftContentService::cleanTitle( (string) ( $lesson['title'] ?? '' ), 'lesson.title' );
+	private function normalizeLesson( array $lesson, string $path ): array {
+		$title = AiDraftContentService::cleanTitle( (string) ( $lesson['title'] ?? '' ), $path . '.title' );
 
 		$quizzes_in = $lesson['quizzes'] ?? array();
 		$quizzes    = array();
 		if ( is_array( $quizzes_in ) ) {
-			foreach ( $quizzes_in as $quiz ) {
+			foreach ( $quizzes_in as $index => $quiz ) {
 				if ( ! is_array( $quiz ) ) {
 					continue;
 				}
-				$quizzes[] = $this->normalizeQuiz( $quiz );
+				$quizzes[] = $this->normalizeQuiz( $quiz, $path . '.quizzes[' . (int) $index . ']' );
 			}
 		}
 
@@ -180,20 +191,21 @@ final class AiStructureDraftNormalizer {
 	 * @param array<string, mixed> $quiz
 	 * @return array{title: string, description: string, questions: list<array<string, mixed>>}
 	 */
-	private function normalizeQuiz( array $quiz ): array {
-		$title = AiDraftContentService::cleanTitle( (string) ( $quiz['title'] ?? '' ), 'quiz.title' );
+	private function normalizeQuiz( array $quiz, string $path ): array {
+		$title = AiDraftContentService::cleanTitle( (string) ( $quiz['title'] ?? '' ), $path . '.title' );
 
 		$questions_in = $quiz['questions'] ?? array();
 		$questions    = array();
 		if ( is_array( $questions_in ) ) {
 			foreach ( $questions_in as $index => $question ) {
+				$question_path = $path . '.questions[' . (int) $index . ']';
 				if ( ! is_array( $question ) ) {
 					throw new ValidationException(
-						'questions[' . (int) $index . '] must be an object',
+						esc_html( $question_path ) . ' must be an object',
 						array( 'questions' => 'invalid' )
 					);
 				}
-				$questions[] = $this->normalizeQuestion( $question, (int) $index );
+				$questions[] = $this->normalizeQuestion( $question, (int) $index, $question_path );
 			}
 		}
 
@@ -208,7 +220,7 @@ final class AiStructureDraftNormalizer {
 	 * @param array<string, mixed> $item
 	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
 	 */
-	private function normalizeQuestion( array $item, int $index ): array {
+	private function normalizeQuestion( array $item, int $index, string $path ): array {
 		$item['type']   = sanitize_key( (string) ( $item['type'] ?? '' ) );
 		$item['prompt'] = sanitize_text_field( (string) ( $item['prompt'] ?? $item['title'] ?? '' ) );
 
@@ -243,7 +255,7 @@ final class AiStructureDraftNormalizer {
 			$item['correct_answer'] = sanitize_text_field( (string) $item['correct_answer'] );
 		}
 
-		return AiQuestionNormalizer::normalize( $item, (int) $index );
+		return AiQuestionNormalizer::normalize( $item, $index, false, $path );
 	}
 
 	/**
@@ -251,7 +263,17 @@ final class AiStructureDraftNormalizer {
 	 * @param list<string>         $warnings
 	 */
 	private function collectCourseWarnings( array $course, string $path, array &$warnings ): void {
-		$this->collectUnknownKeys( $course, $path, array( 'title', 'description', 'lesson_groups', 'sections' ), $warnings );
+		$this->collectUnknownKeys( $course, $path, array( 'title', 'description', 'lessons', 'lesson_groups', 'sections' ), $warnings );
+
+		$lessons_in = $course['lessons'] ?? array();
+		if ( is_array( $lessons_in ) ) {
+			foreach ( $lessons_in as $lesson_index => $lesson ) {
+				if ( ! is_array( $lesson ) ) {
+					continue;
+				}
+				$this->collectLessonWarnings( $lesson, $path . '.lessons[' . (int) $lesson_index . ']', $warnings );
+			}
+		}
 
 		$groups_key = array_key_exists( 'lesson_groups', $course ) ? 'lesson_groups' : 'sections';
 		$groups_in  = $course[ $groups_key ] ?? array();

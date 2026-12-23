@@ -95,8 +95,10 @@ final class AiCreateDraftCleaningTest extends TestCase
         $this->stubAbilityGlobals();
         $savedCourses = array();
         $savedLessons = array();
+        $savedQuizzes = array();
+        $savedSections = array();
         $registrar = new AiAbilitiesRegistrar(
-            $this->draftService($savedCourses, $savedLessons),
+            $this->draftService($savedCourses, $savedLessons, $savedQuizzes, $savedSections),
             new AiStructureDraftNormalizer(),
             $this->readService()
         );
@@ -114,6 +116,8 @@ final class AiCreateDraftCleaningTest extends TestCase
         $this->assertSame(array(), $result['warnings']);
         $this->assertSame('draft', $result['status']);
         $this->assertSame(CourseStatus::Draft, $savedCourses[0]->status);
+        $this->assertSame(array(), $savedSections);
+        $this->assertSame(array(), $result['lesson_groups']);
     }
 
     public function test_ai_titles_are_cleaned_and_slugs_come_from_the_cleaned_title(): void
@@ -210,12 +214,279 @@ final class AiCreateDraftCleaningTest extends TestCase
         }
     }
 
+    public function test_script_and_style_content_is_removed_from_titles(): void
+    {
+        $this->assertSame('Lesson One', AiDraftContentService::cleanTitle('<script>alert(1)</script>Lesson One'));
+        $this->assertSame('Lesson One', AiDraftContentService::cleanTitle('<style>.x{color:red}</style>Lesson One'));
+
+        $savedCourses = array();
+        $savedLessons = array();
+        $service = $this->draftService($savedCourses, $savedLessons);
+        $normalized = ( new AiStructureDraftNormalizer() )->normalize(
+            array(
+                'root'   => 'course',
+                'course' => array(
+                    'title'   => 'Safety Course',
+                    'lessons' => array(
+                        array( 'title' => '<script>alert(1)</script>Lesson One' ),
+                    ),
+                ),
+            )
+        );
+        $created = $service->createFromStructure($normalized, 2);
+
+        $this->assertSame('Lesson One', $normalized['course']['lessons'][0]['title']);
+        $this->assertSame('Lesson One', $created['lessons'][0]['title']);
+        $this->assertSame('Lesson One', $savedLessons[0]->title);
+    }
+
+    public function test_course_lessons_create_ungrouped_lessons_and_no_group(): void
+    {
+        $this->stubAbilityGlobals();
+        $savedCourses = array();
+        $savedLessons = array();
+        $savedQuizzes = array();
+        $savedSections = array();
+        $registrar = new AiAbilitiesRegistrar(
+            $this->draftService($savedCourses, $savedLessons, $savedQuizzes, $savedSections),
+            new AiStructureDraftNormalizer(),
+            $this->readService()
+        );
+
+        $result = $registrar->executeCreateStructure(
+            array(
+                'root'   => 'course',
+                'course' => array(
+                    'title'   => 'Ungrouped Course',
+                    'lessons' => array(
+                        array( 'title' => 'Lesson One' ),
+                        array( 'title' => 'Lesson Two' ),
+                    ),
+                ),
+            )
+        );
+
+        $this->assertIsArray($result);
+        $this->assertSame(array(), $result['warnings']);
+        $this->assertCount(2, $savedLessons);
+        $this->assertSame('Lesson One', $savedLessons[0]->title);
+        $this->assertSame('Lesson Two', $savedLessons[1]->title);
+        $this->assertSame(0, $savedLessons[0]->sectionId);
+        $this->assertSame(0, $savedLessons[1]->sectionId);
+        $this->assertSame(array(), $savedSections);
+        $this->assertSame(array(), $result['lesson_groups']);
+        $this->assertCount(2, $result['lessons']);
+    }
+
+    public function test_lesson_groups_still_create_grouped_lessons(): void
+    {
+        $savedCourses = array();
+        $savedLessons = array();
+        $savedQuizzes = array();
+        $savedSections = array();
+        $service = $this->draftService($savedCourses, $savedLessons, $savedQuizzes, $savedSections);
+        $normalized = ( new AiStructureDraftNormalizer() )->normalize(
+            array(
+                'root'   => 'course',
+                'course' => array(
+                    'title'         => 'Grouped Course',
+                    'lesson_groups' => array(
+                        array(
+                            'title'   => 'Group One',
+                            'lessons' => array(
+                                array( 'title' => 'Grouped Lesson' ),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        );
+        $created = $service->createFromStructure($normalized, 2);
+
+        $this->assertCount(1, $savedSections);
+        $this->assertSame('Group One', $savedSections[0]->title);
+        $this->assertCount(1, $savedLessons);
+        $this->assertSame('Grouped Lesson', $savedLessons[0]->title);
+        $this->assertSame($savedSections[0]->id, $savedLessons[0]->sectionId);
+        $this->assertSame(array(), $created['lessons']);
+        $this->assertCount(1, $created['lesson_groups']);
+    }
+
+    public function test_ungrouped_lessons_and_groups_keep_input_order(): void
+    {
+        $savedCourses = array();
+        $savedLessons = array();
+        $savedQuizzes = array();
+        $savedSections = array();
+        $service = $this->draftService($savedCourses, $savedLessons, $savedQuizzes, $savedSections);
+        $normalized = ( new AiStructureDraftNormalizer() )->normalize(
+            array(
+                'root'   => 'course',
+                'course' => array(
+                    'title'         => 'Mixed Course',
+                    'lessons'       => array(
+                        array( 'title' => 'First Ungrouped' ),
+                        array( 'title' => 'Second Ungrouped' ),
+                    ),
+                    'lesson_groups' => array(
+                        array(
+                            'title'   => 'Later Group',
+                            'lessons' => array(
+                                array( 'title' => 'Grouped Third' ),
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        );
+        $created = $service->createFromStructure($normalized, 2);
+
+        $this->assertSame(
+            array( 'First Ungrouped', 'Second Ungrouped', 'Grouped Third' ),
+            array_map(
+                static function ($lesson) {
+                    return $lesson->title;
+                },
+                $savedLessons
+            )
+        );
+        $this->assertSame(0, $savedLessons[0]->sectionId);
+        $this->assertSame(0, $savedLessons[1]->sectionId);
+        $this->assertSame($savedSections[0]->id, $savedLessons[2]->sectionId);
+        $this->assertSame('First Ungrouped', $created['lessons'][0]['title']);
+        $this->assertSame('Grouped Third', $created['lesson_groups'][0]['lessons'][0]['title']);
+    }
+
+    public function test_course_without_lessons_creates_only_the_course(): void
+    {
+        $savedCourses = array();
+        $savedLessons = array();
+        $savedQuizzes = array();
+        $savedSections = array();
+        $service = $this->draftService($savedCourses, $savedLessons, $savedQuizzes, $savedSections);
+        $normalized = ( new AiStructureDraftNormalizer() )->normalize(
+            array(
+                'root'   => 'course',
+                'course' => array(
+                    'title' => 'Course Only',
+                ),
+            )
+        );
+        $created = $service->createFromStructure($normalized, 2);
+
+        $this->assertCount(1, $savedCourses);
+        $this->assertSame(array(), $savedLessons);
+        $this->assertSame(array(), $savedSections);
+        $this->assertSame(array(), $created['lessons']);
+        $this->assertSame(array(), $created['lesson_groups']);
+    }
+
+    public function test_untitled_group_gives_an_indexed_error(): void
+    {
+        try {
+            ( new AiStructureDraftNormalizer() )->normalize(
+                array(
+                    'root'   => 'course',
+                    'course' => array(
+                        'title'         => 'Needs Group Title',
+                        'lesson_groups' => array(
+                            array(
+                                'lessons' => array(
+                                    array( 'title' => 'Lesson One' ),
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+            );
+            $this->fail('Expected untitled group to fail.');
+        } catch (ValidationException $e) {
+            $this->assertSame('course.lesson_groups[0].title is required.', $e->getMessage());
+        }
+    }
+
+    public function test_nested_validation_errors_use_indexed_paths(): void
+    {
+        try {
+            ( new AiStructureDraftNormalizer() )->normalize(
+                array(
+                    'root'   => 'course',
+                    'course' => array(
+                        'title'   => 'Path Course',
+                        'lessons' => array(
+                            array( 'title' => 'One' ),
+                            array( 'title' => 'Two' ),
+                            array( 'title' => '<b></b>' ),
+                        ),
+                    ),
+                )
+            );
+            $this->fail('Expected missing nested lesson title to fail.');
+        } catch (ValidationException $e) {
+            $this->assertSame('course.lessons[2].title is required.', $e->getMessage());
+        }
+
+        try {
+            ( new AiStructureDraftNormalizer() )->normalize(
+                array(
+                    'root'   => 'course',
+                    'course' => array(
+                        'title'         => 'Path Course',
+                        'lesson_groups' => array(
+                            array(
+                                'title'   => 'Group One',
+                                'lessons' => array(
+                                    array( 'title' => 'Lesson A' ),
+                                    array(
+                                        'title'   => 'Lesson B',
+                                        'quizzes' => array(
+                                            array(
+                                                'title'     => 'Quiz One',
+                                                'questions' => array(
+                                                    array(
+                                                        'type'           => 'essay',
+                                                        'prompt'         => 'Write about it.',
+                                                    ),
+                                                    array(
+                                                        'type'           => 'essay',
+                                                        'prompt'         => 'Write more.',
+                                                    ),
+                                                    array(
+                                                        'type'           => 'essay',
+                                                        'prompt'         => 'Write again.',
+                                                    ),
+                                                    array(
+                                                        'type'           => 'mcq',
+                                                        'prompt'         => 'Capital?',
+                                                        'options'        => array( 'Paris', 'Lyon' ),
+                                                        'correct_answer' => 'Madrid',
+                                                    ),
+                                                ),
+                                            ),
+                                        ),
+                                    ),
+                                ),
+                            ),
+                        ),
+                    ),
+                )
+            );
+            $this->fail('Expected nested question mismatch to fail.');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                'course.lesson_groups[0].lessons[1].quizzes[0].questions[3].correct_answer does not match any option',
+                $e->getMessage()
+            );
+        }
+    }
+
     /**
-     * @param list<Course> $savedCourses
-     * @param list<Lesson> $savedLessons
-     * @param list<Quiz>   $savedQuizzes
+     * @param list<Course>  $savedCourses
+     * @param list<Lesson>  $savedLessons
+     * @param list<Quiz>    $savedQuizzes
+     * @param list<Section> $savedSections
      */
-    private function draftService(array &$savedCourses, array &$savedLessons, array &$savedQuizzes = array()): AiDraftContentService
+    private function draftService(array &$savedCourses, array &$savedLessons, array &$savedQuizzes = array(), array &$savedSections = array()): AiDraftContentService
     {
         $clock = $this->createMock(Clock::class);
         $now = new \DateTimeImmutable('2026-01-15 10:00:00');
@@ -264,13 +535,22 @@ final class AiCreateDraftCleaningTest extends TestCase
         $sectionRepository = $this->createMock(SectionRepositoryInterface::class);
         $sectionRepository->method('nextSortOrder')->willReturn(0);
         $sectionRepository->method('findById')->willReturnCallback(
-            static function (int $id) use ($now): Section {
-                return new Section($id, 1, 'Group', 0, $now);
+            function (int $id) use (&$savedSections, $now): ?Section {
+                foreach ($savedSections as $section) {
+                    if ($section->id === $id) {
+                        return $section;
+                    }
+                }
+
+                return 10 === $id ? new Section($id, 1, 'Group', 0, $now) : null;
             }
         );
         $sectionRepository->method('save')->willReturnCallback(
-            static function (Section $section) use ($now): Section {
-                return new Section(10, $section->courseId, $section->title, $section->sortOrder, $now);
+            function (Section $section) use (&$savedSections, $now): Section {
+                $saved = new Section(10 + count($savedSections), $section->courseId, $section->title, $section->sortOrder, $now);
+                $savedSections[] = $saved;
+
+                return $saved;
             }
         );
 
