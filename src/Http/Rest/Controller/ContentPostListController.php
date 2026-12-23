@@ -507,10 +507,7 @@ final class ContentPostListController {
 
 		$title = $post->post_title;
 		if ( 'questions' === $type ) {
-			// Keep WP post_title on the admin label so native list/editor match Mint.
-			PostTypes::syncQuestionAdminTitle( (int) $post->ID );
-			$post = get_post( $post->ID ) ?? $post;
-			// Admin label (displayTitle), never the student prompt body.
+			// Admin label (displayTitle), never the student prompt body. Do not write on this GET list.
 			$title = PostTypes::questionContentsTitle(
 				(int) $post->ID,
 				is_string( $post->post_content ) ? $post->post_content : ''

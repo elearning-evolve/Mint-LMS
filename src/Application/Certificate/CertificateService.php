@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Contract\CertificateTemplateProviderInterface;
 use MintLMS\Application\Contract\CertificateUrlBuilderInterface;
+use MintLMS\Application\Contract\HtmlEscaperInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
@@ -23,6 +24,7 @@ final class CertificateService {
 		private CertificateTemplateProviderInterface $templateProvider,
 		private CertificateUrlBuilderInterface $urlBuilder,
 		private UserLookupInterface $userLookup,
+		private HtmlEscaperInterface $htmlEscaper,
 	) {
 	}
 
@@ -42,9 +44,9 @@ final class CertificateService {
 			: $this->clock->now()->format( $dateFormat );
 
 		$replacements = array(
-			'{{student_name}}'    => esc_html( $this->resolveStudentName( $userId ) ),
-			'{{course_name}}'     => esc_html( $course->title ),
-			'{{completion_date}}' => esc_html( $date ),
+			'{{student_name}}'    => $this->htmlEscaper->escape( $this->resolveStudentName( $userId ) ),
+			'{{course_name}}'     => $this->htmlEscaper->escape( $course->title ),
+			'{{completion_date}}' => $this->htmlEscaper->escape( $date ),
 		);
 
 		$template = $this->templateProvider->getTemplate();

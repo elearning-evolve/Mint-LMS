@@ -182,7 +182,7 @@ final class StudentExperienceService {
 		} else {
 			$structure = $this->loadGatedStructure( $courseId, $canBrowse, $userId, false, false, false );
 		}
-		$flat            = $this->flattenLessons( $structure );
+		$flat = $this->flattenLessons( $structure );
 
 		$progressPct        = null;
 		$lastLessonId       = null;
@@ -695,9 +695,9 @@ final class StudentExperienceService {
 			throw new NotFoundException( 'Course not found.' );
 		}
 
-		$canEdit        = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
-		$publicBrowse   = $course->enrollmentType->allowsPublicBrowse();
-		$enrolled       = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
+		$canEdit      = $this->canEditorPreviewCourse( $userId, $course->status, $course->authorId );
+		$publicBrowse = $course->enrollmentType->allowsPublicBrowse();
+		$enrolled     = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $courseId );
 		// Enrolled staff learn for real. Unenrolled editors get a student preview:
 		// published lessons and the same locks, with nothing saved. Builder Preview
 		// (mint_preview) is a separate page and still shows drafts with locks off.

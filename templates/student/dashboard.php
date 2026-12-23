@@ -97,7 +97,7 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 			$continueArgs['mint_lesson'] = (string) $continueLessonId;
 		}
 		$continueUrl = array() === $continueArgs ? $playerUrl : add_query_arg( $continueArgs, $playerUrl );
-		$pct              = (int) round( $continueCourse->progressPct );
+		$pct         = (int) round( $continueCourse->progressPct );
 		?>
 		<div class="mint-mb-10 mint-rounded-xl mint-bg-accent mint-p-6 sm:mint-p-7 mint-text-neutral-50 mint-shadow-card">
 			<div class="mint-text-over mint-font-semibold mint-uppercase mint-tracking-widest mint-text-neutral-50/80">

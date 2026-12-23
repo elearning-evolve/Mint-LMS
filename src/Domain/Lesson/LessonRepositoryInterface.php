@@ -44,4 +44,9 @@ interface LessonRepositoryInterface {
 	 * Pass $courseId when sectionId is 0 so library lessons are not mixed in.
 	 */
 	public function nextSortOrder( int $sectionId, ?int $courseId = null ): int;
+
+	/**
+	 * Legacy empty host lesson used only to attach a quiz/question.
+	 */
+	public function isDisposableHost( int $lessonId ): bool;
 }

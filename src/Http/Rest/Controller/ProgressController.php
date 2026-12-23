@@ -11,6 +11,7 @@ use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Progress\ProgressService;
 use MintLMS\Application\Progress\VideoWatchNonce;
 use MintLMS\Http\Rest\Response\ApiResponse;
+use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class ProgressController {
 
@@ -89,8 +90,35 @@ final class ProgressController {
 		);
 	}
 
-	public function canTrackProgress(): bool {
-		return $this->authorization->getCurrentUserId() > 0;
+	/**
+	 * Progress routes require a learner or course-editor capability.
+	 *
+	 * @param \WP_REST_Request|null $request Current request, when WordPress passes it.
+	 */
+	public function canTrackProgress( $request = null ): bool {
+		$userId = $this->authorization->getCurrentUserId();
+		if ( $userId <= 0 ) {
+			return false;
+		}
+
+		if ( user_can( $userId, 'take_mintlms_courses' )
+			|| user_can( $userId, 'edit_mintlms_courses' )
+			|| user_can( $userId, 'manage_mintlms' ) ) {
+			return true;
+		}
+
+		if ( ! user_can( $userId, 'read' ) || ! $request instanceof \WP_REST_Request ) {
+			return false;
+		}
+
+		// Course progress is enrollment-checked in the service. Preview lessons stay readable before the Student role exists.
+		if ( str_contains( (string) $request->get_route(), '/progress' ) ) {
+			return true;
+		}
+
+		$lessonId = (int) $request->get_param( 'id' );
+
+		return $lessonId > 0 && (bool) get_post_meta( $lessonId, PostTypes::META_IS_PREVIEW, true );
 	}
 
 	public function complete( \WP_REST_Request $request ): \WP_REST_Response {

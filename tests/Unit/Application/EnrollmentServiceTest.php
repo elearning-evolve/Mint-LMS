@@ -327,6 +327,44 @@ final class EnrollmentServiceTest extends TestCase
         $this->service->enroll(5, 99, 5);
     }
 
+    public function test_list_students_for_course_includes_completed_enrollment(): void
+    {
+        $course = $this->sampleCourse(EnrollmentType::Open, CourseStatus::Published);
+        $completed = new Enrollment(
+            10,
+            5,
+            1,
+            EnrollmentStatus::Completed,
+            new \DateTimeImmutable('2026-01-01 10:00:00'),
+            null,
+            new \DateTimeImmutable('2026-02-01 10:00:00'),
+        );
+
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canEditCourse')->with(2, 2)->willReturn(true);
+        $this->enrollmentRepository
+            ->expects($this->once())
+            ->method('listRosterByCourse')
+            ->with(1, 1, 20)
+            ->willReturn(
+                array(
+                    'enrollments' => array( $completed ),
+                    'total'       => 1,
+                )
+            );
+        $this->enrollmentRepository
+            ->method('getProgressPercentagesForCourse')
+            ->with(1, array( 5 ))
+            ->willReturn(array( 5 => 100.0 ));
+
+        $result = $this->service->listStudentsForCourse(1, 1, 20, 2);
+
+        $this->assertSame(1, $result->total);
+        $this->assertCount(1, $result->students);
+        $this->assertSame(5, $result->students[0]->userId);
+        $this->assertSame('completed', $result->students[0]->status);
+    }
+
     public function test_completed_enrollment_cannot_re_enroll(): void
     {
         $course = $this->sampleCourse(EnrollmentType::Open, CourseStatus::Published);

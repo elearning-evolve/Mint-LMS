@@ -5,6 +5,7 @@ namespace MintLMS\Infrastructure\Setup;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Infrastructure\Admin\AiAssistantPage;
 use MintLMS\Infrastructure\Capability\CapabilityRegistrar;
 
 final class Activator {
@@ -13,6 +14,7 @@ final class Activator {
 		( new CapabilityRegistrar() )->register();
 		( new PageInstaller() )->install();
 		$this->ensureDefaultOptions();
+		AiAssistantPage::cleanupLegacyByokOptions();
 	}
 
 	private function ensureDefaultOptions(): void {

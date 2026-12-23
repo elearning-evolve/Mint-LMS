@@ -82,7 +82,7 @@ final class FirstRunRedirect {
 
 		FirstRunState::markOnboardingComplete();
 
-		wp_safe_redirect( CourseBuilderPage::titledCourseUrl() );
+		wp_safe_redirect( CourseBuilderPage::titledCourseRedirectUrl() );
 		exit;
 	}
 

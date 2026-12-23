@@ -82,4 +82,10 @@ interface QuizRepositoryInterface {
 	public function findBestPassedAttempt( int $userId, int $quizId ): ?QuizAttempt;
 
 	public function hasPassed( int $userId, int $quizId ): bool;
+
+	public function isQuestionShell( int $quizId ): bool;
+
+	public function markQuestionShell( int $quizId ): void;
+
+	public function clearQuestionShell( int $quizId ): void;
 }

@@ -241,10 +241,10 @@ foreach ( $context->structure->sections as $section ) {
 								</a>
 							<?php else : ?>
 								<?php
-								$lock_reason  = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
+								$lock_reason      = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
 									? $sectionLesson->lockReason
 									: ForbiddenException::REASON_DRIP;
-								$lock_message = StudentCopy::lockMessage(
+								$lock_message     = StudentCopy::lockMessage(
 									$lock_reason,
 									is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
 								);
