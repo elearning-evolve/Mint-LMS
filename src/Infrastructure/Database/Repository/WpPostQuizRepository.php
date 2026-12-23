@@ -243,13 +243,13 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	}
 
 	public function saveQuestion( QuizQuestion $question ): QuizQuestion {
-		$wpdb         = $this->wpdb;
-		$postFields   = $this->postFieldsForQuestion( $question );
-		$optionsJson  = wp_json_encode( $question->options );
-		$optionsJson  = is_string( $optionsJson ) ? $optionsJson : '[]';
-		$now          = current_time( 'mysql' );
-		$dataTable    = Schema::validateTable( Schema::questionDataTable( $wpdb->prefix ), $wpdb->prefix );
-		$junction     = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$wpdb        = $this->wpdb;
+		$postFields  = $this->postFieldsForQuestion( $question );
+		$optionsJson = wp_json_encode( $question->options );
+		$optionsJson = is_string( $optionsJson ) ? $optionsJson : '[]';
+		$now         = current_time( 'mysql' );
+		$dataTable   = Schema::validateTable( Schema::questionDataTable( $wpdb->prefix ), $wpdb->prefix );
+		$junction    = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
 
 		if ( 0 === $question->id ) {
 			$postId = wp_insert_post(
@@ -942,6 +942,30 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$raw = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
 
 		return is_array( $raw ) ? $raw : array();
+	}
+
+	public function isQuestionShell( int $quizId ): bool {
+		if ( $quizId <= 0 ) {
+			return false;
+		}
+
+		return (bool) get_post_meta( $quizId, PostTypes::META_QUESTION_SHELL, true );
+	}
+
+	public function markQuestionShell( int $quizId ): void {
+		if ( $quizId <= 0 ) {
+			return;
+		}
+
+		update_post_meta( $quizId, PostTypes::META_QUESTION_SHELL, 1 );
+	}
+
+	public function clearQuestionShell( int $quizId ): void {
+		if ( $quizId <= 0 ) {
+			return;
+		}
+
+		delete_post_meta( $quizId, PostTypes::META_QUESTION_SHELL );
 	}
 
 	private function mapRowToAttempt( object $row ): QuizAttempt {

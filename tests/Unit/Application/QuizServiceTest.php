@@ -99,7 +99,7 @@ final class QuizServiceTest extends TestCase
 
         // Quiz(id, lessonId, courseId, ...) — lesson 10, course 1.
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
         $this->quizRepository
@@ -143,7 +143,7 @@ final class QuizServiceTest extends TestCase
         ];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
         $this->quizRepository
@@ -213,13 +213,33 @@ final class QuizServiceTest extends TestCase
         $questions = [$this->mcqQuestion(1, 'A')];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
 
         $this->expectException(ForbiddenException::class);
 
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
+    }
+
+    public function test_submit_attempt_rejects_unpublished_quiz(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->expects($this->never())->method('findQuestionsByQuizId');
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        $GLOBALS['mintlms_test_post_status'] = [5 => 'draft'];
+
+        $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
+        $this->expectExceptionMessage('Quiz not found.');
+
+        try {
+            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
+        } finally {
+            unset($GLOBALS['mintlms_test_post_status']);
+        }
     }
 
     public function test_true_false_comparison_is_case_insensitive(): void
@@ -360,7 +380,7 @@ final class QuizServiceTest extends TestCase
         $questions = [$this->mcqQuestion(1, 'A')];
 
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
-        $this->quizRepository->method('findQuestionsByQuizId')->with(5)->willReturn($questions);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
         $this->courseRepository->method('findById')->with(1)->willReturn(

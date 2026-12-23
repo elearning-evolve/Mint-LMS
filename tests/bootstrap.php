@@ -90,6 +90,23 @@ if ( ! function_exists( 'update_post_meta' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_post_status' ) ) {
+	/**
+	 * @param int|\WP_Post|null $post Post ID or object.
+	 * @return string|false
+	 */
+	function get_post_status( $post = null ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		if ( isset( $GLOBALS['mintlms_test_post_status'] ) && is_array( $GLOBALS['mintlms_test_post_status'] ) ) {
+			$id = is_numeric( $post ) ? (int) $post : 0;
+			if ( isset( $GLOBALS['mintlms_test_post_status'][ $id ] ) ) {
+				return (string) $GLOBALS['mintlms_test_post_status'][ $id ];
+			}
+		}
+
+		return 'publish';
+	}
+}
+
 if ( ! function_exists( 'get_post' ) ) {
 	function get_post( $post = null, $output = OBJECT, $filter = 'raw' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
 		unset( $post, $output, $filter );

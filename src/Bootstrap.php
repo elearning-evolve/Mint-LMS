@@ -71,6 +71,7 @@ use MintLMS\Infrastructure\Database\Migration\Migration_008_CourseAccessSettings
 use MintLMS\Infrastructure\Database\Migration\Migration_009_LdCourseSettingDefaults;
 use MintLMS\Infrastructure\Database\Migration\Migration_010_LdEnrollmentDefaultFree;
 use MintLMS\Infrastructure\Database\Migration\Migration_011_EssaySubmissions;
+use MintLMS\Infrastructure\Database\Migration\Migration_012_RemoveLegacyByokOptions;
 use MintLMS\Infrastructure\Database\Repository\WpdbEssaySubmissionRepository;
 use MintLMS\Infrastructure\Database\Migration\MigrationRunner;
 use MintLMS\Infrastructure\Database\Repository\WpdbAdminDashboardRepository;
@@ -86,6 +87,7 @@ use MintLMS\Infrastructure\Setup\Activator;
 use MintLMS\Infrastructure\Setup\ContentMigrator;
 use MintLMS\Infrastructure\Setup\PageInstaller;
 use MintLMS\Infrastructure\Setup\PageSettings;
+use MintLMS\Infrastructure\Security\WpHtmlEscaper;
 use MintLMS\Infrastructure\User\WpUserLookup;
 use MintLMS\Infrastructure\WooCommerce\WooCommerceIntegration;
 
@@ -115,7 +117,14 @@ final class Bootstrap {
 
 		self::runMigrations();
 
-		( new CapabilityRegistrar() )->register();
+		// Role labels use __(); register on init so translations are not loaded too early.
+		add_action(
+			'init',
+			static function (): void {
+				( new CapabilityRegistrar() )->register();
+			},
+			0
+		);
 		( new StudentRoleAssigner() )->register();
 		( new AdminAccessGuard() )->register();
 		( new AdminContentListScope() )->register();
@@ -212,6 +221,7 @@ final class Bootstrap {
 			new WpCertificateTemplateProvider(),
 			new WpCertificateUrlBuilder(),
 			$userLookup,
+			new WpHtmlEscaper(),
 		);
 	}
 
@@ -329,7 +339,7 @@ final class Bootstrap {
 			$progressRepo
 		);
 		// Quiz lifecycle wired so Lesson Group delete cascades quizzes/questions.
-		$sectionService   = new SectionService(
+		$sectionService = new SectionService(
 			$sectionRepo,
 			$lessonRepo,
 			$courseRepo,
@@ -337,7 +347,7 @@ final class Bootstrap {
 			$clock,
 			$quizService
 		);
-		$lessonService    = new LessonService(
+		$lessonService  = new LessonService(
 			$lessonRepo,
 			$sectionRepo,
 			$courseRepo,
@@ -407,6 +417,7 @@ final class Bootstrap {
 				new Migration_009_LdCourseSettingDefaults(),
 				new Migration_010_LdEnrollmentDefaultFree(),
 				new Migration_011_EssaySubmissions(),
+				new Migration_012_RemoveLegacyByokOptions(),
 			)
 		);
 

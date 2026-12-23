@@ -20,7 +20,7 @@ interface UserLookupInterface {
 	/**
 	 * Course Settings / enroll dual-list candidates.
 	 * Empty search: learner-like roles only (Student, Subscriber, Customer).
-	 * With search (2+ chars or numeric id): any matching site user.
+	 * With search: learner-like roles, unless the current user can list_users.
 	 *
 	 * @return array{users: list<array{id: int, email: string, display_name: string}>, total: int}
 	 */

@@ -21,9 +21,9 @@
 /wp-qa-check.sh
 /README.md
 /readme.md
+/HANDOFF.md
 
-# Source assets (built files in assets/dist are included)
-/assets/src
+# Unminified JS/CSS source must ship: assets/dist is minified (guideline 4).
 /node_modules
 
 # Tests

@@ -23,7 +23,7 @@ final class WpUserLookup implements UserLookupInterface {
 		if ( ctype_digit( $query ) ) {
 			$user = get_userdata( (int) $query );
 
-			if ( ! $user instanceof \WP_User ) {
+			if ( ! $user instanceof \WP_User || ! $this->canRevealUser( $user ) ) {
 				return array();
 			}
 
@@ -37,20 +37,21 @@ final class WpUserLookup implements UserLookupInterface {
 			? '*' . $wpdb->esc_like( $query ) . '*'
 			: '*' . $query . '*';
 
-		$userQuery = new \WP_User_Query(
-			array(
-				'number'         => $limit,
-				'search'         => $like,
-				'search_columns' => array( 'user_login', 'user_email', 'user_nicename', 'display_name' ),
-				'orderby'        => 'display_name',
-				'order'          => 'ASC',
-			)
+		$queryArgs = array(
+			'number'         => $limit,
+			'search'         => $like,
+			'search_columns' => array( 'user_login', 'user_email', 'user_nicename', 'display_name' ),
+			'orderby'        => 'display_name',
+			'order'          => 'ASC',
 		);
+		$queryArgs = $this->restrictToEnrollableRoles( $queryArgs );
+
+		$userQuery = new \WP_User_Query( $queryArgs );
 
 		$results = array();
 
 		foreach ( $userQuery->get_results() as $user ) {
-			if ( ! $user instanceof \WP_User ) {
+			if ( ! $user instanceof \WP_User || ! $this->canRevealUser( $user ) ) {
 				continue;
 			}
 
@@ -73,7 +74,7 @@ final class WpUserLookup implements UserLookupInterface {
 			);
 		}
 
-		return $this->runUserQuery( $page, $perPage, $search, array() );
+		return $this->runUserQuery( $page, $perPage, $search, $this->restrictToEnrollableRoles( array() ) );
 	}
 
 	public function listEnrollCandidates( int $page = 1, int $perPage = 100, string $search = '' ): array {
@@ -81,23 +82,18 @@ final class WpUserLookup implements UserLookupInterface {
 		$perPage = max( 1, min( 200, $perPage ) );
 		$search  = trim( $search );
 
-		// Typed search: any matching WP user (same privacy gate as listUsers).
+		// Typed search stays inside enrollable learner roles unless the actor can list the directory.
 		if ( strlen( $search ) >= 2 || ctype_digit( $search ) ) {
-			return $this->runUserQuery( $page, $perPage, $search, array() );
+			return $this->runUserQuery( $page, $perPage, $search, $this->restrictToEnrollableRoles( array() ) );
 		}
 
 		// Default dual-list pool: learner-like roles only — not admins/instructors dump.
-		$roles = array( Roles::STUDENT, 'subscriber' );
-		if ( get_role( 'customer' ) ) {
-			$roles[] = 'customer';
-		}
-
 		return $this->runUserQuery(
 			$page,
 			$perPage,
 			'',
 			array(
-				'role__in' => $roles,
+				'role__in' => $this->enrollableRoles(),
 			)
 		);
 	}
@@ -132,7 +128,7 @@ final class WpUserLookup implements UserLookupInterface {
 		$users = array();
 
 		foreach ( $query->get_results() as $user ) {
-			if ( $user instanceof \WP_User ) {
+			if ( $user instanceof \WP_User && $this->canRevealUser( $user ) ) {
 				$users[] = $this->mapUser( $user );
 			}
 		}
@@ -153,6 +149,43 @@ final class WpUserLookup implements UserLookupInterface {
 		$name = trim( (string) $user->display_name );
 
 		return '' !== $name ? $name : null;
+	}
+
+	/**
+	 * Directory-wide lookup needs list_users. Enrollment staff without that cap only see learner roles.
+	 */
+	private function canRevealUser( \WP_User $user ): bool {
+		if ( current_user_can( 'list_users' ) ) {
+			return true;
+		}
+
+		return (bool) array_intersect( (array) $user->roles, $this->enrollableRoles() );
+	}
+
+	/**
+	 * @param array<string, mixed> $args User query args.
+	 * @return array<string, mixed>
+	 */
+	private function restrictToEnrollableRoles( array $args ): array {
+		if ( current_user_can( 'list_users' ) ) {
+			return $args;
+		}
+
+		$args['role__in'] = $this->enrollableRoles();
+
+		return $args;
+	}
+
+	/**
+	 * @return list<string>
+	 */
+	private function enrollableRoles(): array {
+		$roles = array( Roles::STUDENT, 'subscriber' );
+		if ( get_role( 'customer' ) ) {
+			$roles[] = 'customer';
+		}
+
+		return $roles;
 	}
 
 	/**

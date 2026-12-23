@@ -24,6 +24,17 @@ interface EnrollmentRepositoryInterface {
 	): array;
 
 	/**
+	 * Active and completed enrollments for the course Students roster.
+	 *
+	 * @return array{enrollments: list<Enrollment>, total: int}
+	 */
+	public function listRosterByCourse(
+		int $courseId,
+		int $page,
+		int $perPage,
+	): array;
+
+	/**
 	 * @return array{enrollments: list<Enrollment>, total: int}
 	 */
 	public function listByUser(

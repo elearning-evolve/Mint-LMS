@@ -19,8 +19,10 @@ final class QuestionPostEditUi {
 		add_filter( 'use_block_editor_for_post_type', array( $this, 'enableBlockEditor' ), 10, 2 );
 		add_action( 'add_meta_boxes', array( $this, 'registerBuilderMetaBox' ) );
 		add_action( 'post_submitbox_misc_actions', array( $this, 'renderSubmitBoxLink' ) );
-		add_action( 'load-post.php', array( $this, 'repairAdminTitleBeforeEdit' ) );
-		add_action( 'admin_init', array( $this, 'repairAdminTitlesOnQuestionsList' ) );
+		add_action( 'load-post.php', array( $this, 'presentAdminTitleBeforeEdit' ) );
+		add_filter( 'the_posts', array( $this, 'presentAdminTitlesInList' ), 10, 1 );
+		add_filter( 'rest_prepare_' . PostTypes::QUESTION, array( $this, 'presentAdminTitleInRest' ), 10, 3 );
+		add_action( 'save_post_' . PostTypes::QUESTION, array( $this, 'syncAdminTitleOnSave' ), 20, 3 );
 		add_filter( 'enter_title_here', array( $this, 'titlePlaceholder' ), 10, 2 );
 		add_filter( 'write_your_story', array( $this, 'classicBodyPlaceholder' ), 10, 2 );
 		add_filter( 'block_editor_settings_all', array( $this, 'blockEditorPlaceholders' ), 10, 2 );
@@ -136,12 +138,12 @@ final class QuestionPostEditUi {
 	}
 
 	/**
-	 * Before WP editor loads, force post_title to the Mint title name (LearnDash-style).
+	 * Show the Mint admin title on the editor GET without writing the post.
 	 */
-	public function repairAdminTitleBeforeEdit(): void {
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Screen load; capability checked before write.
+	public function presentAdminTitleBeforeEdit(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Display-only editor load; persistence happens on save.
 		$postId = isset( $_GET['post'] ) ? absint( wp_unslash( $_GET['post'] ) ) : 0;
-		if ( $postId <= 0 ) {
+		if ( $postId <= 0 || ! current_user_can( 'edit_post', $postId ) ) {
 			return;
 		}
 
@@ -150,8 +152,89 @@ final class QuestionPostEditUi {
 			return;
 		}
 
-		// Object-level cap before wp_update_post in syncQuestionAdminTitle.
-		if ( ! current_user_can( 'edit_post', $postId ) ) {
+		$this->applyPresentedTitle( $post );
+	}
+
+	/**
+	 * Show Mint admin titles in the native Questions list without writing.
+	 *
+	 * @param list<\WP_Post>|mixed $posts Query posts.
+	 * @return list<\WP_Post>|mixed
+	 */
+	public function presentAdminTitlesInList( $posts ) {
+		if ( ! is_admin() || ! is_array( $posts ) ) {
+			return $posts;
+		}
+
+		foreach ( $posts as $post ) {
+			if ( ! $post instanceof \WP_Post || PostTypes::QUESTION !== $post->post_type ) {
+				continue;
+			}
+			if ( ! current_user_can( 'edit_post', (int) $post->ID ) ) {
+				continue;
+			}
+			$this->applyPresentedTitle( $post );
+		}
+
+		return $posts;
+	}
+
+	/**
+	 * Block editor loads the question over REST GET; present the admin title without a write.
+	 *
+	 * @param \WP_REST_Response $response Response.
+	 * @param \WP_Post          $post     Question post.
+	 * @param \WP_REST_Request  $request  Request.
+	 * @return \WP_REST_Response
+	 */
+	public function presentAdminTitleInRest( $response, $post, $request ) {
+		if ( ! $response instanceof \WP_REST_Response || ! $post instanceof \WP_Post ) {
+			return $response;
+		}
+		if ( ! $request instanceof \WP_REST_Request || 'GET' !== $request->get_method() ) {
+			return $response;
+		}
+		if ( ! current_user_can( 'edit_post', (int) $post->ID ) ) {
+			return $response;
+		}
+
+		$presented = PostTypes::presentedQuestionAdminFields( (int) $post->ID );
+		if ( null === $presented ) {
+			return $response;
+		}
+
+		$data = $response->get_data();
+		if ( ! is_array( $data ) ) {
+			return $response;
+		}
+
+		if ( isset( $data['title'] ) && is_array( $data['title'] ) ) {
+			$data['title']['raw']      = $presented['title'];
+			$data['title']['rendered'] = $presented['title'];
+		}
+		if ( isset( $data['content'] ) && is_array( $data['content'] ) ) {
+			$data['content']['raw'] = $presented['content'];
+		}
+
+		$response->set_data( $data );
+
+		return $response;
+	}
+
+	/**
+	 * Persist the admin title after a nonce-protected question save.
+	 *
+	 * @param int      $postId Post ID.
+	 * @param \WP_Post $post   Saved post.
+	 * @param bool     $update Whether this is an update.
+	 */
+	public function syncAdminTitleOnSave( int $postId, \WP_Post $post, bool $update ): void {
+		unset( $update );
+
+		if ( wp_is_post_autosave( $postId ) || wp_is_post_revision( $postId ) ) {
+			return;
+		}
+		if ( PostTypes::QUESTION !== $post->post_type || ! current_user_can( 'edit_post', $postId ) ) {
 			return;
 		}
 
@@ -159,47 +242,16 @@ final class QuestionPostEditUi {
 	}
 
 	/**
-	 * Repair mismatched titles when viewing the native Questions list table.
+	 * Mutate the in-memory post for this request only.
 	 */
-	public function repairAdminTitlesOnQuestionsList(): void {
-		if ( ! is_admin() || ! function_exists( 'get_current_screen' ) ) {
+	private function applyPresentedTitle( \WP_Post $post ): void {
+		$presented = PostTypes::presentedQuestionAdminFields( (int) $post->ID );
+		if ( null === $presented ) {
 			return;
 		}
 
-		// Screen is not always ready on admin_init; use query args (same as WP list table).
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only screen detection.
-		$postType = isset( $_GET['post_type'] ) ? sanitize_key( wp_unslash( $_GET['post_type'] ) ) : '';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
-		if ( PostTypes::QUESTION !== $postType ) {
-			return;
-		}
-		// Skip when a specific post is open (handled by repairAdminTitleBeforeEdit).
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( isset( $_GET['post'] ) || isset( $_GET['action'] ) ) {
-			return;
-		}
-		unset( $page );
-
-		$query = new \WP_Query(
-			array(
-				'post_type'              => PostTypes::QUESTION,
-				'post_status'            => array( 'publish', 'draft', 'private', 'pending' ),
-				'posts_per_page'         => 100,
-				'fields'                 => 'ids',
-				'no_found_rows'          => true,
-				'update_post_meta_cache' => true,
-				'update_post_term_cache' => false,
-			)
-		);
-
-		foreach ( $query->posts as $questionId ) {
-			$questionId = (int) $questionId;
-			if ( $questionId <= 0 || ! current_user_can( 'edit_post', $questionId ) ) {
-				continue;
-			}
-			PostTypes::syncQuestionAdminTitle( $questionId );
-		}
+		$post->post_title   = $presented['title'];
+		$post->post_content = $presented['content'];
 	}
 
 	/**

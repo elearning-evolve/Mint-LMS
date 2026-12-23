@@ -372,7 +372,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$studentRows = $wpdb->get_results(
 			$wpdb->prepare(
 				sprintf(
-					"SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND status = 'active' GROUP BY course_id",
+					"SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND status IN ('active','completed') GROUP BY course_id",
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge( array( $enrollmentsTable ), $courseIds )

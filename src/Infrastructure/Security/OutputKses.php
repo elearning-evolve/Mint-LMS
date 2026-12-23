@@ -170,25 +170,25 @@ final class OutputKses {
 			$allowed[ $tag ] = array_merge( $base, $alpine, self::commonUiAttributes() );
 		}
 
-		$allowed['iframe'] = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
-		$allowed['video']  = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
-		$allowed['svg']    = array_merge(
+		$allowed['iframe']   = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
+		$allowed['video']    = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
+		$allowed['svg']      = array_merge(
 			$allowed['svg'] ?? array(),
 			array(
-				'viewbox'       => true,
-				'fill'          => true,
-				'stroke'        => true,
-				'stroke-width'  => true,
-				'stroke-linecap' => true,
+				'viewbox'         => true,
+				'fill'            => true,
+				'stroke'          => true,
+				'stroke-width'    => true,
+				'stroke-linecap'  => true,
 				'stroke-linejoin' => true,
-				'aria-hidden'   => true,
-				'width'         => true,
-				'height'        => true,
-				'class'         => true,
+				'aria-hidden'     => true,
+				'width'           => true,
+				'height'          => true,
+				'class'           => true,
 			),
 			$alpine
 		);
-		$allowed['path']   = array_merge(
+		$allowed['path']     = array_merge(
 			$allowed['path'] ?? array(),
 			array(
 				'd'               => true,
@@ -210,15 +210,15 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
-		$allowed['line'] = array_merge(
+		$allowed['line']     = array_merge(
 			$allowed['line'] ?? array(),
 			array(
-				'x1' => true,
-				'y1' => true,
-				'x2' => true,
-				'y2' => true,
-				'stroke' => true,
-				'stroke-width' => true,
+				'x1'             => true,
+				'y1'             => true,
+				'x2'             => true,
+				'y2'             => true,
+				'stroke'         => true,
+				'stroke-width'   => true,
 				'stroke-linecap' => true,
 			)
 		);
@@ -232,7 +232,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['input'] = array_merge(
+		$allowed['input']    = array_merge(
 			$allowed['input'] ?? array(),
 			array(
 				'type'        => true,
@@ -249,7 +249,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['button'] = array_merge(
+		$allowed['button']   = array_merge(
 			$allowed['button'] ?? array(),
 			array(
 				'type'     => true,
@@ -269,39 +269,39 @@ final class OutputKses {
 	 */
 	private static function alpineAttributes(): array {
 		return array(
-			'x-data'               => true,
-			'x-show'               => true,
-			'x-cloak'              => true,
-			'x-text'               => true,
-			'x-html'               => true,
-			'x-model'              => true,
-			'x-ref'                => true,
-			'x-bind'               => true,
-			'x-effect'             => true,
-			'x-init'               => true,
-			'x-if'                 => true,
-			'x-for'                => true,
-			'x-transition'         => true,
-			'x-on:click'           => true,
-			'x-on:ended'           => true,
-			'x-on:submit'          => true,
-			'x-on:change'          => true,
-			'x-on:input'           => true,
-			'@click'               => true,
-			'@click.stop'          => true,
-			'@change'              => true,
-			'@mint-quiz-progress'  => true,
-			':class'               => true,
-			':value'               => true,
-			':disabled'            => true,
-			':href'                => true,
-			':aria-pressed'        => true,
-			':aria-expanded'       => true,
-			':checked'             => true,
-			':d'                   => true,
-			':key'                 => true,
-			':name'                => true,
-			':style'               => true,
+			'x-data'              => true,
+			'x-show'              => true,
+			'x-cloak'             => true,
+			'x-text'              => true,
+			'x-html'              => true,
+			'x-model'             => true,
+			'x-ref'               => true,
+			'x-bind'              => true,
+			'x-effect'            => true,
+			'x-init'              => true,
+			'x-if'                => true,
+			'x-for'               => true,
+			'x-transition'        => true,
+			'x-on:click'          => true,
+			'x-on:ended'          => true,
+			'x-on:submit'         => true,
+			'x-on:change'         => true,
+			'x-on:input'          => true,
+			'@click'              => true,
+			'@click.stop'         => true,
+			'@change'             => true,
+			'@mint-quiz-progress' => true,
+			':class'              => true,
+			':value'              => true,
+			':disabled'           => true,
+			':href'               => true,
+			':aria-pressed'       => true,
+			':aria-expanded'      => true,
+			':checked'            => true,
+			':d'                  => true,
+			':key'                => true,
+			':name'               => true,
+			':style'              => true,
 		);
 	}
 
@@ -310,16 +310,16 @@ final class OutputKses {
 	 */
 	private static function commonUiAttributes(): array {
 		return array(
-			'class'       => true,
-			'id'          => true,
-			'style'       => true,
-			'role'        => true,
-			'title'       => true,
-			'aria-label'  => true,
-			'aria-hidden' => true,
+			'class'        => true,
+			'id'           => true,
+			'style'        => true,
+			'role'         => true,
+			'title'        => true,
+			'aria-label'   => true,
+			'aria-hidden'  => true,
 			'aria-pressed' => true,
-			'tabindex'    => true,
-			'data-mint'   => true,
+			'tabindex'     => true,
+			'data-mint'    => true,
 		);
 	}
 }

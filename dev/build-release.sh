@@ -51,16 +51,16 @@ mkdir -p "$STAGE"
 trap 'rm -rf "$STAGE_PARENT"' EXIT
 
 echo "== Stage plugin tree (exclude .distignore)"
-# Build rsync exclude list from .distignore (strip leading slash; skip comments/blank).
+# Build rsync exclude list from .distignore (keep leading slash so /dist is root-only).
+# Stripping "/" made exclude "dist" match every directory named dist, including assets/dist.
 EXCLUDE_FILE="$(mktemp)"
 while IFS= read -r line || [[ -n "$line" ]]; do
 	line="${line//$'\r'/}"
 	[[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
-	line="${line#/}"
 	printf '%s\n' "$line" >> "$EXCLUDE_FILE"
 done < "$DISTIGNORE"
 # Never copy VCS / local output into the stage even if .distignore drifts.
-printf '%s\n' '.git' 'dist' 'node_modules' 'vendor' >> "$EXCLUDE_FILE"
+printf '%s\n' '.git' '/dist' 'node_modules' 'vendor' >> "$EXCLUDE_FILE"
 
 rsync -a --delete --exclude-from="$EXCLUDE_FILE" "$ROOT/" "$STAGE/"
 rm -f "$EXCLUDE_FILE"
@@ -123,6 +123,12 @@ if ! printf '%s\n' "$ZIP_LIST" | grep -F "${SLUG}/readme.txt" >/dev/null; then
 	echo "ERROR: zip missing readme.txt" >&2
 	exit 1
 fi
+for required in assets/dist/main.js assets/dist/main.css assets/dist/student.js assets/dist/student.css assets/src/main.js assets/src/student.js assets/src/student.css; do
+	if ! printf '%s\n' "$ZIP_LIST" | grep -F "${SLUG}/${required}" >/dev/null; then
+		echo "ERROR: zip missing ${required}" >&2
+		exit 1
+	fi
+done
 
 BYTES="$(wc -c < "$ZIP_PATH" | tr -d ' ')"
 echo "PASS: $ZIP_PATH (${BYTES} bytes)"

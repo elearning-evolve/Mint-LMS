@@ -43,6 +43,18 @@ final class CourseBuilderPage {
 		);
 	}
 
+	/**
+	 * Same destination as titledCourseUrl(), without HTML `&amp;` encoding.
+	 * wp_safe_redirect() must not receive an href-escaped URL.
+	 */
+	public static function titledCourseRedirectUrl(): string {
+		return add_query_arg(
+			'_wpnonce',
+			wp_create_nonce( self::CREATE_NONCE_ACTION ),
+			admin_url( 'admin.php?page=mint-lms-course-new' )
+		);
+	}
+
 	public function registerPages(): void {
 		add_submenu_page(
 			'',
