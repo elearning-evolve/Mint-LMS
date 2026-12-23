@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.134  
+**Stable tag:** 1.1.135  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,13 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.135
+
+- Single and publish-all use one readiness rule: a question needs an answer type and question text before it goes live.
+- Publishing a quiz no longer publishes questions that have no text; they stay draft and are listed.
+- Publish skip reasons are translatable.
+- Publish dialog shows at its full width.
 
 ### 1.1.134
 

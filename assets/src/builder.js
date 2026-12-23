@@ -11543,6 +11543,19 @@ function courseBuilder(courseId, opts = {}) {
         : `Choose an answer type for ${n} incomplete questions before publishing.`;
     },
 
+    showPublishSkipped(skipped) {
+      const rows = Array.isArray(skipped) ? skipped : [];
+      this.publishSkipped = rows;
+      if (!rows.length) return;
+      window.MintLMS.toast.error(
+        this.t('skippedPublishItems', 'Some drafts were not published:'),
+        8000
+      );
+      rows.forEach((item) => {
+        window.MintLMS.toast.error(`${item.title || item.id}: ${item.reason || ''}`, 8000);
+      });
+    },
+
     draftCountValue(kind) {
       return Number(this.draftCounts?.[kind]) || 0;
     },
@@ -11627,17 +11640,7 @@ function courseBuilder(courseId, opts = {}) {
               .replace('%2$d', String(quizzes))
               .replace('%3$d', String(questions))
           );
-          const skipped = Array.isArray(course.summary?.skipped) ? course.summary.skipped : [];
-          this.publishSkipped = skipped;
-          if (skipped.length) {
-            window.MintLMS.toast.error(
-              this.t('skippedPublishItems', 'Some drafts were not published:'),
-              8000
-            );
-            skipped.forEach((item) => {
-              window.MintLMS.toast.error(`${item.title || item.id}: ${item.reason || ''}`, 8000);
-            });
-          }
+          this.showPublishSkipped(course.summary?.skipped);
           await this.loadStructure({ keepLoading: true });
         } else {
           window.MintLMS.toast.success('Course is published');
@@ -12049,13 +12052,19 @@ function courseBuilder(courseId, opts = {}) {
               );
               if (quizRow) quizRow.status = this.lessonQuiz.status;
             }
-            // Mirror API: configured draft questions go live with the quiz.
+            const skipped = Array.isArray(published?.skipped) ? published.skipped : [];
+            const skippedIds = new Set(skipped.map((item) => Number(item.id)));
+            // Ready draft questions go live with the quiz. Skipped drafts stay draft.
             if (Array.isArray(this.lessonQuiz.questions)) {
               this.lessonQuiz.questions = this.lessonQuiz.questions.map((q) => ({
                 ...q,
-                status: 'published',
+                status:
+                  skippedIds.has(Number(q.id)) || this.normalizeMintContentStatus(q.status) !== 'draft'
+                    ? q.status
+                    : 'published',
               }));
             }
+            this.showPublishSkipped(skipped);
           }
           // Quiz publish only — do not also publish the course.
           window.MintLMS.toast.success('Quiz is published');

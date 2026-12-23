@@ -15,6 +15,7 @@ use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Domain\Course\CourseStatus;
 use MintLMS\Domain\Course\EnrollmentType;
+use MintLMS\Http\Rest\ContentPublishMessages;
 use MintLMS\Http\Rest\Response\ApiResponse;
 use MintLMS\Infrastructure\Http\RestContentSanitizer;
 use MintLMS\Infrastructure\PostType\PostTypes;
@@ -326,7 +327,7 @@ final class CourseController {
 				$payload            = $this->presentCourse( $result['course']->toArray() );
 				$payload['summary'] = array(
 					'published' => $result['published'],
-					'skipped'   => $result['skipped'],
+					'skipped'   => ContentPublishMessages::translateSkipped( $result['skipped'] ),
 				);
 
 				return ApiResponse::success( $payload );

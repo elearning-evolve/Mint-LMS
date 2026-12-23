@@ -5,6 +5,7 @@ namespace MintLMS\Application\Course;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Content\ContentPublishReadiness;
 use MintLMS\Application\Contract\AdminDashboardRepositoryInterface;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ContentStatusRefreshInterface;
@@ -43,6 +44,7 @@ final class CourseService {
 		private ?LessonRepositoryInterface $lessonRepository = null,
 		private ?QuizRepositoryInterface $quizRepository = null,
 		private ?ContentStatusRefreshInterface $progressRefresh = null,
+		private ?ContentPublishReadiness $publishReadiness = null,
 	) {
 	}
 
@@ -427,12 +429,13 @@ final class CourseService {
 	 * @return array{
 	 *     course: CourseDto,
 	 *     published: array{lessons: int, quizzes: int, questions: int},
-	 *     skipped: list<array{id: int, type: string, title: string, reason: string}>
+	 *     skipped: list<array{id: int, type: string, title: string, reason: string, count?: int}>
 	 * }
 	 */
 	public function publishIncludingDrafts( int $id, int $userId ): array {
 		$courseDto = $this->publish( $id, $userId );
 		$outline   = $this->courseDraftOutline( $id );
+		$readiness = $this->readiness();
 
 		$published = array(
 			'lessons'   => 0,
@@ -448,74 +451,109 @@ final class CourseService {
 		try {
 			foreach ( $outline['lessons'] as $lesson ) {
 				$lessonId = (int) $lesson['id'];
-				if ( ! $this->canPublishItem( $userId, (int) $lesson['authorId'] ) ) {
-					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], 'You cannot publish this lesson.' );
+				if ( null === $readiness || ! $readiness->canPublishItem( $userId, $lessonId ) ) {
+					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], ContentPublishReadiness::REASON_CANNOT_PUBLISH );
 					continue;
 				}
 				if ( null !== $this->lessonRepository && $this->lessonRepository->publishDraft( $lessonId ) ) {
 					++$published['lessons'];
 				} else {
-					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], 'Could not publish this lesson.' );
+					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], ContentPublishReadiness::REASON_PUBLISH_FAILED );
 				}
 			}
 
-			$questionFields = $this->questionPublishFields( $outline );
-			$quizQuestions  = $outline['questionsByQuiz'];
+			$quizIds = array();
+			foreach ( $outline['questionsByQuiz'] as $quizId => $rows ) {
+				unset( $rows );
+				$quizIds[] = (int) $quizId;
+			}
+			foreach ( $outline['quizzes'] as $quiz ) {
+				$quizIds[] = (int) $quiz['id'];
+			}
+			$quizIds          = array_values( array_unique( array_filter( $quizIds ) ) );
+			$questionsByQuiz  = null !== $readiness ? $readiness->questionsByQuizIds( $quizIds ) : array();
+			$handledQuestions = array();
+			$draftQuizIds     = array();
 
 			foreach ( $outline['quizzes'] as $quiz ) {
-				$quizId = (int) $quiz['id'];
-				if ( ! $this->canPublishItem( $userId, (int) $quiz['authorId'] ) ) {
-					$skipped[] = $this->skippedItem( $quizId, 'quiz', (string) $quiz['title'], 'You cannot publish this quiz.' );
+				$quizId                  = (int) $quiz['id'];
+				$draftQuizIds[ $quizId ] = true;
+				$title                   = (string) $quiz['title'];
+				if ( null === $readiness || ! $readiness->canPublishItem( $userId, $quizId ) ) {
+					$skipped[] = $this->skippedItem( $quizId, 'quiz', $title, ContentPublishReadiness::REASON_CANNOT_PUBLISH );
+					$this->skipDraftQuestions( $questionsByQuiz[ $quizId ] ?? array(), $handledQuestions, $skipped, $userId );
 					continue;
 				}
 
-				$incomplete = $this->incompleteQuestionCount( $quizQuestions[ $quizId ] ?? array(), $questionFields );
+				$questions  = $questionsByQuiz[ $quizId ] ?? array();
+				$incomplete = $readiness->quizIncompleteCount( $questions );
 				if ( $incomplete > 0 ) {
-					$skipped[] = $this->skippedItem(
-						$quizId,
-						'quiz',
-						(string) $quiz['title'],
-						1 === $incomplete
-							? 'Choose an answer type for 1 incomplete question before publishing.'
-							: 'Choose an answer type for ' . $incomplete . ' incomplete questions before publishing.'
-					);
+					$skip          = $this->skippedItem( $quizId, 'quiz', $title, ContentPublishReadiness::REASON_QUIZ_INCOMPLETE );
+					$skip['count'] = $incomplete;
+					$skipped[]     = $skip;
+					$this->skipDraftQuestions( $questions, $handledQuestions, $skipped, $userId );
 					continue;
 				}
 
 				if ( null !== $this->quizRepository && $this->quizRepository->publishQuiz( $quizId ) ) {
 					++$published['quizzes'];
+					$cascade                 = $readiness->publishReadyDraftQuestions( $userId, $questions );
+					$published['questions'] += count( $cascade['published'] );
+					foreach ( $cascade['published'] as $questionId ) {
+						$handledQuestions[ $questionId ] = true;
+					}
+					foreach ( $cascade['skipped'] as $item ) {
+						$handledQuestions[ (int) $item['id'] ] = true;
+						$skipped[]                             = $item;
+					}
 				} else {
-					$skipped[] = $this->skippedItem( $quizId, 'quiz', (string) $quiz['title'], 'Could not publish this quiz.' );
+					$skipped[] = $this->skippedItem( $quizId, 'quiz', $title, ContentPublishReadiness::REASON_PUBLISH_FAILED );
+					$this->skipDraftQuestions( $questions, $handledQuestions, $skipped, $userId );
 				}
 			}
 
+			$remainingIds = array();
 			foreach ( $outline['questions'] as $question ) {
 				$questionId = (int) $question['id'];
-				$title      = (string) $question['title'];
-				if ( ! $this->canPublishItem( $userId, (int) $question['authorId'] ) ) {
-					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'You cannot publish this question.' );
+				$quizId     = (int) $question['quizId'];
+				if ( isset( $handledQuestions[ $questionId ] ) || isset( $draftQuizIds[ $quizId ] ) ) {
+					continue;
+				}
+				$remainingIds[] = $questionId;
+			}
+			$remainingFields = null !== $readiness ? $readiness->questionFieldsByIds( $remainingIds ) : array();
+
+			foreach ( $outline['questions'] as $question ) {
+				$questionId = (int) $question['id'];
+				if ( isset( $handledQuestions[ $questionId ] ) ) {
 					continue;
 				}
 
-				$fields  = $questionFields[ $questionId ] ?? array(
+				$title  = (string) $question['title'];
+				$quizId = (int) $question['quizId'];
+				if ( isset( $draftQuizIds[ $quizId ] ) ) {
+					continue;
+				}
+
+				if ( null === $readiness || ! $readiness->canPublishItem( $userId, $questionId ) ) {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, ContentPublishReadiness::REASON_CANNOT_PUBLISH );
+					continue;
+				}
+
+				$fields = $remainingFields[ $questionId ] ?? array(
 					'prompt'            => '',
 					'answerTypePending' => false,
 				);
-				$pending = ! empty( $fields['answerTypePending'] );
-				$prompt  = trim( (string) ( $fields['prompt'] ?? '' ) );
-				if ( $pending ) {
-					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Choose an answer type first' );
-					continue;
-				}
-				if ( '' === $prompt || 'New Question' === $prompt ) {
-					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Write your question' );
+				$reason = $readiness->questionBlockReason( $fields );
+				if ( null !== $reason ) {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, $reason );
 					continue;
 				}
 
 				if ( null !== $this->quizRepository && $this->quizRepository->publishQuestion( $questionId ) ) {
 					++$published['questions'];
 				} else {
-					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Could not publish this question.' );
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, ContentPublishReadiness::REASON_PUBLISH_FAILED );
 				}
 			}
 		} finally {
@@ -607,43 +645,47 @@ final class CourseService {
 		);
 	}
 
-	/**
-	 * @param array{questionsByQuiz: array<int, list<array{id: int}>>} $outline Draft outline.
-	 * @return array<int, array{prompt: string, answerTypePending: bool}>
-	 */
-	private function questionPublishFields( array $outline ): array {
+	private function readiness(): ?ContentPublishReadiness {
+		if ( null !== $this->publishReadiness ) {
+			return $this->publishReadiness;
+		}
+
 		if ( null === $this->quizRepository ) {
-			return array();
+			return null;
 		}
 
-		$ids = array();
-		foreach ( $outline['questionsByQuiz'] as $rows ) {
-			foreach ( $rows as $question ) {
-				$ids[] = (int) $question['id'];
-			}
-		}
-
-		return $this->quizRepository->questionPublishFieldsByIds( $ids );
+		return new ContentPublishReadiness( $this->authorization, $this->quizRepository );
 	}
 
 	/**
-	 * @param list<array{id: int, text: string, authorId: int, state: string}> $questions Questions on the quiz.
-	 * @param array<int, array{prompt: string, answerTypePending: bool}>     $fields    Publish fields.
+	 * Leave draft questions unpublished when their draft quiz did not publish.
+	 *
+	 * @param list<array{id: int, title: string, prompt: string, state: string, answerTypePending: bool}> $questions Quiz questions.
+	 * @param array<int, true>                                                                              $handled   Question ids already decided.
+	 * @param list<array{id: int, type: string, title: string, reason: string, count?: int}>                 $skipped   Skipped items.
 	 */
-	private function incompleteQuestionCount( array $questions, array $fields ): int {
-		$incomplete = 0;
+	private function skipDraftQuestions( array $questions, array &$handled, array &$skipped, int $userId ): void {
+		$readiness = $this->readiness();
 		foreach ( $questions as $question ) {
-			$questionId = (int) $question['id'];
-			if ( ! empty( $fields[ $questionId ]['answerTypePending'] ) ) {
-				++$incomplete;
+			if ( 'draft' !== ( $question['state'] ?? '' ) ) {
+				continue;
 			}
+			$questionId = (int) ( $question['id'] ?? 0 );
+			if ( $questionId <= 0 || isset( $handled[ $questionId ] ) ) {
+				continue;
+			}
+			$handled[ $questionId ] = true;
+			$reason                 = ContentPublishReadiness::REASON_PUBLISH_FAILED;
+			if ( null !== $readiness && ! $readiness->canPublishItem( $userId, $questionId ) ) {
+				$reason = ContentPublishReadiness::REASON_CANNOT_PUBLISH;
+			} elseif ( null !== $readiness ) {
+				$block = $readiness->questionBlockReason( $question );
+				if ( null !== $block ) {
+					$reason = $block;
+				}
+			}
+			$skipped[] = $this->skippedItem( $questionId, 'question', (string) ( $question['title'] ?? '' ), $reason );
 		}
-
-		return $incomplete;
-	}
-
-	private function canPublishItem( int $userId, int $authorId ): bool {
-		return $this->authorization->canEditCourse( $userId, $authorId );
 	}
 
 	/**

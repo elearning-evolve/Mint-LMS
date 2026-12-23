@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.134
+Stable tag: 1.1.135
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.135 =
+* Single and publish-all use one readiness rule: a question needs an answer type and question text before it goes live.
+* Publishing a quiz no longer publishes questions that have no text; they stay draft and are listed.
+* Publish skip reasons are translatable.
+* Publish dialog shows at its full width.
 
 = 1.1.134 =
 * Includes the WordPress.org review fixes from 1.1.82 (progress and enrollment permission checks, escaping, legacy AI key cleanup).

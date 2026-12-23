@@ -5,6 +5,9 @@ namespace MintLMS\Http\Rest\Controller;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Content\ContentPublishReadiness;
+use MintLMS\Application\Contract\AuthorizationInterface;
+use MintLMS\Http\Rest\ContentPublishMessages;
 use MintLMS\Http\Rest\Response\ApiResponse;
 use MintLMS\Infrastructure\Capability\ContentOwnership;
 use MintLMS\Infrastructure\Database\Schema;
@@ -18,6 +21,12 @@ use MintLMS\Infrastructure\PostType\QuizLinkResolver;
 final class ContentPostListController {
 
 	private const NAMESPACE = 'mintlms/v1';
+
+	public function __construct(
+		private ?ContentPublishReadiness $publishReadiness = null,
+		private ?AuthorizationInterface $authorization = null,
+	) {
+	}
 
 	public function registerRoutes(): void {
 		register_rest_route(
@@ -195,17 +204,35 @@ final class ContentPostListController {
 			return $post;
 		}
 
-		$type = (string) $request['type'];
+		$type      = (string) $request['type'];
+		$userId    = null !== $this->authorization ? $this->authorization->getCurrentUserId() : get_current_user_id();
+		$skipped   = array();
+		$questions = array();
+
+		if ( null === $this->publishReadiness ) {
+			return ApiResponse::error( 'publish_failed', __( 'Could not publish this.', 'mint-lms' ), 500 );
+		}
+
 		if ( 'quizzes' === $type ) {
-			$quizGate = $this->assertQuizReadyToPublish( (int) $post->ID );
-			if ( $quizGate instanceof \WP_REST_Response ) {
-				return $quizGate;
+			$questions  = $this->publishReadiness->questionsByQuizIds( array( (int) $post->ID ) )[ (int) $post->ID ] ?? array();
+			$incomplete = $this->publishReadiness->quizIncompleteCount( $questions );
+			if ( $incomplete > 0 ) {
+				return ApiResponse::error(
+					'quiz_incomplete',
+					ContentPublishMessages::reasonText( ContentPublishReadiness::REASON_QUIZ_INCOMPLETE, 'quiz', $incomplete ),
+					400,
+					array( 'incomplete' => $incomplete )
+				);
 			}
 		}
 		if ( 'questions' === $type ) {
-			$questionGate = $this->assertQuestionReadyToPublish( (int) $post->ID );
-			if ( $questionGate instanceof \WP_REST_Response ) {
-				return $questionGate;
+			$reason = $this->publishReadiness->questionBlockReason( $this->publishReadiness->questionFields( (int) $post->ID ) );
+			if ( null !== $reason ) {
+				return ApiResponse::error(
+					'question_incomplete',
+					ContentPublishMessages::reasonText( $reason, 'question' ),
+					400
+				);
 			}
 		}
 
@@ -222,123 +249,22 @@ final class ContentPostListController {
 			}
 		}
 
+		if ( 'quizzes' === $type ) {
+			$cascade = $this->publishReadiness->publishReadyDraftQuestions( $userId, $questions );
+			$skipped = ContentPublishMessages::translateSkipped( $cascade['skipped'] );
+		}
+
 		$fresh = get_post( $post->ID );
 		if ( ! $fresh instanceof \WP_Post ) {
 			return ApiResponse::error( 'not_found', __( 'Not found.', 'mint-lms' ), 404 );
 		}
 
-		return ApiResponse::success( $this->serialize( $fresh, $type ) );
-	}
-
-	/**
-	 * Question Publish requires student-facing body text (not empty / not the placeholder).
-	 */
-	private function assertQuestionReadyToPublish( int $questionId ): ?\WP_REST_Response {
-		$post = get_post( $questionId );
-		if ( ! $post instanceof \WP_Post ) {
-			return ApiResponse::error( 'not_found', __( 'Not found.', 'mint-lms' ), 404 );
+		$payload = $this->serialize( $fresh, $type );
+		if ( 'quizzes' === $type ) {
+			$payload['skipped'] = $skipped;
 		}
 
-		$settings = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
-		$pending  = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
-		if ( $pending ) {
-			return ApiResponse::error(
-				'question_incomplete',
-				__( 'Choose an answer type first', 'mint-lms' ),
-				400
-			);
-		}
-
-		$prompt = trim( wp_strip_all_tags( (string) $post->post_content ) );
-		if ( '' === $prompt || 'New Question' === $prompt ) {
-			return ApiResponse::error(
-				'question_incomplete',
-				__( 'Write your question', 'mint-lms' ),
-				400
-			);
-		}
-
-		return null;
-	}
-
-	/**
-	 * Quiz publish gate (Mint): empty quizzes may publish.
-	 * Attached questions that still need an answer type must be fixed first.
-	 * Question text can be finished later — publishing the quiz is not a per-question copy check.
-	 */
-	private function assertQuizReadyToPublish( int $quizId ): ?\WP_REST_Response {
-		global $wpdb;
-
-		$junction = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
-		$posts    = $wpdb->posts;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Junction read for publish gate.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				"SELECT p.ID AS id, p.post_status
-				FROM %i j
-				INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft')
-				WHERE j.quiz_id = %d
-				ORDER BY j.sort_order ASC, j.question_id ASC",
-				$junction,
-				$posts,
-				PostTypes::QUESTION,
-				$quizId
-			)
-		);
-
-		if ( ! is_array( $rows ) || array() === $rows ) {
-			return null;
-		}
-
-		$incomplete  = 0;
-		$readyDrafts = array();
-
-		foreach ( $rows as $row ) {
-			$questionId = (int) ( $row->id ?? 0 );
-			$status     = (string) ( $row->post_status ?? 'draft' );
-			$settings   = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
-			$pending    = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
-
-			if ( $pending ) {
-				++$incomplete;
-				continue;
-			}
-
-			if ( 'publish' !== $status && $questionId > 0 ) {
-				$readyDrafts[] = $questionId;
-			}
-		}
-
-		if ( $incomplete > 0 ) {
-			return ApiResponse::error(
-				'quiz_incomplete',
-				sprintf(
-					/* translators: %d: number of questions */
-					_n(
-						'Choose an answer type for %d incomplete question before publishing.',
-						'Choose an answer type for %d incomplete questions before publishing.',
-						$incomplete,
-						'mint-lms'
-					),
-					$incomplete
-				),
-				400,
-				array( 'incomplete' => $incomplete )
-			);
-		}
-
-		// Typed draft questions go live with the quiz.
-		foreach ( $readyDrafts as $questionId ) {
-			wp_update_post(
-				array(
-					'ID'          => $questionId,
-					'post_status' => 'publish',
-				)
-			);
-		}
-
-		return null;
+		return ApiResponse::success( $payload );
 	}
 
 	/**

@@ -68,6 +68,14 @@ final class WpAuthorization implements AuthorizationInterface {
 		return (int) $post->post_author === $userId;
 	}
 
+	public function canEditPost( int $userId, int $postId ): bool {
+		if ( $userId <= 0 || $postId <= 0 ) {
+			return false;
+		}
+
+		return user_can( $userId, 'edit_post', $postId );
+	}
+
 	public function canEnrollStudents( int $userId ): bool {
 		return $this->hasCapability( $userId, 'enroll_mintlms_students' )
 			|| $this->hasCapability( $userId, 'manage_mintlms' );

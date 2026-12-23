@@ -33,5 +33,10 @@ interface AuthorizationInterface {
 	 */
 	public function ownsPost( int $userId, int $postId ): bool;
 
+	/**
+	 * Same check the single-item publish uses: edit_post on that post.
+	 */
+	public function canEditPost( int $userId, int $postId ): bool;
+
 	public function canEnrollStudents( int $userId ): bool;
 }

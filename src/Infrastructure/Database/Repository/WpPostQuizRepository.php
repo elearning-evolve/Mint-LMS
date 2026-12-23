@@ -1284,6 +1284,90 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return $fields;
 	}
 
+	/**
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, list<array{id: int, title: string, prompt: string, state: string, answerTypePending: bool}>>
+	 */
+	public function publishQuestionsByQuizIds( array $quizIds ): array {
+		$quizIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'intval', $quizIds ),
+					static fn( int $quizId ): bool => $quizId > 0
+				)
+			)
+		);
+
+		$grouped = array();
+		foreach ( $quizIds as $quizId ) {
+			$grouped[ $quizId ] = array();
+		}
+
+		if ( array() === $quizIds ) {
+			return $grouped;
+		}
+
+		$wpdb         = $this->wpdb;
+		$junction     = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$posts        = $wpdb->posts;
+		$placeholders = implode( ', ', array_fill( 0, count( $quizIds ), '%d' ) );
+		$query_args   = array_merge( array( $junction, $posts, PostTypes::QUESTION ), $quizIds );
+
+		$sql = 'SELECT j.quiz_id, p.ID AS id, p.post_title, p.post_content, p.post_status
+			FROM %i j
+			INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s
+			WHERE j.quiz_id IN (' . $placeholders . ') AND p.post_status NOT IN (\'trash\', \'auto-draft\')
+			ORDER BY j.sort_order ASC, j.question_id ASC';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Batch publish questions; IN list is generated %d placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$query_args ) );
+
+		if ( ! is_array( $rows ) ) {
+			return $grouped;
+		}
+
+		$questionIds = array();
+		foreach ( $rows as $row ) {
+			$questionId = (int) ( $row->id ?? 0 );
+			if ( $questionId > 0 ) {
+				$questionIds[] = $questionId;
+			}
+		}
+
+		$fields = $this->questionPublishFieldsByIds( $questionIds );
+
+		foreach ( $rows as $row ) {
+			$quizId     = (int) ( $row->quiz_id ?? 0 );
+			$questionId = (int) ( $row->id ?? 0 );
+			if ( $questionId <= 0 || ! isset( $grouped[ $quizId ] ) ) {
+				continue;
+			}
+
+			$status = (string) ( $row->post_status ?? '' );
+			$state  = 'other';
+			if ( 'publish' === $status ) {
+				$state = 'published';
+			} elseif ( 'draft' === $status ) {
+				$state = 'draft';
+			}
+
+			$title = trim( (string) ( $row->post_title ?? '' ) );
+			if ( '' === $title ) {
+				$title = (string) ( $row->post_content ?? '' );
+			}
+
+			$grouped[ $quizId ][] = array(
+				'id'                => $questionId,
+				'title'             => $title,
+				'prompt'            => (string) ( $fields[ $questionId ]['prompt'] ?? '' ),
+				'state'             => $state,
+				'answerTypePending' => ! empty( $fields[ $questionId ]['answerTypePending'] ),
+			);
+		}
+
+		return $grouped;
+	}
+
 	private function publishDraftPost( int $postId, string $postType ): bool {
 		$post = get_post( $postId );
 		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type || 'draft' !== $post->post_status ) {

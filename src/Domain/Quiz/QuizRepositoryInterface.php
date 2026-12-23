@@ -148,4 +148,13 @@ interface QuizRepositoryInterface {
 	 * @return array<int, array{prompt: string, answerTypePending: bool}>
 	 */
 	public function questionPublishFieldsByIds( array $questionIds ): array;
+
+	/**
+	 * Questions attached to quizzes for publish checks. Trash and auto-draft are excluded.
+	 * One query for the quiz id list.
+	 *
+	 * @param list<int> $quizIds Quiz ids.
+	 * @return array<int, list<array{id: int, title: string, prompt: string, state: string, answerTypePending: bool}>>
+	 */
+	public function publishQuestionsByQuizIds( array $quizIds ): array;
 }

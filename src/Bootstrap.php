@@ -345,7 +345,8 @@ final class Bootstrap {
 		);
 		$progressSync        = new \MintLMS\Infrastructure\Progress\ContentStatusProgressSync( $progressService );
 		$progressSync->register();
-		$courseService = new CourseService( $courseRepo, $authorization, $clock, $dashboardRepo, $userLookup, Plugin::eventPublisher(), $lessonRepo, $quizRepo, $progressSync );
+		$publishReadiness = new \MintLMS\Application\Content\ContentPublishReadiness( $authorization, $quizRepo );
+		$courseService    = new CourseService( $courseRepo, $authorization, $clock, $dashboardRepo, $userLookup, Plugin::eventPublisher(), $lessonRepo, $quizRepo, $progressSync, $publishReadiness );
 		// Quiz lifecycle wired so Lesson Group delete cascades quizzes/questions.
 		$sectionService = new SectionService(
 			$sectionRepo,
@@ -390,7 +391,7 @@ final class Bootstrap {
 			$quizController,
 			$onboardingController,
 			$userController,
-			new ContentPostListController(),
+			new ContentPostListController( $publishReadiness, $authorization ),
 			new AdminSearchController(),
 		);
 

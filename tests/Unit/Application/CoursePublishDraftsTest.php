@@ -134,14 +134,20 @@ final class CoursePublishDraftsTest extends TestCase
             ]
         );
 
-        $this->authorization->method('canEditCourse')->willReturnCallback(
-            static fn (int $userId, int $authorId): bool => 2 === $userId && 2 === $authorId
+        $this->authorization->method('canEditPost')->willReturnCallback(
+            static fn (int $userId, int $postId): bool => 2 === $userId && ! in_array($postId, [12, 23, 34], true)
         );
-        $this->quizzes->method('questionPublishFieldsByIds')->willReturn([
-            31 => ['prompt' => 'Ready question', 'answerTypePending' => false],
-            32 => ['prompt' => 'New Question', 'answerTypePending' => false],
-            33 => ['prompt' => 'Pending question', 'answerTypePending' => true],
-            34 => ['prompt' => 'Other author question', 'answerTypePending' => false],
+        $this->quizzes->method('publishQuestionsByQuizIds')->willReturn([
+            21 => [
+                ['id' => 31, 'title' => 'Ready question', 'prompt' => 'Ready question', 'state' => 'draft', 'answerTypePending' => false],
+                ['id' => 32, 'title' => 'Empty question', 'prompt' => 'New Question', 'state' => 'draft', 'answerTypePending' => false],
+            ],
+            22 => [
+                ['id' => 33, 'title' => 'Pending question', 'prompt' => 'Pending question', 'state' => 'draft', 'answerTypePending' => true],
+            ],
+            23 => [
+                ['id' => 34, 'title' => 'Other author question', 'prompt' => 'Other author question', 'state' => 'draft', 'answerTypePending' => false],
+            ],
         ]);
 
         $this->lessons->expects($this->once())->method('publishDraft')->with(11)->willReturn(true);
@@ -162,6 +168,66 @@ final class CoursePublishDraftsTest extends TestCase
         $this->assertContains(33, $skippedIds);
         $this->assertContains(34, $skippedIds);
         $this->assertNotContains(13, $skippedIds);
+
+        $reasons = [];
+        foreach ($result['skipped'] as $row) {
+            $reasons[$row['id']] = $row['reason'];
+        }
+        $this->assertSame('cannot_publish', $reasons[12]);
+        $this->assertSame('quiz_incomplete', $reasons[22]);
+        $this->assertSame('cannot_publish', $reasons[23]);
+        $this->assertSame('question_text_missing', $reasons[32]);
+        $this->assertSame('answer_type_missing', $reasons[33]);
+        $this->assertSame('cannot_publish', $reasons[34]);
+        foreach ($result['skipped'] as $row) {
+            $this->assertContains(
+                $row['reason'],
+                ['cannot_publish', 'answer_type_missing', 'question_text_missing', 'publish_failed', 'quiz_incomplete']
+            );
+        }
+    }
+
+    public function test_publish_all_matches_single_quiz_cascade_for_the_same_questions(): void
+    {
+        $this->allowPublisher();
+        $this->courses->method('findById')->with(1)->willReturn($this->draftCourse());
+        $this->courses->method('save')->willReturnArgument(0);
+        $this->authorization->method('canEditPost')->willReturn(true);
+        $questions = [
+            ['id' => 31, 'title' => 'Ready question', 'prompt' => 'Ready question', 'state' => 'draft', 'answerTypePending' => false],
+            ['id' => 32, 'title' => 'Empty question', 'prompt' => 'New Question', 'state' => 'draft', 'answerTypePending' => false],
+            ['id' => 35, 'title' => 'Blank question', 'prompt' => '', 'state' => 'draft', 'answerTypePending' => false],
+        ];
+        $this->stubOutline(
+            [['id' => 11, 'title' => 'Mine', 'authorId' => 2, 'state' => 'published']],
+            [11 => [['id' => 21, 'lessonId' => 11, 'title' => 'Ready quiz', 'authorId' => 2, 'state' => 'draft']]],
+            [21 => [
+                ['id' => 31, 'text' => 'Ready question', 'authorId' => 2, 'state' => 'draft'],
+                ['id' => 32, 'text' => 'Empty question', 'authorId' => 2, 'state' => 'draft'],
+                ['id' => 35, 'text' => 'Blank question', 'authorId' => 2, 'state' => 'draft'],
+            ]]
+        );
+        $this->quizzes->method('publishQuestionsByQuizIds')->willReturn([21 => $questions]);
+        $this->quizzes->expects($this->once())->method('publishQuiz')->with(21)->willReturn(true);
+        $this->quizzes->expects($this->exactly(2))->method('publishQuestion')->with(31)->willReturn(true);
+
+        $readiness = new \MintLMS\Application\Content\ContentPublishReadiness($this->authorization, $this->quizzes);
+        $cascade = $readiness->publishReadyDraftQuestions(2, $questions);
+        $result = $this->service->publishIncludingDrafts(1, 2);
+
+        $this->assertSame([31], $cascade['published']);
+        $this->assertSame(['questions' => 1, 'quizzes' => 1, 'lessons' => 0], [
+            'questions' => $result['published']['questions'],
+            'quizzes' => $result['published']['quizzes'],
+            'lessons' => $result['published']['lessons'],
+        ]);
+        $this->assertSame(
+            array_map(static fn (array $row): array => [$row['id'], $row['reason']], $cascade['skipped']),
+            array_values(array_map(
+                static fn (array $row): array => [$row['id'], $row['reason']],
+                array_filter($result['skipped'], static fn (array $row): bool => 'question' === $row['type'])
+            ))
+        );
     }
 
     private function allowViewer(): void

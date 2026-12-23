@@ -15589,14 +15589,6 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   -webkit-backdrop-filter: blur(3px);
 }
 
-#mint-lms-root .mint-move-confirm__dialog--publish {
-  max-width: 560px;
-}
-
-#mint-lms-root .mint-move-confirm__foot--publish {
-  flex-wrap: wrap;
-}
-
 #mint-lms-root .mint-move-confirm__dialog {
   position: relative;
   z-index: 1;
@@ -15613,6 +15605,14 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   color: #0F0E1A;
   box-sizing: border-box;
   animation: mint-existing-picker-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+#mint-lms-root .mint-move-confirm__dialog.mint-move-confirm__dialog--publish {
+  max-width: 560px;
+}
+
+#mint-lms-root .mint-move-confirm__foot.mint-move-confirm__foot--publish {
+  flex-wrap: wrap;
 }
 
 #mint-lms-root .mint-move-confirm__close {
