@@ -522,6 +522,67 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		return PostTypes::isDisposableHostLesson( $lessonId );
 	}
 
+	/**
+	 * @return list<array{id: int, title: string, authorId: int, state: 'published'|'draft'|'other'}>
+	 */
+	public function outlineByCourseId( int $courseId ): array {
+		if ( $courseId <= 0 ) {
+			return array();
+		}
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => PostTypes::LESSON,
+				'post_status'            => array( 'publish', 'draft', 'private' ),
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Course-scoped lesson outline.
+					array(
+						'key'     => PostTypes::META_COURSE_ID,
+						'value'   => $courseId,
+						'compare' => '=',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+
+		$outline = array();
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+
+			$outline[] = array(
+				'id'       => (int) $post->ID,
+				'title'    => (string) $post->post_title,
+				'authorId' => (int) $post->post_author,
+				'state'    => $this->mapPublicationState( (string) $post->post_status ),
+			);
+		}
+
+		return $outline;
+	}
+
+	public function publishDraft( int $lessonId ): bool {
+		$post = get_post( $lessonId );
+		if ( ! $post instanceof \WP_Post || PostTypes::LESSON !== $post->post_type || 'draft' !== $post->post_status ) {
+			return false;
+		}
+
+		$result = wp_update_post(
+			array(
+				'ID'          => $lessonId,
+				'post_status' => 'publish',
+			),
+			true
+		);
+
+		return ! is_wp_error( $result );
+	}
+
 	private function nullablePositiveInt( mixed $value ): ?int {
 		$int = $this->nullableInt( $value );
 

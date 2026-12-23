@@ -174,7 +174,8 @@ final class AiDraftContentService {
 				'correct_answer' => $correctAnswer,
 				'statements'     => $statements,
 			),
-			0
+			0,
+			true
 		);
 		$prompt     = $normalized['prompt'];
 		if ( '' === $prompt ) {

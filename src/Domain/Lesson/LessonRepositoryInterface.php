@@ -70,4 +70,16 @@ interface LessonRepositoryInterface {
 	 * Legacy empty host lesson used only to attach a quiz/question.
 	 */
 	public function isDisposableHost( int $lessonId ): bool;
+
+	/**
+	 * Lessons attached to a course, with publication state. One query.
+	 *
+	 * @return list<array{id: int, title: string, authorId: int, state: 'published'|'draft'|'other'}>
+	 */
+	public function outlineByCourseId( int $courseId ): array;
+
+	/**
+	 * Publish a draft lesson. Archived, trashed, and non-lesson posts are left unchanged.
+	 */
+	public function publishDraft( int $lessonId ): bool;
 }

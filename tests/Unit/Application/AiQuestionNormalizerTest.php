@@ -162,6 +162,68 @@ final class AiQuestionNormalizerTest extends TestCase
         $this->assertSame( $direct['correct_answer'], $captured->correctAnswer );
     }
 
+    public function test_create_question_draft_errors_use_top_level_fields(): void
+    {
+        try {
+            AiQuestionNormalizer::normalize(
+                array(
+                    'type'           => 'mcq',
+                    'prompt'         => 'Capital?',
+                    'options'        => array( 'Paris', 'Lyon' ),
+                    'correct_answer' => 'Madrid',
+                ),
+                0,
+                true
+            );
+            $this->fail( 'Mismatched answer must fail.' );
+        } catch ( ValidationException $exception ) {
+            $this->assertSame( 'correct_answer does not match any option', $exception->getMessage() );
+            $this->assertStringNotContainsString( 'questions[0]', $exception->getMessage() );
+        }
+
+        try {
+            AiQuestionNormalizer::normalize(
+                array(
+                    'type'       => 'true_false',
+                    'prompt'     => 'Mark each statement.',
+                    'statements' => array(
+                        array(
+                            'text'    => 'Water boils.',
+                            'is_true' => true,
+                        ),
+                        array(
+                            'text'    => '',
+                            'is_true' => false,
+                        ),
+                    ),
+                ),
+                0,
+                true
+            );
+            $this->fail( 'Empty statement must fail.' );
+        } catch ( ValidationException $exception ) {
+            $this->assertSame( 'statements[1].text is required', $exception->getMessage() );
+        }
+    }
+
+    public function test_create_quiz_draft_errors_keep_questions_prefix(): void
+    {
+        try {
+            AiQuestionNormalizer::normalize(
+                array(
+                    'type'           => 'mcq',
+                    'prompt'         => 'Capital?',
+                    'options'        => array( 'Paris', 'Lyon' ),
+                    'correct_answer' => 'Madrid',
+                ),
+                0
+            );
+            $this->fail( 'Mismatched answer must fail.' );
+        } catch ( ValidationException $exception ) {
+            $this->assertSame( 'questions[0].correct_answer does not match any option', $exception->getMessage() );
+        }
+    }
+
     private function draftService( QuizService $quizzes ): AiDraftContentService
     {
         $clock = $this->createMock( Clock::class );

@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Contract\AdminDashboardRepositoryInterface;
 use MintLMS\Application\Contract\AuthorizationInterface;
+use MintLMS\Application\Contract\ContentStatusRefreshInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
 use MintLMS\Application\Course\Dto\CourseDto;
 use MintLMS\Application\Course\Dto\CourseListDto;
@@ -22,6 +23,8 @@ use MintLMS\Domain\Course\CourseRepositoryInterface;
 use MintLMS\Domain\Course\CourseStatus;
 use MintLMS\Domain\Course\EnrollmentType;
 use MintLMS\Domain\Event\CoursePublished;
+use MintLMS\Domain\Lesson\LessonRepositoryInterface;
+use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
 
 final class CourseService {
@@ -37,6 +40,9 @@ final class CourseService {
 		private ?AdminDashboardRepositoryInterface $dashboardRepository = null,
 		private ?UserLookupInterface $users = null,
 		private ?DomainEventPublisher $events = null,
+		private ?LessonRepositoryInterface $lessonRepository = null,
+		private ?QuizRepositoryInterface $quizRepository = null,
+		private ?ContentStatusRefreshInterface $progressRefresh = null,
 	) {
 	}
 
@@ -392,6 +398,264 @@ final class CourseService {
 		}
 
 		return CourseDto::fromCourse( $saved );
+	}
+
+	/**
+	 * Draft lessons, quizzes, and questions attached to this course.
+	 * Archived and trashed items are not counted.
+	 *
+	 * @return array{lessons: int, quizzes: int, questions: int}
+	 */
+	public function draftCounts( int $courseId, int $userId ): array {
+		$course = $this->findCourseOrFail( $courseId );
+		if ( ! $this->authorization->canViewCourse( $userId, $course->authorId ) ) {
+			throw new ForbiddenException();
+		}
+
+		$outline = $this->courseDraftOutline( $courseId );
+
+		return array(
+			'lessons'   => count( $outline['lessons'] ),
+			'quizzes'   => count( $outline['quizzes'] ),
+			'questions' => count( $outline['questions'] ),
+		);
+	}
+
+	/**
+	 * Publish the course, then permitted valid drafts attached to it.
+	 *
+	 * @return array{
+	 *     course: CourseDto,
+	 *     published: array{lessons: int, quizzes: int, questions: int},
+	 *     skipped: list<array{id: int, type: string, title: string, reason: string}>
+	 * }
+	 */
+	public function publishIncludingDrafts( int $id, int $userId ): array {
+		$courseDto = $this->publish( $id, $userId );
+		$outline   = $this->courseDraftOutline( $id );
+
+		$published = array(
+			'lessons'   => 0,
+			'quizzes'   => 0,
+			'questions' => 0,
+		);
+		$skipped   = array();
+
+		if ( null !== $this->progressRefresh ) {
+			$this->progressRefresh->beginCourseRefreshBatch( $id );
+		}
+
+		try {
+			foreach ( $outline['lessons'] as $lesson ) {
+				$lessonId = (int) $lesson['id'];
+				if ( ! $this->canPublishItem( $userId, (int) $lesson['authorId'] ) ) {
+					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], 'You cannot publish this lesson.' );
+					continue;
+				}
+				if ( null !== $this->lessonRepository && $this->lessonRepository->publishDraft( $lessonId ) ) {
+					++$published['lessons'];
+				} else {
+					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], 'Could not publish this lesson.' );
+				}
+			}
+
+			$questionFields = $this->questionPublishFields( $outline );
+			$quizQuestions  = $outline['questionsByQuiz'];
+
+			foreach ( $outline['quizzes'] as $quiz ) {
+				$quizId = (int) $quiz['id'];
+				if ( ! $this->canPublishItem( $userId, (int) $quiz['authorId'] ) ) {
+					$skipped[] = $this->skippedItem( $quizId, 'quiz', (string) $quiz['title'], 'You cannot publish this quiz.' );
+					continue;
+				}
+
+				$incomplete = $this->incompleteQuestionCount( $quizQuestions[ $quizId ] ?? array(), $questionFields );
+				if ( $incomplete > 0 ) {
+					$skipped[] = $this->skippedItem(
+						$quizId,
+						'quiz',
+						(string) $quiz['title'],
+						1 === $incomplete
+							? 'Choose an answer type for 1 incomplete question before publishing.'
+							: 'Choose an answer type for ' . $incomplete . ' incomplete questions before publishing.'
+					);
+					continue;
+				}
+
+				if ( null !== $this->quizRepository && $this->quizRepository->publishQuiz( $quizId ) ) {
+					++$published['quizzes'];
+				} else {
+					$skipped[] = $this->skippedItem( $quizId, 'quiz', (string) $quiz['title'], 'Could not publish this quiz.' );
+				}
+			}
+
+			foreach ( $outline['questions'] as $question ) {
+				$questionId = (int) $question['id'];
+				$title      = (string) $question['title'];
+				if ( ! $this->canPublishItem( $userId, (int) $question['authorId'] ) ) {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'You cannot publish this question.' );
+					continue;
+				}
+
+				$fields  = $questionFields[ $questionId ] ?? array(
+					'prompt'            => '',
+					'answerTypePending' => false,
+				);
+				$pending = ! empty( $fields['answerTypePending'] );
+				$prompt  = trim( (string) ( $fields['prompt'] ?? '' ) );
+				if ( $pending ) {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Choose an answer type first' );
+					continue;
+				}
+				if ( '' === $prompt || 'New Question' === $prompt ) {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Write your question' );
+					continue;
+				}
+
+				if ( null !== $this->quizRepository && $this->quizRepository->publishQuestion( $questionId ) ) {
+					++$published['questions'];
+				} else {
+					$skipped[] = $this->skippedItem( $questionId, 'question', $title, 'Could not publish this question.' );
+				}
+			}
+		} finally {
+			if ( null !== $this->progressRefresh ) {
+				$this->progressRefresh->endCourseRefreshBatch( $id );
+			}
+		}
+
+		return array(
+			'course'    => $courseDto,
+			'published' => $published,
+			'skipped'   => $skipped,
+		);
+	}
+
+	/**
+	 * @return array{
+	 *     lessons: list<array{id: int, title: string, authorId: int}>,
+	 *     quizzes: list<array{id: int, title: string, authorId: int}>,
+	 *     questions: list<array{id: int, title: string, authorId: int, quizId: int}>,
+	 *     questionsByQuiz: array<int, list<array{id: int, text: string, authorId: int, state: string}>>
+	 * }
+	 */
+	private function courseDraftOutline( int $courseId ): array {
+		$empty = array(
+			'lessons'         => array(),
+			'quizzes'         => array(),
+			'questions'       => array(),
+			'questionsByQuiz' => array(),
+		);
+
+		if ( null === $this->lessonRepository || null === $this->quizRepository ) {
+			return $empty;
+		}
+
+		$lessonRows = $this->lessonRepository->outlineByCourseId( $courseId );
+		$lessonIds  = array();
+		$lessons    = array();
+		foreach ( $lessonRows as $lesson ) {
+			$lessonId    = (int) $lesson['id'];
+			$lessonIds[] = $lessonId;
+			if ( 'draft' === $lesson['state'] ) {
+				$lessons[] = array(
+					'id'       => $lessonId,
+					'title'    => (string) $lesson['title'],
+					'authorId' => (int) $lesson['authorId'],
+				);
+			}
+		}
+
+		$quizzesByLesson = $this->quizRepository->outlineQuizzesByLessonIds( $lessonIds );
+		$quizIds         = array();
+		$quizzes         = array();
+		foreach ( $quizzesByLesson as $rows ) {
+			foreach ( $rows as $quiz ) {
+				$quizId    = (int) $quiz['id'];
+				$quizIds[] = $quizId;
+				if ( 'draft' === $quiz['state'] ) {
+					$quizzes[] = array(
+						'id'       => $quizId,
+						'title'    => (string) $quiz['title'],
+						'authorId' => (int) ( $quiz['authorId'] ?? 0 ),
+					);
+				}
+			}
+		}
+
+		$questionsByQuiz = $this->quizRepository->outlineQuestionsByQuizIds( $quizIds );
+		$questions       = array();
+		foreach ( $questionsByQuiz as $quizId => $rows ) {
+			foreach ( $rows as $question ) {
+				if ( 'draft' !== ( $question['state'] ?? '' ) ) {
+					continue;
+				}
+				$questions[] = array(
+					'id'       => (int) $question['id'],
+					'title'    => (string) $question['text'],
+					'authorId' => (int) ( $question['authorId'] ?? 0 ),
+					'quizId'   => (int) $quizId,
+				);
+			}
+		}
+
+		return array(
+			'lessons'         => $lessons,
+			'quizzes'         => $quizzes,
+			'questions'       => $questions,
+			'questionsByQuiz' => $questionsByQuiz,
+		);
+	}
+
+	/**
+	 * @param array{questionsByQuiz: array<int, list<array{id: int}>>} $outline Draft outline.
+	 * @return array<int, array{prompt: string, answerTypePending: bool}>
+	 */
+	private function questionPublishFields( array $outline ): array {
+		if ( null === $this->quizRepository ) {
+			return array();
+		}
+
+		$ids = array();
+		foreach ( $outline['questionsByQuiz'] as $rows ) {
+			foreach ( $rows as $question ) {
+				$ids[] = (int) $question['id'];
+			}
+		}
+
+		return $this->quizRepository->questionPublishFieldsByIds( $ids );
+	}
+
+	/**
+	 * @param list<array{id: int, text: string, authorId: int, state: string}> $questions Questions on the quiz.
+	 * @param array<int, array{prompt: string, answerTypePending: bool}>     $fields    Publish fields.
+	 */
+	private function incompleteQuestionCount( array $questions, array $fields ): int {
+		$incomplete = 0;
+		foreach ( $questions as $question ) {
+			$questionId = (int) $question['id'];
+			if ( ! empty( $fields[ $questionId ]['answerTypePending'] ) ) {
+				++$incomplete;
+			}
+		}
+
+		return $incomplete;
+	}
+
+	private function canPublishItem( int $userId, int $authorId ): bool {
+		return $this->authorization->canEditCourse( $userId, $authorId );
+	}
+
+	/**
+	 * @return array{id: int, type: string, title: string, reason: string}
+	 */
+	private function skippedItem( int $id, string $type, string $title, string $reason ): array {
+		return array(
+			'id'     => $id,
+			'type'   => $type,
+			'title'  => $title,
+			'reason' => $reason,
+		);
 	}
 
 	private function dispatchPublished( int $courseId ): void {

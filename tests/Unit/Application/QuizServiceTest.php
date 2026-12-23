@@ -72,6 +72,12 @@ final class QuizServiceTest extends TestCase
         $this->quizRepository->method('questionPublicationState')->willReturnCallback(
             fn (int $questionId): string => in_array($questionId, $this->draftQuestionIds, true) ? 'draft' : 'published'
         );
+        $this->quizRepository->method('isQuizPublished')->willReturnCallback(
+            fn (int $quizId): bool => !in_array($quizId, $this->draftQuizIds, true) && !in_array($quizId, $this->otherQuizIds, true)
+        );
+        $this->quizRepository->method('isQuestionPublished')->willReturnCallback(
+            fn (int $questionId): bool => !in_array($questionId, $this->draftQuestionIds, true)
+        );
     }
 
     /** @var list<int> */
@@ -256,17 +262,12 @@ final class QuizServiceTest extends TestCase
         $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
         $this->quizRepository->expects($this->never())->method('findQuestionsByQuizId');
         $this->quizRepository->expects($this->never())->method('saveAttempt');
-
-        $GLOBALS['mintlms_test_post_status'] = [5 => 'draft'];
+        $this->draftQuizIds = [5];
 
         $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
         $this->expectExceptionMessage('Quiz not found.');
 
-        try {
-            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
-        } finally {
-            unset($GLOBALS['mintlms_test_post_status']);
-        }
+        $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
     }
 
     public function test_true_false_comparison_is_case_insensitive(): void
@@ -557,8 +558,8 @@ final class QuizServiceTest extends TestCase
         $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
         $this->quizRepository->expects($this->never())->method('saveAttempt');
 
-        $this->expectException(ForbiddenException::class);
-        $this->expectExceptionMessage('Draft quizzes cannot save attempts.');
+        $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
+        $this->expectExceptionMessage('Quiz not found.');
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
     }
 
@@ -574,8 +575,8 @@ final class QuizServiceTest extends TestCase
         try {
             $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
             $this->fail('Draft quiz submit must be refused.');
-        } catch (ForbiddenException $exception) {
-            $this->assertSame('Draft quizzes cannot save attempts.', $exception->getMessage());
+        } catch (\MintLMS\Application\Exception\NotFoundException $exception) {
+            $this->assertSame('Quiz not found.', $exception->getMessage());
         }
 
         $this->draftQuizIds = [];
@@ -683,6 +684,44 @@ final class QuizServiceTest extends TestCase
             $correct,
             1,
         );
+    }
+
+    public function test_draft_preview_on_draft_quiz_returns_preview_only_and_saves_nothing(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Draft quiz', 70, 0);
+        $this->draftQuizIds = [5];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 7));
+        $this->authorization->method('canEditCourse')->with(7, 7)->willReturn(true);
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        try {
+            $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7, [], true);
+            $this->fail('Draft preview submit must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save quiz attempts.', $exception->getMessage());
+        }
+
+        try {
+            $this->service->startTimedAttempt(5, 7, ['timeLimitEnabled' => true], true);
+            $this->fail('Draft preview timer start must be refused.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame('Draft preview does not save quiz attempts.', $exception->getMessage());
+        }
+    }
+
+    public function test_learner_on_draft_quiz_still_gets_not_found(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Draft quiz', 70, 0);
+        $this->draftQuizIds = [5];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+        $this->quizRepository->expects($this->never())->method('saveAttempt');
+
+        $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
+        $this->expectExceptionMessage('Quiz not found.');
+        $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8, [], true);
     }
 
     private function sampleLesson(int $id, bool $isPreview): Lesson

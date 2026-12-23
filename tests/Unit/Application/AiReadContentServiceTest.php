@@ -89,7 +89,8 @@ final class AiReadContentServiceTest extends TestCase
             $courseService,
             $structureService,
             $lessonService,
-            $quizService
+            $quizService,
+            $this->quizRepository
         );
     }
 
@@ -163,6 +164,7 @@ final class AiReadContentServiceTest extends TestCase
             ->willReturn([
                 ['section' => $section, 'lesson' => $lesson],
             ]);
+        $this->quizRepository->method('outlineQuizzesByLessonIds')->willReturn([]);
 
         $result = $this->service->getCourse(1, 2);
 
@@ -170,6 +172,109 @@ final class AiReadContentServiceTest extends TestCase
         $this->assertArrayHasKey('sections', $result);
         $this->assertSame('Intro', $result['sections'][0]['lessons'][0]['title']);
         $this->assertArrayNotHasKey('content', $result['sections'][0]['lessons'][0]);
+        $this->assertArrayNotHasKey('hasQuiz', $result['sections'][0]['lessons'][0]);
+        $this->assertArrayNotHasKey('primaryQuizId', $result['sections'][0]['lessons'][0]);
+        $this->assertSame([], $result['sections'][0]['lessons'][0]['quizIds']);
+    }
+
+    public function test_get_course_returns_quiz_ids_including_drafts(): void
+    {
+        $course = $this->sampleCourse();
+        $section = new Section(10, 1, 'Basics', 0, new \DateTimeImmutable('2026-01-15 10:00:00'));
+        $lesson = new Lesson(
+            20,
+            10,
+            1,
+            'Intro',
+            'intro',
+            'Body',
+            null,
+            null,
+            false,
+            null,
+            0,
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+        );
+
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canViewCourse')->with(2, 2)->willReturn(true);
+        $this->sectionRepository
+            ->method('loadStructureRows')
+            ->with(1)
+            ->willReturn([
+                ['section' => $section, 'lesson' => $lesson],
+            ]);
+        $this->quizRepository
+            ->method('outlineQuizzesByLessonIds')
+            ->with([20])
+            ->willReturn([
+                20 => [
+                    [
+                        'id' => 72345,
+                        'lessonId' => 20,
+                        'title' => 'Draft quiz',
+                        'authorId' => 2,
+                        'state' => 'draft',
+                    ],
+                ],
+            ]);
+
+        $result = $this->service->getCourse(1, 2);
+
+        $this->assertSame([72345], $result['sections'][0]['lessons'][0]['quizIds']);
+        $this->assertArrayNotHasKey('hasQuiz', $result['sections'][0]['lessons'][0]);
+        $this->assertArrayNotHasKey('primaryQuizId', $result['sections'][0]['lessons'][0]);
+    }
+
+    public function test_forbidden_reads_return_not_found(): void
+    {
+        $course = $this->sampleCourse();
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canViewCourse')->willReturn(false);
+
+        try {
+            $this->service->getCourse(1, 9);
+            $this->fail('Forbidden course read must look like not found.');
+        } catch (NotFoundException $exception) {
+            $this->assertSame('Course not found.', $exception->getMessage());
+        }
+
+        $lesson = new Lesson(
+            20,
+            10,
+            1,
+            'Intro',
+            'intro',
+            'Body',
+            null,
+            null,
+            false,
+            null,
+            0,
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+        );
+        $this->lessonRepository->method('findById')->with(20)->willReturn($lesson);
+
+        try {
+            $this->service->getLesson(20, 9);
+            $this->fail('Forbidden lesson read must look like not found.');
+        } catch (NotFoundException $exception) {
+            $this->assertSame('Lesson not found.', $exception->getMessage());
+        }
+
+        $quiz = new \MintLMS\Domain\Quiz\Quiz(5, 20, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(20)->willReturn($lesson);
+        $this->authorization->method('canEditCourse')->willReturn(false);
+
+        try {
+            $this->service->getQuiz(5, 9);
+            $this->fail('Forbidden quiz read must look like not found.');
+        } catch (NotFoundException $exception) {
+            $this->assertSame('Quiz not found.', $exception->getMessage());
+        }
     }
 
     public function test_get_course_returns_not_found_when_id_is_not_a_mint_course(): void

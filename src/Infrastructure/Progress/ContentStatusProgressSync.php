@@ -5,13 +5,14 @@ namespace MintLMS\Infrastructure\Progress;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Contract\ContentStatusRefreshInterface;
 use MintLMS\Application\Progress\ProgressService;
 use MintLMS\Infrastructure\PostType\PostTypes;
 
 /**
  * Recalculate learner progress when a lesson or quiz changes status.
  */
-final class ContentStatusProgressSync {
+final class ContentStatusProgressSync implements ContentStatusRefreshInterface {
 
 	public const CRON_HOOK = 'mintlms_refresh_progress_batch';
 
@@ -21,9 +22,36 @@ final class ContentStatusProgressSync {
 
 	public const DIRTY_OPTION_PREFIX = 'mintlms_progress_dirty_';
 
+	/** @var array<int, true> */
+	private array $batchedCourses = array();
+
+	/** @var array<int, true> */
+	private array $batchedDirty = array();
+
 	public function __construct(
 		private ProgressService $progressService,
 	) {
+	}
+
+	public function beginCourseRefreshBatch( int $courseId ): void {
+		if ( $courseId <= 0 ) {
+			return;
+		}
+
+		$this->batchedCourses[ $courseId ] = true;
+	}
+
+	public function endCourseRefreshBatch( int $courseId ): void {
+		if ( $courseId <= 0 ) {
+			return;
+		}
+
+		$dirty = isset( $this->batchedDirty[ $courseId ] );
+		unset( $this->batchedCourses[ $courseId ], $this->batchedDirty[ $courseId ] );
+
+		if ( $dirty ) {
+			$this->queueCourseRefresh( $courseId );
+		}
 	}
 
 	public function register(): void {
@@ -43,6 +71,11 @@ final class ContentStatusProgressSync {
 
 		$courseId = $this->courseIdForPost( $post );
 		if ( $courseId <= 0 ) {
+			return;
+		}
+
+		if ( isset( $this->batchedCourses[ $courseId ] ) ) {
+			$this->batchedDirty[ $courseId ] = true;
 			return;
 		}
 

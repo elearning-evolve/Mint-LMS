@@ -7,11 +7,14 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\CourseStructureService;
+use MintLMS\Application\Exception\ForbiddenException;
+use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Lesson\LessonService;
 use MintLMS\Application\Quiz\QuestionAnswerCodec;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Course\CourseStatus;
+use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 
 /**
  * Read-only Mint LMS content for AI / MCP abilities.
@@ -26,6 +29,7 @@ final class AiReadContentService {
 		private CourseStructureService $structure,
 		private LessonService $lessons,
 		private QuizService $quizzes,
+		private QuizRepositoryInterface $quizRepository,
 	) {
 	}
 
@@ -104,19 +108,37 @@ final class AiReadContentService {
 	 * @return array{course: array<string, mixed>, sections: list<array<string, mixed>>}
 	 */
 	public function getCourse( int $courseId, int $userId ): array {
-		$course    = $this->courses->get( $courseId, $userId );
-		$structure = $this->structure->getStructure( $courseId, $userId );
-		$sections  = array();
+		try {
+			$course    = $this->courses->get( $courseId, $userId );
+			$structure = $this->structure->getStructure( $courseId, $userId );
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Course not found.' );
+		}
+
+		$lessonIds = array();
+		foreach ( $structure->sections as $section ) {
+			foreach ( $section->lessons as $lesson ) {
+				$lessonIds[] = $lesson->id;
+			}
+		}
+
+		$quizzesByLesson = $this->quizRepository->outlineQuizzesByLessonIds( $lessonIds );
+		$sections        = array();
 
 		foreach ( $structure->sections as $section ) {
 			$sectionArr = $section->toArray();
 			$lessons    = array();
 
 			foreach ( $sectionArr['lessons'] as $lesson ) {
-				if ( is_array( $lesson ) ) {
-					unset( $lesson['content'] );
-					$lessons[] = $lesson;
+				if ( ! is_array( $lesson ) ) {
+					continue;
 				}
+
+				unset( $lesson['content'], $lesson['hasQuiz'], $lesson['primaryQuizId'] );
+				$lessonId          = (int) ( $lesson['id'] ?? 0 );
+				$lesson['quizIds'] = $this->quizIdsForLesson( $quizzesByLesson[ $lessonId ] ?? array() );
+				$lessons[]         = $lesson;
 			}
 
 			$sectionArr['lessons'] = $lessons;
@@ -133,14 +155,24 @@ final class AiReadContentService {
 	 * @return array<string, mixed>
 	 */
 	public function getLesson( int $lessonId, int $userId ): array {
-		return $this->lessons->get( $lessonId, $userId )->toArray();
+		try {
+			return $this->lessons->get( $lessonId, $userId )->toArray();
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Lesson not found.' );
+		}
 	}
 
 	/**
 	 * @return array<string, mixed>
 	 */
 	public function getQuiz( int $quizId, int $userId ): array {
-		$data = $this->quizzes->get( $quizId, $userId, false )->toArray();
+		try {
+			$data = $this->quizzes->get( $quizId, $userId, false )->toArray();
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Quiz not found.' );
+		}
 		if ( ! isset( $data['questions'] ) || ! is_array( $data['questions'] ) ) {
 			return $data;
 		}
@@ -154,6 +186,24 @@ final class AiReadContentService {
 		}
 
 		return $data;
+	}
+
+	/**
+	 * Quiz ids attached to a lesson, including drafts the course viewer can see.
+	 *
+	 * @param list<array{id: int, lessonId: int, title: string, state: 'published'|'draft'|'other'}> $quizzes Outline rows.
+	 * @return list<int>
+	 */
+	private function quizIdsForLesson( array $quizzes ): array {
+		$ids = array();
+		foreach ( $quizzes as $quiz ) {
+			$id = (int) ( $quiz['id'] ?? 0 );
+			if ( $id > 0 ) {
+				$ids[] = $id;
+			}
+		}
+
+		return $ids;
 	}
 
 	/**

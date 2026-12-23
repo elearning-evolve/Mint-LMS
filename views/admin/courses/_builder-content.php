@@ -4588,6 +4588,63 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 	</div>
 
 	<div
+		class="mint-move-confirm"
+		x-show="publishConfirm.open"
+		x-cloak
+		role="presentation"
+		@keydown.escape.window="cancelPublishConfirm()"
+	>
+		<div class="mint-move-confirm__backdrop" @click="cancelPublishConfirm()"></div>
+		<div
+			class="mint-move-confirm__dialog mint-move-confirm__dialog--publish"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="mint-publish-confirm-title"
+			aria-describedby="mint-publish-confirm-body"
+			@click.stop
+		>
+			<button
+				type="button"
+				class="mint-move-confirm__close"
+				@click="cancelPublishConfirm()"
+				aria-label="<?php echo esc_attr__( 'Close', 'mint-lms' ); ?>"
+			>
+				<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+			</button>
+
+			<div class="mint-move-confirm__top">
+				<div class="mint-move-confirm__icon" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
+				</div>
+				<h2 id="mint-publish-confirm-title" class="mint-move-confirm__title"><?php esc_html_e( 'Publish course', 'mint-lms' ); ?></h2>
+			</div>
+
+			<p id="mint-publish-confirm-body" class="mint-move-confirm__body" x-text="publishConfirm.message"></p>
+
+			<div class="mint-move-confirm__foot mint-move-confirm__foot--publish">
+				<button type="button" class="mint-move-confirm__cancel" @click="cancelPublishConfirm()">
+					<?php esc_html_e( 'Cancel', 'mint-lms' ); ?>
+				</button>
+				<button
+					type="button"
+					class="mint-btn mint-btn--secondary"
+					@click="confirmPublishCourse(true)"
+				>
+					<?php esc_html_e( 'Publish course and all drafts', 'mint-lms' ); ?>
+				</button>
+				<button
+					type="button"
+					id="mint-publish-course-only"
+					class="mint-move-confirm__submit"
+					@click="confirmPublishCourse(false)"
+				>
+					<?php esc_html_e( 'Publish course only', 'mint-lms' ); ?>
+				</button>
+			</div>
+		</div>
+	</div>
+
+	<div
 		class="mint-confirm"
 		x-show="trashConfirm.open"
 		x-cloak

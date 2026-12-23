@@ -101,7 +101,7 @@ interface QuizRepositoryInterface {
 	 * Quizzes attached to the given lessons, including publication state.
 	 *
 	 * @param list<int> $lessonIds Lesson ids.
-	 * @return array<int, list<array{id: int, lessonId: int, title: string, state: 'published'|'draft'|'other'}>>
+	 * @return array<int, list<array{id: int, lessonId: int, title: string, authorId: int, state: 'published'|'draft'|'other'}>>
 	 */
 	public function outlineQuizzesByLessonIds( array $lessonIds ): array;
 
@@ -117,7 +117,7 @@ interface QuizRepositoryInterface {
 	 * Question titles for outline cards. Does not load answers or options.
 	 *
 	 * @param list<int> $quizIds Quiz ids.
-	 * @return array<int, list<array{id: int, text: string, state: 'published'|'draft'|'other'}>>
+	 * @return array<int, list<array{id: int, text: string, authorId: int, state: 'published'|'draft'|'other'}>>
 	 */
 	public function outlineQuestionsByQuizIds( array $quizIds ): array;
 
@@ -126,4 +126,26 @@ interface QuizRepositoryInterface {
 	public function markQuestionShell( int $quizId ): void;
 
 	public function clearQuestionShell( int $quizId ): void;
+
+	public function isQuizPublished( int $quizId ): bool;
+
+	public function isQuestionPublished( int $questionId ): bool;
+
+	/**
+	 * Publish a draft quiz. Archived, trashed, and non-quiz posts are left unchanged.
+	 */
+	public function publishQuiz( int $quizId ): bool;
+
+	/**
+	 * Publish a draft question. Archived, trashed, and non-question posts are left unchanged.
+	 */
+	public function publishQuestion( int $questionId ): bool;
+
+	/**
+	 * Prompt and answer-type flag for publish checks. One query for the id list.
+	 *
+	 * @param list<int> $questionIds Question ids.
+	 * @return array<int, array{prompt: string, answerTypePending: bool}>
+	 */
+	public function questionPublishFieldsByIds( array $questionIds ): array;
 }

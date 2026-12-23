@@ -89,6 +89,39 @@ final class AdminI18n {
 			'link'                   => __( 'Link', 'mint-lms' ),
 			'noCertificate'          => __( 'No certificate', 'mint-lms' ),
 			'completionCertificate'  => __( 'Course completion certificate', 'mint-lms' ),
+
+			// Course publish drafts.
+			'publishCourseTitle'     => __( 'Publish course', 'mint-lms' ),
+			'publishCourseOnly'      => __( 'Publish course only', 'mint-lms' ),
+			'publishCourseAndDrafts' => __( 'Publish course and all drafts', 'mint-lms' ),
+			'cancel'                 => __( 'Cancel', 'mint-lms' ),
+			'draftLessonOne'         => sprintf(
+				// translators: %d: number of draft lessons.
+				_n( '%d lesson', '%d lessons', 1, 'mint-lms' ),
+				1
+			),
+			// translators: %d: number of draft lessons.
+			'draftLessonMany'        => _n( '%d lesson', '%d lessons', 2, 'mint-lms' ),
+			'draftQuizOne'           => sprintf(
+				// translators: %d: number of draft quizzes.
+				_n( '%d quiz', '%d quizzes', 1, 'mint-lms' ),
+				1
+			),
+			// translators: %d: number of draft quizzes.
+			'draftQuizMany'          => _n( '%d quiz', '%d quizzes', 2, 'mint-lms' ),
+			'draftQuestionOne'       => sprintf(
+				// translators: %d: number of draft questions.
+				_n( '%d question', '%d questions', 1, 'mint-lms' ),
+				1
+			),
+			// translators: %d: number of draft questions.
+			'draftQuestionMany'      => _n( '%d question', '%d questions', 2, 'mint-lms' ),
+			'draftsStillOne'         => __( 'is still a draft. Students will not see it until it is published.', 'mint-lms' ),
+			'draftsStillMany'        => __( 'are still drafts. Students will not see them until they are published.', 'mint-lms' ),
+			'listAnd'                => __( 'and', 'mint-lms' ),
+			// translators: 1: published lesson count, 2: published quiz count, 3: published question count.
+			'publishedDraftsSummary' => __( 'Published %1$d lessons, %2$d quizzes and %3$d questions.', 'mint-lms' ),
+			'skippedPublishItems'    => __( 'Some drafts were not published:', 'mint-lms' ),
 		);
 	}
 }

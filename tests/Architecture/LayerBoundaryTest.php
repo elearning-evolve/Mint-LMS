@@ -43,6 +43,29 @@ final class LayerBoundaryTest extends TestCase
     ];
 
     /**
+     * Application must not read or write post status/meta directly.
+     *
+     * @var array<string, string>
+     */
+    private const APPLICATION_POST_API_PATTERNS = [
+        '/\bget_post_status\s*\(/'   => 'get_post_status',
+        '/\bget_post_meta\s*\(/'     => 'get_post_meta',
+        '/\bupdate_post_meta\s*\(/'  => 'update_post_meta',
+        '/\bdelete_post_meta\s*\(/'  => 'delete_post_meta',
+    ];
+
+    /**
+     * Existing Application files that already call post meta APIs.
+     * Count cannot grow: a new file or a new function on these files fails.
+     *
+     * @var list<string>
+     */
+    private const KNOWN_APPLICATION_POST_API = [
+        'tests/Architecture/../../src/Application/Progress/ProgressService.php:get_post_meta',
+        'tests/Architecture/../../src/Application/Progress/ProgressService.php:update_post_meta',
+    ];
+
+    /**
      * Legacy WP coupling already present when arch tests started actually running.
      * Paths are relative to the repo root (same format as failure messages).
      *
@@ -76,6 +99,36 @@ final class LayerBoundaryTest extends TestCase
         'ContentPostListController.php uses $wpdb directly',
         'AdminSearchController.php uses $wpdb directly',
     ];
+
+    /** Application must not call get_post_status or post meta APIs, beyond the frozen allowlist. */
+    public function test_application_does_not_call_post_status_or_meta_apis(): void
+    {
+        $violations = [];
+
+        foreach ($this->phpFilesIn(__DIR__ . '/../../src/Application') as $file) {
+            $contents = (string) file_get_contents($file);
+            $relative = str_replace(dirname(__DIR__, 2) . '/', '', $file);
+
+            foreach (self::APPLICATION_POST_API_PATTERNS as $pattern => $label) {
+                if (!preg_match($pattern, $contents)) {
+                    continue;
+                }
+
+                $entry = $relative . ':' . $label;
+                if (in_array($entry, self::KNOWN_APPLICATION_POST_API, true)) {
+                    continue;
+                }
+
+                $violations[] = $entry;
+            }
+        }
+
+        $quizService = (string) file_get_contents(__DIR__ . '/../../src/Application/Quiz/QuizService.php');
+        $this->assertDoesNotMatchRegularExpression('/\bget_post_status\s*\(/', $quizService);
+        $this->assertDoesNotMatchRegularExpression('/\bfunction_exists\s*\(/', $quizService);
+
+        $this->assertSame([], $violations, "Application post API boundary violated:\n" . implode("\n", $violations));
+    }
 
     /** Domain and Application must contain zero WordPress symbols (beyond allowlist). */
     public function test_pure_layers_contain_no_wordpress_code(): void

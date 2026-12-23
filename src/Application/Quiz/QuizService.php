@@ -113,11 +113,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$publishedOnly = $forStudent && ! $editorReview;
-		if ( $publishedOnly ) {
-			$status = function_exists( 'get_post_status' ) ? get_post_status( $quiz->id ) : 'publish';
-			if ( is_string( $status ) && 'publish' !== $status ) {
-				throw new NotFoundException( 'Quiz not found.' );
-			}
+		if ( $publishedOnly && ! $this->quizRepository->isQuizPublished( $quiz->id ) ) {
+			throw new NotFoundException( 'Quiz not found.' );
 		}
 
 		$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, $publishedOnly );
@@ -670,6 +667,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertDraftPreviewCannotWrite( $userId, $quiz, $draftPreview );
 		$this->assertLearnerQuizPublished( $quizId );
 		// Grade only published questions — same set the student player can see/answer.
 		// Drafts must not pull the score down (unanswered) or appear empty in review.
@@ -749,6 +747,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertDraftPreviewCannotWrite( $userId, $quiz, $draftPreview );
 		$this->assertLearnerQuizPublished( $quizId );
 		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
@@ -1225,8 +1224,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Learners may only write attempts against a published quiz.
 	 */
 	private function assertLearnerQuizPublished( int $quizId ): void {
-		$status = function_exists( 'get_post_status' ) ? get_post_status( $quizId ) : 'publish';
-		if ( ! is_string( $status ) || 'publish' !== $status ) {
+		if ( ! $this->quizRepository->isQuizPublished( $quizId ) ) {
 			throw new NotFoundException( 'Quiz not found.' );
 		}
 	}
@@ -1235,9 +1233,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * Learners may only upload against a published question.
 	 */
 	private function assertLearnerQuestionPublished( int $questionId ): void {
-		$status = function_exists( 'get_post_status' ) ? get_post_status( $questionId ) : 'publish';
-		if ( ! is_string( $status ) || 'publish' !== $status ) {
+		if ( ! $this->quizRepository->isQuestionPublished( $questionId ) ) {
 			throw new NotFoundException( 'Question not found.' );
+		}
+	}
+
+	/**
+	 * Draft preview never saves, including when the quiz itself is still a draft.
+	 */
+	private function assertDraftPreviewCannotWrite( int $userId, Quiz $quiz, bool $draftPreview ): void {
+		if ( $draftPreview && $this->isCourseEditor( $userId, $quiz ) ) {
+			throw new ForbiddenException( 'Draft preview does not save quiz attempts.' );
 		}
 	}
 

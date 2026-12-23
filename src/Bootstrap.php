@@ -311,7 +311,6 @@ final class Bootstrap {
 		$quizRepo            = new WpPostQuizRepository( $wpdb );
 		$dashboardRepo       = new WpdbAdminDashboardRepository( $wpdb );
 		$userLookup          = new WpUserLookup();
-		$courseService       = new CourseService( $courseRepo, $authorization, $clock, $dashboardRepo, $userLookup, Plugin::eventPublisher() );
 		$lessonAccessService = new LessonAccessService(
 			$lessonRepo,
 			$enrollmentRepo,
@@ -344,7 +343,9 @@ final class Bootstrap {
 			Plugin::eventPublisher(),
 			$progressRepo
 		);
-		( new \MintLMS\Infrastructure\Progress\ContentStatusProgressSync( $progressService ) )->register();
+		$progressSync        = new \MintLMS\Infrastructure\Progress\ContentStatusProgressSync( $progressService );
+		$progressSync->register();
+		$courseService = new CourseService( $courseRepo, $authorization, $clock, $dashboardRepo, $userLookup, Plugin::eventPublisher(), $lessonRepo, $quizRepo, $progressSync );
 		// Quiz lifecycle wired so Lesson Group delete cascades quizzes/questions.
 		$sectionService = new SectionService(
 			$sectionRepo,
@@ -405,7 +406,8 @@ final class Bootstrap {
 			$courseService,
 			$structureService,
 			$lessonService,
-			$quizService
+			$quizService,
+			$quizRepo
 		);
 		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads ) )->register();
 	}

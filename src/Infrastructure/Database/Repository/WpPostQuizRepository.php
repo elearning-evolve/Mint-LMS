@@ -960,7 +960,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 
 	/**
 	 * @param list<int> $lessonIds Lesson ids.
-	 * @return array<int, list<array{id: int, lessonId: int, title: string, state: 'published'|'draft'|'other'}>>
+	 * @return array<int, list<array{id: int, lessonId: int, title: string, authorId: int, state: 'published'|'draft'|'other'}>>
 	 */
 	public function outlineQuizzesByLessonIds( array $lessonIds ): array {
 		$lessonIds = array_values(
@@ -1024,6 +1024,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 				'id'       => (int) $post->ID,
 				'lessonId' => $lessonId,
 				'title'    => (string) $post->post_title,
+				'authorId' => (int) $post->post_author,
 				'state'    => $state,
 			);
 		}
@@ -1095,7 +1096,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 
 	/**
 	 * @param list<int> $quizIds Quiz ids.
-	 * @return array<int, list<array{id: int, text: string, state: 'published'|'draft'|'other'}>>
+	 * @return array<int, list<array{id: int, text: string, authorId: int, state: 'published'|'draft'|'other'}>>
 	 */
 	public function outlineQuestionsByQuizIds( array $quizIds ): array {
 		$quizIds = array_values(
@@ -1122,7 +1123,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$placeholders = implode( ', ', array_fill( 0, count( $quizIds ), '%d' ) );
 		$query_args   = array_merge( array( $junction, $posts, PostTypes::QUESTION ), $quizIds );
 
-		$sql = 'SELECT j.quiz_id, p.ID AS id, p.post_title, p.post_content, p.post_status
+		$sql = 'SELECT j.quiz_id, p.ID AS id, p.post_title, p.post_content, p.post_status, p.post_author
 			FROM %i j
 			INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s
 			WHERE j.quiz_id IN (' . $placeholders . ') AND p.post_status IN (\'publish\', \'draft\')
@@ -1155,9 +1156,10 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			}
 
 			$grouped[ $quizId ][] = array(
-				'id'    => (int) ( $row->id ?? 0 ),
-				'text'  => $text,
-				'state' => $state,
+				'id'       => (int) ( $row->id ?? 0 ),
+				'text'     => $text,
+				'authorId' => (int) ( $row->post_author ?? 0 ),
+				'state'    => $state,
 			);
 		}
 
@@ -1207,6 +1209,96 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		}
 
 		delete_post_meta( $quizId, PostTypes::META_QUESTION_SHELL );
+	}
+
+	public function isQuizPublished( int $quizId ): bool {
+		return 'published' === $this->quizPublicationState( $quizId );
+	}
+
+	public function isQuestionPublished( int $questionId ): bool {
+		return 'published' === $this->questionPublicationState( $questionId );
+	}
+
+	public function publishQuiz( int $quizId ): bool {
+		return $this->publishDraftPost( $quizId, PostTypes::QUIZ );
+	}
+
+	public function publishQuestion( int $questionId ): bool {
+		return $this->publishDraftPost( $questionId, PostTypes::QUESTION );
+	}
+
+	/**
+	 * @param list<int> $questionIds Question ids.
+	 * @return array<int, array{prompt: string, answerTypePending: bool}>
+	 */
+	public function questionPublishFieldsByIds( array $questionIds ): array {
+		$questionIds = array_values(
+			array_unique(
+				array_filter(
+					array_map( 'intval', $questionIds ),
+					static fn( int $questionId ): bool => $questionId > 0
+				)
+			)
+		);
+
+		$fields = array();
+		foreach ( $questionIds as $questionId ) {
+			$fields[ $questionId ] = array(
+				'prompt'            => '',
+				'answerTypePending' => false,
+			);
+		}
+
+		if ( array() === $questionIds ) {
+			return $fields;
+		}
+
+		$wpdb         = $this->wpdb;
+		$posts        = $wpdb->posts;
+		$placeholders = implode( ', ', array_fill( 0, count( $questionIds ), '%d' ) );
+		$query_args   = array_merge( array( $posts, PostTypes::QUESTION ), $questionIds );
+
+		$sql = 'SELECT ID, post_content
+			FROM %i
+			WHERE post_type = %s AND ID IN (' . $placeholders . ')';
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- Batch publish fields; IN list is generated %d placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( $sql, ...$query_args ) );
+
+		if ( is_array( $rows ) ) {
+			foreach ( $rows as $row ) {
+				$questionId = (int) ( $row->ID ?? 0 );
+				if ( ! isset( $fields[ $questionId ] ) ) {
+					continue;
+				}
+				$fields[ $questionId ]['prompt'] = trim( wp_strip_all_tags( (string) ( $row->post_content ?? '' ) ) );
+			}
+		}
+
+		update_meta_cache( 'post', $questionIds );
+		foreach ( $questionIds as $questionId ) {
+			$settings                                   = get_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, true );
+			$fields[ $questionId ]['answerTypePending'] = is_array( $settings ) && ! empty( $settings['answerTypePending'] );
+		}
+
+		return $fields;
+	}
+
+	private function publishDraftPost( int $postId, string $postType ): bool {
+		$post = get_post( $postId );
+		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type || 'draft' !== $post->post_status ) {
+			return false;
+		}
+
+		$result = wp_update_post(
+			array(
+				'ID'          => $postId,
+				'post_status' => 'publish',
+			),
+			true
+		);
+
+		return ! is_wp_error( $result );
 	}
 
 	private function mapRowToAttempt( object $row ): QuizAttempt {

@@ -15589,6 +15589,14 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   -webkit-backdrop-filter: blur(3px);
 }
 
+#mint-lms-root .mint-move-confirm__dialog--publish {
+  max-width: 560px;
+}
+
+#mint-lms-root .mint-move-confirm__foot--publish {
+  flex-wrap: wrap;
+}
+
 #mint-lms-root .mint-move-confirm__dialog {
   position: relative;
   z-index: 1;

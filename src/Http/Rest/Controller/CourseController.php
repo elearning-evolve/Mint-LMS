@@ -94,6 +94,12 @@ final class CourseController {
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'publish' ),
 				'permission_callback' => array( $this, 'canManageCourses' ),
+				'args'                => array(
+					'include_drafts' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
 			)
 		);
 
@@ -297,9 +303,11 @@ final class CourseController {
 			$userId = $this->authorization->getCurrentUserId();
 			$id     = (int) $request->get_param( 'id' );
 
-			$structure = $this->courseStructureService->getStructure( $id, $userId );
+			$structure              = $this->courseStructureService->getStructure( $id, $userId );
+			$payload                = $this->presentStructure( $structure->toArray() );
+			$payload['draftCounts'] = $this->courseService->draftCounts( $id, $userId );
 
-			return ApiResponse::success( $this->presentStructure( $structure->toArray() ) );
+			return ApiResponse::success( $payload );
 		} catch ( NotFoundException $exception ) {
 			return ApiResponse::error( 'not_found', $exception->getMessage(), 404 );
 		} catch ( ForbiddenException $exception ) {
@@ -311,6 +319,18 @@ final class CourseController {
 		try {
 			$userId = $this->authorization->getCurrentUserId();
 			$id     = (int) $request->get_param( 'id' );
+
+			$includeDrafts = (bool) $request->get_param( 'include_drafts' );
+			if ( $includeDrafts ) {
+				$result             = $this->courseService->publishIncludingDrafts( $id, $userId );
+				$payload            = $this->presentCourse( $result['course']->toArray() );
+				$payload['summary'] = array(
+					'published' => $result['published'],
+					'skipped'   => $result['skipped'],
+				);
+
+				return ApiResponse::success( $payload );
+			}
 
 			$course = $this->courseService->publish( $id, $userId );
 

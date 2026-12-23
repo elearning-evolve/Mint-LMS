@@ -52,6 +52,9 @@ function courseBuilder(courseId, opts = {}) {
     questionAttachMenuOpen: false,
     lessonSectionAttachMenuOpen: false,
     course: {},
+    draftCounts: { lessons: 0, quizzes: 0, questions: 0 },
+    publishConfirm: { open: false, includeDrafts: false, message: '' },
+    publishSkipped: [],
     sections: [],
     loading: true,
     error: '',
@@ -2459,6 +2462,11 @@ function courseBuilder(courseId, opts = {}) {
           title: data.title,
           slug: data.slug,
           status: data.status,
+        };
+        this.draftCounts = {
+          lessons: Number(data.draftCounts?.lessons) || 0,
+          quizzes: Number(data.draftCounts?.quizzes) || 0,
+          questions: Number(data.draftCounts?.questions) || 0,
         };
         this.rememberCoursesTab(data.status);
         this.rememberOriginTab(data.status);
@@ -11535,24 +11543,105 @@ function courseBuilder(courseId, opts = {}) {
         : `Choose an answer type for ${n} incomplete questions before publishing.`;
     },
 
+    draftCountValue(kind) {
+      return Number(this.draftCounts?.[kind]) || 0;
+    },
+
+    hasDraftCounts() {
+      return this.draftCountValue('lessons') > 0
+        || this.draftCountValue('quizzes') > 0
+        || this.draftCountValue('questions') > 0;
+    },
+
+    draftCountPhrase(kind, count) {
+      const oneKey = kind === 'lessons' ? 'draftLessonOne' : (kind === 'quizzes' ? 'draftQuizOne' : 'draftQuestionOne');
+      const manyKey = kind === 'lessons' ? 'draftLessonMany' : (kind === 'quizzes' ? 'draftQuizMany' : 'draftQuestionMany');
+      const fallbackOne = kind === 'lessons' ? '1 lesson' : (kind === 'quizzes' ? '1 quiz' : '1 question');
+      const fallbackMany = kind === 'lessons' ? `${count} lessons` : (kind === 'quizzes' ? `${count} quizzes` : `${count} questions`);
+      if (count === 1) return this.t(oneKey, fallbackOne);
+      return this.t(manyKey, fallbackMany).replace('%d', String(count));
+    },
+
+    draftPublishMessage() {
+      const parts = [];
+      const lessons = this.draftCountValue('lessons');
+      const quizzes = this.draftCountValue('quizzes');
+      const questions = this.draftCountValue('questions');
+      if (lessons > 0) parts.push(this.draftCountPhrase('lessons', lessons));
+      if (quizzes > 0) parts.push(this.draftCountPhrase('quizzes', quizzes));
+      if (questions > 0) parts.push(this.draftCountPhrase('questions', questions));
+      const total = lessons + quizzes + questions;
+      let listed = parts[0] || '';
+      if (parts.length === 2) {
+        listed = `${parts[0]} ${this.t('listAnd', 'and')} ${parts[1]}`;
+      } else if (parts.length > 2) {
+        listed = `${parts.slice(0, -1).join(', ')} ${this.t('listAnd', 'and')} ${parts[parts.length - 1]}`;
+      }
+      const tail = total === 1
+        ? this.t('draftsStillOne', 'is still a draft. Students will not see it until it is published.')
+        : this.t('draftsStillMany', 'are still drafts. Students will not see them until they are published.');
+      return `${listed} ${tail}`;
+    },
+
+    cancelPublishConfirm() {
+      this.publishConfirm.open = false;
+    },
+
+    async confirmPublishCourse(includeDrafts) {
+      this.publishConfirm.open = false;
+      await this.runPublishCourse(!!includeDrafts);
+    },
+
     async publishCourse() {
       if (!this.courseId) return;
-      const draftLessons = this.countDraftLessonsInCourse();
-      if (draftLessons > 0 && this.course?.status !== 'published') {
-        const ok = window.confirm(
-          draftLessons === 1
-            ? '1 lesson is still a draft. Students will not see it until it is published. Publish the course anyway?'
-            : `${draftLessons} lessons are still drafts. Students will not see them until they are published. Publish the course anyway?`
-        );
-        if (!ok) return;
+      if (this.hasDraftCounts() && this.course?.status !== 'published') {
+        this.publishConfirm.message = this.draftPublishMessage();
+        this.publishConfirm.open = true;
+        this.$nextTick(() => {
+          document.getElementById('mint-publish-course-only')?.focus();
+        });
+        return;
       }
+      await this.runPublishCourse(false);
+    },
+
+    async runPublishCourse(includeDrafts) {
       this.publishing = true;
+      this.publishSkipped = [];
       try {
-        const course = await mintApi(`courses/${this.courseId}/publish`, { method: 'POST' });
+        const course = await mintApi(`courses/${this.courseId}/publish`, {
+          method: 'POST',
+          body: JSON.stringify({ include_drafts: !!includeDrafts }),
+        });
         this.course.status = course.status;
         this.rememberCoursesTab(course.status);
         this.rememberOriginTab(course.status);
-        window.MintLMS.toast.success('Course is published');
+        if (includeDrafts) {
+          const published = course.summary?.published || {};
+          const lessons = Number(published.lessons) || 0;
+          const quizzes = Number(published.quizzes) || 0;
+          const questions = Number(published.questions) || 0;
+          window.MintLMS.toast.success(
+            this.t('publishedDraftsSummary', 'Published %1$d lessons, %2$d quizzes and %3$d questions.')
+              .replace('%1$d', String(lessons))
+              .replace('%2$d', String(quizzes))
+              .replace('%3$d', String(questions))
+          );
+          const skipped = Array.isArray(course.summary?.skipped) ? course.summary.skipped : [];
+          this.publishSkipped = skipped;
+          if (skipped.length) {
+            window.MintLMS.toast.error(
+              this.t('skippedPublishItems', 'Some drafts were not published:'),
+              8000
+            );
+            skipped.forEach((item) => {
+              window.MintLMS.toast.error(`${item.title || item.id}: ${item.reason || ''}`, 8000);
+            });
+          }
+          await this.loadStructure({ keepLoading: true });
+        } else {
+          window.MintLMS.toast.success('Course is published');
+        }
       } catch (err) {
         window.MintLMS.toast.error(err.message);
       } finally {

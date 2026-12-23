@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.133
+Stable tag: 1.1.134
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,14 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.134 =
+* Includes the WordPress.org review fixes from 1.1.82 (progress and enrollment permission checks, escaping, legacy AI key cleanup).
+* AI get-course lists the quiz ids attached to each lesson.
+* AI read abilities return not found for content the user cannot view.
+* Clearer field names in AI create-question errors.
+* Draft preview shows the preview-only message on draft quizzes.
+* Course publish dialog lists draft lessons, quizzes and questions, with an option to publish the course and all its drafts together.
 
 = 1.1.133 =
 * AI-created true/false questions now use Mint's statement format and render correctly.

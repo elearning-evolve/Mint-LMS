@@ -18,11 +18,11 @@ final class TrueFalseDraft {
 	 * @param array<string, mixed> $input AI question payload.
 	 * @return array{options: list<string>, correct: list<string>}
 	 */
-	public static function shape( array $input, string $prompt, int $questionIndex = 0 ): array {
-		$statements = self::statementsFromInput( $input, $questionIndex );
+	public static function shape( array $input, string $prompt, int $questionIndex = 0, bool $standalone = false ): array {
+		$statements = self::statementsFromInput( $input, $questionIndex, $standalone );
 
 		if ( array() === $statements && ! self::optionsAreClassicChoice( $input ) ) {
-			$statements = self::statementsFromOptions( $input, $questionIndex );
+			$statements = self::statementsFromOptions( $input, $questionIndex, $standalone );
 		}
 
 		if ( array() === $statements ) {
@@ -35,7 +35,7 @@ final class TrueFalseDraft {
 			}
 			if ( self::isReservedName( $text ) ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . "].prompt cannot be 'True' or 'False'; write the statement itself.",
+					( $standalone ? 'prompt' : 'questions[' . (int) $questionIndex . '].prompt' ) . " cannot be 'True' or 'False'; write the statement itself.",
 					array( 'prompt' => 'reserved' )
 				);
 			}
@@ -90,7 +90,7 @@ final class TrueFalseDraft {
 	 * @param array<string, mixed> $input AI question payload.
 	 * @return list<array{text: string, is_true: bool}>
 	 */
-	private static function statementsFromInput( array $input, int $questionIndex ): array {
+	private static function statementsFromInput( array $input, int $questionIndex, bool $standalone ): array {
 		if ( ! isset( $input['statements'] ) || ! is_array( $input['statements'] ) || array() === $input['statements'] ) {
 			return array();
 		}
@@ -99,7 +99,7 @@ final class TrueFalseDraft {
 		foreach ( $input['statements'] as $index => $row ) {
 			if ( ! is_array( $row ) ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . '].statements[' . (int) $index . '] must be an object with text and is_true',
+					( $standalone ? 'statements[' . (int) $index . ']' : 'questions[' . (int) $questionIndex . '].statements[' . (int) $index . ']' ) . ' must be an object with text and is_true',
 					array( 'statements' => 'invalid' )
 				);
 			}
@@ -107,13 +107,13 @@ final class TrueFalseDraft {
 			$text = trim( (string) ( $row['text'] ?? '' ) );
 			if ( '' === $text ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . '].statements[' . (int) $index . '].text is required',
+					( $standalone ? 'statements[' . (int) $index . '].text' : 'questions[' . (int) $questionIndex . '].statements[' . (int) $index . '].text' ) . ' is required',
 					array( 'statements' => 'required' )
 				);
 			}
 			if ( self::isReservedName( $text ) ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . '].statements[' . (int) $index . "].text cannot be 'True' or 'False'; write the statement itself.",
+					( $standalone ? 'statements[' . (int) $index . '].text' : 'questions[' . (int) $questionIndex . '].statements[' . (int) $index . '].text' ) . " cannot be 'True' or 'False'; write the statement itself.",
 					array( 'statements' => 'reserved' )
 				);
 			}
@@ -133,7 +133,7 @@ final class TrueFalseDraft {
 	 * @param array<string, mixed> $input AI question payload.
 	 * @return list<array{text: string, is_true: bool}>
 	 */
-	private static function statementsFromOptions( array $input, int $questionIndex ): array {
+	private static function statementsFromOptions( array $input, int $questionIndex, bool $standalone ): array {
 		if ( ! isset( $input['options'] ) || ! is_array( $input['options'] ) || array() === $input['options'] ) {
 			return array();
 		}
@@ -155,13 +155,13 @@ final class TrueFalseDraft {
 			$text = trim( (string) $option );
 			if ( '' === $text ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . '].options[' . (int) $index . '] cannot be empty',
+					( $standalone ? 'options[' . (int) $index . ']' : 'questions[' . (int) $questionIndex . '].options[' . (int) $index . ']' ) . ' cannot be empty',
 					array( 'options' => 'empty' )
 				);
 			}
 			if ( self::isReservedName( $text ) ) {
 				throw new ValidationException(
-					'questions[' . (int) $questionIndex . '].options[' . (int) $index . "] cannot be 'True' or 'False'; write the statement itself.",
+					( $standalone ? 'options[' . (int) $index . ']' : 'questions[' . (int) $questionIndex . '].options[' . (int) $index . ']' ) . " cannot be 'True' or 'False'; write the statement itself.",
 					array( 'options' => 'reserved' )
 				);
 			}

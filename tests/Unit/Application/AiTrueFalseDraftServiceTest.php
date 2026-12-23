@@ -141,7 +141,7 @@ final class AiTrueFalseDraftServiceTest extends TestCase
         }
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage('questions[0].statements must contain 1 to 6 statements');
+        $this->expectExceptionMessage('statements must contain 1 to 6 statements');
         $service->createQuestionDraft(5, 'true_false', 'Mark each statement.', array(), '', 2, $statements);
     }
 
@@ -151,7 +151,7 @@ final class AiTrueFalseDraftServiceTest extends TestCase
         $service = $this->draftService($this->quizServiceCapturing($captured));
 
         $this->expectException(ValidationException::class);
-        $this->expectExceptionMessage("questions[0].statements[1].text cannot be 'True' or 'False'; write the statement itself.");
+        $this->expectExceptionMessage("statements[1].text cannot be 'True' or 'False'; write the statement itself.");
         $service->createQuestionDraft(
             5,
             'true_false',
@@ -303,7 +303,8 @@ final class AiTrueFalseDraftServiceTest extends TestCase
                 $clock,
                 $this->createMock(ProgressLifecycleInterface::class)
             ),
-            $quizService
+            $quizService,
+            $quizRepository
         );
 
         $result = $service->getQuiz(5, 2);
