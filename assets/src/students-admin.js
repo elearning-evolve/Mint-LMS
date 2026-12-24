@@ -111,11 +111,24 @@ function progressWhere(progressPct, lessonCount, i18n = {}) {
   return { label: i18n.inProgress || 'In progress', ink: '#33334A' };
 }
 
+function fillI18n(template, ...values) {
+  let text = String(template || '');
+  values.forEach((value, index) => {
+    const replacement = String(value);
+    text = text.replace(new RegExp('%' + (index + 1) + '\\$s', 'g'), () => replacement);
+  });
+  if (values.length === 1) {
+    text = text.replace(/%s/g, () => String(values[0]));
+  }
+  return text;
+}
+
 function mintCourseStudents(config = {}) {
   const i18n = config.i18n || {};
 
   return {
     courseId: Number(config.courseId) || 0,
+    courseTitle: String(config.courseTitle || ''),
     students: Array.isArray(config.students) ? config.students.slice() : [],
     enrolledCount: Number(config.enrolledCount) || 0,
     finishedCount: Number(config.finishedCount) || 0,
@@ -129,6 +142,14 @@ function mintCourseStudents(config = {}) {
     searchTimer: null,
     searchRequestId: 0,
     i18n,
+    removeConfirm: {
+      open: false,
+      title: '',
+      body: '',
+      student: null,
+      trigger: null,
+      _resolver: null,
+    },
 
     init() {
       // First paint may be capped at 100; pull remaining pages when needed.
@@ -338,13 +359,114 @@ function mintCourseStudents(config = {}) {
       }
     },
 
+    confirmDialogFocusables(selector) {
+      const dialog = document.querySelector(selector);
+      if (!dialog) {
+        return [];
+      }
+      return Array.from(
+        dialog.querySelectorAll('button, input, [href], [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => {
+        if (el.disabled || el.getAttribute('aria-hidden') === 'true') {
+          return false;
+        }
+        return el.tabIndex !== -1;
+      });
+    },
+
+    trapRemoveConfirmFocus(event) {
+      if (!this.removeConfirm.open || event.key !== 'Tab') {
+        return;
+      }
+      const nodes = this.confirmDialogFocusables('#mint-students-remove-dialog');
+      if (!nodes.length) {
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+
+    restoreRemoveConfirmFocus(trigger) {
+      this.$nextTick(() => {
+        if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) {
+          trigger.focus();
+        }
+      });
+    },
+
+    cancelRemoveConfirm() {
+      if (!this.removeConfirm.open) {
+        return;
+      }
+      const resolve = this.removeConfirm._resolver;
+      const trigger = this.removeConfirm.trigger;
+      this.removeConfirm.open = false;
+      this.removeConfirm._resolver = null;
+      this.removeConfirm.trigger = null;
+      this.removeConfirm.student = null;
+      if (typeof resolve === 'function') {
+        resolve(false);
+      }
+      this.restoreRemoveConfirmFocus(trigger);
+    },
+
+    acceptRemoveConfirm() {
+      if (!this.removeConfirm.open) {
+        return;
+      }
+      const resolve = this.removeConfirm._resolver;
+      const trigger = this.removeConfirm.trigger;
+      this.removeConfirm.open = false;
+      this.removeConfirm._resolver = null;
+      this.removeConfirm.trigger = null;
+      if (typeof resolve === 'function') {
+        resolve(true);
+      }
+      this.restoreRemoveConfirmFocus(trigger);
+    },
+
+    confirmRemoveStudent(student) {
+      const studentName =
+        String(student?.name || '').trim() || i18n.untitledStudent || 'Untitled student';
+      const courseTitle =
+        String(this.courseTitle || '').trim() || i18n.untitledCourse || 'Untitled course';
+      return new Promise((resolve) => {
+        if (this.removeConfirm?._resolver) {
+          this.removeConfirm._resolver(false);
+        }
+        this.removeConfirm = {
+          open: true,
+          title: i18n.removeStudentTitle || 'Remove student?',
+          body: fillI18n(
+            i18n.removeStudentBody ||
+              '%1$s will be removed from %2$s. Their progress in this course is removed.',
+            studentName,
+            courseTitle
+          ),
+          student,
+          trigger: document.activeElement,
+          _resolver: resolve,
+        };
+        this.$nextTick(() => {
+          document.getElementById('mint-students-remove-cancel')?.focus();
+        });
+      });
+    },
+
     async removeStudent(student) {
       const enrollmentId = Number(student?.enrollmentId) || 0;
       if (!enrollmentId || this.busy) {
         return;
       }
 
-      if (!window.confirm(i18n.confirmRemove || 'Remove this student from the course?')) {
+      if (!(await this.confirmRemoveStudent(student))) {
         return;
       }
 

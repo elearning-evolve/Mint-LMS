@@ -304,19 +304,26 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 			},
 			$students
 		),
+		'courseTitle'   => (string) $courseTitle,
 		'i18n'          => array(
-			'notStarted'    => __( 'Not started', 'mint-lms' ),
-			'finished'      => __( 'Finished', 'mint-lms' ),
-			'inProgress'    => __( 'In progress', 'mint-lms' ),
+			'notStarted'          => __( 'Not started', 'mint-lms' ),
+			'finished'            => __( 'Finished', 'mint-lms' ),
+			'inProgress'          => __( 'In progress', 'mint-lms' ),
 			/* translators: 1: current lesson number, 2: total lessons */
-			'lessonOf'      => __( 'Lesson %1$d of %2$d', 'mint-lms' ),
-			'invalidUser'   => __( 'Enter a valid email address or user ID.', 'mint-lms' ),
-			'added'         => __( 'Student added to course.', 'mint-lms' ),
-			'addFailed'     => __( 'Enrollment failed.', 'mint-lms' ),
-			'removed'       => __( 'Student removed.', 'mint-lms' ),
-			'removeFailed'  => __( 'Could not remove student.', 'mint-lms' ),
-			'confirmRemove' => __( 'Remove this student from the course?', 'mint-lms' ),
-			'noMatch'       => __( 'No users match', 'mint-lms' ),
+			'lessonOf'            => __( 'Lesson %1$d of %2$d', 'mint-lms' ),
+			'invalidUser'         => __( 'Enter a valid email address or user ID.', 'mint-lms' ),
+			'added'               => __( 'Student added to course.', 'mint-lms' ),
+			'addFailed'           => __( 'Enrollment failed.', 'mint-lms' ),
+			'removed'             => __( 'Student removed.', 'mint-lms' ),
+			'removeFailed'        => __( 'Could not remove student.', 'mint-lms' ),
+			'removeStudentTitle'  => __( 'Remove student?', 'mint-lms' ),
+			/* translators: 1: student name, 2: course title */
+			'removeStudentBody'   => __( '%1$s will be removed from %2$s. Their progress in this course is removed.', 'mint-lms' ),
+			'removeStudentAction' => __( 'Remove student', 'mint-lms' ),
+			'cancel'              => __( 'Cancel', 'mint-lms' ),
+			'untitledCourse'      => __( 'Untitled course', 'mint-lms' ),
+			'untitledStudent'     => __( 'Untitled student', 'mint-lms' ),
+			'noMatch'             => __( 'No users match', 'mint-lms' ),
 		),
 	);
 	$course_students_json = wp_json_encode( $course_students_boot );
@@ -489,6 +496,69 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 				</button>
 			</div>
 		</template>
+	</div>
+
+	<div
+		class="mint-confirm"
+		x-show="removeConfirm.open"
+		x-cloak
+		x-transition.opacity.duration.200ms
+		role="presentation"
+		@keydown.escape.window="cancelRemoveConfirm()"
+		@keydown.tab="trapRemoveConfirmFocus($event)"
+	>
+		<div class="mint-confirm__backdrop" @click="cancelRemoveConfirm()"></div>
+		<div
+			id="mint-students-remove-dialog"
+			class="mint-confirm__panel"
+			role="dialog"
+			aria-modal="true"
+			aria-labelledby="mint-students-remove-title"
+			aria-describedby="mint-students-remove-body"
+			@click.stop
+		>
+			<button
+				type="button"
+				class="mint-confirm__close"
+				@click="cancelRemoveConfirm()"
+				aria-label="<?php echo esc_attr__( 'Close', 'mint-lms' ); ?>"
+			>
+				<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg>
+			</button>
+
+			<div class="mint-confirm__top">
+				<div class="mint-confirm__icon mint-confirm__icon--warn" aria-hidden="true">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+						<path d="M10 3.5 18 17H2L10 3.5Z" />
+						<path d="M10 8v4" />
+						<path d="M10 14.5h.01" />
+					</svg>
+				</div>
+				<h2 id="mint-students-remove-title" class="mint-confirm__title" x-text="removeConfirm.title"></h2>
+			</div>
+
+			<p id="mint-students-remove-body" class="mint-confirm__body" x-text="removeConfirm.body"></p>
+
+			<div class="mint-confirm__actions">
+				<button
+					type="button"
+					id="mint-students-remove-cancel"
+					class="mint-confirm__cancel"
+					@click="cancelRemoveConfirm()"
+					x-text="i18n.cancel"
+				>
+					<?php echo esc_html__( 'Cancel', 'mint-lms' ); ?>
+				</button>
+				<button
+					type="button"
+					class="mint-btn mint-btn--danger"
+					@click="acceptRemoveConfirm()"
+					x-text="i18n.removeStudentAction"
+				>
+					<?php echo esc_html__( 'Remove student', 'mint-lms' ); ?>
+				</button>
+			</div>
+		</div>
 	</div>
 </div>
 <?php endif; ?>

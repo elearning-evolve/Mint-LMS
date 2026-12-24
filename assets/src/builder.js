@@ -10,6 +10,169 @@ function debounce(fn, delay) {
   };
 }
 
+function fillI18n(template, ...values) {
+  let text = String(template || '');
+  values.forEach((value, index) => {
+    const replacement = String(value);
+    text = text.replace(new RegExp('%' + (index + 1) + '\\$s', 'g'), () => replacement);
+  });
+  if (values.length === 1) {
+    text = text.replace(/%s/g, () => String(values[0]));
+  }
+  return text;
+}
+
+function mintConfirmDialogs(ids) {
+  const dangerDialog = '#' + ids.dangerDialog;
+  const dangerCancel = '#' + ids.dangerCancel;
+  const linkDialog = '#' + ids.linkDialog;
+  const linkInput = '#' + ids.linkInput;
+
+  return {
+    dangerConfirm: {
+      open: false,
+      title: '',
+      body: '',
+      confirmLabel: '',
+      trigger: null,
+      _resolver: null,
+    },
+    linkPrompt: {
+      open: false,
+      value: '',
+      trigger: null,
+      _resolver: null,
+    },
+
+    confirmDialogFocusables(selector) {
+      const dialog = document.querySelector(selector);
+      if (!dialog) return [];
+      return Array.from(
+        dialog.querySelectorAll('button, input, [href], [tabindex]:not([tabindex="-1"])')
+      ).filter((el) => {
+        if (el.disabled || el.getAttribute('aria-hidden') === 'true') return false;
+        return el.tabIndex !== -1;
+      });
+    },
+
+    trapConfirmFocus(event, open, selector) {
+      if (!open || event.key !== 'Tab') return;
+      const nodes = this.confirmDialogFocusables(selector);
+      if (!nodes.length) return;
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    },
+
+    restoreConfirmTrigger(trigger) {
+      this.$nextTick(() => {
+        if (trigger && typeof trigger.focus === 'function' && document.contains(trigger)) {
+          trigger.focus();
+        }
+      });
+    },
+
+    confirmDanger({ title, body, confirmLabel }) {
+      return new Promise((resolve) => {
+        if (this.dangerConfirm?._resolver) {
+          this.dangerConfirm._resolver(false);
+        }
+        this.dangerConfirm = {
+          open: true,
+          title: title || '',
+          body: body || '',
+          confirmLabel: confirmLabel || '',
+          trigger: document.activeElement,
+          _resolver: resolve,
+        };
+        this.$nextTick(() => {
+          document.querySelector(dangerCancel)?.focus();
+        });
+      });
+    },
+
+    cancelDangerConfirm() {
+      if (!this.dangerConfirm.open) return;
+      const resolve = this.dangerConfirm._resolver;
+      const trigger = this.dangerConfirm.trigger;
+      this.dangerConfirm.open = false;
+      this.dangerConfirm._resolver = null;
+      this.dangerConfirm.trigger = null;
+      if (typeof resolve === 'function') resolve(false);
+      this.restoreConfirmTrigger(trigger);
+    },
+
+    acceptDangerConfirm() {
+      if (!this.dangerConfirm.open) return;
+      const resolve = this.dangerConfirm._resolver;
+      const trigger = this.dangerConfirm.trigger;
+      this.dangerConfirm.open = false;
+      this.dangerConfirm._resolver = null;
+      this.dangerConfirm.trigger = null;
+      if (typeof resolve === 'function') resolve(true);
+      this.restoreConfirmTrigger(trigger);
+    },
+
+    trapDangerConfirmFocus(event) {
+      this.trapConfirmFocus(event, this.dangerConfirm.open, dangerDialog);
+    },
+
+    askLinkUrl(defaultValue = '') {
+      return new Promise((resolve) => {
+        if (this.linkPrompt?._resolver) {
+          this.linkPrompt._resolver('');
+        }
+        this.linkPrompt = {
+          open: true,
+          value: defaultValue || '',
+          trigger: document.activeElement,
+          _resolver: resolve,
+        };
+        this.$nextTick(() => {
+          const input = document.querySelector(linkInput);
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        });
+      });
+    },
+
+    cancelLinkPrompt() {
+      if (!this.linkPrompt.open) return;
+      const resolve = this.linkPrompt._resolver;
+      const trigger = this.linkPrompt.trigger;
+      this.linkPrompt.open = false;
+      this.linkPrompt._resolver = null;
+      this.linkPrompt.trigger = null;
+      if (typeof resolve === 'function') resolve('');
+      this.restoreConfirmTrigger(trigger);
+    },
+
+    acceptLinkPrompt() {
+      if (!this.linkPrompt.open) return;
+      const resolve = this.linkPrompt._resolver;
+      const trigger = this.linkPrompt.trigger;
+      const value = String(this.linkPrompt.value || '').trim();
+      this.linkPrompt.open = false;
+      this.linkPrompt._resolver = null;
+      this.linkPrompt.trigger = null;
+      if (typeof resolve === 'function') resolve(value);
+      this.restoreConfirmTrigger(trigger);
+    },
+
+    trapLinkPromptFocus(event) {
+      this.trapConfirmFocus(event, this.linkPrompt.open, linkDialog);
+    },
+  };
+}
+
 /** In-place save feedback (no full page reload — Publish-style UX). */
 function mintToastSaved(message = 'Changes saved') {
   window.MintLMS?.toast?.success?.(message);
@@ -27,6 +190,12 @@ function courseBuilder(courseId, opts = {}) {
   const standaloneLessonId = Number(opts?.lessonId) || 0;
 
   return {
+    ...mintConfirmDialogs({
+      dangerDialog: 'mint-builder-danger-dialog',
+      dangerCancel: 'mint-builder-danger-cancel',
+      linkDialog: 'mint-builder-link-dialog',
+      linkInput: 'mint-builder-link-url',
+    }),
     courseId,
     standaloneLessonId,
     // Library editors (lesson / quiz / question) use courseId 0 — including quiz with lesson_id=0.
@@ -597,8 +766,8 @@ function courseBuilder(courseId, opts = {}) {
       this.onQuizMaterialsVisualInput();
     },
 
-    insertQuizMaterialsLink() {
-      const url = window.prompt('Enter URL');
+    async insertQuizMaterialsLink() {
+      const url = await this.askLinkUrl();
       if (!url) return;
       if (this.quizMaterialsEditorView === 'visual') {
         this.focusQuizMaterialsVisual();
@@ -1860,11 +2029,11 @@ function courseBuilder(courseId, opts = {}) {
       });
     },
 
-    insertResultMessageCodeTag(index, tag) {
+    async insertResultMessageCodeTag(index, tag) {
       const name = String(tag || '');
       if (name === 'close tags') return;
       if (name === 'link') {
-        const url = window.prompt('Link URL', 'https://');
+        const url = await this.askLinkUrl('https://');
         if (!url) return;
         this.wrapResultMessageSelection(index, `<a href="${url}">`, '</a>');
         return;
@@ -1921,9 +2090,14 @@ function courseBuilder(courseId, opts = {}) {
       const quizId = Number(this.lessonQuiz?.id || 0);
       if (!quizId) return;
       if (
-        !window.confirm(
-          'Reset user identification for this quiz? This clears all student attempt history for this quiz.'
-        )
+        !(await this.confirmDanger({
+          title: this.t('resetQuizAttemptsTitle', 'Reset quiz attempts?'),
+          body: this.t(
+            'resetQuizAttemptsBody',
+            "This clears every student's attempt history for this quiz. This cannot be undone."
+          ),
+          confirmLabel: this.t('resetQuizAttemptsAction', 'Reset attempts'),
+        }))
       ) {
         return;
       }
@@ -9695,8 +9869,8 @@ function courseBuilder(courseId, opts = {}) {
       this.refreshLessonEditorMarks();
     },
 
-    insertEditorLink() {
-      const url = window.prompt('Enter URL');
+    async insertEditorLink() {
+      const url = await this.askLinkUrl();
       if (!url) return;
       if (this.editorView === 'visual') {
         this.focusVisualEditor();
@@ -12968,8 +13142,8 @@ function courseBuilder(courseId, opts = {}) {
       this.refreshQuestionEditorMarks();
     },
 
-    insertQuestionLink() {
-      const url = window.prompt('Enter URL');
+    async insertQuestionLink() {
+      const url = await this.askLinkUrl();
       if (!url) return;
       if (this.questionEditorView === 'visual') {
         this.focusQuestionVisualEditor();
@@ -13144,8 +13318,8 @@ function courseBuilder(courseId, opts = {}) {
       });
     },
 
-    insertExtraTfLink(index) {
-      const url = window.prompt('Enter URL');
+    async insertExtraTfLink(index) {
+      const url = await this.askLinkUrl();
       if (!url) return;
       const textarea = document.getElementById(`mint-extra-tf-prompt-${index}`);
       const selected = textarea
@@ -13365,6 +13539,12 @@ function courseBuilder(courseId, opts = {}) {
 
 function courseEdit(courseId) {
   return {
+    ...mintConfirmDialogs({
+      dangerDialog: 'mint-edit-danger-dialog',
+      dangerCancel: 'mint-edit-danger-cancel',
+      linkDialog: 'mint-edit-link-dialog',
+      linkInput: 'mint-edit-link-url',
+    }),
     courseId,
     /** wp_localize_script strings — use in templates: t('untitledCourse') */
     t,
@@ -13810,8 +13990,8 @@ function courseEdit(courseId) {
       this.onMaterialsVisualInput();
     },
 
-    insertMaterialsLink() {
-      const url = window.prompt('Enter URL');
+    async insertMaterialsLink() {
+      const url = await this.askLinkUrl();
       if (!url) return;
       if (this.materialsEditorView === 'visual') {
         this.focusMaterialsVisual();
@@ -14206,7 +14386,22 @@ function courseEdit(courseId) {
     },
 
     async deleteCourse() {
-      if (!window.confirm('Permanently delete this course and all its content? This cannot be undone.')) {
+      const courseTitle =
+        String(this.course?.title || this.form?.title || '').trim() ||
+        this.t('untitledCourse', 'Untitled course');
+      if (
+        !(await this.confirmDanger({
+          title: this.t('deleteCourseTitle', 'Delete course permanently?'),
+          body: fillI18n(
+            this.t(
+              'deleteCourseBody',
+              '%s and all its lessons, quizzes and questions will be deleted. This cannot be undone.'
+            ),
+            courseTitle
+          ),
+          confirmLabel: this.t('deleteCourseAction', 'Delete permanently'),
+        }))
+      ) {
         return;
       }
       try {

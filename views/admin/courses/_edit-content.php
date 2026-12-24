@@ -78,5 +78,6 @@ $inputClass = 'mint-cs-input';
 		</nav>
 
 		<?php require MINTLMS_PATH . 'views/admin/courses/_edit-settings-body.php'; ?>
+		<?php require MINTLMS_PATH . 'views/admin/courses/_edit-confirm-dialogs.php'; ?>
 	</div>
 </div>

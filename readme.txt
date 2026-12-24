@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.138
+Stable tag: 1.1.139
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,13 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.139 =
+* Publish dialog radios use the same Mint style as other choices.
+* All confirm dialogs share one Cancel and one primary button style.
+* Reset attempts, permanent course delete and remove student now use Mint dialogs instead of browser popups, and their text is translatable.
+* Adding a link in the lesson editor now uses a Mint dialog instead of a browser popup.
+* Removed unused dialog styles.
 
 = 1.1.138 =
 * AI course drafts can add lessons without a lesson group; groups are created only when asked.

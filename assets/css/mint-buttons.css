@@ -87,6 +87,8 @@
 #mint-lms-root button.mint-detach-confirm__cancel,
 #mint-lms-root .mint-detach-confirm__submit,
 #mint-lms-root button.mint-detach-confirm__submit,
+#mint-lms-root .mint-publish-confirm__cancel,
+#mint-lms-root button.mint-publish-confirm__cancel,
 #mint-lms-root .mint-section-lessons__save,
 #mint-lms-root button.mint-section-lessons__save,
 #mint-lms-root .mint-lesson-quizzes__draft-save,
@@ -151,6 +153,27 @@
   padding-right: var(--mint-btn-pad-x);
   border-radius: var(--mint-btn-radius);
   font-size: var(--mint-btn-size);
+}
+
+/* Confirm dialogs use the taller modal action size. */
+#mint-lms-root .mint-confirm .mint-btn.mint-btn--danger:not(.mint-btn--icon):not(.mint-btn--sm):not(.mint-btn--xs):not(.mint-btn--lg):not(.mint-btn--block),
+#mint-lms-root .mint-confirm button.mint-btn.mint-btn--danger:not(.mint-btn--icon):not(.mint-btn--sm):not(.mint-btn--xs):not(.mint-btn--lg):not(.mint-btn--block) {
+  height: 46px;
+  padding-left: 20px;
+  padding-right: 20px;
+  border-radius: 12px;
+  font-size: 15px;
+}
+
+@media (max-width: 480px) {
+  #mint-lms-root .mint-confirm .mint-btn.mint-btn--danger:not(.mint-btn--icon):not(.mint-btn--sm):not(.mint-btn--xs):not(.mint-btn--lg):not(.mint-btn--block),
+  #mint-lms-root .mint-confirm button.mint-btn.mint-btn--danger:not(.mint-btn--icon):not(.mint-btn--sm):not(.mint-btn--xs):not(.mint-btn--lg):not(.mint-btn--block) {
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    white-space: normal;
+  }
 }
 
 /* Preview / empty CTA / choose-file / add-quiz — filled standard */
@@ -285,6 +308,8 @@
 #mint-lms-root button.mint-move-confirm__submit:hover:not(:disabled),
 #mint-lms-root .mint-detach-confirm__submit:hover:not(:disabled),
 #mint-lms-root button.mint-detach-confirm__submit:hover:not(:disabled),
+#mint-lms-root .mint-confirm__submit:hover,
+#mint-lms-root button.mint-confirm__submit:hover,
 #mint-lms-root .mint-section-lessons__save:hover:not(:disabled),
 #mint-lms-root button.mint-section-lessons__save:hover:not(:disabled),
 #mint-lms-root .mint-lesson-quizzes__draft-save:hover:not(:disabled),
@@ -358,6 +383,8 @@
 #mint-lms-root button.mint-move-confirm__submit:active:not(:disabled),
 #mint-lms-root .mint-detach-confirm__submit:active:not(:disabled),
 #mint-lms-root button.mint-detach-confirm__submit:active:not(:disabled),
+#mint-lms-root .mint-confirm__submit:active,
+#mint-lms-root button.mint-confirm__submit:active,
 #mint-lms-root .mint-section-lessons__save:active:not(:disabled),
 #mint-lms-root button.mint-section-lessons__save:active:not(:disabled),
 #mint-lms-root .mint-lesson-quizzes__draft-save:active:not(:disabled),
@@ -432,16 +459,19 @@
   box-shadow: var(--mint-btn-glow-active) !important;
 }
 
-/* Cancel ghosts often have no border — don't force a border box if border:0/none */
+/* Confirm Cancel is a bordered secondary button on every dialog. */
 #mint-lms-root .mint-confirm__cancel:hover,
 #mint-lms-root button.mint-confirm__cancel:hover,
 #mint-lms-root .mint-move-confirm__cancel:hover,
 #mint-lms-root button.mint-move-confirm__cancel:hover,
 #mint-lms-root .mint-detach-confirm__cancel:hover,
-#mint-lms-root button.mint-detach-confirm__cancel:hover {
-  border-color: transparent !important;
-  box-shadow: none !important;
-  transform: none !important;
+#mint-lms-root button.mint-detach-confirm__cancel:hover,
+#mint-lms-root .mint-publish-confirm__cancel:hover,
+#mint-lms-root button.mint-publish-confirm__cancel:hover {
+  border-color: #5c5c77;
+  background: #f4f3f8;
+  box-shadow: none;
+  transform: none;
 }
 
 /* ── Danger: red wash + red shadow (never mint) ──────────── */
@@ -450,8 +480,6 @@
 #mint-lms-root .mint-btn--danger:focus-visible:not(:disabled),
 #mint-lms-root .mint-btn--danger-outline:hover:not(:disabled),
 #mint-lms-root .mint-btn--danger-outline:focus-visible:not(:disabled),
-#mint-lms-root .mint-confirm__submit:hover,
-#mint-lms-root button.mint-confirm__submit:hover,
 #mint-lms-root .mint-builder-delete--header:hover,
 #mint-lms-root button.mint-builder-delete--header:hover,
 #mint-lms-root .mint-settings-delete:hover,
@@ -462,8 +490,6 @@
   box-shadow: var(--mint-btn-glow-danger) !important;
 }
 
-#mint-lms-root .mint-confirm__submit:hover,
-#mint-lms-root button.mint-confirm__submit:hover,
 #mint-lms-root .mint-builder-delete--header:hover,
 #mint-lms-root button.mint-builder-delete--header:hover,
 #mint-lms-root .mint-settings-delete:hover,
@@ -474,8 +500,6 @@
 
 #mint-lms-root .mint-btn--danger:active:not(:disabled),
 #mint-lms-root .mint-btn--danger-outline:active:not(:disabled),
-#mint-lms-root .mint-confirm__submit:active,
-#mint-lms-root button.mint-confirm__submit:active,
 #mint-lms-root .mint-builder-delete--header:active,
 #mint-lms-root button.mint-builder-delete--header:active,
 #mint-lms-root .mint-settings-delete:active,
@@ -665,6 +689,10 @@
   #mint-lms-root button.mint-confirm__submit,
   #mint-lms-root button.mint-move-confirm__submit,
   #mint-lms-root button.mint-detach-confirm__submit,
+  #mint-lms-root button.mint-confirm__cancel,
+  #mint-lms-root button.mint-move-confirm__cancel,
+  #mint-lms-root button.mint-detach-confirm__cancel,
+  #mint-lms-root button.mint-publish-confirm__cancel,
   #mint-lms-root a.mint-welcome-cta,
   #mint-lms-root button.mint-welcome-cta,
   #mint-lms-root a.mint-cta-lime,

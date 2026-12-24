@@ -6592,6 +6592,7 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   z-index: 1;
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 40px);
   padding: 28px;
   border-radius: 22px;
   background: #FFFFFF;
@@ -6602,7 +6603,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   font-family: var(--mint-font);
   color: var(--mint-ink);
   box-sizing: border-box;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   overflow-wrap: anywhere;
   word-break: break-word;
 }
@@ -6720,32 +6722,35 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
 #mint-lms-root .mint-confirm__cancel,
 #mint-lms-root button.mint-confirm__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 46px;
   margin: 0;
   padding: 0 16px;
-  border: none;
+  border: 1px solid #5c5c77;
   border-radius: 12px;
-  background: none !important;
-  color: var(--mint-ink-3) !important;
+  background: #fff;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
-  transition: color 0.2s ease, background 0.2s ease;
+  box-shadow: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 #mint-lms-root .mint-confirm__cancel:hover,
 #mint-lms-root button.mint-confirm__cancel:hover {
-  color: var(--mint-ink) !important;
-  background: rgba(152, 251, 203, 0.12) !important;
+  background: #f4f3f8;
+  border-color: #5c5c77;
 }
 
 #mint-lms-root .mint-confirm__cancel:focus-visible,
 #mint-lms-root button.mint-confirm__cancel:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root .mint-confirm__submit,
@@ -6758,35 +6763,34 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   margin: 0;
   padding: 0 20px;
   border-radius: 12px;
-  border: 1.5px solid #E5484D !important;
-  background: #FFFFFF !important;
-  color: #C4262B !important;
+  border: 1.5px solid #98fbcb;
+  background: #98fbcb;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  box-shadow: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 #mint-lms-root .mint-confirm__submit:hover,
 #mint-lms-root button.mint-confirm__submit:hover {
   transform: translateY(-2px);
-  background: #FFF1F1 !important;
-  box-shadow: 0 8px 18px rgba(229, 72, 77, 0.18) !important;
+  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.6);
 }
 
 #mint-lms-root .mint-confirm__submit:active,
 #mint-lms-root button.mint-confirm__submit:active {
   transform: translateY(0);
-  box-shadow: 0 4px 10px rgba(229, 72, 77, 0.15) !important;
+  box-shadow: 0 4px 10px rgba(152, 251, 203, 0.45);
 }
 
 #mint-lms-root .mint-confirm__submit:focus-visible,
 #mint-lms-root button.mint-confirm__submit:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(229, 72, 77, 0.25) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root .mint-confirm__submit svg {
@@ -6819,95 +6823,29 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   transform: translate(0, -3px) rotate(-28deg);
 }
 
-/* OK / non-destructive confirm — must win over trash-red .mint-confirm__submit */
-#mint-lms-root .mint-confirm__submit.mint-confirm__submit--ok,
-#mint-lms-root button.mint-confirm__submit.mint-confirm__submit--ok {
-  border: 1.5px solid #0F0E1A !important;
-  background: #98FBCB !important;
-  color: #0F0E1A !important;
-}
-
-#mint-lms-root .mint-confirm__submit.mint-confirm__submit--ok:hover,
-#mint-lms-root button.mint-confirm__submit.mint-confirm__submit--ok:hover {
-  background: #7FF0B8 !important;
-  box-shadow: 0 8px 18px rgba(152, 251, 203, 0.45) !important;
-  transform: translateY(-2px);
-}
-
-#mint-lms-root .mint-confirm__submit.mint-confirm__submit--ok:focus-visible,
-#mint-lms-root button.mint-confirm__submit.mint-confirm__submit--ok:focus-visible {
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
-}
-
-/* AI fail dialog — single column: header, then content flush left */
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__panel {
-  max-width: 420px;
-  padding: 24px;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__top {
-  align-items: center;
-  gap: 12px;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__icon {
-  width: 40px;
-  height: 40px;
+#mint-lms-root .mint-confirm .mint-btn--danger,
+#mint-lms-root .mint-confirm button.mint-btn--danger {
+  height: 46px;
+  padding: 0 20px;
   border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
 }
 
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__title {
-  margin: 0 32px 0 0 !important;
-  font-size: 20px;
-  line-height: 26px;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__content {
+#mint-lms-root .mint-confirm__field {
   display: grid;
-  gap: 12px;
-  margin-top: 14px;
-  width: 100%;
-  min-width: 0;
+  gap: 8px;
+  margin: 16px 0 0 62px;
+  max-width: calc(100% - 62px);
 }
 
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__body,
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__note {
-  margin: 0 !important;
-  max-width: 100% !important;
-  min-width: 0;
-  box-sizing: border-box;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__body {
+#mint-lms-root .mint-confirm__field-label {
+  font-family: var(--mint-font);
   font-size: 14px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: #33334A;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__note {
-  padding: 12px 14px;
-  border-style: solid;
-  border-width: 1px;
-  border-color: rgba(152, 251, 203, 0.9);
-  border-radius: 12px;
-  background: rgba(152, 251, 203, 0.14);
-  font-size: 13px;
-  line-height: 1.45;
-  color: #33334A;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-#mint-lms-root .mint-confirm--ai-fail .mint-confirm__actions {
-  margin-top: 18px;
-  justify-content: flex-end;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--mint-ink);
 }
 
 @keyframes mint-confirm-toss {
@@ -6932,7 +6870,8 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   }
 
   #mint-lms-root .mint-confirm__body,
-  #mint-lms-root .mint-confirm__note {
+  #mint-lms-root .mint-confirm__note,
+  #mint-lms-root .mint-confirm__field {
     margin-left: 0;
     max-width: 100%;
   }
@@ -6944,10 +6883,56 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
 
   #mint-lms-root .mint-confirm__cancel,
   #mint-lms-root .mint-confirm__submit,
+  #mint-lms-root .mint-confirm .mint-btn--danger,
   #mint-lms-root button.mint-confirm__cancel,
-  #mint-lms-root button.mint-confirm__submit {
+  #mint-lms-root button.mint-confirm__submit,
+  #mint-lms-root .mint-confirm button.mint-btn--danger {
     width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
     justify-content: center;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 360px) {
+  #mint-lms-root .mint-confirm {
+    padding: 12px;
+  }
+
+  #mint-lms-root .mint-confirm__panel {
+    max-height: calc(100vh - 24px);
+    padding: 16px;
+  }
+
+  #mint-lms-root .mint-confirm__body,
+  #mint-lms-root .mint-confirm__note,
+  #mint-lms-root .mint-confirm__field {
+    margin-left: 0;
+    max-width: 100%;
+  }
+
+  #mint-lms-root .mint-confirm__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  #mint-lms-root .mint-confirm__cancel,
+  #mint-lms-root .mint-confirm__submit,
+  #mint-lms-root .mint-confirm .mint-btn--danger,
+  #mint-lms-root button.mint-confirm__cancel,
+  #mint-lms-root button.mint-confirm__submit,
+  #mint-lms-root .mint-confirm button.mint-btn--danger {
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 10px 12px;
+    justify-content: center;
+    white-space: normal;
   }
 }
 
@@ -15594,6 +15579,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   z-index: 1;
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 40px);
   padding: 28px;
   border-radius: 22px;
   background: #FFFFFF;
@@ -15604,6 +15590,8 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   font-family: var(--mint-font);
   color: #0F0E1A;
   box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
   animation: mint-existing-picker-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -15669,22 +15657,21 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 
 #mint-lms-root .mint-publish-choice input[type="radio"] {
   flex: none;
-  width: 18px;
-  height: 18px;
-  margin: 2px 0 0;
-  border: 2px solid var(--mint-ink-3);
-  border-radius: var(--mint-r-full);
+  width: 16px;
+  height: 16px;
+  margin: 3px 0 0;
+  border: 1.5px solid #b9b6ce;
+  border-radius: 999px;
   background: #fff;
   appearance: none;
   -webkit-appearance: none;
-  accent-color: var(--mint-choice-selected-border);
 }
 
 #mint-lms-root .mint-publish-choice input[type="radio"]:checked {
-  border-color: var(--mint-ink);
+  border-color: var(--mint-check-border, #98fbcb);
   background:
-    radial-gradient(circle, var(--mint-ink) 0 3.5px, transparent 4px),
-    var(--mint-choice-selected-border);
+    radial-gradient(circle, var(--mint-check-fill, #98fbcb) 0 4px, transparent 4.5px),
+    #fff;
 }
 
 #mint-lms-root .mint-publish-choice input[type="radio"]:focus-visible {
@@ -15838,30 +15825,33 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 
 #mint-lms-root .mint-move-confirm__cancel,
 #mint-lms-root button.mint-move-confirm__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 46px;
   margin: 0;
   padding: 0 16px;
-  border: none;
+  border: 1px solid #5c5c77;
   border-radius: 12px;
-  background: none !important;
-  color: #5C5C77 !important;
+  background: #fff;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
-  transition: color 0.2s ease, background 0.2s ease;
+  box-shadow: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 #mint-lms-root button.mint-move-confirm__cancel:hover {
-  color: #0F0E1A !important;
-  background: rgba(152, 251, 203, 0.12) !important;
+  background: #f4f3f8;
+  border-color: #5c5c77;
 }
 
 #mint-lms-root button.mint-move-confirm__cancel:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root .mint-move-confirm__submit,
@@ -15874,31 +15864,31 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   margin: 0;
   padding: 0 20px;
   border-radius: 12px;
-  border: 1.5px solid #98FBCB !important;
-  background: #98FBCB !important;
-  color: #0F0E1A !important;
+  border: 1.5px solid #98fbcb;
+  background: #98fbcb;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
+  box-shadow: none;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 #mint-lms-root button.mint-move-confirm__submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.6) !important;
+  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.6);
 }
 
 #mint-lms-root button.mint-move-confirm__submit:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 4px 10px rgba(152, 251, 203, 0.45) !important;
+  box-shadow: 0 4px 10px rgba(152, 251, 203, 0.45);
 }
 
 #mint-lms-root button.mint-move-confirm__submit:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root button.mint-move-confirm__submit.is-busy,
@@ -15956,11 +15946,54 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   #mint-lms-root button.mint-move-confirm__submit,
   #mint-lms-root button.mint-publish-confirm__cancel {
     width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
     justify-content: center;
+    white-space: normal;
   }
 
   #mint-lms-root .mint-publish-choice {
     width: 100%;
+  }
+}
+
+@media (max-width: 360px) {
+  #mint-lms-root .mint-move-confirm {
+    padding: 12px;
+  }
+
+  #mint-lms-root .mint-move-confirm__dialog,
+  #mint-lms-root .mint-move-confirm__dialog.mint-move-confirm__dialog--publish {
+    max-width: 100%;
+    max-height: calc(100vh - 24px);
+    padding: 16px;
+  }
+
+  #mint-lms-root .mint-move-confirm__foot,
+  #mint-lms-root .mint-move-confirm__foot.mint-move-confirm__foot--publish {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  #mint-lms-root button.mint-move-confirm__cancel,
+  #mint-lms-root button.mint-move-confirm__submit,
+  #mint-lms-root button.mint-publish-confirm__cancel {
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 10px 12px;
+    justify-content: center;
+    white-space: normal;
+  }
+
+  #mint-lms-root .mint-publish-choice {
+    width: 100%;
+    min-width: 0;
   }
 }
 
@@ -16000,6 +16033,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   z-index: 1;
   width: 100%;
   max-width: 460px;
+  max-height: calc(100vh - 40px);
   padding: 28px;
   border-radius: 22px;
   background: #FFFFFF;
@@ -16010,6 +16044,8 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   font-family: var(--mint-font);
   color: #0F0E1A;
   box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
   animation: mint-existing-picker-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -16108,30 +16144,33 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 
 #mint-lms-root .mint-detach-confirm__cancel,
 #mint-lms-root button.mint-detach-confirm__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 46px;
   margin: 0;
   padding: 0 16px;
-  border: none;
+  border: 1px solid #5c5c77;
   border-radius: 12px;
-  background: none !important;
-  color: #5C5C77 !important;
+  background: #fff;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 600;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
-  transition: color 0.2s ease, background 0.2s ease;
+  box-shadow: none;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 #mint-lms-root button.mint-detach-confirm__cancel:hover {
-  color: #0F0E1A !important;
-  background: rgba(152, 251, 203, 0.12) !important;
+  background: #f4f3f8;
+  border-color: #5c5c77;
 }
 
 #mint-lms-root button.mint-detach-confirm__cancel:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root .mint-detach-confirm__submit,
@@ -16144,31 +16183,31 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   margin: 0;
   padding: 0 20px;
   border-radius: 12px;
-  border: 1.5px solid #98FBCB !important;
-  background: #98FBCB !important;
-  color: #0F0E1A !important;
+  border: 1.5px solid #98fbcb;
+  background: #98fbcb;
+  color: #0f0e1a;
   font-family: var(--mint-font);
   font-size: 15px;
   font-weight: 700;
   line-height: 1;
   cursor: pointer;
-  box-shadow: none !important;
+  box-shadow: none;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 #mint-lms-root button.mint-detach-confirm__submit:hover:not(:disabled) {
   transform: translateY(-2px);
-  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.6) !important;
+  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.6);
 }
 
 #mint-lms-root button.mint-detach-confirm__submit:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow: 0 4px 10px rgba(152, 251, 203, 0.45) !important;
+  box-shadow: 0 4px 10px rgba(152, 251, 203, 0.45);
 }
 
 #mint-lms-root button.mint-detach-confirm__submit:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(152, 251, 203, 0.55) !important;
+  box-shadow: var(--mint-cta-focus);
 }
 
 #mint-lms-root button.mint-detach-confirm__submit.is-busy,
@@ -16209,7 +16248,41 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   #mint-lms-root button.mint-detach-confirm__cancel,
   #mint-lms-root button.mint-detach-confirm__submit {
     width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding-top: 10px;
+    padding-bottom: 10px;
     justify-content: center;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 360px) {
+  #mint-lms-root .mint-detach-confirm {
+    padding: 12px;
+  }
+
+  #mint-lms-root .mint-detach-confirm__dialog {
+    max-width: 100%;
+    max-height: calc(100vh - 24px);
+    padding: 16px;
+  }
+
+  #mint-lms-root .mint-detach-confirm__foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  #mint-lms-root button.mint-detach-confirm__cancel,
+  #mint-lms-root button.mint-detach-confirm__submit {
+    width: 100%;
+    max-width: 100%;
+    min-height: 46px;
+    height: auto;
+    padding: 10px 12px;
+    justify-content: center;
+    white-space: normal;
   }
 }
 
