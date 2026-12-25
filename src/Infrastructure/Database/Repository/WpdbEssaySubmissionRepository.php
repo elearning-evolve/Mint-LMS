@@ -186,6 +186,18 @@ final class WpdbEssaySubmissionRepository implements EssaySubmissionRepositoryIn
 		return $out;
 	}
 
+	public function deleteByQuizId( int $quizId ): void {
+		if ( $quizId <= 0 ) {
+			return;
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::essaySubmissionsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$wpdb->delete( $table, array( 'quiz_id' => $quizId ), array( '%d' ) );
+	}
+
 	public function updateGrade(
 		int $id,
 		string $status,

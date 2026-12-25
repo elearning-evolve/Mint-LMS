@@ -384,7 +384,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 							<button type="button" class="mint-cs-materials__tool" style="font-weight:500;font-style:italic" @click="runQuizMaterialsCommand('italic')" title="<?php echo esc_attr__( 'Italic', 'mint-lms' ); ?>">I</button>
 							<button type="button" class="mint-cs-materials__tool" @click="runQuizMaterialsCommand('InsertUnorderedList')" title="<?php echo esc_attr__( 'Bullet list', 'mint-lms' ); ?>">•</button>
 							<button type="button" class="mint-cs-materials__tool" @click="runQuizMaterialsCommand('InsertOrderedList')" title="<?php echo esc_attr__( 'Numbered list', 'mint-lms' ); ?>">1.</button>
-							<button type="button" class="mint-cs-materials__tool" @click="insertQuizMaterialsLink()" title="<?php echo esc_attr__( 'Link', 'mint-lms' ); ?>">🔗</button>
+							<button type="button" class="mint-cs-materials__tool" :class="quizMaterialsLink ? 'is-active' : ''" :aria-pressed="quizMaterialsLink ? 'true' : 'false'" @click="insertQuizMaterialsLink()" :title="quizMaterialsLink && quizMaterialsLinkUrl ? quizMaterialsLinkUrl : t('link', 'Link')">🔗</button>
 						</div>
 						<div
 							class="mint-cs-materials__toolbar mint-cs-materials__toolbar--code"
@@ -402,8 +402,10 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 							role="textbox"
 							aria-multiline="true"
 							x-show="quizMaterialsEditorView === 'visual'"
-							@input="onQuizMaterialsVisualInput()"
+							@input="onQuizMaterialsVisualInput(); refreshQuizMaterialsLinkMark()"
 							@blur="onQuizMaterialsVisualInput()"
+							@keyup="refreshQuizMaterialsLinkMark()"
+							@mouseup="refreshQuizMaterialsLinkMark()"
 							data-placeholder="<?php echo esc_attr__( 'Add notes, links or downloads for the quiz page…', 'mint-lms' ); ?>"
 						></div>
 						<textarea
@@ -589,18 +591,30 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 											type="button"
 											class="mint-settings-rte__view"
 											:class="(rb.editorView || 'visual') === 'visual' ? 'is-active' : ''"
-											@click="rb.editorView = 'visual'"
+											@click="setResultMessageEditorView(ri, 'visual')"
 										><?php esc_html_e( 'Visual', 'mint-lms' ); ?></button>
 										<button
 											type="button"
 											class="mint-settings-rte__view"
 											:class="rb.editorView === 'code' ? 'is-active' : ''"
-											@click="rb.editorView = 'code'"
+											@click="setResultMessageEditorView(ri, 'code')"
 										><?php esc_html_e( 'Code', 'mint-lms' ); ?></button>
 									</div>
 								</div>
-								<div class="mint-settings-editor">
-									<div class="mint-settings-editor__toolbar mint-settings-editor__toolbar--tags" @mousedown.prevent>
+									<div class="mint-settings-editor">
+									<div class="mint-settings-editor__toolbar mint-settings-editor__toolbar--tags" x-show="(rb.editorView || 'visual') === 'visual'" x-cloak @mousedown.prevent>
+										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageVisualCommand(ri, 'bold')"><?php esc_html_e( 'Bold', 'mint-lms' ); ?></button>
+										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageVisualCommand(ri, 'italic')"><?php esc_html_e( 'Italic', 'mint-lms' ); ?></button>
+										<button
+											type="button"
+											class="mint-settings-editor__chip"
+											:class="resultMessageLinkIndex === ri ? 'is-active' : ''"
+											:aria-pressed="resultMessageLinkIndex === ri ? 'true' : 'false'"
+											:title="resultMessageLinkTitle(ri)"
+											@click="insertResultMessageLink(ri)"
+										><?php esc_html_e( 'Link', 'mint-lms' ); ?></button>
+									</div>
+									<div class="mint-settings-editor__toolbar mint-settings-editor__toolbar--tags" x-show="rb.editorView === 'code'" x-cloak @mousedown.prevent>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'b')">b</button>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'i')">i</button>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'link')">link</button>
@@ -615,9 +629,25 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'more')">more</button>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'close tags')">close tags</button>
 									</div>
+									<div
+										:id="'mint-result-msg-visual-' + ri"
+										class="mint-settings-editor__visual mint-rich-text"
+										contenteditable="true"
+										role="textbox"
+										aria-multiline="true"
+										x-show="(rb.editorView || 'visual') === 'visual'"
+										x-cloak
+										x-init="$nextTick(() => mountResultMessageVisual(ri))"
+										@input="onResultMessageVisualInput(ri)"
+										@blur="onResultMessageVisualInput(ri)"
+										@keyup="refreshResultMessageLinkMark()"
+										@mouseup="refreshResultMessageLinkMark()"
+									></div>
 									<textarea
 										:id="'mint-result-msg-' + ri"
 										class="mint-settings-editor__textarea"
+										x-show="rb.editorView === 'code'"
+										x-cloak
 										x-model="rb.message"
 										placeholder="<?php echo esc_attr__( 'Write the message students see for this score…', 'mint-lms' ); ?>"
 									></textarea>

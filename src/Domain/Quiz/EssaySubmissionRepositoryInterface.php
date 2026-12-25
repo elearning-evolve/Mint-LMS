@@ -23,6 +23,8 @@ interface EssaySubmissionRepositoryInterface {
 	 */
 	public function listForGrading( ?string $status = null, ?int $quizId = null, ?int $authorId = null, int $limit = 100 ): array;
 
+	public function deleteByQuizId( int $quizId ): void;
+
 	public function updateGrade(
 		int $id,
 		string $status,

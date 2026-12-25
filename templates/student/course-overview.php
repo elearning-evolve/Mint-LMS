@@ -275,7 +275,7 @@ $overview_alpine = array(
 
 	<?php if ( '' !== $overview->description ) : ?>
 		<section class="content">
-			<div class="mint-course-overview__description">
+			<div class="mint-course-overview__description mint-rich-text">
 				<?php echo wp_kses_post( wpautop( $overview->description ) ); ?>
 			</div>
 		</section>

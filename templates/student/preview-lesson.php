@@ -76,7 +76,7 @@ unset( $nextQuizUrl ); // Quizzes are started from the list below — not a sing
 
 		<?php if ( '' !== $lessonBody ) : ?>
 			<div class="mint-s3-desc-card">
-				<div class="mint-course-overview__description mint-text-[15px] mint-leading-6 mint-text-[#33334A] [&_p]:mint-mb-3 [&_p:last-child]:mint-mb-0">
+				<div class="mint-course-overview__description mint-rich-text mint-text-[15px] mint-leading-6 mint-text-[#33334A] [&_p]:mint-mb-3 [&_p:last-child]:mint-mb-0">
 					<?php echo wp_kses_post( wpautop( $lessonBody ) ); ?>
 				</div>
 			</div>

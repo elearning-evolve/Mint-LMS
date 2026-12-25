@@ -99,7 +99,7 @@ defined( 'ABSPATH' ) || exit;
 						<path d="M13 10.8 14.6 9.2a2.5 2.5 0 0 0-3.5-3.5L9.5 7.3" />
 					</svg>
 				</div>
-				<h2 id="mint-edit-link-title" class="mint-confirm__title"><?php esc_html_e( 'Add a link', 'mint-lms' ); ?></h2>
+				<h2 id="mint-edit-link-title" class="mint-confirm__title" x-text="linkDialogTitle()"><?php esc_html_e( 'Add a link', 'mint-lms' ); ?></h2>
 			</div>
 
 			<div class="mint-confirm__field">
@@ -129,7 +129,7 @@ defined( 'ABSPATH' ) || exit;
 				<button type="button" class="mint-confirm__cancel" @click="cancelLinkPrompt()">
 					<?php esc_html_e( 'Cancel', 'mint-lms' ); ?>
 				</button>
-				<button type="button" class="mint-confirm__submit" @click="acceptLinkPrompt()">
+				<button type="button" class="mint-confirm__submit" @click="acceptLinkPrompt()" x-text="linkDialogSubmitLabel()">
 					<?php esc_html_e( 'Insert link', 'mint-lms' ); ?>
 				</button>
 			</div>

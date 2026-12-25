@@ -3477,7 +3477,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<button type="button" class="mint-lesson-editor-tool" style="font-weight: 600" :class="questionEditorMarks.h2 ? 'is-active' : ''" :aria-pressed="questionEditorMarks.h2 ? 'true' : 'false'" @click="applyQuestionFormat({ label: 'Heading 2', value: 'h2' })" title="<?php echo esc_attr__( 'Heading 2', 'mint-lms' ); ?>">H2</button>
 											<button type="button" class="mint-lesson-editor-tool" style="font-weight: 600" data-tool="ul" :class="questionEditorMarks.ul ? 'is-active' : ''" :aria-pressed="questionEditorMarks.ul ? 'true' : 'false'" @click="runQuestionEditorCommand('InsertUnorderedList')" title="<?php echo esc_attr__( 'Bullet list', 'mint-lms' ); ?>">•</button>
 											<button type="button" class="mint-lesson-editor-tool" style="font-weight: 500" data-tool="ol" :class="questionEditorMarks.ol ? 'is-active' : ''" :aria-pressed="questionEditorMarks.ol ? 'true' : 'false'" @click="runQuestionEditorCommand('InsertOrderedList')" title="<?php echo esc_attr__( 'Numbered list', 'mint-lms' ); ?>">1.</button>
-											<button type="button" class="mint-lesson-editor-tool" :class="questionEditorMarks.link ? 'is-active' : ''" :aria-pressed="questionEditorMarks.link ? 'true' : 'false'" @click="insertQuestionLink()" title="<?php echo esc_attr__( 'Link', 'mint-lms' ); ?>">🔗</button>
+											<button type="button" class="mint-lesson-editor-tool" :class="questionEditorMarks.link ? 'is-active' : ''" :aria-pressed="questionEditorMarks.link ? 'true' : 'false'" @click="insertQuestionLink()" :title="editorLinkTitle(questionEditorMarks)">🔗</button>
 										</div>
 										<div class="mint-qeditor__toolbar mint-qeditor__toolbar--code" x-show="questionEditorView === 'code'" x-cloak @mousedown.prevent>
 											<template x-for="tag in codeTags" :key="'qcode-' + tag">
@@ -4849,7 +4849,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 						<path d="M13 10.8 14.6 9.2a2.5 2.5 0 0 0-3.5-3.5L9.5 7.3" />
 					</svg>
 				</div>
-				<h2 id="mint-builder-link-title" class="mint-confirm__title"><?php esc_html_e( 'Add a link', 'mint-lms' ); ?></h2>
+				<h2 id="mint-builder-link-title" class="mint-confirm__title" x-text="linkDialogTitle()"><?php esc_html_e( 'Add a link', 'mint-lms' ); ?></h2>
 			</div>
 
 			<div class="mint-confirm__field">
@@ -4879,7 +4879,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 				<button type="button" class="mint-confirm__cancel" @click="cancelLinkPrompt()">
 					<?php esc_html_e( 'Cancel', 'mint-lms' ); ?>
 				</button>
-				<button type="button" class="mint-confirm__submit" @click="acceptLinkPrompt()">
+				<button type="button" class="mint-confirm__submit" @click="acceptLinkPrompt()" x-text="linkDialogSubmitLabel()">
 					<?php esc_html_e( 'Insert link', 'mint-lms' ); ?>
 				</button>
 			</div>

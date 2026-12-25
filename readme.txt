@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.140
+Stable tag: 1.1.141
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,11 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.141 =
+* Links in lessons, questions, materials and result messages are now clearly visible to students.
+* Links are visible in the builder editors, and can be edited or removed.
+* Reset all attempts also removes that quiz's essay submissions, so the grading list stays accurate.
 
 = 1.1.140 =
 * Publish dialog radios now look exactly like the course settings choices.

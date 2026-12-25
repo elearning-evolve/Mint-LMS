@@ -134,7 +134,7 @@ final class AdminI18n {
 			// Confirm dialogs.
 			'resetQuizAttemptsTitle'  => __( 'Reset all attempts?', 'mint-lms' ),
 			'resetQuizAttemptsBody'   => __(
-				'This clears every student\'s attempt history for this quiz. This cannot be undone. Essay grades are kept. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again.',
+				'This clears every student\'s attempt history for this quiz. Essay answers and grades for this quiz are removed too. This cannot be undone. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again.',
 				'mint-lms'
 			),
 			'resetQuizAttemptsAction' => __( 'Reset all attempts', 'mint-lms' ),
@@ -146,8 +146,10 @@ final class AdminI18n {
 			'deleteCourseAction'      => __( 'Delete permanently', 'mint-lms' ),
 			'close'                   => __( 'Close', 'mint-lms' ),
 			'enterUrlTitle'           => __( 'Add a link', 'mint-lms' ),
+			'editLinkTitle'           => __( 'Edit link', 'mint-lms' ),
 			'enterUrlLabel'           => __( 'URL', 'mint-lms' ),
 			'insertLink'              => __( 'Insert link', 'mint-lms' ),
+			'saveLink'                => __( 'Save link', 'mint-lms' ),
 		);
 	}
 }

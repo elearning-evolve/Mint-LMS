@@ -808,6 +808,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$this->assertCanManageQuiz( $userId, $quiz );
 
 		$this->quizRepository->deleteAttemptsByQuizId( $quizId );
+
+		if ( null !== $this->essaySubmissionRepository ) {
+			$this->essaySubmissionRepository->deleteByQuizId( $quizId );
+		}
 	}
 
 	public function hasPassed( int $userId, int $quizId ): bool {

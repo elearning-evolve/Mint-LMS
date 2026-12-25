@@ -377,7 +377,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 					<?php endif; ?>
 				</h2>
 
-				<div class="lv-body" x-show="!quizPhase">
+				<div class="lv-body mint-rich-text" x-show="!quizPhase">
 					<?php if ( $showVideoBefore ) : ?>
 						<div class="mint-aspect-video mint-w-full mint-overflow-hidden mint-rounded-xl" style="margin-bottom:16px">
 							<?php echo \MintLMS\Infrastructure\Security\OutputKses::embed( (string) $videoEmbed ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted embed HTML. ?>
@@ -405,7 +405,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 					<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
 						<aside style="margin-top:18px;padding:16px;border:1px solid #D5F5E6;border-radius:16px;background:#F3FFFB">
 							<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
-							<div style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
+							<div class="mint-rich-text" style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
 						</aside>
 					<?php endif; ?>
 				</div>

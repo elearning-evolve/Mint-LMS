@@ -319,7 +319,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 											<button type="button" class="mint-cs-materials__tool" style="font-weight:500;font-style:italic" @click="runMaterialsCommand('italic')" :title="t('italic')">I</button>
 											<button type="button" class="mint-cs-materials__tool" @click="runMaterialsCommand('InsertUnorderedList')" :title="t('bulletList')">•</button>
 											<button type="button" class="mint-cs-materials__tool" @click="runMaterialsCommand('InsertOrderedList')" :title="t('numberedList')">1.</button>
-											<button type="button" class="mint-cs-materials__tool" @click="insertMaterialsLink()" :title="t('link')">🔗</button>
+											<button type="button" class="mint-cs-materials__tool" :class="materialsLink ? 'is-active' : ''" :aria-pressed="materialsLink ? 'true' : 'false'" @click="insertMaterialsLink()" :title="materialsLink && materialsLinkUrl ? materialsLinkUrl : t('link')">🔗</button>
 										</div>
 										<div
 											class="mint-cs-materials__toolbar mint-cs-materials__toolbar--code"
@@ -339,8 +339,10 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 											aria-multiline="true"
 											x-show="materialsEditorView === 'visual'"
 											x-cloak
-											@input="onMaterialsVisualInput()"
+											@input="onMaterialsVisualInput(); refreshMaterialsLinkMark()"
 											@blur="onMaterialsVisualInput()"
+											@keyup="refreshMaterialsLinkMark()"
+											@mouseup="refreshMaterialsLinkMark()"
 											:data-placeholder="t('materialsPlaceholder')"
 										></div>
 										<textarea

@@ -169,6 +169,84 @@ function mintApplyVisualLink(editor, range, url) {
   editor.focus();
 }
 
+function mintAnchorFromEditor(editor) {
+  if (!editor) {
+    return null;
+  }
+  const selection = window.getSelection();
+  let node = selection && selection.anchorNode ? selection.anchorNode : null;
+  if (!node) {
+    return null;
+  }
+  if (node.nodeType === Node.TEXT_NODE) {
+    node = node.parentElement;
+  }
+  if (!node || (node !== editor && !editor.contains(node))) {
+    return null;
+  }
+  const link = node.closest ? node.closest('a') : null;
+  return link && editor.contains(link) ? link : null;
+}
+
+function mintSelectAnchor(link) {
+  if (!link) {
+    return null;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(link);
+  const selection = window.getSelection();
+  if (!selection) {
+    return range.cloneRange();
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
+  return range.cloneRange();
+}
+
+function mintUnlinkVisual(editor, range) {
+  if (!editor) {
+    return;
+  }
+  mintRestoreVisualRange(editor, range);
+  try {
+    document.execCommand('unlink', false, null);
+  } catch (err) {
+    // Ignore unsupported commands.
+  }
+  editor.focus();
+}
+
+function mintFindTextareaLink(value, start, end) {
+  const text = String(value || '');
+  const pattern = /<a\b[^>]*href\s*=\s*(["'])([\s\S]*?)\1[^>]*>([\s\S]*?)<\/a>/gi;
+  let match = pattern.exec(text);
+  while (match) {
+    const from = match.index;
+    const to = from + match[0].length;
+    if (start >= from && end <= to) {
+      return {
+        start: from,
+        end: to,
+        href: match[2],
+        inner: match[3],
+      };
+    }
+    match = pattern.exec(text);
+  }
+  return null;
+}
+
+function mintReplaceTextareaRange(value, start, end, replacement) {
+  return String(value || '').slice(0, start) + replacement + String(value || '').slice(end);
+}
+
+function mintLinkButtonTitle(active, url, fallback) {
+  if (active && url) {
+    return url;
+  }
+  return fallback;
+}
+
 function mintConfirmDialogs(ids) {
   const dangerDialog = '#' + ids.dangerDialog;
   const dangerCancel = '#' + ids.dangerCancel;
@@ -188,6 +266,8 @@ function mintConfirmDialogs(ids) {
       open: false,
       value: '',
       error: false,
+      editing: false,
+      allowEmpty: false,
       trigger: null,
       _resolver: null,
     },
@@ -271,15 +351,18 @@ function mintConfirmDialogs(ids) {
       this.trapConfirmFocus(event, this.dangerConfirm.open, dangerDialog);
     },
 
-    askLinkUrl(defaultValue = '') {
+    askLinkUrl(defaultValue = '', options = {}) {
+      const allowEmpty = !!(options && options.allowEmpty);
       return new Promise((resolve) => {
         if (this.linkPrompt?._resolver) {
-          this.linkPrompt._resolver('');
+          this.linkPrompt._resolver(null);
         }
         this.linkPrompt = {
           open: true,
           value: defaultValue || '',
           error: false,
+          editing: allowEmpty,
+          allowEmpty,
           trigger: document.activeElement,
           _resolver: resolve,
         };
@@ -298,30 +381,55 @@ function mintConfirmDialogs(ids) {
       const resolve = this.linkPrompt._resolver;
       this.linkPrompt.open = false;
       this.linkPrompt.error = false;
+      this.linkPrompt.editing = false;
+      this.linkPrompt.allowEmpty = false;
       this.linkPrompt._resolver = null;
       this.linkPrompt.trigger = null;
-      if (typeof resolve === 'function') resolve('');
+      if (typeof resolve === 'function') resolve(null);
     },
 
     acceptLinkPrompt() {
       if (!this.linkPrompt.open) return;
-      const normalized = mintNormalizeLinkUrl(this.linkPrompt.value);
-      if (!normalized) {
-        this.linkPrompt.error = true;
-        this.$nextTick(() => {
-          const input = document.querySelector(linkInput);
-          if (input) {
-            input.focus();
-          }
-        });
-        return;
+      const raw = String(this.linkPrompt.value || '').trim();
+      const allowEmpty = !!this.linkPrompt.allowEmpty;
+      let resolved = '';
+      if ('' === raw && allowEmpty) {
+        resolved = '';
+      } else {
+        resolved = mintNormalizeLinkUrl(this.linkPrompt.value);
+        if (!resolved) {
+          this.linkPrompt.error = true;
+          this.$nextTick(() => {
+            const input = document.querySelector(linkInput);
+            if (input) {
+              input.focus();
+            }
+          });
+          return;
+        }
       }
       const resolve = this.linkPrompt._resolver;
       this.linkPrompt.open = false;
       this.linkPrompt.error = false;
+      this.linkPrompt.editing = false;
+      this.linkPrompt.allowEmpty = false;
       this.linkPrompt._resolver = null;
       this.linkPrompt.trigger = null;
-      if (typeof resolve === 'function') resolve(normalized);
+      if (typeof resolve === 'function') resolve(resolved);
+    },
+
+    linkDialogTitle() {
+      if (this.linkPrompt?.editing) {
+        return this.t('editLinkTitle', 'Edit link');
+      }
+      return this.t('enterUrlTitle', 'Add a link');
+    },
+
+    linkDialogSubmitLabel() {
+      if (this.linkPrompt?.editing) {
+        return this.t('saveLink', 'Save link');
+      }
+      return this.t('insertLink', 'Insert link');
     },
 
     trapLinkPromptFocus(event) {
@@ -420,6 +528,7 @@ function courseBuilder(courseId, opts = {}) {
       ul: false,
       ol: false,
       link: false,
+      linkUrl: '',
     },
     questionEditorMarks: {
       bold: false,
@@ -428,7 +537,12 @@ function courseBuilder(courseId, opts = {}) {
       ul: false,
       ol: false,
       link: false,
+      linkUrl: '',
     },
+    quizMaterialsLink: false,
+    quizMaterialsLinkUrl: '',
+    resultMessageLinkIndex: -1,
+    resultMessageLinkUrl: '',
     formatMenuOpen: false,
     formatLabel: 'Paragraph',
     formatOptions: [
@@ -793,6 +907,9 @@ function courseBuilder(courseId, opts = {}) {
         if (this.lessonQuiz?.settings?.materialsEnabled) {
           this.mountQuizMaterialsEditor(this.lessonQuiz.settings.materialsContent || '');
         }
+        (this.lessonQuiz?.settings?.resultMessages || []).forEach((row, index) => {
+          if ((row?.editorView || 'visual') === 'visual') this.mountResultMessageVisual(index);
+        });
       });
     },
 
@@ -927,10 +1044,13 @@ function courseBuilder(courseId, opts = {}) {
       const visual = this.quizMaterialsEditorView === 'visual';
       const editor = this.quizMaterialsVisualEl();
       const textarea = this.quizMaterialsCodeEl();
-      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const link = visual ? mintAnchorFromEditor(editor) : null;
+      const savedRange = visual ? (link ? mintSelectAnchor(link) : mintCaptureVisualRange(editor)) : null;
       const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
-      const url = await this.askLinkUrl();
-      if (!url) {
+      const codeLink = visual ? null : mintFindTextareaLink(textarea?.value || '', savedSel.start, savedSel.end);
+      const current = link ? (link.getAttribute('href') || '') : (codeLink ? codeLink.href : '');
+      const url = await this.askLinkUrl(current, { allowEmpty: !!current || !!link || !!codeLink });
+      if (url === null) {
         if (visual) {
           mintRestoreVisualRange(editor, savedRange);
         } else {
@@ -939,8 +1059,29 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       if (visual) {
-        mintApplyVisualLink(editor, savedRange, url);
+        if ('' === url) {
+          mintUnlinkVisual(editor, savedRange);
+        } else {
+          mintApplyVisualLink(editor, savedRange, url);
+        }
         this.onQuizMaterialsVisualInput();
+        this.refreshQuizMaterialsLinkMark();
+        return;
+      }
+      if (codeLink) {
+        const next = '' === url
+          ? mintReplaceTextareaRange(textarea.value || '', codeLink.start, codeLink.end, codeLink.inner)
+          : mintReplaceTextareaRange(
+            textarea.value || '',
+            codeLink.start,
+            codeLink.end,
+            '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+          );
+        textarea.value = this.sanitizeQuizMaterialsHtml(next);
+        if (this.lessonQuiz?.settings) {
+          this.lessonQuiz.settings.materialsContent = textarea.value;
+        }
+        mintRestoreTextareaSelection(textarea, { start: codeLink.start, end: codeLink.start });
         return;
       }
       mintRestoreTextareaSelection(textarea, savedSel);
@@ -2169,6 +2310,76 @@ function courseBuilder(courseId, opts = {}) {
       return document.getElementById(`mint-result-msg-${Number(index)}`);
     },
 
+    resultMessageVisualEl(index) {
+      return document.getElementById('mint-result-msg-visual-' + Number(index));
+    },
+
+    mountResultMessageVisual(index) {
+      const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+      const visual = this.resultMessageVisualEl(index);
+      if (!row || !visual) return;
+      visual.innerHTML = String(row.message || '');
+    },
+
+    onResultMessageVisualInput(index) {
+      const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+      const visual = this.resultMessageVisualEl(index);
+      if (!row || !visual) return;
+      row.message = visual.innerHTML || '';
+      this.refreshResultMessageLinkMark();
+    },
+
+    setResultMessageEditorView(index, view) {
+      const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+      if (!row) return;
+      if ((row.editorView || 'visual') === 'visual') {
+        this.onResultMessageVisualInput(index);
+      }
+      row.editorView = view === 'code' ? 'code' : 'visual';
+      this.$nextTick(() => {
+        if (row.editorView === 'visual') this.mountResultMessageVisual(index);
+      });
+    },
+
+    resultMessageLinkTitle(index) {
+      if (this.resultMessageLinkIndex === Number(index) && this.resultMessageLinkUrl) {
+        return this.resultMessageLinkUrl;
+      }
+      return this.t('link', 'Link');
+    },
+
+    insertResultMessageVisualCommand(index, command) {
+      const editor = this.resultMessageVisualEl(index);
+      if (!editor) return;
+      editor.focus();
+      try {
+        document.execCommand(command, false, null);
+      } catch (err) {
+        // Ignore unsupported commands.
+      }
+      this.onResultMessageVisualInput(index);
+    },
+
+    async insertResultMessageLink(index) {
+      const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+      const editor = this.resultMessageVisualEl(index);
+      if (!row || !editor) return;
+      const link = mintAnchorFromEditor(editor);
+      const savedRange = link ? mintSelectAnchor(link) : mintCaptureVisualRange(editor);
+      const current = link ? (link.getAttribute('href') || '') : '';
+      const url = await this.askLinkUrl(current, { allowEmpty: !!link });
+      if (url === null) {
+        mintRestoreVisualRange(editor, savedRange);
+        return;
+      }
+      if ('' === url) {
+        mintUnlinkVisual(editor, savedRange);
+      } else {
+        mintApplyVisualLink(editor, savedRange, url);
+      }
+      this.onResultMessageVisualInput(index);
+    },
+
     wrapResultMessageSelection(index, before, after = '', saved = null) {
       const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
       if (!row) return;
@@ -2202,14 +2413,37 @@ function courseBuilder(courseId, opts = {}) {
       if (name === 'link') {
         const textarea = this.resultMessageTextarea(index);
         const savedSel = mintCaptureTextareaSelection(textarea);
-        const url = await this.askLinkUrl('https://');
-        if (!url) {
+        const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+        const visual = (row?.editorView || 'visual') === 'visual';
+        if (visual) {
+          await this.insertResultMessageLink(index);
+          return;
+        }
+        const value = String(row?.message || textarea?.value || '');
+        const codeLink = mintFindTextareaLink(value, savedSel.start, savedSel.end);
+        const url = await this.askLinkUrl(codeLink ? codeLink.href : 'https://', { allowEmpty: !!codeLink });
+        if (url === null) {
+          mintRestoreTextareaSelection(textarea, savedSel);
+          return;
+        }
+        if (codeLink) {
+          const next = '' === url
+            ? mintReplaceTextareaRange(value, codeLink.start, codeLink.end, codeLink.inner)
+            : mintReplaceTextareaRange(
+              value,
+              codeLink.start,
+              codeLink.end,
+              '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+            );
+          if (row) row.message = next;
+          this.$nextTick(() => mintRestoreTextareaSelection(this.resultMessageTextarea(index), { start: codeLink.start, end: codeLink.start }));
+          return;
+        }
+        if ('' === url) {
           mintRestoreTextareaSelection(textarea, savedSel);
           return;
         }
         mintRestoreTextareaSelection(textarea, savedSel);
-        const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
-        const value = String(row?.message || textarea?.value || '');
         const selected = value.slice(savedSel.start, savedSel.end);
         const parts = mintLinkWrapParts(url, selected);
         this.wrapResultMessageSelection(index, parts.before, parts.after, savedSel);
@@ -2271,7 +2505,7 @@ function courseBuilder(courseId, opts = {}) {
           title: this.t('resetQuizAttemptsTitle', 'Reset all attempts?'),
           body: this.t(
             'resetQuizAttemptsBody',
-            "This clears every student's attempt history for this quiz. This cannot be undone. Essay grades are kept. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again."
+            "This clears every student's attempt history for this quiz. Essay answers and grades for this quiz are removed too. This cannot be undone. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again."
           ),
           confirmLabel: this.t('resetQuizAttemptsAction', 'Reset all attempts'),
         }))
@@ -2323,6 +2557,7 @@ function courseBuilder(courseId, opts = {}) {
   debouncedSaveLesson: null,
 
     async init() {
+      this.ensureEditorMarksListener();
       this.debouncedSaveSection = debounce((section) => this.saveSection(section), 800);
       this.debouncedSaveLesson = debounce((lesson) => this.saveLesson(lesson), 800);
       const params = new URLSearchParams(window.location.search);
@@ -9688,13 +9923,13 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     clearEditorMarks(target = 'lesson') {
-      const empty = { bold: false, italic: false, h2: false, ul: false, ol: false, link: false };
+      const empty = { bold: false, italic: false, h2: false, ul: false, ol: false, link: false, linkUrl: '' };
       if (target === 'question') this.questionEditorMarks = empty;
       else this.lessonEditorMarks = empty;
     },
 
     readDomFormatMarks() {
-      let bold = false, italic = false, ul = false, ol = false, link = false, block = 'p';
+      let bold = false, italic = false, ul = false, ol = false, link = false, linkUrl = '', block = 'p';
       try {
         bold = !!document.queryCommandState('bold');
         italic = !!document.queryCommandState('italic');
@@ -9704,7 +9939,7 @@ function courseBuilder(courseId, opts = {}) {
         block = String(document.queryCommandValue('formatBlock') || 'p').toLowerCase().replace(/[<>]/g, '');
       } catch { /* ignore */ }
       if (!block || block === 'div') block = 'p';
-      return { bold, italic, h2: block === 'h2', ul, ol, link, block };
+      return { bold, italic, h2: block === 'h2', ul, ol, link, linkUrl, block };
     },
 
     refreshLessonEditorMarks() {
@@ -9715,7 +9950,8 @@ function courseBuilder(courseId, opts = {}) {
       const node = sel?.anchorNode || null;
       if (node && node !== el && !el.contains(node)) return;
       const marks = this.readDomFormatMarks();
-      this.lessonEditorMarks = { bold: marks.bold, italic: marks.italic, h2: marks.h2, ul: marks.ul, ol: marks.ol, link: marks.link };
+      const anchor = mintAnchorFromEditor(el);
+      this.lessonEditorMarks = { bold: marks.bold, italic: marks.italic, h2: marks.h2, ul: marks.ul, ol: marks.ol, link: !!anchor || marks.link, linkUrl: anchor ? (anchor.getAttribute('href') || '') : '' };
       const opt = this.formatOptions.find((item) => item.value === marks.block);
       if (opt) this.formatLabel = opt.label;
     },
@@ -9728,7 +9964,8 @@ function courseBuilder(courseId, opts = {}) {
       const node = sel?.anchorNode || null;
       if (node && node !== el && !el.contains(node)) return;
       const marks = this.readDomFormatMarks();
-      this.questionEditorMarks = { bold: marks.bold, italic: marks.italic, h2: marks.h2, ul: marks.ul, ol: marks.ol, link: marks.link };
+      const anchor = mintAnchorFromEditor(el);
+      this.questionEditorMarks = { bold: marks.bold, italic: marks.italic, h2: marks.h2, ul: marks.ul, ol: marks.ol, link: !!anchor || marks.link, linkUrl: anchor ? (anchor.getAttribute('href') || '') : '' };
       const opt = this.formatOptions.find((item) => item.value === marks.block);
       if (opt) this.questionFormatLabel = opt.label;
     },
@@ -9739,7 +9976,48 @@ function courseBuilder(courseId, opts = {}) {
       document.addEventListener('selectionchange', () => {
         this.refreshLessonEditorMarks();
         this.refreshQuestionEditorMarks();
+        if (typeof this.refreshQuizMaterialsLinkMark === 'function') this.refreshQuizMaterialsLinkMark();
+        if (typeof this.refreshResultMessageLinkMark === 'function') this.refreshResultMessageLinkMark();
+        if (typeof this.refreshMaterialsLinkMark === 'function') this.refreshMaterialsLinkMark();
       });
+    },
+
+    editorLinkTitle(marks) {
+      return mintLinkButtonTitle(!!marks?.link, marks?.linkUrl || '', this.t('link', 'Link'));
+    },
+
+    refreshQuizMaterialsLinkMark() {
+      if (this.quizMaterialsEditorView !== 'visual') {
+        this.quizMaterialsLink = false;
+        this.quizMaterialsLinkUrl = '';
+        return;
+      }
+      const el = this.quizMaterialsVisualEl();
+      const anchor = mintAnchorFromEditor(el);
+      this.quizMaterialsLink = !!anchor;
+      this.quizMaterialsLinkUrl = anchor ? (anchor.getAttribute('href') || '') : '';
+    },
+
+    refreshResultMessageLinkMark() {
+      const rows = this.lessonQuiz?.settings?.resultMessages;
+      if (!Array.isArray(rows)) {
+        this.resultMessageLinkIndex = -1;
+        this.resultMessageLinkUrl = '';
+        return;
+      }
+      let found = -1;
+      let url = '';
+      rows.forEach((row, index) => {
+        if ((row?.editorView || 'visual') !== 'visual') return;
+        const el = document.getElementById('mint-result-msg-visual-' + index);
+        const anchor = mintAnchorFromEditor(el);
+        if (anchor) {
+          found = index;
+          url = anchor.getAttribute('href') || '';
+        }
+      });
+      this.resultMessageLinkIndex = found;
+      this.resultMessageLinkUrl = url;
     },
 
     syncVisualToTextarea(kind) {
@@ -10050,10 +10328,13 @@ function courseBuilder(courseId, opts = {}) {
       const visual = this.editorView === 'visual';
       const editor = this.visualEditorEl();
       const textarea = document.getElementById(this.editorId());
-      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const link = visual ? mintAnchorFromEditor(editor) : null;
+      const savedRange = visual ? (link ? mintSelectAnchor(link) : mintCaptureVisualRange(editor)) : null;
       const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
-      const url = await this.askLinkUrl();
-      if (!url) {
+      const codeLink = visual ? null : mintFindTextareaLink(textarea?.value || '', savedSel.start, savedSel.end);
+      const current = link ? (link.getAttribute('href') || '') : (codeLink ? codeLink.href : '');
+      const url = await this.askLinkUrl(current, { allowEmpty: !!link || !!codeLink });
+      if (url === null) {
         if (visual) {
           mintRestoreVisualRange(editor, savedRange);
         } else {
@@ -10062,9 +10343,30 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       if (visual) {
-        mintApplyVisualLink(editor, savedRange, url);
+        if ('' === url) {
+          mintUnlinkVisual(editor, savedRange);
+        } else {
+          mintApplyVisualLink(editor, savedRange, url);
+        }
         this.onLessonVisualInput();
         this.refreshLessonEditorMarks();
+        return;
+      }
+      if (codeLink && textarea) {
+        const next = '' === url
+          ? mintReplaceTextareaRange(textarea.value || '', codeLink.start, codeLink.end, codeLink.inner)
+          : mintReplaceTextareaRange(
+            textarea.value || '',
+            codeLink.start,
+            codeLink.end,
+            '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+          );
+        const clean = this.sanitizeEditorHtml(next);
+        textarea.value = clean;
+        if (this.selectedLesson) {
+          this.selectedLesson.content = clean;
+          this.debouncedSaveLesson(this.selectedLesson);
+        }
         return;
       }
       mintRestoreTextareaSelection(textarea, savedSel);
@@ -13037,6 +13339,11 @@ function courseBuilder(courseId, opts = {}) {
       if (this.quizSettingsView && this.lessonQuiz?.settings?.materialsEnabled) {
         this.pullQuizMaterialsContent();
       }
+      if (this.quizSettingsView && Array.isArray(this.lessonQuiz?.settings?.resultMessages)) {
+        this.lessonQuiz.settings.resultMessages.forEach((row, index) => {
+          if ((row?.editorView || 'visual') === 'visual') this.onResultMessageVisualInput(index);
+        });
+      }
       this.quizSaving = true;
       this.saveStatus = 'saving';
       try {
@@ -13337,10 +13644,13 @@ function courseBuilder(courseId, opts = {}) {
       const visual = this.questionEditorView === 'visual';
       const editor = this.questionVisualEditorEl();
       const textarea = document.getElementById(this.questionEditorId());
-      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const link = visual ? mintAnchorFromEditor(editor) : null;
+      const savedRange = visual ? (link ? mintSelectAnchor(link) : mintCaptureVisualRange(editor)) : null;
       const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
-      const url = await this.askLinkUrl();
-      if (!url) {
+      const codeLink = visual ? null : mintFindTextareaLink(textarea?.value || '', savedSel.start, savedSel.end);
+      const current = link ? (link.getAttribute('href') || '') : (codeLink ? codeLink.href : '');
+      const url = await this.askLinkUrl(current, { allowEmpty: !!link || !!codeLink });
+      if (url === null) {
         if (visual) {
           mintRestoreVisualRange(editor, savedRange);
         } else {
@@ -13349,9 +13659,27 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       if (visual) {
-        mintApplyVisualLink(editor, savedRange, url);
+        if ('' === url) {
+          mintUnlinkVisual(editor, savedRange);
+        } else {
+          mintApplyVisualLink(editor, savedRange, url);
+        }
         this.onQuestionVisualInput();
         this.refreshQuestionEditorMarks();
+        return;
+      }
+      if (codeLink && textarea) {
+        const next = '' === url
+          ? mintReplaceTextareaRange(textarea.value || '', codeLink.start, codeLink.end, codeLink.inner)
+          : mintReplaceTextareaRange(
+            textarea.value || '',
+            codeLink.start,
+            codeLink.end,
+            '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+          );
+        const clean = this.sanitizeEditorHtml(next);
+        textarea.value = clean;
+        if (this.activeQuestion) this.activeQuestion.prompt = clean;
         return;
       }
       mintRestoreTextareaSelection(textarea, savedSel);
@@ -13526,9 +13854,26 @@ function courseBuilder(courseId, opts = {}) {
     async insertExtraTfLink(index) {
       const textarea = document.getElementById(`mint-extra-tf-prompt-${index}`);
       const savedSel = mintCaptureTextareaSelection(textarea);
-      const url = await this.askLinkUrl();
-      if (!url) {
+      const codeLink = mintFindTextareaLink(textarea?.value || '', savedSel.start, savedSel.end);
+      const url = await this.askLinkUrl(codeLink ? codeLink.href : '', { allowEmpty: !!codeLink });
+      if (url === null) {
         mintRestoreTextareaSelection(textarea, savedSel);
+        return;
+      }
+      if (codeLink && textarea) {
+        const next = '' === url
+          ? mintReplaceTextareaRange(textarea.value || '', codeLink.start, codeLink.end, codeLink.inner)
+          : mintReplaceTextareaRange(
+            textarea.value || '',
+            codeLink.start,
+            codeLink.end,
+            '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+          );
+        if (this.activeQuestion?.extraTf?.[index]) {
+          this.activeQuestion.extraTf[index].prompt = next;
+        }
+        textarea.value = next;
+        mintRestoreTextareaSelection(textarea, { start: codeLink.start, end: codeLink.start });
         return;
       }
       mintRestoreTextareaSelection(textarea, savedSel);
@@ -13806,6 +14151,8 @@ function courseEdit(courseId) {
       pointsOnComplete: 0,
     },
     materialsEditorView: 'visual',
+    materialsLink: false,
+    materialsLinkUrl: '',
     materialsFormatMenuOpen: false,
     materialsFormatLabel: 'Paragraph',
     materialsFormatOptions: [
@@ -13843,8 +14190,24 @@ function courseEdit(courseId) {
     async init() {
       this.editPanel = 'settings';
       this.bindCourseSettingsHeaderActions();
+      if (!this._materialsLinkBound) {
+        this._materialsLinkBound = true;
+        document.addEventListener('selectionchange', () => this.refreshMaterialsLinkMark());
+      }
       await this.load();
       this.$nextTick(() => this.initSettingsNav());
+    },
+
+    refreshMaterialsLinkMark() {
+      if (this.materialsEditorView !== 'visual') {
+        this.materialsLink = false;
+        this.materialsLinkUrl = '';
+        return;
+      }
+      const el = this.materialsVisualEl();
+      const anchor = mintAnchorFromEditor(el);
+      this.materialsLink = !!anchor;
+      this.materialsLinkUrl = anchor ? (anchor.getAttribute('href') || '') : '';
     },
 
     settingsNavIds() {
@@ -14201,10 +14564,13 @@ function courseEdit(courseId) {
       const visual = this.materialsEditorView === 'visual';
       const editor = this.materialsVisualEl();
       const textarea = this.materialsCodeEl();
-      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const link = visual ? mintAnchorFromEditor(editor) : null;
+      const savedRange = visual ? (link ? mintSelectAnchor(link) : mintCaptureVisualRange(editor)) : null;
       const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
-      const url = await this.askLinkUrl();
-      if (!url) {
+      const codeLink = visual ? null : mintFindTextareaLink(textarea?.value || '', savedSel.start, savedSel.end);
+      const current = link ? (link.getAttribute('href') || '') : (codeLink ? codeLink.href : '');
+      const url = await this.askLinkUrl(current, { allowEmpty: !!link || !!codeLink });
+      if (url === null) {
         if (visual) {
           mintRestoreVisualRange(editor, savedRange);
         } else {
@@ -14213,8 +14579,26 @@ function courseEdit(courseId) {
         return;
       }
       if (visual) {
-        mintApplyVisualLink(editor, savedRange, url);
+        if ('' === url) {
+          mintUnlinkVisual(editor, savedRange);
+        } else {
+          mintApplyVisualLink(editor, savedRange, url);
+        }
         this.onMaterialsVisualInput();
+        this.refreshMaterialsLinkMark();
+        return;
+      }
+      if (codeLink && textarea) {
+        const next = '' === url
+          ? mintReplaceTextareaRange(textarea.value || '', codeLink.start, codeLink.end, codeLink.inner)
+          : mintReplaceTextareaRange(
+            textarea.value || '',
+            codeLink.start,
+            codeLink.end,
+            '<a href="' + mintEscapeAttr(url) + '">' + codeLink.inner + '</a>'
+          );
+        textarea.value = this.sanitizeMaterialsHtml(next);
+        this.display.materialsContent = textarea.value;
         return;
       }
       mintRestoreTextareaSelection(textarea, savedSel);

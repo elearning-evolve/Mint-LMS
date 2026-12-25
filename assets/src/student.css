@@ -1667,3 +1667,35 @@
 #mint-lms-root.mint-lms-student .ov-grp.open .ov-pill svg {
   transform: rotate(180deg);
 }
+
+#mint-lms-root.mint-lms-student .mint-rich-text a,
+#mint-lms-root.mint-lms-student .mint-rich-text a:visited,
+#mint-lms-root.mint-lms-student .lv-body a:not(.rd-btn):not(.lv-cta),
+#mint-lms-root.mint-lms-student .lv-body a:visited:not(.rd-btn):not(.lv-cta),
+#mint-lms-root.mint-lms-student .q-q a,
+#mint-lms-root.mint-lms-student .q-q a:visited,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__materials a,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__materials a:visited,
+#mint-lms-root.mint-lms-student .mint-course-overview__description a,
+#mint-lms-root.mint-lms-student .mint-course-overview__description a:visited {
+  color: var(--mint-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+#mint-lms-root.mint-lms-student .mint-rich-text a:hover,
+#mint-lms-root.mint-lms-student .lv-body a:hover:not(.rd-btn):not(.lv-cta),
+#mint-lms-root.mint-lms-student .q-q a:hover,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__materials a:hover,
+#mint-lms-root.mint-lms-student .mint-course-overview__description a:hover {
+  color: var(--mint-accent-hover);
+}
+
+#mint-lms-root.mint-lms-student .mint-rich-text a:focus-visible,
+#mint-lms-root.mint-lms-student .lv-body a:focus-visible:not(.rd-btn):not(.lv-cta),
+#mint-lms-root.mint-lms-student .q-q a:focus-visible,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__materials a:focus-visible,
+#mint-lms-root.mint-lms-student .mint-course-overview__description a:focus-visible {
+  outline: 2px solid var(--mint-accent);
+  outline-offset: 2px;
+}

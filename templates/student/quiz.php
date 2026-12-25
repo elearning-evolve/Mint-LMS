@@ -125,7 +125,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 	<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
 		<aside class="mint-lv-quiz__materials">
 			<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
-			<div style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
+			<div class="mint-rich-text" style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
 		</aside>
 	<?php endif; ?>
 
@@ -179,7 +179,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				<div class="mint-lv-quiz__review">
 					<template x-for="item in review" :key="'rv-' + item.id">
 						<div class="mint-lv-quiz__review-item" :class="reviewItemClass(item)">
-							<div class="q-q" style="font-size:16px;margin:0 0 10px" x-html="questionPrompt(item.id)"></div>
+							<div class="q-q mint-rich-text" style="font-size:16px;margin:0 0 10px" x-html="questionPrompt(item.id)"></div>
 							<div class="mint-lv-quiz__review-meta">
 								<span class="q-chip" x-text="answerTypeLabel(item)"></span>
 								<span
@@ -240,7 +240,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 
 			<template x-for="(question, qIndex) in questions" :key="question.id">
 				<div class="mint-lv-quiz__q" x-show="settings.questionDisplay === 'all' || qIndex === currentIndex" x-cloak>
-					<h3 class="q-q" x-html="question.prompt"></h3>
+					<h3 class="q-q mint-rich-text" x-html="question.prompt"></h3>
 
 					<template x-if="question.type === 'mcq'">
 						<div class="q-opts">
