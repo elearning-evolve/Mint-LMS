@@ -909,76 +909,23 @@
   #mint-lms-root.mint-lms-student .q-opts {
     grid-template-columns: 1fr;
   }
-
-  #mint-lms-root.mint-lms-student .q-opts.q-opts--cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 #mint-lms-root.mint-lms-student .q-opts.q-opts--cards {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: stretch;
+  align-items: start;
 }
 
 #mint-lms-root.mint-lms-student .q-opts.q-opts--statement {
   grid-template-columns: 1fr;
 }
 
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  height: 100%;
-  padding: 46px 12px 12px;
-  border-radius: 16px;
-  border: 1.5px solid #D5F5E6;
-  background: #FFFFFF;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--statement > .q-o {
-  padding: 12px;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o:hover {
-  transform: none;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o.sel,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row.sel {
-  border-color: #98FBCB;
-  background: #E9FDF6;
-  box-shadow: 0 10px 20px -16px rgba(40, 180, 150, .7);
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o > .q-l,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row .mint-lv-quiz__tf-label > .q-l {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  z-index: 1;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o > .q-tick,
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o > .q-cross {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  z-index: 1;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o > .mint-lv-quiz__option-body,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row .mint-lv-quiz__tf-label {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
+#mint-lms-root.mint-lms-student .q-o--media > .mint-lv-quiz__option-body,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-body {
   width: 100%;
 }
 
-#mint-lms-root.mint-lms-student .q-opts--cards .mint-lv-quiz__option-media {
+#mint-lms-root.mint-lms-student .q-o--media .mint-lv-quiz__option-media,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-media {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -992,77 +939,19 @@
   background: #F6FBF9;
 }
 
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media),
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) {
-  justify-content: center;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) > .mint-lv-quiz__option-body,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .mint-lv-quiz__option-body {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1;
-  min-height: calc(140px + 8px + 1.35em);
-  padding: 0;
-  background: transparent;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) .q-txt,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .q-txt {
-  text-align: center;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards .q-o--media .q-txt:not(.mint-sr-only) {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  line-height: 1.35;
-}
-
-#mint-lms-root.mint-lms-student .q-opts--cards > .q-o .q-txt,
-#mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row .q-txt {
-  width: 100%;
-  font-weight: 600;
-}
-
 @media (max-width: 899px) {
-  #mint-lms-root.mint-lms-student .q-opts.q-opts--cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #mint-lms-root.mint-lms-student .q-opts--cards .mint-lv-quiz__option-media,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) > .mint-lv-quiz__option-body,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .mint-lv-quiz__option-body {
+  #mint-lms-root.mint-lms-student .q-o--media .mint-lv-quiz__option-media,
+  #mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-media {
     height: 110px;
     min-height: 110px;
-  }
-
-  #mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) > .mint-lv-quiz__option-body,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .mint-lv-quiz__option-body {
-    height: auto;
-    min-height: calc(110px + 8px + 1.35em);
   }
 }
 
 @media (max-width: 480px) {
-  #mint-lms-root.mint-lms-student .q-opts.q-opts--cards {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  #mint-lms-root.mint-lms-student .q-opts--cards .mint-lv-quiz__option-media,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) > .mint-lv-quiz__option-body,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .mint-lv-quiz__option-body {
+  #mint-lms-root.mint-lms-student .q-o--media .mint-lv-quiz__option-media,
+  #mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-media {
     height: 90px;
     min-height: 90px;
-  }
-
-  #mint-lms-root.mint-lms-student .q-opts--cards > .q-o:not(.q-o--media) > .mint-lv-quiz__option-body,
-  #mint-lms-root.mint-lms-student .q-opts--cards > .mint-lv-quiz__tf-row:not(.q-o--media) .mint-lv-quiz__option-body {
-    height: auto;
-    min-height: calc(90px + 8px + 1.35em);
   }
 }
 
@@ -1090,8 +979,10 @@
   }
 }
 
-#mint-lms-root.mint-lms-student .q-opts--cards .mint-lv-quiz__option-media img,
-#mint-lms-root.mint-lms-student .q-opts--cards .mint-lv-quiz__option-image {
+#mint-lms-root.mint-lms-student .q-o--media .mint-lv-quiz__option-media img,
+#mint-lms-root.mint-lms-student .q-o--media .mint-lv-quiz__option-image,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-media img,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__tf-row.q-o--media .mint-lv-quiz__option-image {
   display: block;
   flex: 0 1 auto;
   width: auto;
