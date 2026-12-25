@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.144
+Stable tag: 1.1.145
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,10 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.145 =
+* Image answer cards are compact and always show the whole image.
+* Builder link popover uses Mint colours and keeps its buttons on one row.
 
 = 1.1.144 =
 * Builder link popover uses Mint buttons and is easier to use.

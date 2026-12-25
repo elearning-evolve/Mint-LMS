@@ -3534,14 +3534,16 @@
   position: fixed;
   z-index: 100050;
   box-sizing: border-box;
-  width: min(360px, calc(100vw - 16px));
+  width: min(460px, calc(100vw - 16px));
   min-width: min(320px, calc(100vw - 16px));
   max-width: calc(100vw - 16px);
   padding: 14px;
-  border: 1px solid #E6E6EF;
+  border: 1px solid var(--mint-choice-selected-border);
   border-radius: 16px;
-  background: #FFFFFF;
+  background-color: var(--mint-bg);
+  background-image: linear-gradient(var(--mint-mint-wash), var(--mint-mint-wash));
   box-shadow: 0 16px 40px rgba(15, 14, 26, 0.14);
+  color: var(--mint-ink);
 }
 #mint-lms-root .mint-link-popover__url {
   display: flex;
@@ -3565,11 +3567,23 @@
 }
 #mint-lms-root .mint-link-popover__actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+#mint-lms-root .mint-link-popover .mint-btn--xs {
+  padding: 0 10px;
+  gap: 6px;
 }
 #mint-lms-root .mint-link-popover .mint-btn svg {
   flex: none;
+}
+@media (max-width: 520px) {
+  #mint-lms-root .mint-link-popover__actions {
+    flex-wrap: wrap;
+  }
+  #mint-lms-root .mint-link-popover .mint-btn {
+    flex: 1 1 calc(50% - 4px);
+  }
 }
 #mint-lms-root .mint-cs-materials__save {
   display: flex;
