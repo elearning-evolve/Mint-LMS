@@ -45,4 +45,39 @@ final class WpImageAttachmentAccess implements ImageAttachmentAccessInterface {
 
 		return $usable;
 	}
+
+	/**
+	 * {@inheritdoc}
+	 */
+	public function imageLabels( array $attachmentIds ): array {
+		$ids = array();
+
+		foreach ( $attachmentIds as $attachmentId ) {
+			$id = absint( $attachmentId );
+			if ( $id > 0 ) {
+				$ids[] = $id;
+			}
+		}
+
+		$ids = array_values( array_unique( $ids ) );
+		if ( array() === $ids ) {
+			return array();
+		}
+
+		_prime_post_caches( $ids, false, true );
+
+		$labels = array();
+		foreach ( $ids as $id ) {
+			$alt   = get_post_meta( $id, '_wp_attachment_image_alt', true );
+			$post  = get_post( $id );
+			$title = $post instanceof \WP_Post ? (string) $post->post_title : '';
+
+			$labels[ $id ] = array(
+				'alt'   => is_string( $alt ) ? trim( $alt ) : '',
+				'title' => trim( $title ),
+			);
+		}
+
+		return $labels;
+	}
 }

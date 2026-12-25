@@ -3530,6 +3530,56 @@
   color: #0F0E1A;
 }
 
+#mint-lms-root .mint-link-popover {
+  position: fixed;
+  z-index: 100050;
+  min-width: 220px;
+  max-width: 320px;
+  padding: 10px 12px;
+  border: 1px solid #E6E6EF;
+  border-radius: 12px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 30px rgba(15, 14, 26, 0.12);
+}
+#mint-lms-root .mint-link-popover__url {
+  margin: 0 0 8px;
+  overflow: hidden;
+  color: #33334A;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#mint-lms-root .mint-link-popover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#mint-lms-root .mint-link-popover__btn {
+  padding: 4px 8px;
+  border: 1px solid #E6E6EF;
+  border-radius: 8px;
+  background: #FFFFFF;
+  color: #0F0E1A;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#mint-lms-root .mint-link-popover__btn:focus-visible {
+  outline: 2px solid #3F00FF;
+  outline-offset: 2px;
+}
+#mint-lms-root .mint-cs-materials__save {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+#mint-lms-root .mint-qeditor__image-only {
+  margin: 6px 0 0;
+  color: #5C5C77;
+  font-size: 12px;
+}
+
 #mint-lms-root .mint-sr-only {
   position: absolute;
   width: 1px;

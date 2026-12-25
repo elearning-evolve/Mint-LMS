@@ -472,7 +472,8 @@
 }
 
 #mint-lms-root.mint-lms-student .q-seg i.cur {
-  background: #5FE6AE;
+  outline: 2px solid #0F0E1A;
+  outline-offset: 2px;
 }
 
 #mint-lms-root.mint-lms-student .q-q {

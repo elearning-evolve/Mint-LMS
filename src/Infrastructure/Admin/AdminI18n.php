@@ -150,6 +150,18 @@ final class AdminI18n {
 			'enterUrlLabel'           => __( 'URL', 'mint-lms' ),
 			'insertLink'              => __( 'Insert link', 'mint-lms' ),
 			'saveLink'                => __( 'Save link', 'mint-lms' ),
+			'linkActions'             => __( 'Link actions', 'mint-lms' ),
+			'openLink'                => __( 'Open link', 'mint-lms' ),
+			'copyLink'                => __( 'Copy link', 'mint-lms' ),
+			'editLink'                => __( 'Edit link', 'mint-lms' ),
+			'removeLink'              => __( 'Remove link', 'mint-lms' ),
+			'copyLinkFailed'          => __( 'Could not copy the link', 'mint-lms' ),
+			'imageOnly'               => __( 'Image only', 'mint-lms' ),
+			// translators: %d: answer option number.
+			'imageLabelN'             => __( 'Image %d', 'mint-lms' ),
+			'optionNeedsTextOrImage'  => __( 'Each answer option needs text or an image.', 'mint-lms' ),
+			// translators: %d: answer option number.
+			'optionNeedsTextOrImageN' => __( 'Option %d needs answer text or an image.', 'mint-lms' ),
 		);
 	}
 }

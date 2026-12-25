@@ -748,6 +748,18 @@ document.addEventListener('alpine:init', () => {
       return h > 0 ? `${pad(h)}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
     },
 
+    answeredCount() {
+      return (this.questions || []).filter((question) => this.isAnswered(question)).length;
+    },
+
+    progressAriaLabel(reviewAll = false) {
+      const total = (this.questions || []).length;
+      const answered = reviewAll ? total : this.answeredCount();
+      const i18n = mintLmsStudent.i18n || {};
+      const template = i18n.questionsAnswered || '%1$s of %2$s questions answered';
+      return String(template).replace('%1$s', String(answered)).replace('%2$s', String(total));
+    },
+
     isAnswered(question) {
       const value = this.answers[question.id];
       if (question.type === 'mcq_multi') {
@@ -1009,7 +1021,7 @@ document.addEventListener('alpine:init', () => {
       const i18n = mintLmsStudent.i18n || {};
       let title = this.quizTitle;
       let kicker = i18n.quizKicker || 'Quiz';
-      let badge = `${(this.questions || []).length}`;
+      let badge = `${this.answeredCount()}/${Math.max((this.questions || []).length, 1)}`;
       const questionId = this.headerQuestionId();
       if (questionId != null) {
         title = this.questionTitle(questionId) || title;
@@ -1017,7 +1029,7 @@ document.addEventListener('alpine:init', () => {
         if (this.submitted && this.review[0]) {
           badge = this.reviewBadge(this.review[0]);
         } else {
-          badge = `${this.currentIndex + 1}/${Math.max((this.questions || []).length, 1)}`;
+          badge = `${this.answeredCount()}/${Math.max((this.questions || []).length, 1)}`;
         }
       } else if (this.submitted) {
         kicker = i18n.resultsKicker || 'Results';
@@ -1234,9 +1246,10 @@ document.addEventListener('alpine:init', () => {
             isRight = true;
           }
           const verdict = correctTrue ? labels.true : labels.false;
+          const imageOnly = !!(question?.optionImageOnly || [])[index];
           return {
             key: String.fromCharCode(65 + index),
-            label: keysHidden ? option : option + ' — ' + verdict,
+            label: imageOnly ? (keysHidden ? '' : verdict) : (keysHidden ? option : option + ' — ' + verdict),
             imageHtml: optionImages[index] || '',
             selected,
             isRight: keysHidden ? selected && item.correct === true : isRight && selected === correctTrue,
@@ -1261,9 +1274,10 @@ document.addEventListener('alpine:init', () => {
         } else if (!selected && isRight) {
           state = 'is-missed';
         }
+        const imageOnly = !!(question?.optionImageOnly || [])[index];
         return {
           key: String.fromCharCode(65 + index),
-          label: labels[option.toLowerCase()] || option,
+          label: imageOnly ? '' : (labels[option.toLowerCase()] || option),
           imageHtml: optionImages[index] || '',
           selected,
           isRight,

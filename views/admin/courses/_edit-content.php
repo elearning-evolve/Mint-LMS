@@ -79,5 +79,9 @@ $inputClass = 'mint-cs-input';
 
 		<?php require MINTLMS_PATH . 'views/admin/courses/_edit-settings-body.php'; ?>
 		<?php require MINTLMS_PATH . 'views/admin/courses/_edit-confirm-dialogs.php'; ?>
+		<?php
+		$mintlms_link_popover_id = 'mint-edit-link-popover';
+		require MINTLMS_PATH . 'views/admin/courses/_link-popover.php';
+		?>
 	</div>
 </div>

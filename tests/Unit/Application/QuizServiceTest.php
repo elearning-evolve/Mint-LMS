@@ -936,6 +936,205 @@ final class QuizServiceTest extends TestCase
         }
     }
 
+    public function test_image_only_mcq_and_multi_grade_with_generated_labels(): void
+    {
+        $saved = [];
+        $service = $this->imageQuestionService($saved, [
+            11 => ['alt' => 'Red apple', 'title' => 'apple'],
+            12 => ['alt' => '', 'title' => 'Green pear'],
+            13 => ['alt' => '', 'title' => ''],
+        ]);
+
+        $service->addQuestion(
+            5,
+            new CreateQuestionDto(
+                QuizQuestion::TYPE_MCQ,
+                'Pick the fruit',
+                ['', ''],
+                'Red apple',
+                [11, 12],
+            ),
+            2
+        );
+        $service->addQuestion(
+            5,
+            new CreateQuestionDto(
+                QuizQuestion::TYPE_MCQ_MULTI,
+                'Pick the fruit',
+                ['', '', ''],
+                '["Red apple","Green pear"]',
+                [11, 12, 13],
+            ),
+            2
+        );
+
+        $this->assertSame(['Red apple', 'Green pear'], $saved[0]->options);
+        $this->assertSame('Red apple', $saved[0]->correctAnswer);
+        $this->assertTrue($service->isAnswerCorrect($saved[0], 'Red apple'));
+        $this->assertFalse($service->isAnswerCorrect($saved[0], 'Green pear'));
+
+        $this->assertSame(['Red apple', 'Green pear', 'Image 3'], $saved[1]->options);
+        $this->assertTrue($service->isAnswerCorrect($saved[1], '["Green pear","Red apple"]'));
+        $this->assertFalse($service->isAnswerCorrect($saved[1], '["Red apple"]'));
+    }
+
+    public function test_two_image_only_options_get_unique_labels(): void
+    {
+        $saved = [];
+        $service = $this->imageQuestionService($saved, [
+            21 => ['alt' => 'Same photo', 'title' => 'one'],
+            22 => ['alt' => 'Same photo', 'title' => 'two'],
+        ]);
+
+        $service->addQuestion(
+            5,
+            new CreateQuestionDto(
+                QuizQuestion::TYPE_MCQ,
+                'Pick one',
+                ['', ''],
+                'Same photo',
+                [21, 22],
+            ),
+            2
+        );
+
+        $this->assertSame(['Same photo', 'Same photo 2'], $saved[0]->options);
+        $this->assertCount(2, array_unique($saved[0]->options));
+    }
+
+    public function test_removing_image_from_image_only_option_is_invalid_until_text_is_added(): void
+    {
+        $saved = [];
+        $service = $this->imageQuestionService($saved, [
+            31 => ['alt' => 'Red apple', 'title' => 'apple'],
+            32 => ['alt' => 'Green pear', 'title' => 'pear'],
+        ]);
+
+        $service->addQuestion(
+            5,
+            new CreateQuestionDto(
+                QuizQuestion::TYPE_MCQ,
+                'Pick the fruit',
+                ['', ''],
+                'Red apple',
+                [31, 32],
+            ),
+            2
+        );
+
+        $this->quizRepository->method('findQuestionById')->willReturnCallback(
+            function () use (&$saved): ?QuizQuestion {
+                return $saved[0] ?? null;
+            }
+        );
+
+        try {
+            $service->updateQuestion(
+                5,
+                1,
+                new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                    null,
+                    null,
+                    ['', 'Green pear'],
+                    'Red apple',
+                    [null, 32],
+                ),
+                2
+            );
+            $this->fail('An image-only option must stay invalid after its image is removed.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('Option 1 needs answer text or an image.', $exception->errors()['options']);
+        }
+
+        $service->updateQuestion(
+            5,
+            1,
+            new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                null,
+                null,
+                ['Apple', 'Green pear'],
+                'Apple',
+                [null, 32],
+            ),
+            2
+        );
+
+        $this->assertSame(['Apple', 'Green pear'], $saved[1]->options);
+    }
+
+    /**
+     * @param list<QuizQuestion> $saved
+     * @param array<int, array{alt: string, title: string}> $labels
+     */
+    private function imageQuestionService(array &$saved, array $labels): QuizService
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $images = $this->createMock(ImageAttachmentAccessInterface::class);
+        $images->method('usableImageIds')->willReturnCallback(
+            static function (array $ids) use ($labels): array {
+                $usable = [];
+                foreach ($ids as $id) {
+                    if (isset($labels[$id])) {
+                        $usable[$id] = true;
+                    }
+                }
+                return $usable;
+            }
+        );
+        $images->method('imageLabels')->willReturn($labels);
+
+        $service = new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            null,
+            null,
+            $images,
+        );
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('nextQuestionSortOrder')->willReturn(0);
+        $this->quizRepository->method('saveQuestion')->willReturnCallback(
+            function (QuizQuestion $question) use (&$saved): QuizQuestion {
+                $id = $question->id > 0 ? $question->id : count($saved) + 1;
+                $stored = new QuizQuestion(
+                    $id,
+                    $question->quizId,
+                    $question->type,
+                    $question->prompt,
+                    $question->options,
+                    $question->correctAnswer,
+                    $question->sortOrder,
+                    $question->points,
+                    $question->gradingMode,
+                    $question->submitMethod,
+                    $question->optionMedia,
+                );
+                if ($question->id > 0) {
+                    $saved[1] = $stored;
+                } else {
+                    $saved[] = $stored;
+                }
+
+                return $stored;
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->willReturnCallback(
+            function () use (&$saved): array {
+                return array_values($saved);
+            }
+        );
+
+        return $service;
+    }
+
     private function mcqQuestion(int $id, string $correct): QuizQuestion
     {
         return new QuizQuestion(

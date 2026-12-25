@@ -438,6 +438,209 @@ function mintConfirmDialogs(ids) {
   };
 }
 
+const MINT_LINK_EDITOR_SELECTOR = [
+  '#mint_question_prompt_visual',
+  '#mint_course_materials_visual',
+  '#mint_quiz_materials_visual',
+  '[id^="mint-result-msg-visual-"]',
+].join(',');
+
+function mintLinkPopover() {
+  return {
+    linkPopover: {
+      open: false,
+      url: '',
+      top: 0,
+      left: 0,
+      copied: false,
+      editorId: '',
+    },
+
+    bindLinkPopover() {
+      if (this._linkPopoverBound) {
+        return;
+      }
+      this._linkPopoverBound = true;
+      document.addEventListener('click', (event) => this.onLinkPopoverEditorClick(event), true);
+      document.addEventListener('selectionchange', () => this.syncLinkPopoverFromCaret());
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && this.linkPopover.open) {
+          this.closeLinkPopover();
+        }
+      });
+      document.addEventListener('mousedown', (event) => {
+        if (!this.linkPopover.open) {
+          return;
+        }
+        const pop = document.getElementById(this.linkPopoverId());
+        if (pop && pop.contains(event.target)) {
+          return;
+        }
+        const link = event.target && event.target.closest ? event.target.closest('a') : null;
+        const editor = link ? link.closest(MINT_LINK_EDITOR_SELECTOR) : null;
+        if (editor) {
+          return;
+        }
+        this.closeLinkPopover();
+      });
+    },
+
+    linkPopoverId() {
+      return this.linkPopoverDomId || 'mint-builder-link-popover';
+    },
+
+    linkPopoverOwns(editor) {
+      if (!editor) {
+        return false;
+      }
+      const owned = Array.isArray(this.linkPopoverEditors) ? this.linkPopoverEditors : [];
+      return owned.some((selector) => editor.matches(selector));
+    },
+
+    onLinkPopoverEditorClick(event) {
+      const link = event.target && event.target.closest ? event.target.closest('a') : null;
+      if (!link) {
+        return;
+      }
+      const editor = link.closest(MINT_LINK_EDITOR_SELECTOR);
+      if (!editor || !editor.contains(link) || !this.linkPopoverOwns(editor)) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      this.openLinkPopover(link, editor);
+    },
+
+    syncLinkPopoverFromCaret() {
+      const pop = document.getElementById(this.linkPopoverId());
+      if (pop && pop.contains(document.activeElement)) {
+        return;
+      }
+      const selection = window.getSelection();
+      let node = selection && selection.anchorNode ? selection.anchorNode : null;
+      if (node && node.nodeType === Node.TEXT_NODE) {
+        node = node.parentElement;
+      }
+      const editor = node && node.closest ? node.closest(MINT_LINK_EDITOR_SELECTOR) : null;
+      if (!editor || !this.linkPopoverOwns(editor)) {
+        if (this.linkPopover.open) {
+          this.closeLinkPopover();
+        }
+        return;
+      }
+      const link = mintAnchorFromEditor(editor);
+      if (link) {
+        this.openLinkPopover(link, editor);
+        return;
+      }
+      if (this.linkPopover.open) {
+        this.closeLinkPopover();
+      }
+    },
+
+    openLinkPopover(link, editor) {
+      const url = link.getAttribute('href') || '';
+      const rect = link.getBoundingClientRect();
+      this.linkPopover = {
+        open: true,
+        url,
+        top: Math.round(rect.bottom + 6),
+        left: Math.round(rect.left),
+        copied: false,
+        editorId: editor.id || '',
+      };
+      this._linkPopoverAnchor = link;
+      this._linkPopoverEditor = editor;
+    },
+
+    closeLinkPopover() {
+      this.linkPopover.open = false;
+      this.linkPopover.copied = false;
+      this._linkPopoverAnchor = null;
+      this._linkPopoverEditor = null;
+    },
+
+    openLinkPopoverUrl() {
+      const url = String(this.linkPopover.url || '').trim();
+      if (!url || /^javascript:/i.test(url)) {
+        return;
+      }
+      const link = document.createElement('a');
+      link.href = url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    },
+
+    async copyLinkPopoverUrl() {
+      const url = this.linkPopover.url;
+      if (!url) {
+        return;
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const input = document.createElement('textarea');
+          input.value = url;
+          input.setAttribute('readonly', 'readonly');
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          input.remove();
+        }
+        this.linkPopover.copied = true;
+        window.setTimeout(() => {
+          this.linkPopover.copied = false;
+        }, 1500);
+      } catch (err) {
+        window.MintLMS?.toast?.error?.(this.t('copyLinkFailed', 'Could not copy the link'));
+      }
+    },
+
+    async editLinkPopover() {
+      const editor = this._linkPopoverEditor;
+      const link = this._linkPopoverAnchor;
+      if (!editor || !link) {
+        return;
+      }
+      mintSelectAnchor(link);
+      this.closeLinkPopover();
+      if (editor.id === 'mint_question_prompt_visual' && typeof this.insertQuestionLink === 'function') {
+        await this.insertQuestionLink();
+        return;
+      }
+      if (editor.id === 'mint_course_materials_visual' && typeof this.insertMaterialsLink === 'function') {
+        await this.insertMaterialsLink();
+        return;
+      }
+      if (editor.id === 'mint_quiz_materials_visual' && typeof this.insertQuizMaterialsLink === 'function') {
+        await this.insertQuizMaterialsLink();
+        return;
+      }
+      if (editor.id.indexOf('mint-result-msg-visual-') === 0 && typeof this.insertResultMessageLink === 'function') {
+        const index = Number(editor.id.replace('mint-result-msg-visual-', ''));
+        await this.insertResultMessageLink(index);
+      }
+    },
+
+    removeLinkPopover() {
+      const editor = this._linkPopoverEditor;
+      const link = this._linkPopoverAnchor;
+      if (!editor || !link) {
+        this.closeLinkPopover();
+        return;
+      }
+      const range = mintSelectAnchor(link);
+      mintUnlinkVisual(editor, range);
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      this.closeLinkPopover();
+    },
+  };
+}
+
 /** In-place save feedback (no full page reload — Publish-style UX). */
 function mintToastSaved(message = 'Changes saved') {
   window.MintLMS?.toast?.success?.(message);
@@ -461,6 +664,9 @@ function courseBuilder(courseId, opts = {}) {
       linkDialog: 'mint-builder-link-dialog',
       linkInput: 'mint-builder-link-url',
     }),
+    ...mintLinkPopover(),
+    linkPopoverDomId: 'mint-builder-link-popover',
+    linkPopoverEditors: ['#mint_question_prompt_visual', '#mint_quiz_materials_visual', '[id^="mint-result-msg-visual-"]'],
     courseId,
     standaloneLessonId,
     // Library editors (lesson / quiz / question) use courseId 0 — including quiz with lesson_id=0.
@@ -2558,6 +2764,7 @@ function courseBuilder(courseId, opts = {}) {
 
     async init() {
       this.ensureEditorMarksListener();
+      this.bindLinkPopover();
       this.debouncedSaveSection = debounce((section) => this.saveSection(section), 800);
       this.debouncedSaveLesson = debounce((lesson) => this.saveLesson(lesson), 800);
       const params = new URLSearchParams(window.location.search);
@@ -8791,7 +8998,9 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         prompt = '';
       }
-      const options = this.loadedQuestionOptions(type, question);
+      const storedOptions = this.loadedQuestionOptions(type, question);
+      const optionImageOnly = Array.isArray(settings.optionImageOnly) ? settings.optionImageOnly : [];
+      const options = storedOptions.map((option, index) => (optionImageOnly[index] ? '' : option));
       const optionMediaIds = options.map((_, index) => {
         const raw = Array.isArray(question.optionMedia) ? question.optionMedia[index] : null;
         const id = Number(raw || 0);
@@ -8801,9 +9010,17 @@ function courseBuilder(courseId, opts = {}) {
         const urls = Array.isArray(question.optionMediaUrls) ? question.optionMediaUrls : [];
         return String(urls[index] || '');
       });
+      const optionMediaAlts = options.map((_, index) => {
+        const alts = Array.isArray(question.optionMediaAlts) ? question.optionMediaAlts : [];
+        return String(alts[index] || '');
+      });
+      const optionMediaTitles = options.map((_, index) => {
+        const titles = Array.isArray(question.optionMediaTitles) ? question.optionMediaTitles : [];
+        return String(titles[index] || '');
+      });
       const normalizedCorrectAnswers =
         type === 'mcq_multi' || type === 'true_false'
-          ? this.trueFalseCorrectAnswers(type, { ...question, options }, correctAnswers)
+          ? this.trueFalseCorrectAnswers(type, { ...question, options: storedOptions }, correctAnswers)
           : [];
       // Clear stale pending once options / answers prove a type was already chosen.
       if (
@@ -8817,7 +9034,7 @@ function courseBuilder(courseId, opts = {}) {
         settings.answerTypePending = false;
       }
       if (type === 'true_false') {
-        settings.tfFlags = options.map((option) =>
+        settings.tfFlags = storedOptions.map((option) =>
           normalizedCorrectAnswers.includes(option) ? 'true' : 'false'
         );
       }
@@ -8827,8 +9044,11 @@ function courseBuilder(courseId, opts = {}) {
         type,
         prompt,
         options,
+        optionKeys: storedOptions,
         optionMediaIds,
         optionMediaUrls,
+        optionMediaAlts,
+        optionMediaTitles,
         correctAnswer:
           type === 'mcq_multi' || type === 'true_false'
             ? ''
@@ -8891,6 +9111,7 @@ function courseBuilder(courseId, opts = {}) {
         extraTf: [],
         displayTitle: '',
         answerTypePending: false,
+        optionImageOnly: [],
       };
       const merged = { ...base, ...(settings && typeof settings === 'object' ? settings : {}) };
       const allowHtml = Array.isArray(merged.allowHtml) ? [...merged.allowHtml] : [];
@@ -8906,6 +9127,9 @@ function courseBuilder(courseId, opts = {}) {
       merged.extraTf = this.normalizeExtraTfList(merged.extraTf);
       merged.displayTitle = String(merged.displayTitle || '').trim();
       merged.answerTypePending = !!merged.answerTypePending;
+      const optionImageOnly = Array.isArray(merged.optionImageOnly) ? merged.optionImageOnly.map((flag) => !!flag) : [];
+      while (optionImageOnly.length < optionCount) optionImageOnly.push(false);
+      merged.optionImageOnly = optionImageOnly.slice(0, Math.max(optionCount, optionImageOnly.length));
       return merged;
     },
 
@@ -9258,22 +9482,115 @@ function courseBuilder(courseId, opts = {}) {
       }
       // Re-click the active True/False flag → clear (uncheck).
       question.settings.tfFlags[index] = question.settings.tfFlags[index] === flag ? '' : flag;
-      question.correctAnswers = (question.options || []).filter((_, optionIndex) => question.settings.tfFlags[optionIndex] === 'true');
+      question.correctAnswers = (question.options || [])
+        .map((option, optionIndex) => String(option || '').trim() || String((question.optionKeys || [])[optionIndex] || '').trim())
+        .filter((_, optionIndex) => question.settings.tfFlags[optionIndex] === 'true');
     },
 
     syncTfCorrectAnswers(question) {
       if (!question || question.type !== 'true_false') return;
       const flags = Array.isArray(question.settings?.tfFlags) ? question.settings.tfFlags : [];
-      question.correctAnswers = (question.options || []).filter((_, index) => flags[index] === 'true');
+      question.correctAnswers = (question.options || [])
+        .map((option, index) => String(option || '').trim() || String((question.optionKeys || [])[index] || '').trim())
+        .filter((_, index) => flags[index] === 'true');
+    },
+
+    optionGradingValue(question, index) {
+      const typed = String((question?.options || [])[index] || '').trim();
+      if (typed) {
+        return typed;
+      }
+      const stored = String((question?.optionKeys || [])[index] || '').trim();
+      if (stored) {
+        return stored;
+      }
+      return this.generatedImageOnlyLabel(question, index);
+    },
+
+    isImageOnlyOption(question, index) {
+      const text = String((question?.options || [])[index] || '').trim();
+      const mediaId = Number((question?.optionMediaIds || [])[index] || 0);
+      return text === '' && mediaId > 0;
+    },
+
+    generatedImageOnlyLabel(question, index) {
+      if (!this.isImageOnlyOption(question, index) && !String((question?.optionKeys || [])[index] || '').trim()) {
+        return '';
+      }
+      const alt = String((question?.optionMediaAlts || [])[index] || '').trim();
+      const title = String((question?.optionMediaTitles || [])[index] || '').trim();
+      const base = alt || title || this.t('imageLabelN', 'Image %d').replace('%d', String(index + 1));
+      const used = (question?.options || []).map((option, optionIndex) => {
+        if (optionIndex === index) return '';
+        const typed = String(option || '').trim();
+        if (typed) return typed;
+        return String((question?.optionKeys || [])[optionIndex] || '').trim();
+      });
+      let label = base;
+      let suffix = 2;
+      while (used.includes(label)) {
+        label = base + ' ' + suffix;
+        suffix += 1;
+      }
+      return label;
+    },
+
+    syncOptionImageOnly(index) {
+      const question = this.activeQuestion;
+      if (!question) return;
+      if (!Array.isArray(question.optionKeys)) question.optionKeys = [];
+      const typed = String((question.options || [])[index] || '').trim();
+      question.optionKeys[index] = typed || this.generatedImageOnlyLabel(question, index);
+      if (!question.settings) question.settings = this.normalizeQuestionSettings(null, (question.options || []).length);
+      if (!Array.isArray(question.settings.optionImageOnly)) question.settings.optionImageOnly = [];
+      question.settings.optionImageOnly[index] = this.isImageOnlyOption(question, index);
+    },
+
+    prepareQuestionOptionsForSave(question) {
+      const used = [];
+      const labels = [];
+      const options = [];
+      const optionMedia = [];
+      const optionImageOnly = [];
+      const source = question.options || [];
+      for (let index = 0; index < source.length; index += 1) {
+        const text = String(source[index] || '').trim();
+        const mediaId = Number((question.optionMediaIds || [])[index] || 0);
+        if (!text && mediaId <= 0) {
+          const template = this.t('optionNeedsTextOrImageN', 'Option %d needs answer text or an image.');
+          window.MintLMS.toast.info(String(template).replace('%d', String(index + 1)));
+          return null;
+        }
+        const imageOnly = !text && mediaId > 0;
+        let label = text;
+        if (imageOnly) {
+          const alt = String((question.optionMediaAlts || [])[index] || '').trim();
+          const title = String((question.optionMediaTitles || [])[index] || '').trim();
+          const base = alt || title || this.t('imageLabelN', 'Image %d').replace('%d', String(index + 1));
+          label = base;
+          let suffix = 2;
+          while (used.includes(label)) {
+            label = base + ' ' + suffix;
+            suffix += 1;
+          }
+        }
+        used.push(label);
+        labels.push(label);
+        options.push(imageOnly ? '' : text);
+        optionMedia.push(mediaId > 0 ? mediaId : null);
+        optionImageOnly.push(imageOnly);
+      }
+      return { options, optionMedia, optionImageOnly, labels };
     },
 
     isMcqOptionCorrect(question, option, index) {
       if (!question) return false;
+      const value = typeof index === 'number' ? this.optionGradingValue(question, index) : option;
       if (question.type === 'mcq_multi') {
         const answers = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
-        return answers.includes(option);
+        return answers.includes(value);
       }
-      return question.correctAnswer === option;
+      return question.correctAnswer === value;
     },
 
     toggleMcqCorrect(question, option, index) {
@@ -9282,21 +9599,23 @@ function courseBuilder(courseId, opts = {}) {
         if (!Array.isArray(question.correctAnswers)) {
           question.correctAnswers = [];
         }
-        const answerIndex = question.correctAnswers.indexOf(option);
+        const value = typeof index === 'number' ? this.optionGradingValue(question, index) : option;
+        const answerIndex = question.correctAnswers.indexOf(value);
         if (answerIndex >= 0) {
           question.correctAnswers.splice(answerIndex, 1);
-        } else if (option) {
-          question.correctAnswers.push(option);
+        } else if (value) {
+          question.correctAnswers.push(value);
         }
         return;
       }
+      const value = typeof index === 'number' ? this.optionGradingValue(question, index) : option;
       // Single MCQ: re-click selected correct → clear (uncheck).
-      if (option && question.correctAnswer === option) {
+      if (value && question.correctAnswer === value) {
         question.correctAnswer = '';
         return;
       }
-      if (option) {
-        question.correctAnswer = option;
+      if (value) {
+        question.correctAnswer = value;
       }
     },
 
@@ -9590,17 +9909,15 @@ function courseBuilder(courseId, opts = {}) {
         // Preserve pending answer-type drafts across title-only saves.
         settings.answerTypePending = !!this.activeQuestion.settings?.answerTypePending;
 
-        const keptIndexes = [];
-        if (type !== 'essay') {
-          (this.activeQuestion.options || []).forEach((option, index) => {
-            if (String(option || '').trim()) keptIndexes.push(index);
-          });
+        const prepared = type === 'essay' ? null : this.prepareQuestionOptionsForSave(this.activeQuestion);
+        if (type !== 'essay' && !prepared) {
+          return false;
         }
-        const options = keptIndexes.map((index) => this.activeQuestion.options[index]);
-        const optionMedia = keptIndexes.map((index) => {
-          const id = Number((this.activeQuestion.optionMediaIds || [])[index] || 0);
-          return id > 0 ? id : null;
-        });
+        const options = prepared ? prepared.options : [];
+        const optionMedia = prepared ? prepared.optionMedia : [];
+        if (prepared) {
+          settings.optionImageOnly = prepared.optionImageOnly;
+        }
 
         const payload = {
           type,
@@ -9615,18 +9932,30 @@ function courseBuilder(courseId, opts = {}) {
           payload.correct_answer = '';
         } else if (type === 'true_false') {
           this.syncTfCorrectAnswers(this.activeQuestion);
-          payload.correct_answer = Array.isArray(this.activeQuestion.correctAnswers)
-            ? this.activeQuestion.correctAnswers
-            : [];
+          payload.correct_answer = (Array.isArray(this.activeQuestion.correctAnswers) ? this.activeQuestion.correctAnswers : []).map((answer) => {
+            if (prepared.labels.includes(answer)) return answer;
+            const index = (this.activeQuestion.optionKeys || []).indexOf(answer);
+            return index >= 0 ? prepared.labels[index] : answer;
+          });
         } else if (type === 'mcq_multi') {
-          const multi = Array.isArray(this.activeQuestion.correctAnswers)
-            ? this.activeQuestion.correctAnswers.filter((item) => options.includes(item))
-            : [];
+          const labels = prepared ? prepared.labels : options;
+          const multi = (Array.isArray(this.activeQuestion.correctAnswers) ? this.activeQuestion.correctAnswers : []).map((answer) => {
+            if (labels.includes(answer)) return answer;
+            const index = (this.activeQuestion.optionKeys || []).indexOf(answer);
+            return index >= 0 ? labels[index] : answer;
+          }).filter((item) => labels.includes(item));
           if (multi.length > 0) {
             payload.correct_answer = multi;
           }
-        } else if (type === 'mcq' && options.includes(this.activeQuestion.correctAnswer)) {
-          payload.correct_answer = this.activeQuestion.correctAnswer;
+        } else if (type === 'mcq' && prepared) {
+          let correct = String(this.activeQuestion.correctAnswer || '');
+          if (!prepared.labels.includes(correct)) {
+            const index = (this.activeQuestion.optionKeys || []).indexOf(correct);
+            correct = index >= 0 ? prepared.labels[index] : correct;
+          }
+          if (prepared.labels.includes(correct)) {
+            payload.correct_answer = correct;
+          }
         }
 
         const quiz = await mintApi(`quizzes/${this.lessonQuiz.id}/questions/${this.activeQuestion.id}`, {
@@ -13814,6 +14143,11 @@ function courseBuilder(courseId, opts = {}) {
         while (this.activeQuestion.optionMediaUrls.length <= index) this.activeQuestion.optionMediaUrls.push('');
         this.activeQuestion.optionMediaIds[index] = Number(attachment.id);
         this.activeQuestion.optionMediaUrls[index] = attachment.sizes?.thumbnail?.url || attachment.url || '';
+        if (!Array.isArray(this.activeQuestion.optionMediaAlts)) this.activeQuestion.optionMediaAlts = [];
+        if (!Array.isArray(this.activeQuestion.optionMediaTitles)) this.activeQuestion.optionMediaTitles = [];
+        this.activeQuestion.optionMediaAlts[index] = String(attachment.alt || '');
+        this.activeQuestion.optionMediaTitles[index] = String(attachment.title || '');
+        this.syncOptionImageOnly(index);
       });
       frame.open();
     },
@@ -13824,6 +14158,9 @@ function courseBuilder(courseId, opts = {}) {
       if (!Array.isArray(this.activeQuestion.optionMediaUrls)) this.activeQuestion.optionMediaUrls = [];
       this.activeQuestion.optionMediaIds[index] = null;
       this.activeQuestion.optionMediaUrls[index] = '';
+      if (Array.isArray(this.activeQuestion.optionMediaAlts)) this.activeQuestion.optionMediaAlts[index] = '';
+      if (Array.isArray(this.activeQuestion.optionMediaTitles)) this.activeQuestion.optionMediaTitles[index] = '';
+      this.syncOptionImageOnly(index);
     },
 
     chooseQuestionAttachment() {
@@ -14045,17 +14382,12 @@ function courseBuilder(courseId, opts = {}) {
       if (!this.lessonQuiz?.id) return false;
 
       const type = this.normalizeQuestionType(question.type);
-      const keptIndexes = [];
-      if (type !== 'essay') {
-        (question.options || []).forEach((option, index) => {
-          if (String(option || '').trim()) keptIndexes.push(index);
-        });
+      const prepared = type === 'essay' ? null : this.prepareQuestionOptionsForSave(question);
+      if (type !== 'essay' && !prepared) {
+        return false;
       }
-      const options = keptIndexes.map((index) => question.options[index]);
-      const optionMedia = keptIndexes.map((index) => {
-        const id = Number((question.optionMediaIds || [])[index] || 0);
-        return id > 0 ? id : null;
-      });
+      const options = prepared ? prepared.options : [];
+      const optionMedia = prepared ? prepared.optionMedia : [];
       if ((type === 'mcq' || type === 'mcq_multi') && options.length < 2) {
         window.MintLMS.toast.info('Add at least two answer options');
         return false;
@@ -14066,7 +14398,12 @@ function courseBuilder(courseId, opts = {}) {
       }
       let correctAnswer = question.correctAnswer || '';
       if (type === 'mcq_multi') {
-        correctAnswer = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
+        const selected = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
+        correctAnswer = selected.map((answer) => {
+          if (prepared.labels.includes(answer)) return answer;
+          const index = (question.optionKeys || []).indexOf(answer);
+          return index >= 0 ? prepared.labels[index] : answer;
+        }).filter((answer) => prepared.labels.includes(answer));
         if (!Array.isArray(correctAnswer) || correctAnswer.length === 0) {
           window.MintLMS.toast.info('Select at least one correct answer');
           return false;
@@ -14075,13 +14412,24 @@ function courseBuilder(courseId, opts = {}) {
         correctAnswer = '';
       } else if (type === 'true_false') {
         this.syncTfCorrectAnswers(question);
-        correctAnswer = Array.isArray(question.correctAnswers) ? question.correctAnswers : [];
-      } else if (!options.includes(String(correctAnswer))) {
-        window.MintLMS.toast.info('Select a correct answer');
-        return false;
+        correctAnswer = (Array.isArray(question.correctAnswers) ? question.correctAnswers : []).map((answer) => {
+          if (prepared.labels.includes(answer)) return answer;
+          const index = (question.optionKeys || []).indexOf(answer);
+          return index >= 0 ? prepared.labels[index] : answer;
+        });
+      } else if (!prepared.labels.includes(String(correctAnswer))) {
+        const selected = (question.optionKeys || []).indexOf(String(correctAnswer));
+        if (selected < 0 || !prepared.labels[selected]) {
+          window.MintLMS.toast.info('Select a correct answer');
+          return false;
+        }
+        correctAnswer = prepared.labels[selected];
+      } else if (prepared.labels.includes(String(correctAnswer))) {
+        correctAnswer = String(correctAnswer);
       }
 
       const settings = this.normalizeQuestionSettings(question.settings, (question.options || []).length);
+      settings.optionImageOnly = prepared.optionImageOnly;
       settings.displayTitle =
         (question.title || '').trim() || settings.displayTitle || (question.prompt || '').trim();
       if (type === 'true_false') {
@@ -14170,6 +14518,9 @@ function courseEdit(courseId) {
       linkDialog: 'mint-edit-link-dialog',
       linkInput: 'mint-edit-link-url',
     }),
+    ...mintLinkPopover(),
+    linkPopoverDomId: document.getElementById('mint-builder-link-dialog') ? 'mint-builder-course-link-popover' : 'mint-edit-link-popover',
+    linkPopoverEditors: ['#mint_course_materials_visual'],
     courseId,
     /** wp_localize_script strings — use in templates: t('untitledCourse') */
     t,
@@ -14177,6 +14528,8 @@ function courseEdit(courseId) {
     error: '',
     saving: false,
     saveStatus: '',
+    materialsSaving: false,
+    materialsSaveStatus: '',
     featuredImageUrl: '',
     lessonCount: 0,
     woocommerceAvailable: false,
@@ -14263,6 +14616,7 @@ function courseEdit(courseId) {
     async init() {
       this.editPanel = 'settings';
       this.bindCourseSettingsHeaderActions();
+      this.bindLinkPopover();
       if (!this._materialsLinkBound) {
         this._materialsLinkBound = true;
         document.addEventListener('selectionchange', () => this.refreshMaterialsLinkMark());
@@ -14908,6 +15262,44 @@ function courseEdit(courseId) {
         featuredImageId: null,
       };
       this.featuredImageUrl = '';
+    },
+
+    async saveMaterials() {
+      if (this.materialsSaving || this.saving) {
+        return false;
+      }
+      this.materialsSaving = true;
+      this.materialsSaveStatus = 'saving';
+      try {
+        if (this.display.materialsEnabled) {
+          this.pullMaterialsContent();
+        }
+        const course = await mintApi(`courses/${this.courseId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            materials_enabled: !!this.display.materialsEnabled,
+            materials_content: this.display.materialsContent || '',
+          }),
+        });
+        this.display.materialsEnabled = !!course.materialsEnabled;
+        this.display.materialsContent = course.materialsContent || '';
+        if (this.display.materialsEnabled) {
+          this.mountMaterialsEditor(this.display.materialsContent || '');
+        }
+        this.materialsSaveStatus = 'saved';
+        window.setTimeout(() => {
+          if (this.materialsSaveStatus === 'saved') {
+            this.materialsSaveStatus = '';
+          }
+        }, 2000);
+        return true;
+      } catch (err) {
+        this.materialsSaveStatus = '';
+        window.MintLMS.toast.error(err.message);
+        return false;
+      } finally {
+        this.materialsSaving = false;
+      }
     },
 
     async save(options = {}) {

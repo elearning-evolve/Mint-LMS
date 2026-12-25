@@ -14,4 +14,12 @@ interface ImageAttachmentAccessInterface {
 	 * @return array<int, true> Usable IDs keyed by ID.
 	 */
 	public function usableImageIds( array $attachmentIds, int $userId ): array;
+
+	/**
+	 * Alt text and title for image attachments, keyed by ID.
+	 *
+	 * @param list<int> $attachmentIds Attachment IDs.
+	 * @return array<int, array{alt: string, title: string}>
+	 */
+	public function imageLabels( array $attachmentIds ): array;
 }

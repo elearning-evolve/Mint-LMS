@@ -355,6 +355,18 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 											:placeholder="t('materialsPlaceholder')"
 										></textarea>
 									</div>
+									<div class="mint-cs-materials__save">
+										<button
+											type="button"
+											class="mint-btn mint-btn--secondary"
+											@click="saveMaterials()"
+											:disabled="materialsSaving || saving"
+										>
+											<span x-show="!materialsSaving && materialsSaveStatus !== 'saved'"><?php esc_html_e( 'Save materials', 'mint-lms' ); ?></span>
+											<span x-show="materialsSaving" x-cloak><?php esc_html_e( 'Saving…', 'mint-lms' ); ?></span>
+											<span x-show="!materialsSaving && materialsSaveStatus === 'saved'" x-cloak><?php esc_html_e( 'Saved', 'mint-lms' ); ?></span>
+										</button>
+									</div>
 								</div>
 							</div>
 						</div>

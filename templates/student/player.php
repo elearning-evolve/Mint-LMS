@@ -385,7 +385,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 					<?php endif; ?>
 
 					<?php if ( '' !== $lesson->content ) : ?>
-						<?php echo wp_kses_post( wpautop( $lesson->content ) ); ?>
+						<?php echo \MintLMS\Infrastructure\Security\OutputKses::studentRichText( wpautop( $lesson->content ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted student rich text. ?>
 					<?php endif; ?>
 
 					<?php if ( is_string( $attachmentUrl ) && '' !== $attachmentUrl ) : ?>
@@ -405,7 +405,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 					<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
 						<aside style="margin-top:18px;padding:16px;border:1px solid #D5F5E6;border-radius:16px;background:#F3FFFB">
 							<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Lesson materials', 'mint-lms' ); ?></div>
-							<div class="mint-rich-text" style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
+							<div class="mint-rich-text" style="margin-top:10px"><?php echo \MintLMS\Infrastructure\Security\OutputKses::studentRichText( $materialsHtml ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted student rich text. ?></div>
 						</aside>
 					<?php endif; ?>
 				</div>

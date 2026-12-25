@@ -57,6 +57,13 @@ $optionMediaIds = array_values( array_unique( $optionMediaIds ) );
 if ( array() !== $optionMediaIds ) {
 	_prime_post_caches( $optionMediaIds, false, true );
 }
+$questionIds = array();
+foreach ( $quiz->questions as $question ) {
+	$questionIds[] = (int) $question->id;
+}
+if ( array() !== $questionIds ) {
+	_prime_post_caches( $questionIds, false, true );
+}
 $quizBoot = wp_json_encode(
 	array(
 		'quizId'          => (int) $quiz->id,
@@ -98,11 +105,17 @@ $quizBoot = wp_json_encode(
 			static function ( $question ): array {
 				$row = $question->toArray();
 				unset( $row['correctAnswer'], $row['correctAnswers'] );
-				$row['prompt']  = wp_kses_post( (string) ( $row['prompt'] ?? '' ) );
+				$row['prompt']  = \MintLMS\Infrastructure\Security\OutputKses::studentRichText( (string) ( $row['prompt'] ?? '' ) );
 				$row['title']   = PostTypes::questionContentsTitle( (int) $question->id, (string) $question->prompt );
 				$row['options'] = array_map( 'strval', is_array( $row['options'] ?? null ) ? $row['options'] : array() );
 				$images         = array();
 				$media          = is_array( $row['optionMedia'] ?? null ) ? $row['optionMedia'] : array();
+				$qSettings      = get_post_meta( (int) $question->id, PostTypes::META_QUESTION_SETTINGS, true );
+				$qSettings      = is_array( $qSettings ) ? $qSettings : array();
+				$imageOnlyFlags = isset( $qSettings['optionImageOnly'] ) && is_array( $qSettings['optionImageOnly'] )
+					? array_values( $qSettings['optionImageOnly'] )
+					: array();
+				$imageOnly      = array();
 				foreach ( $row['options'] as $optionIndex => $optionText ) {
 					$mediaId = isset( $media[ $optionIndex ] ) ? absint( $media[ $optionIndex ] ) : 0;
 					$alt     = '';
@@ -111,6 +124,11 @@ $quizBoot = wp_json_encode(
 						$alt       = is_string( $storedAlt ) ? trim( $storedAlt ) : '';
 					}
 					if ( '' === $alt ) {
+						$alt = (string) $optionText;
+					}
+					$isImageOnly = $mediaId > 0 && ! empty( $imageOnlyFlags[ $optionIndex ] );
+					$imageOnly[] = $isImageOnly;
+					if ( $isImageOnly ) {
 						$alt = (string) $optionText;
 					}
 					$images[] = $mediaId > 0
@@ -126,7 +144,8 @@ $quizBoot = wp_json_encode(
 						)
 						: '';
 				}
-				$row['optionImages'] = $images;
+				$row['optionImages']    = $images;
+				$row['optionImageOnly'] = $imageOnly;
 				unset( $row['optionMedia'] );
 				return $row;
 			},
@@ -165,7 +184,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 	<?php if ( '' !== trim( wp_strip_all_tags( $materialsHtml ) ) || str_contains( $materialsHtml, '<img' ) ) : ?>
 		<aside class="mint-lv-quiz__materials">
 			<div class="lv-kicker" style="margin:0"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
-			<div class="mint-rich-text" style="margin-top:10px"><?php echo wp_kses_post( $materialsHtml ); ?></div>
+			<div class="mint-rich-text" style="margin-top:10px"><?php echo \MintLMS\Infrastructure\Security\OutputKses::studentRichText( $materialsHtml ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted student rich text. ?></div>
 		</aside>
 	<?php endif; ?>
 
@@ -217,6 +236,19 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			</div>
 			<template x-if="showReview && canViewQuestions() && review.length">
 				<div class="mint-lv-quiz__review">
+					<div
+						class="q-seg"
+						:style="'--n:' + Math.max(questions.length, 1)"
+						role="progressbar"
+						:aria-valuemin="0"
+						:aria-valuenow="questions.length"
+						:aria-valuemax="questions.length"
+						:aria-label="progressAriaLabel(true)"
+					>
+						<template x-for="(q, i) in questions" :key="'rv-seg-' + q.id">
+							<i class="done"></i>
+						</template>
+					</div>
 					<template x-for="item in review" :key="'rv-' + item.id">
 						<div class="mint-lv-quiz__review-item" :class="reviewItemClass(item)">
 							<div class="q-q mint-rich-text" style="font-size:16px;margin:0 0 10px" x-html="questionPrompt(item.id)"></div>
@@ -243,7 +275,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 										<span class="q-l" x-text="opt.key"></span>
 										<span class="mint-lv-quiz__option-body">
 											<span class="mint-lv-quiz__option-media" x-show="opt.imageHtml" x-html="opt.imageHtml"></span>
-											<span class="q-txt" x-text="opt.label"></span>
+											<span class="q-txt" x-show="opt.label" x-text="opt.label"></span>
 										</span>
 										<span class="q-tick" x-show="opt.isRight" style="opacity:1"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 										<span class="q-cross" x-show="opt.isWrongPick" style="opacity:1"><?php echo $q_cross; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
@@ -267,22 +299,24 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			<div class="q-head">
 				<span class="q-chip"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 				<span class="q-name" x-text="quizTitle || <?php echo wp_json_encode( (string) $quiz->title ); ?>"></span>
-				<span class="q-count" x-show="settings.questionDisplay !== 'all'">
-					<b x-text="currentIndex + 1"></b> / <span x-text="questions.length"></span>
-				</span>
-				<span class="q-count" x-show="settings.questionDisplay === 'all'" x-cloak>
-					<b x-text="questions.length"></b>
+				<span class="q-count">
+					<b x-text="answeredCount() + '/' + questions.length"></b>
 				</span>
 				<span class="q-count" x-show="timerSeconds > 0" x-text="formatTimer()" x-cloak style="margin-left:8px"></span>
 			</div>
 
 			<div
 				class="q-seg"
-				x-show="settings.questionDisplay !== 'all' && questions.length"
+				x-show="questions.length"
 				:style="'--n:' + Math.max(questions.length, 1)"
+				role="progressbar"
+				:aria-valuemin="0"
+				:aria-valuenow="answeredCount()"
+				:aria-valuemax="questions.length"
+				:aria-label="progressAriaLabel()"
 			>
 				<template x-for="(q, i) in questions" :key="'seg-' + q.id">
-					<i :class="{ done: i < currentIndex, cur: i === currentIndex }"></i>
+					<i :class="{ done: isAnswered(q), cur: settings.questionDisplay !== 'all' && i === currentIndex }"></i>
 				</template>
 			</div>
 
@@ -297,12 +331,13 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 									type="button"
 									class="q-o"
 									:class="{ sel: isChoiceSelected(question.id, option) }"
+									:aria-label="option"
 									@click="pickMcq(question.id, option)"
 								>
 									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 									<span class="mint-lv-quiz__option-body">
 										<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-										<span class="q-txt" x-text="option"></span>
+										<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 									</span>
 									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 								</button>
@@ -317,12 +352,13 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 									type="button"
 									class="q-o"
 									:class="{ sel: isMultiSelected(question.id, option) }"
+									:aria-label="option"
 									@click="toggleMultiAnswer(question.id, option, !isMultiSelected(question.id, option))"
 								>
 									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 									<span class="mint-lv-quiz__option-body">
 										<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-										<span class="q-txt" x-text="option"></span>
+										<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 									</span>
 									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 								</button>
@@ -333,7 +369,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 					<template x-if="question.type === 'true_false' && (question.options || []).length === 1">
 						<div>
 							<div class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[0]" x-html="(question.optionImages || [])[0]"></div>
-							<p class="q-txt" x-show="classicTfStatementVisible(question)" x-text="(question.options || [])[0]"></p>
+							<p class="q-txt" x-show="classicTfStatementVisible(question) && !(question.optionImageOnly || [])[0]" x-text="(question.options || [])[0]"></p>
 							<div class="q-opts">
 								<button
 									type="button"
@@ -367,7 +403,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 										<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 										<span class="mint-lv-quiz__option-body">
 											<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-											<span class="q-txt" x-text="option"></span>
+											<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 										</span>
 									</div>
 									<div class="q-opts" style="grid-template-columns:1fr 1fr;margin:0">

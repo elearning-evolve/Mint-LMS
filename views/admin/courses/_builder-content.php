@@ -609,6 +609,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			$inputClass = 'mint-cs-input';
 			require MINTLMS_PATH . 'views/admin/courses/_edit-settings-body.php';
 			require MINTLMS_PATH . 'views/admin/courses/_edit-confirm-dialogs.php';
+			$mintlms_link_popover_id = 'mint-builder-course-link-popover';
+			require MINTLMS_PATH . 'views/admin/courses/_link-popover.php';
 			?>
 		</div>
 	</div>
@@ -3537,9 +3539,11 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 																	type="text"
 																	class="mint-qeditor__answer-field"
 															x-model="activeQuestion.options[oIndex]"
+															@input="syncOptionImageOnly(oIndex)"
 															:placeholder="'Type answer ' + (oIndex + 1) + '…'"
 																/>
 															</div>
+															<p class="mint-qeditor__image-only" x-show="isImageOnlyOption(activeQuestion, oIndex)" x-cloak><?php esc_html_e( 'Image only', 'mint-lms' ); ?></p>
 															<div class="mint-qeditor__option-image" x-show="(activeQuestion.optionMediaUrls || [])[oIndex]" x-cloak>
 																<img :src="(activeQuestion.optionMediaUrls || [])[oIndex]" :alt="activeQuestion.options[oIndex] || ''" />
 																<button type="button" class="mint-qeditor__btn-outline" @click="removeQuestionOptionImage(oIndex)"><?php esc_html_e( 'Remove image', 'mint-lms' ); ?></button>
@@ -4890,5 +4894,9 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		</div>
 	</div>
 
+	<?php
+	$mintlms_link_popover_id = 'mint-builder-link-popover';
+	require MINTLMS_PATH . 'views/admin/courses/_link-popover.php';
+	?>
 	<?php echo ( new MintLMS\Infrastructure\Admin\ViewRenderer() )->component( 'toast' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 </div>

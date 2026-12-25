@@ -276,7 +276,7 @@ $overview_alpine = array(
 	<?php if ( '' !== $overview->description ) : ?>
 		<section class="content">
 			<div class="mint-course-overview__description mint-rich-text">
-				<?php echo wp_kses_post( wpautop( $overview->description ) ); ?>
+				<?php echo \MintLMS\Infrastructure\Security\OutputKses::studentRichText( wpautop( $overview->description ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted student rich text. ?>
 			</div>
 		</section>
 	<?php endif; ?>
@@ -285,7 +285,7 @@ $overview_alpine = array(
 		<section class="content">
 			<div class="sec-t"><?php esc_html_e( 'Course materials', 'mint-lms' ); ?></div>
 			<div class="mint-course-overview__description mint-rich-text">
-				<?php echo wp_kses_post( $overview->materialsHtml ); ?>
+				<?php echo \MintLMS\Infrastructure\Security\OutputKses::studentRichText( $overview->materialsHtml ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Allowlisted student rich text. ?>
 			</div>
 		</section>
 	<?php endif; ?>

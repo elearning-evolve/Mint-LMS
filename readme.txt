@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.142
+Stable tag: 1.1.143
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,13 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.143 =
+* Builder editors show a link popover to open, copy, edit or remove a link.
+* Student links to other sites open in a new tab, so quizzes are not lost.
+* Quiz progress bar fills as questions are answered and shows answered/total.
+* Course materials can be saved on their own.
+* Answer options can be image-only.
 
 = 1.1.142 =
 * Course materials are now shown on the course page.

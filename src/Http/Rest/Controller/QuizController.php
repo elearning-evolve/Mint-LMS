@@ -792,6 +792,11 @@ final class QuizController {
 					$this->saveQuestionSettings( $last->id, $request->get_param( 'settings' ) );
 				}
 			}
+			$questions = $quiz->questions;
+			$last      = end( $questions );
+			if ( $last instanceof \MintLMS\Application\Quiz\Dto\QuizQuestionDto && $last->id > 0 ) {
+				$this->rememberOptionImageOnly( $last->id, $request );
+			}
 
 			return ApiResponse::success( $this->quizPayload( $quiz ) );
 		} catch ( ValidationException $exception ) {
@@ -838,6 +843,7 @@ final class QuizController {
 			if ( $request->offsetExists( 'settings' ) && is_array( $request->get_param( 'settings' ) ) ) {
 				$this->saveQuestionSettings( $questionId, $request->get_param( 'settings' ) );
 			}
+			$this->rememberOptionImageOnly( $questionId, $request );
 
 			return ApiResponse::success( $this->quizPayload( $quiz ) );
 		} catch ( ValidationException $exception ) {
@@ -1217,8 +1223,9 @@ final class QuizController {
 		$correctIn  = is_array( $rawCorrect )
 			? $this->sanitizeOptionTexts( $rawCorrect )
 			: ( new WpOptionTextSanitizer() )->sanitize( (string) $rawCorrect );
-		$correct    = QuestionAnswerCodec::normalizeForType( $type, $correctIn, $opts );
-		$media      = $request->get_param( 'option_media' );
+		// Labels for image-only options are filled in QuizService before matching.
+		$correct = is_array( $correctIn ) ? QuestionAnswerCodec::encodeMulti( $correctIn ) : (string) $correctIn;
+		$media   = $request->get_param( 'option_media' );
 
 		return new CreateQuestionDto(
 			$type,
@@ -1339,14 +1346,28 @@ final class QuizController {
 			if ( ! is_array( $question ) ) {
 				continue;
 			}
-			$media = isset( $question['optionMedia'] ) && is_array( $question['optionMedia'] ) ? $question['optionMedia'] : array();
-			$urls  = array();
+			$media  = isset( $question['optionMedia'] ) && is_array( $question['optionMedia'] ) ? $question['optionMedia'] : array();
+			$urls   = array();
+			$alts   = array();
+			$titles = array();
 			foreach ( $media as $mediaId ) {
 				$id     = absint( $mediaId );
 				$url    = $id > 0 ? wp_get_attachment_image_url( $id, 'thumbnail' ) : '';
 				$urls[] = is_string( $url ) ? $url : '';
+				$alt    = '';
+				$title  = '';
+				if ( $id > 0 ) {
+					$storedAlt = get_post_meta( $id, '_wp_attachment_image_alt', true );
+					$alt       = is_string( $storedAlt ) ? trim( $storedAlt ) : '';
+					$post      = get_post( $id );
+					$title     = $post instanceof \WP_Post ? trim( (string) $post->post_title ) : '';
+				}
+				$alts[]   = $alt;
+				$titles[] = $title;
 			}
-			$data['questions'][ $index ]['optionMediaUrls'] = $urls;
+			$data['questions'][ $index ]['optionMediaUrls']   = $urls;
+			$data['questions'][ $index ]['optionMediaAlts']   = $alts;
+			$data['questions'][ $index ]['optionMediaTitles'] = $titles;
 		}
 
 		return $data;
@@ -1645,6 +1666,7 @@ final class QuizController {
 			'extraTf'           => array(),
 			'displayTitle'      => '',
 			'answerTypePending' => false,
+			'optionImageOnly'   => array(),
 		);
 	}
 
@@ -1681,6 +1703,9 @@ final class QuizController {
 		$settings['extraTf']           = $this->sanitizeExtraTfList( $settings['extraTf'] ?? array() );
 		$settings['displayTitle']      = sanitize_text_field( (string) ( $settings['displayTitle'] ?? '' ) );
 		$settings['answerTypePending'] = ! empty( $settings['answerTypePending'] );
+		$settings['optionImageOnly']   = isset( $settings['optionImageOnly'] ) && is_array( $settings['optionImageOnly'] )
+			? array_map( static fn( $v ): bool => (bool) $v, array_values( $settings['optionImageOnly'] ) )
+			: array();
 
 		return $settings;
 	}
@@ -1769,11 +1794,37 @@ final class QuizController {
 		if ( array_key_exists( 'answerTypePending', $settings ) ) {
 			$clean['answerTypePending'] = ! empty( $settings['answerTypePending'] );
 		}
+		if ( array_key_exists( 'optionImageOnly', $settings ) && is_array( $settings['optionImageOnly'] ) ) {
+			$clean['optionImageOnly'] = array_map( static fn( $v ): bool => (bool) $v, array_values( $settings['optionImageOnly'] ) );
+		}
 
 		update_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, $clean );
 
 		if ( array_key_exists( 'displayTitle', $settings ) ) {
 			PostTypes::syncQuestionAdminTitle( $questionId );
 		}
+	}
+
+	/**
+	 * Remember which options were saved with an image and no typed text.
+	 */
+	private function rememberOptionImageOnly( int $questionId, \WP_REST_Request $request ): void {
+		if ( $questionId <= 0 || ! $request->offsetExists( 'options' ) || ! is_array( $request->get_param( 'options' ) ) ) {
+			return;
+		}
+
+		$options = $this->sanitizeOptionTexts( $request->get_param( 'options' ) );
+		$media   = $request->offsetExists( 'option_media' ) && is_array( $request->get_param( 'option_media' ) )
+			? $this->sanitizeOptionMedia( $request->get_param( 'option_media' ) )
+			: array();
+		$flags   = array();
+		foreach ( $options as $index => $option ) {
+			$mediaId = isset( $media[ $index ] ) ? (int) $media[ $index ] : 0;
+			$flags[] = '' === trim( $option ) && $mediaId > 0;
+		}
+
+		$clean                    = $this->readQuestionSettings( $questionId );
+		$clean['optionImageOnly'] = $flags;
+		update_post_meta( $questionId, PostTypes::META_QUESTION_SETTINGS, $clean );
 	}
 }

@@ -620,11 +620,14 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		} else {
 			$options       = $this->sanitizeOptionTexts( $options );
 			$correctAnswer = $this->sanitizeCorrectAnswer( $type, $correctAnswer );
-			$correctAnswer = QuestionAnswerCodec::normalizeForType( $type, $correctAnswer, $options );
 			$optionMedia   = $this->normalizeOptionMedia( $options, $optionMedia, $userId );
+			$filled        = $this->fillImageOnlyOptionLabels( $options, $optionMedia );
+			$correctAnswer = $this->remapCorrectAnswerToLabels( $type, $correctAnswer, $options, $filled );
+			$options       = $filled;
+			$correctAnswer = QuestionAnswerCodec::normalizeForType( $type, $correctAnswer, $options );
 		}
 
-		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer );
+		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer, $optionMedia );
 
 		$updated = new QuizQuestion(
 			$question->id,
@@ -1093,12 +1096,18 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$prompt  = $this->normalizeStoredQuestionPrompt( $dto->prompt );
 		$type    = $dto->type;
 		$options = QuizQuestion::TYPE_ESSAY === $type ? array() : $this->sanitizeOptionTexts( $dto->options );
-		$correct = QuestionAnswerCodec::normalizeForType( $type, $this->sanitizeCorrectAnswer( $type, $dto->correctAnswer ), $options );
+		$correct = $this->sanitizeCorrectAnswer( $type, $dto->correctAnswer );
 		$media   = QuizQuestion::TYPE_ESSAY === $type
 			? array()
 			: $this->normalizeOptionMedia( $options, $dto->optionMedia ?? array(), $userId );
+		if ( QuizQuestion::TYPE_ESSAY !== $type ) {
+			$filled  = $this->fillImageOnlyOptionLabels( $options, $media );
+			$correct = $this->remapCorrectAnswerToLabels( $type, $correct, $options, $filled );
+			$options = $filled;
+		}
+		$correct = QuestionAnswerCodec::normalizeForType( $type, $correct, $options );
 
-		$this->assertValidQuestion( $type, $prompt, $options, $correct );
+		$this->assertValidQuestion( $type, $prompt, $options, $correct, $media );
 
 		return $this->quizRepository->saveQuestion(
 			new QuizQuestion(
@@ -1126,11 +1135,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$options       = isset( $data['options'] ) && is_array( $data['options'] )
 			? $this->sanitizeOptionTexts( array_values( array_map( 'strval', $data['options'] ) ) )
 			: array();
-		$correctAnswer = QuestionAnswerCodec::normalizeForType(
-			$type,
-			$this->sanitizeCorrectAnswer( $type, $data['correct_answer'] ?? $data['correctAnswer'] ?? '' ),
-			$options
-		);
+		$correctAnswer = $this->sanitizeCorrectAnswer( $type, $data['correct_answer'] ?? $data['correctAnswer'] ?? '' );
 		$rawMedia      = isset( $data['option_media'] ) && is_array( $data['option_media'] )
 			? $data['option_media']
 			: ( isset( $data['optionMedia'] ) && is_array( $data['optionMedia'] ) ? $data['optionMedia'] : array() );
@@ -1141,8 +1146,14 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$optionMedia = $this->normalizeOptionMedia( $options, $rawMedia, $userId );
+		if ( QuizQuestion::TYPE_ESSAY !== $type ) {
+			$filled        = $this->fillImageOnlyOptionLabels( $options, $optionMedia );
+			$correctAnswer = $this->remapCorrectAnswerToLabels( $type, $correctAnswer, $options, $filled );
+			$options       = $filled;
+			$correctAnswer = QuestionAnswerCodec::normalizeForType( $type, $correctAnswer, $options );
+		}
 
-		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer );
+		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer, $optionMedia );
 
 		$this->quizRepository->saveQuestion(
 			new QuizQuestion(
@@ -1177,9 +1188,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @param string       $prompt  Student-facing body; empty allowed until the author writes it.
 	 * @param list<string> $options Answer options.
 	 */
-	private function assertValidQuestion( string $type, string $prompt, array $options, string $correctAnswer ): void {
+	/**
+	 * @param list<string>        $options     Option labels.
+	 * @param list<int|null>|null $optionMedia Attachment IDs aligned with options.
+	 */
+	private function assertValidQuestion( string $type, string $prompt, array $options, string $correctAnswer, ?array $optionMedia = null ): void {
 		// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- Empty prompt allowed (title/body split).
-		unset( $prompt );
+		unset( $prompt, $optionMedia );
 
 		if ( ! in_array( $type, QuizQuestion::types(), true ) ) {
 			throw new ValidationException( 'Validation failed.', array( 'type' => 'Invalid question type.' ) );
@@ -1203,11 +1218,16 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			);
 		}
 
-		foreach ( $options as $option ) {
+		foreach ( $options as $index => $option ) {
 			if ( '' === trim( $option ) ) {
 				throw new ValidationException(
 					'Validation failed.',
-					array( 'options' => 'Options cannot be empty.' )
+					array(
+						'options' => sprintf(
+							'Option %d needs answer text or an image.',
+							(int) $index + 1
+						),
+					)
 				);
 			}
 		}
@@ -1346,6 +1366,124 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		return $aligned;
+	}
+
+	/**
+	 * Empty option text with an image gets a stored label for grading and screen readers.
+	 *
+	 * @param list<string>   $options Option text.
+	 * @param list<int|null> $media   Attachment IDs aligned with options.
+	 * @return list<string>
+	 */
+	private function fillImageOnlyOptionLabels( array $options, array $media ): array {
+		$ids = array();
+		foreach ( $options as $index => $option ) {
+			if ( '' !== trim( (string) $option ) ) {
+				continue;
+			}
+			$id = isset( $media[ $index ] ) ? (int) $media[ $index ] : 0;
+			if ( $id > 0 ) {
+				$ids[] = $id;
+			}
+		}
+
+		$sources = array();
+		if ( array() !== $ids && null !== $this->imageAttachments ) {
+			$sources = $this->imageAttachments->imageLabels( array_values( array_unique( $ids ) ) );
+		}
+
+		$filled = array();
+		$used   = array();
+		foreach ( $options as $index => $option ) {
+			$text = trim( (string) $option );
+			if ( '' !== $text ) {
+				$filled[] = $text;
+				$used[]   = $text;
+				continue;
+			}
+
+			$id = isset( $media[ $index ] ) ? (int) $media[ $index ] : 0;
+			if ( $id <= 0 ) {
+				$filled[] = '';
+				continue;
+			}
+
+			$alt   = isset( $sources[ $id ]['alt'] ) ? trim( (string) $sources[ $id ]['alt'] ) : '';
+			$title = isset( $sources[ $id ]['title'] ) ? trim( (string) $sources[ $id ]['title'] ) : '';
+			$base  = '' !== $alt ? $alt : ( '' !== $title ? $title : sprintf(
+				/* translators: %d: answer option number */
+				__( 'Image %d', 'mint-lms' ),
+				(int) $index + 1
+			) );
+			$base = $this->optionTextSanitizer->sanitize( $base );
+			if ( '' === $base ) {
+				$base = sprintf(
+					/* translators: %d: answer option number */
+					__( 'Image %d', 'mint-lms' ),
+					(int) $index + 1
+				);
+			}
+
+			$label  = $base;
+			$suffix = 2;
+			while ( in_array( $label, $used, true ) ) {
+				$label = $base . ' ' . $suffix;
+				++$suffix;
+			}
+
+			$filled[] = $label;
+			$used[]   = $label;
+		}
+
+		return $filled;
+	}
+
+	/**
+	 * Point correct answers at generated image-only labels.
+	 *
+	 * @param mixed        $correctAnswer Submitted correct answer.
+	 * @param list<string> $before        Options before labels were filled.
+	 * @param list<string> $after         Options after labels were filled.
+	 */
+	private function remapCorrectAnswerToLabels( string $type, mixed $correctAnswer, array $before, array $after ): mixed {
+		if (
+			QuizQuestion::TYPE_TRUE_FALSE === $type
+			&& is_string( $correctAnswer )
+			&& in_array( strtolower( trim( $correctAnswer ) ), array( 'true', 'false' ), true )
+			&& ! str_starts_with( trim( $correctAnswer ), '[' )
+		) {
+			return $correctAnswer;
+		}
+
+		$map = array();
+		foreach ( $before as $index => $option ) {
+			$from = trim( (string) $option );
+			$to   = isset( $after[ $index ] ) ? (string) $after[ $index ] : $from;
+			if ( '' === $from && '' !== $to ) {
+				$map[ $to ] = $to;
+			}
+			if ( '' !== $from ) {
+				$map[ $from ] = $to;
+			}
+		}
+
+		if ( QuizQuestion::TYPE_MCQ_MULTI === $type || QuizQuestion::TYPE_TRUE_FALSE === $type ) {
+			$answers = is_array( $correctAnswer )
+				? array_map( 'strval', $correctAnswer )
+				: QuestionAnswerCodec::decodeMulti( is_string( $correctAnswer ) ? $correctAnswer : '' );
+			$mapped  = array();
+			foreach ( $answers as $answer ) {
+				$mapped[] = $map[ $answer ] ?? $answer;
+			}
+
+			return $mapped;
+		}
+
+		if ( ! is_string( $correctAnswer ) ) {
+			return $correctAnswer;
+		}
+
+		return $map[ $correctAnswer ] ?? $correctAnswer;
 	}
 
 	private function normalizePassPercent( int $passPercent ): int {

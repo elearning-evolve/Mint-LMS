@@ -22,6 +22,22 @@ final class OutputKses {
 	}
 
 	/**
+	 * Student mint-rich-text HTML. External links open in a new tab on output only.
+	 */
+	public static function studentRichText( string $html ): string {
+		if ( '' === $html ) {
+			return '';
+		}
+
+		$clean = wp_kses_post( $html );
+		if ( '' === $clean || ! str_contains( $clean, '<a' ) ) {
+			return $clean;
+		}
+
+		return wp_kses( self::markExternalLinks( $clean ), self::studentRichTextAllowedHtml() );
+	}
+
+	/**
 	 * Certificate body HTML (admin template + escaped placeholders).
 	 */
 	public static function certificate( string $html ): string {
@@ -41,6 +57,105 @@ final class OutputKses {
 		}
 
 		return wp_kses( $html, self::studentCanvasAllowedHtml() );
+	}
+
+	/**
+	 * @return array<string, array<string, bool>>
+	 */
+	private static function studentRichTextAllowedHtml(): array {
+		$allowed                = wp_kses_allowed_html( 'post' );
+		$allowed['a']['class']  = true;
+		$allowed['a']['target'] = true;
+		$allowed['a']['rel']    = true;
+		$allowed['span']        = array_merge(
+			isset( $allowed['span'] ) && is_array( $allowed['span'] ) ? $allowed['span'] : array(),
+			array(
+				'class' => true,
+			)
+		);
+
+		return $allowed;
+	}
+
+	/**
+	 * Add new-tab attributes to links that leave this site. Saved HTML is not changed.
+	 */
+	private static function markExternalLinks( string $html ): string {
+		$previous = libxml_use_internal_errors( true );
+		$dom      = new \DOMDocument();
+		$wrapped  = '<?xml encoding="utf-8" ?><div id="mint-rich-root">' . $html . '</div>';
+		$loaded   = $dom->loadHTML( $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
+		libxml_clear_errors();
+		libxml_use_internal_errors( $previous );
+
+		if ( ! $loaded ) {
+			return $html;
+		}
+
+		$root = $dom->getElementById( 'mint-rich-root' );
+		if ( ! $root instanceof \DOMElement ) {
+			return $html;
+		}
+
+		$note = __( '(opens in a new tab)', 'mint-lms' );
+		foreach ( $root->getElementsByTagName( 'a' ) as $anchor ) {
+			if ( ! $anchor instanceof \DOMElement ) {
+				continue;
+			}
+			$href = trim( $anchor->getAttribute( 'href' ) );
+			if ( ! self::isExternalStudentUrl( $href ) ) {
+				continue;
+			}
+			if ( str_contains( $anchor->getAttribute( 'class' ), 'mint-ext-link' ) ) {
+				continue;
+			}
+
+			$anchor->setAttribute( 'target', '_blank' );
+			$anchor->setAttribute( 'rel', 'noopener noreferrer' );
+			$class = trim( $anchor->getAttribute( 'class' ) . ' mint-ext-link' );
+			$anchor->setAttribute( 'class', $class );
+
+			$sr = $dom->createElement( 'span' );
+			$sr->setAttribute( 'class', 'mint-sr-only' );
+			$sr->appendChild( $dom->createTextNode( ' ' . $note ) );
+			$anchor->appendChild( $sr );
+		}
+
+		$out = '';
+		foreach ( $root->childNodes as $child ) {
+			$out .= $dom->saveHTML( $child );
+		}
+
+		return $out;
+	}
+
+	/**
+	 * True when the URL points at another site.
+	 */
+	private static function isExternalStudentUrl( string $href ): bool {
+		if ( '' === $href || str_starts_with( $href, '#' ) ) {
+			return false;
+		}
+
+		$scheme = strtolower( (string) wp_parse_url( $href, PHP_URL_SCHEME ) );
+		if ( in_array( $scheme, array( 'mailto', 'tel', 'sms' ), true ) ) {
+			return false;
+		}
+
+		$host = wp_parse_url( $href, PHP_URL_HOST );
+		if ( ! is_string( $host ) || '' === $host ) {
+			return false;
+		}
+
+		$siteHosts = array();
+		foreach ( array( home_url( '/' ), site_url( '/' ) ) as $siteUrl ) {
+			$siteHost = wp_parse_url( $siteUrl, PHP_URL_HOST );
+			if ( is_string( $siteHost ) && '' !== $siteHost ) {
+				$siteHosts[] = strtolower( $siteHost );
+			}
+		}
+
+		return ! in_array( strtolower( $host ), $siteHosts, true );
 	}
 
 	/**
@@ -360,6 +475,20 @@ final class OutputKses {
 			$alpine
 		);
 		$allowed['template'] = array_merge( $allowed['template'] ?? array(), $alpine );
+		$allowed['a']              = array_merge(
+			isset( $allowed['a'] ) && is_array( $allowed['a'] ) ? $allowed['a'] : array(),
+			array(
+				'target' => true,
+				'rel'    => true,
+				'class'  => true,
+			)
+		);
+		$allowed['span']           = array_merge(
+			isset( $allowed['span'] ) && is_array( $allowed['span'] ) ? $allowed['span'] : array(),
+			array(
+				'class' => true,
+			)
+		);
 
 		return $allowed;
 	}
