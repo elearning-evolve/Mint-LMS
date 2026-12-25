@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.148  
+**Stable tag:** 1.1.149  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,13 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.149
+
+- AI undo works for questions without option images.
+- Quiz publish reports the questions published with it, so they can be undone.
+- Empty lesson groups created by AI can be undone.
+- AI reads show whether an item is draft or published.
 
 ### 1.1.148
 

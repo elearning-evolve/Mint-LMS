@@ -17,6 +17,13 @@ interface LessonRepositoryInterface {
 	public function findBySectionId( int $sectionId, bool $publishedOnly = false ): array;
 
 	/**
+	 * Lessons in a section, including lessons in trash.
+	 *
+	 * @return list<Lesson>
+	 */
+	public function findBySectionIdIncludingTrash( int $sectionId ): array;
+
+	/**
 	 * Lessons for a course bucket (sectionId 0 = ungrouped on the course).
 	 *
 	 * @return list<Lesson>

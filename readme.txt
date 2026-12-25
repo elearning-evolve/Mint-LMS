@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.148
+Stable tag: 1.1.149
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,9 +100,11 @@ apply_filters( 'mintlms_ai_can_change_status', false, $action, $objectType, $obj
 
 * `$allowed` (bool) Whether AI may change this item's status. Default false.
 * `$action` (string) publish, unpublish, trash, or restore.
-* `$objectType` (string) course, lesson, quiz, or question.
+* `$objectType` (string) course, lesson, quiz, or question. trash-content also accepts lesson_group, and only when the group is empty, including no lessons in trash.
 * `$objectId` (int) Item ID.
 * `$userId` (int) Connected user ID.
+
+Read abilities get-course, get-lesson, and get-quiz return `status`: draft, published, archived, or trash.
 
 = mintlms_ai_pre_change =
 
@@ -140,6 +142,12 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.149 =
+* AI undo works for questions without option images.
+* Quiz publish reports the questions published with it, so they can be undone.
+* Empty lesson groups created by AI can be undone.
+* AI reads show whether an item is draft or published.
 
 = 1.1.148 =
 * AI can publish, unpublish, trash or restore Mint content only after a person approves it through an approval tool.

@@ -157,9 +157,34 @@ final class AiStatusContentServiceTest extends TestCase
             }
             return $rows;
         });
+        $lessonRepository->method('findBySectionId')->willReturnCallback(function (int $sectionId) {
+            $rows = array();
+            foreach ($this->lessons as $lesson) {
+                if ($lesson->sectionId === $sectionId && 'trash' !== ($this->lessonStatus[$lesson->id] ?? '')) {
+                    $rows[] = $lesson;
+                }
+            }
+            return $rows;
+        });
+        $lessonRepository->method('findBySectionIdIncludingTrash')->willReturnCallback(function (int $sectionId) {
+            $rows = array();
+            foreach ($this->lessons as $lesson) {
+                if ($lesson->sectionId === $sectionId) {
+                    $rows[] = $lesson;
+                }
+            }
+            return $rows;
+        });
 
         $sectionRepository = $this->createMock(SectionRepositoryInterface::class);
         $sectionRepository->method('findById')->willReturnCallback(fn (int $id) => $this->sections[$id] ?? null);
+        $sectionRepository->method('delete')->willReturnCallback(function (int $id) {
+            if (! isset($this->sections[$id])) {
+                return false;
+            }
+            unset($this->sections[$id]);
+            return true;
+        });
 
         $quizRepository = $this->createMock(QuizRepositoryInterface::class);
         $quizRepository->method('findById')->willReturnCallback(fn (int $id) => $this->quizzes[$id] ?? null);
@@ -393,7 +418,7 @@ final class AiStatusContentServiceTest extends TestCase
         );
 
         $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService);
-        $status = new AiStatusContentService($courseService, $lessonService, $quizService);
+        $status = new AiStatusContentService($courseService, $lessonService, $quizService, $sectionService);
         $drafts = new AiDraftContentService($courseService, $sectionService, $lessonService, $quizService);
         $reads = new AiReadContentService(
             $courseService,
@@ -618,6 +643,100 @@ final class AiStatusContentServiceTest extends TestCase
         $this->assertSame('draft', $this->quizStatus[5]);
         $this->assertSame('draft', $this->questionStatus[8]);
         $this->assertSame('trash', $this->questionStatus[9]);
+    }
+
+    public function test_quiz_publish_lists_questions_published_with_it(): void
+    {
+        $this->allowStatus();
+        $seen = null;
+        add_action(
+            'mintlms_ai_content_changed',
+            static function (array $change) use (&$seen) {
+                $seen = $change;
+            }
+        );
+
+        $result = $this->registrar->executePublishContent(array('object_type' => 'quiz', 'id' => 5));
+
+        $this->assertIsArray($result);
+        $this->assertSame('publish', $this->quizStatus[5]);
+        $this->assertSame('publish', $this->questionStatus[8]);
+        $this->assertIsArray($seen);
+        $this->assertSame(
+            array(
+                array(
+                    'type'          => 'question',
+                    'id'            => 8,
+                    'before_status' => 'draft',
+                    'after_status'  => 'publish',
+                ),
+            ),
+            $seen['after']['children']
+        );
+    }
+
+    public function test_empty_lesson_group_trash_deletes_group_and_records_before(): void
+    {
+        $this->allowStatus();
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->sections[11] = new Section(11, 1, 'Empty group', 2, $now);
+        $before = null;
+        $seenAction = null;
+        add_filter(
+            'mintlms_ai_can_change_status',
+            static function (bool $allowed, string $action, string $objectType, int $objectId, int $userId) use (&$seenAction) {
+                $seenAction = array($action, $objectType, $objectId, $userId);
+                return true;
+            }
+        );
+        add_action(
+            'mintlms_ai_content_changed',
+            static function (array $change) use (&$before) {
+                $before = $change;
+            }
+        );
+
+        $result = $this->registrar->executeTrashContent(array('object_type' => 'lesson_group', 'id' => 11));
+
+        $this->assertIsArray($result);
+        $this->assertArrayNotHasKey(11, $this->sections);
+        $this->assertSame(array('trash', 'lesson_group', 11, 2), $seenAction);
+        $this->assertIsArray($before);
+        $this->assertSame(1, $before['before']['course_id']);
+        $this->assertSame('Empty group', $before['before']['title']);
+        $this->assertSame(2, $before['before']['order']);
+        $this->assertSame(array('course_id' => 1), $before['context']);
+    }
+
+    public function test_lesson_group_trash_refuses_when_group_has_lessons(): void
+    {
+        $this->allowStatus();
+
+        $result = $this->registrar->executeTrashContent(array('object_type' => 'lesson_group', 'id' => 10));
+
+        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertSame(
+            'This lesson group still has lessons. Move or trash those lessons first.',
+            $result->get_error_message()
+        );
+        $this->assertArrayHasKey(10, $this->sections);
+        $this->assertSame('draft', $this->lessonStatus[20]);
+    }
+
+    public function test_lesson_group_trash_refuses_when_group_has_trashed_lessons(): void
+    {
+        $this->allowStatus();
+        $this->lessonStatus[20] = 'trash';
+
+        $result = $this->registrar->executeTrashContent(array('object_type' => 'lesson_group', 'id' => 10));
+
+        $this->assertInstanceOf(\WP_Error::class, $result);
+        $this->assertSame(
+            'This lesson group still holds lessons, some in trash.',
+            $result->get_error_message()
+        );
+        $this->assertArrayHasKey(10, $this->sections);
+        $this->assertSame('trash', $this->lessonStatus[20]);
     }
 
     public function test_status_hooks_include_undo_context(): void

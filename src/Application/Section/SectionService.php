@@ -91,6 +91,36 @@ final class SectionService {
 		return SectionDto::fromSection( $this->sectionRepository->save( $updated ) );
 	}
 
+	/**
+	 * Delete a lesson group only when it has no lessons.
+	 *
+	 * @throws ValidationException When the group still has lessons.
+	 */
+	public function deleteEmpty( int $id, int $userId ): void {
+		$section = $this->findSectionOrFail( $id );
+		$course  = $this->findCourseOrFail( $section->courseId );
+
+		if ( ! $this->authorization->canEditCourse( $userId, $course->authorId ) ) {
+			throw new ForbiddenException();
+		}
+
+		if ( array() !== $this->lessonRepository->findBySectionId( $section->id ) ) {
+			throw new ValidationException(
+				'This lesson group still has lessons. Move or trash those lessons first.',
+				array( 'lesson_group' => 'has_lessons' )
+			);
+		}
+
+		if ( array() !== $this->lessonRepository->findBySectionIdIncludingTrash( $section->id ) ) {
+			throw new ValidationException(
+				'This lesson group still holds lessons, some in trash.',
+				array( 'lesson_group' => 'has_trashed_lessons' )
+			);
+		}
+
+		$this->sectionRepository->delete( $section->id );
+	}
+
 	public function delete( int $id, int $userId ): void {
 		$section = $this->findSectionOrFail( $id );
 		$course  = $this->findCourseOrFail( $section->courseId );

@@ -303,6 +303,34 @@ final class AiEditContentServiceTest extends TestCase
         $this->assertContains('Image 44 moved with option "Eiffel".', $result['warnings']);
     }
 
+    public function test_update_question_restores_null_option_media(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Paris', 'Lyon', 'Nice'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(44, 55, 66));
+
+        $cleared = $this->registrar->executeUpdateQuestion(
+            array(
+                'quiz_id'      => 5,
+                'question_id'  => 8,
+                'options'      => array('Paris', 'Lyon', 'Nice'),
+                'option_media' => array(null, null, null),
+            )
+        );
+        $this->assertIsArray($cleared);
+        $this->assertSame(array(null, null, null), $this->questions[8]->optionMedia);
+
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Paris', 'Lyon', 'Nice'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(null, null, null));
+        $partial = $this->registrar->executeUpdateQuestion(
+            array(
+                'quiz_id'      => 5,
+                'question_id'  => 8,
+                'options'      => array('Paris', 'Lyon', 'Nice'),
+                'option_media' => array(null, 123, null),
+            )
+        );
+        $this->assertIsArray($partial);
+        $this->assertSame(array(null, 123, null), $this->questions[8]->optionMedia);
+    }
+
     public function test_update_question_restores_option_media_when_given(): void
     {
         $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Lyon', 'Paris'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(55, 44));

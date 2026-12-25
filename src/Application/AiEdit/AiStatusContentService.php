@@ -11,6 +11,7 @@ use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Lesson\LessonService;
 use MintLMS\Application\Quiz\QuizService;
+use MintLMS\Application\Section\SectionService;
 
 /**
  * AI publish, unpublish, trash, and restore. Status changes go through existing services.
@@ -21,6 +22,7 @@ final class AiStatusContentService {
 		private CourseService $courses,
 		private LessonService $lessons,
 		private QuizService $quizzes,
+		private ?SectionService $sections = null,
 	) {
 	}
 
@@ -58,6 +60,15 @@ final class AiStatusContentService {
 					'course_id'   => $quiz->courseId,
 				);
 			}
+			if ( 'lesson_group' === $objectType ) {
+				$group = $this->requireSections()->get( $objectId, $userId );
+
+				return array(
+					'course_id' => $group->courseId,
+					'title'     => $group->title,
+					'order'     => $group->sortOrder,
+				);
+			}
 
 			$quizId = $this->quizzes->questionQuizId( $objectId );
 			$quiz   = $this->quizzes->get( $quizId, $userId, false );
@@ -79,6 +90,9 @@ final class AiStatusContentService {
 			if ( 'quiz' === $objectType ) {
 				throw new NotFoundException( 'Quiz not found.' );
 			}
+			if ( 'lesson_group' === $objectType ) {
+				throw new NotFoundException( 'Lesson group not found.' );
+			}
 			throw new NotFoundException( 'Question not found.' );
 		}
 	}
@@ -94,6 +108,7 @@ final class AiStatusContentService {
 	 * }
 	 */
 	public function publish( string $objectType, int $objectId, int $userId, bool $includeDrafts ): array {
+		$this->assertStatusType( $objectType );
 		$before    = $this->snapshot( $objectType, $objectId, $userId );
 		$skipped   = array();
 		$changed   = array();
@@ -155,6 +170,7 @@ final class AiStatusContentService {
 	 * @return array{id: int, object_type: string, post_status: string}
 	 */
 	public function unpublish( string $objectType, int $objectId, int $userId ): array {
+		$this->assertStatusType( $objectType );
 		$this->snapshot( $objectType, $objectId, $userId );
 
 		if ( 'course' === $objectType ) {
@@ -195,6 +211,15 @@ final class AiStatusContentService {
 			$this->lessons->trash( $objectId, $userId );
 		} elseif ( 'quiz' === $objectType ) {
 			$this->quizzes->trash( $objectId, $userId );
+		} elseif ( 'lesson_group' === $objectType ) {
+			$this->requireSections()->deleteEmpty( $objectId, $userId );
+
+			return array(
+				'id'          => $objectId,
+				'object_type' => $objectType,
+				'post_status' => '',
+				'children'    => array(),
+			);
 		} else {
 			$quizId = $this->quizzes->questionQuizId( $objectId );
 			$this->quizzes->trashQuestion( $quizId, $objectId, $userId );
@@ -212,6 +237,7 @@ final class AiStatusContentService {
 	 * @return array<string, mixed>
 	 */
 	public function restore( string $objectType, int $objectId, int $userId ): array {
+		$this->assertStatusType( $objectType );
 		$this->snapshot( $objectType, $objectId, $userId );
 
 		if ( 'course' === $objectType ) {
@@ -238,9 +264,23 @@ final class AiStatusContentService {
 	}
 
 	private function assertKnownType( string $objectType, int $objectId ): void {
-		if ( $objectId <= 0 || ! in_array( $objectType, array( 'course', 'lesson', 'quiz', 'question' ), true ) ) {
+		if ( $objectId <= 0 || ! in_array( $objectType, array( 'course', 'lesson', 'quiz', 'question', 'lesson_group' ), true ) ) {
 			throw new ValidationException( 'unknown_item', array( 'object' => 'invalid' ) );
 		}
+	}
+
+	private function assertStatusType( string $objectType ): void {
+		if ( 'lesson_group' === $objectType ) {
+			throw new ValidationException( 'unknown_item', array( 'object' => 'invalid' ) );
+		}
+	}
+
+	private function requireSections(): SectionService {
+		if ( null === $this->sections ) {
+			throw new ValidationException( 'ai_status_unavailable', array( 'ai' => 'unavailable' ) );
+		}
+
+		return $this->sections;
 	}
 
 	private function coursePostStatus( string $status ): string {

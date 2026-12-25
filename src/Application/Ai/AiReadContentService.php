@@ -145,8 +145,11 @@ final class AiReadContentService {
 			$sections[]            = $sectionArr;
 		}
 
+		$courseData           = $course->toArray();
+		$courseData['status'] = $this->aiStatus( (string) $course->status );
+
 		return array(
-			'course'   => $course->toArray(),
+			'course'   => $courseData,
 			'sections' => $sections,
 		);
 	}
@@ -156,7 +159,10 @@ final class AiReadContentService {
 	 */
 	public function getLesson( int $lessonId, int $userId ): array {
 		try {
-			return $this->lessons->get( $lessonId, $userId )->toArray();
+			$lesson           = $this->lessons->get( $lessonId, $userId )->toArray();
+			$lesson['status'] = $this->aiStatus( $this->lessons->postStatus( $lessonId ) );
+
+			return $lesson;
 		} catch ( ForbiddenException $e ) {
 			unset( $e );
 			throw new NotFoundException( 'Lesson not found.' );
@@ -168,7 +174,8 @@ final class AiReadContentService {
 	 */
 	public function getQuiz( int $quizId, int $userId ): array {
 		try {
-			$data = $this->quizzes->get( $quizId, $userId, false )->toArray();
+			$data           = $this->quizzes->get( $quizId, $userId, false )->toArray();
+			$data['status'] = $this->aiStatus( $this->quizzes->quizPostStatus( $quizId ) );
 		} catch ( ForbiddenException $e ) {
 			unset( $e );
 			throw new NotFoundException( 'Quiz not found.' );
@@ -249,6 +256,23 @@ final class AiReadContentService {
 		}
 
 		return $out;
+	}
+
+	/**
+	 * Status words used by AI reads: draft, published, archived, or trash.
+	 */
+	private function aiStatus( string $status ): string {
+		if ( in_array( $status, array( 'publish', 'published' ), true ) ) {
+			return 'published';
+		}
+		if ( in_array( $status, array( 'trash', 'trashed' ), true ) ) {
+			return 'trash';
+		}
+		if ( 'draft' === $status ) {
+			return 'draft';
+		}
+
+		return $status;
 	}
 
 	/**

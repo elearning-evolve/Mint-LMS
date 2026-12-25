@@ -494,8 +494,8 @@ final class AiAbilitiesRegistrar {
 					),
 					'option_media'   => array(
 						'type'        => 'array',
-						'description' => 'Restore only. Attachment IDs aligned to the given options. Use the before values from the change hook.',
-						'items'       => array( 'type' => 'integer' ),
+						'description' => 'Restore only. Attachment IDs aligned to the given options. Use the before values from the change hook. Null means that option has no image.',
+						'items'       => array( 'type' => array( 'integer', 'null' ) ),
 					),
 				),
 				'required'   => array( 'quiz_id', 'question_id' ),
@@ -565,6 +565,13 @@ final class AiAbilitiesRegistrar {
 			'required'   => array( 'object_type', 'id' ),
 		);
 
+		$trash_input                              = $status_input;
+		$trash_input['properties']['object_type'] = array(
+			'type'        => 'string',
+			'description' => 'course, lesson, quiz, question, or lesson_group',
+			'enum'        => array( 'course', 'lesson', 'quiz', 'question', 'lesson_group' ),
+		);
+
 		$publish_input                                 = $status_input;
 		$publish_input['properties']['include_drafts'] = array(
 			'type'        => 'boolean',
@@ -589,8 +596,8 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/trash-content',
 			__( 'Move Mint LMS content to trash', 'mint-lms' ),
-			__( 'Moves a Mint LMS course, lesson, quiz, or question to trash. It does not delete the item forever. This runs only after a person approves the change.', 'mint-lms' ),
-			$status_input,
+			__( 'Moves a Mint LMS course, lesson, quiz, or question to trash. It does not delete the item forever. An empty lesson group is deleted, because lesson groups cannot sit in trash. A lesson group that still has lessons is refused. This runs only after a person approves the change.', 'mint-lms' ),
+			$trash_input,
 			array( $this, 'executeTrashContent' ),
 			false,
 			true
@@ -1374,9 +1381,14 @@ final class AiAbilitiesRegistrar {
 					default => $this->requireStatus()->restore( $objectType, $objectId, $userId ),
 				};
 
-				$after = $this->requireStatus()->snapshot( $objectType, $objectId, $userId );
+				$after = 'trash' === $action && 'lesson_group' === $objectType
+					? array()
+					: $this->requireStatus()->snapshot( $objectType, $objectId, $userId );
 				if ( 'publish' === $action && $includeDrafts ) {
 					$after['children'] = $this->childStatusChanges( is_array( $result['changed'] ?? null ) ? $result['changed'] : array() );
+				}
+				if ( 'publish' === $action && 'quiz' === $objectType ) {
+					$after['children'] = $this->publishedQuestionChanges( is_array( $result['changed'] ?? null ) ? $result['changed'] : array() );
 				}
 				if ( 'trash' === $action && isset( $result['children'] ) && is_array( $result['children'] ) ) {
 					$after['children'] = $result['children'];
@@ -1427,6 +1439,23 @@ final class AiAbilitiesRegistrar {
 				'before_status' => (string) ( $row['before_status'] ?? '' ),
 				'after_status'  => (string) ( $row['after_status'] ?? '' ),
 			);
+		}
+
+		return $children;
+	}
+
+	/**
+	 * Questions published with a quiz.
+	 *
+	 * @param list<array{type?: string, id?: int, before_status?: string, after_status?: string}> $changed Status changes.
+	 * @return list<array{type: string, id: int, before_status: string, after_status: string}>
+	 */
+	private function publishedQuestionChanges( array $changed ): array {
+		$children = array();
+		foreach ( $this->childStatusChanges( $changed ) as $row ) {
+			if ( 'question' === $row['type'] ) {
+				$children[] = $row;
+			}
 		}
 
 		return $children;
@@ -1499,6 +1528,9 @@ final class AiAbilitiesRegistrar {
 		}
 		if ( 'question' === $objectType ) {
 			return array( 'quiz_id' => (int) ( $snapshot['quiz_id'] ?? 0 ) );
+		}
+		if ( 'lesson_group' === $objectType ) {
+			return array( 'course_id' => (int) ( $snapshot['course_id'] ?? 0 ) );
 		}
 
 		return array();

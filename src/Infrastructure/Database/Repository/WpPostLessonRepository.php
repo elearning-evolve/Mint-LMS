@@ -63,6 +63,21 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		);
 	}
 
+	public function findBySectionIdIncludingTrash( int $sectionId ): array {
+		return $this->queryLessonsByMeta(
+			array(
+				array(
+					'key'     => PostTypes::META_SECTION_ID,
+					'value'   => $sectionId,
+					'compare' => '=',
+					'type'    => 'NUMERIC',
+				),
+			),
+			false,
+			true
+		);
+	}
+
 	public function findByCourseIdAndSectionId( int $courseId, int $sectionId, bool $publishedOnly = false ): array {
 		return $this->queryLessonsByMeta(
 			array(
@@ -87,13 +102,16 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 	 * @param list<array<string, mixed>> $metaQuery
 	 * @return list<Lesson>
 	 */
-	private function queryLessonsByMeta( array $metaQuery, bool $publishedOnly ): array {
+	private function queryLessonsByMeta( array $metaQuery, bool $publishedOnly, bool $includeTrash = false ): array {
+		$statuses = array( 'publish', 'draft', 'private', PostTypes::STATUS_ARCHIVED );
+		if ( $includeTrash ) {
+			$statuses[] = 'trash';
+		}
+
 		$query = new \WP_Query(
 			array(
 				'post_type'              => PostTypes::LESSON,
-				'post_status'            => $publishedOnly
-					? 'publish'
-					: array( 'publish', 'draft', 'private', PostTypes::STATUS_ARCHIVED ),
+				'post_status'            => $publishedOnly ? 'publish' : $statuses,
 				'posts_per_page'         => -1,
 				'orderby'                => 'meta_value_num',
 				'meta_key'               => PostTypes::META_SORT_ORDER, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key

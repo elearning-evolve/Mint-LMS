@@ -170,6 +170,7 @@ final class AiReadContentServiceTest extends TestCase
 
         $this->assertArrayHasKey('course', $result);
         $this->assertArrayHasKey('sections', $result);
+        $this->assertSame('draft', $result['course']['status']);
         $this->assertSame('Intro', $result['sections'][0]['lessons'][0]['title']);
         $this->assertArrayNotHasKey('content', $result['sections'][0]['lessons'][0]);
         $this->assertArrayNotHasKey('hasQuiz', $result['sections'][0]['lessons'][0]);
@@ -302,6 +303,49 @@ final class AiReadContentServiceTest extends TestCase
         $this->expectException(NotFoundException::class);
 
         $this->service->getQuiz(999, 2);
+    }
+
+    public function test_reads_return_draft_or_published_status(): void
+    {
+        $course = $this->sampleCourse();
+        $section = new Section(10, 1, 'Basics', 0, new \DateTimeImmutable('2026-01-15 10:00:00'));
+        $lesson = new Lesson(
+            20,
+            10,
+            1,
+            'Intro',
+            'intro',
+            'Body',
+            null,
+            null,
+            false,
+            null,
+            0,
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+        );
+        $quiz = new \MintLMS\Domain\Quiz\Quiz(5, 20, 1, 'Quiz', 70, 0);
+
+        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $this->authorization->method('canViewCourse')->with(2, 2)->willReturn(true);
+        $this->authorization->method('canEditCourse')->willReturn(true);
+        $this->sectionRepository->method('loadStructureRows')->with(1)->willReturn([
+            ['section' => $section, 'lesson' => $lesson],
+        ]);
+        $this->quizRepository->method('outlineQuizzesByLessonIds')->willReturn([]);
+        $this->lessonRepository->method('findById')->with(20)->willReturn($lesson);
+        $this->lessonRepository->method('postStatus')->with(20)->willReturn('publish');
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('quizPostStatus')->with(5)->willReturn('draft');
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, false)->willReturn([]);
+
+        $courseRead = $this->service->getCourse(1, 2);
+        $lessonRead = $this->service->getLesson(20, 2);
+        $quizRead = $this->service->getQuiz(5, 2);
+
+        $this->assertSame('draft', $courseRead['course']['status']);
+        $this->assertSame('published', $lessonRead['status']);
+        $this->assertSame('draft', $quizRead['status']);
     }
 
     public function test_get_quiz_returns_option_media_ids(): void
