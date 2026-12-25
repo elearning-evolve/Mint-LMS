@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.139  
+**Stable tag:** 1.1.140  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,13 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.140
+
+- Publish dialog radios now look exactly like the course settings choices.
+- Cancel buttons in dialogs lift on hover like other Mint buttons.
+- Adding a link now links the selected text again, and only safe web addresses are accepted.
+- Quiz settings reset button has a clear name that says what it does.
 
 ### 1.1.139
 

@@ -246,12 +246,15 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 						</div>
 					</div>
 				</div>
-				<div class="mint-settings-subrow">
-					<div class="mint-settings-subrow__label"></div>
-					<div class="mint-settings-row__control">
-						<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Clears who counts as the same student', 'mint-lms' ); ?>">?</span>
-						<button type="button" class="mint-quiz-action" @click="resetQuizUserIdentification()" :disabled="quizSaving"><?php esc_html_e( 'Reset the user identification', 'mint-lms' ); ?></button>
-					</div>
+			</div>
+			<div class="mint-settings-row">
+				<div class="mint-settings-row__main">
+					<div class="mint-settings-row__label"><?php esc_html_e( 'Reset all attempts', 'mint-lms' ); ?></div>
+					<p class="mint-settings-row__hint"><?php esc_html_e( 'Removes every student\'s attempts and scores for this quiz', 'mint-lms' ); ?></p>
+				</div>
+				<div class="mint-settings-row__control">
+					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Removes attempt history for every student on this quiz. Lessons already marked complete stay complete.', 'mint-lms' ); ?>">?</span>
+					<button type="button" class="mint-quiz-action" @click="resetAllQuizAttempts()" :disabled="quizSaving"><?php esc_html_e( 'Reset all attempts', 'mint-lms' ); ?></button>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
@@ -597,7 +600,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 									</div>
 								</div>
 								<div class="mint-settings-editor">
-									<div class="mint-settings-editor__toolbar mint-settings-editor__toolbar--tags">
+									<div class="mint-settings-editor__toolbar mint-settings-editor__toolbar--tags" @mousedown.prevent>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'b')">b</button>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'i')">i</button>
 										<button type="button" class="mint-settings-editor__chip" @click="insertResultMessageCodeTag(ri, 'link')">link</button>

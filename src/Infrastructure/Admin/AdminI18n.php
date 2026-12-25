@@ -132,9 +132,14 @@ final class AdminI18n {
 			'skippedPublishItems'     => __( 'Some drafts were not published:', 'mint-lms' ),
 
 			// Confirm dialogs.
-			'resetQuizAttemptsTitle'  => __( 'Reset quiz attempts?', 'mint-lms' ),
-			'resetQuizAttemptsBody'   => __( 'This clears every student\'s attempt history for this quiz. This cannot be undone.', 'mint-lms' ),
-			'resetQuizAttemptsAction' => __( 'Reset attempts', 'mint-lms' ),
+			'resetQuizAttemptsTitle'  => __( 'Reset all attempts?', 'mint-lms' ),
+			'resetQuizAttemptsBody'   => __(
+				'This clears every student\'s attempt history for this quiz. This cannot be undone. Essay grades are kept. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again.',
+				'mint-lms'
+			),
+			'resetQuizAttemptsAction' => __( 'Reset all attempts', 'mint-lms' ),
+			'resetQuizAttemptsDone'   => __( 'All attempts reset.', 'mint-lms' ),
+			'resetQuizAttemptsFailed' => __( 'Could not reset attempts.', 'mint-lms' ),
 			'deleteCourseTitle'       => __( 'Delete course permanently?', 'mint-lms' ),
 			// translators: %s: course title.
 			'deleteCourseBody'        => __( '%s and all its lessons, quizzes and questions will be deleted. This cannot be undone.', 'mint-lms' ),

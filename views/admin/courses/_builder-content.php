@@ -4633,12 +4633,14 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					>
 						<input
 							id="mint-publish-option-course-only"
+							class="mint-sr-only"
 							type="radio"
 							name="mint-publish-scope"
 							value="course"
 							:checked="!publishConfirm.includeDrafts"
 							@change="publishConfirm.includeDrafts = false"
 						/>
+						<span class="mint-cs-choice__radio" aria-hidden="true"><span></span></span>
 						<span class="mint-publish-choice__copy">
 							<span class="mint-publish-choice__label"><?php esc_html_e( 'Publish the course only', 'mint-lms' ); ?></span>
 							<span class="mint-publish-choice__help"><?php esc_html_e( 'Drafts stay hidden from students.', 'mint-lms' ); ?></span>
@@ -4650,12 +4652,14 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					>
 						<input
 							id="mint-publish-option-with-drafts"
+							class="mint-sr-only"
 							type="radio"
 							name="mint-publish-scope"
 							value="drafts"
 							:checked="publishConfirm.includeDrafts"
 							@change="publishConfirm.includeDrafts = true"
 						/>
+						<span class="mint-cs-choice__radio" aria-hidden="true"><span></span></span>
 						<span class="mint-publish-choice__copy">
 							<span class="mint-publish-choice__label"><?php esc_html_e( 'Publish the course and its drafts', 'mint-lms' ); ?></span>
 							<span class="mint-publish-choice__help"><?php esc_html_e( 'Ready drafts go live too. Unfinished questions stay draft.', 'mint-lms' ); ?></span>
@@ -4825,6 +4829,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="mint-builder-link-title"
+			:aria-describedby="linkPrompt.error ? 'mint-builder-link-error' : null"
 			@click.stop
 		>
 			<button
@@ -4852,10 +4857,22 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 				<input
 					id="mint-builder-link-url"
 					class="mint-input"
-					type="url"
+					type="text"
+					inputmode="url"
+					autocomplete="url"
 					x-model="linkPrompt.value"
+					:aria-invalid="linkPrompt.error ? 'true' : 'false'"
+					:aria-describedby="linkPrompt.error ? 'mint-builder-link-error' : null"
+					@input="linkPrompt.error = false"
 					@keydown.enter.prevent="acceptLinkPrompt()"
 				/>
+				<p
+					id="mint-builder-link-error"
+					class="mint-confirm__field-error"
+					x-show="linkPrompt.error"
+					x-cloak
+					role="alert"
+				><?php esc_html_e( 'Enter a web address that starts with https://', 'mint-lms' ); ?></p>
 			</div>
 
 			<div class="mint-confirm__actions">

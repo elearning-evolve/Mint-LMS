@@ -79,6 +79,7 @@ defined( 'ABSPATH' ) || exit;
 			role="dialog"
 			aria-modal="true"
 			aria-labelledby="mint-edit-link-title"
+			:aria-describedby="linkPrompt.error ? 'mint-edit-link-error' : null"
 			@click.stop
 		>
 			<button
@@ -106,10 +107,22 @@ defined( 'ABSPATH' ) || exit;
 				<input
 					id="mint-edit-link-url"
 					class="mint-input"
-					type="url"
+					type="text"
+					inputmode="url"
+					autocomplete="url"
 					x-model="linkPrompt.value"
+					:aria-invalid="linkPrompt.error ? 'true' : 'false'"
+					:aria-describedby="linkPrompt.error ? 'mint-edit-link-error' : null"
+					@input="linkPrompt.error = false"
 					@keydown.enter.prevent="acceptLinkPrompt()"
 				/>
+				<p
+					id="mint-edit-link-error"
+					class="mint-confirm__field-error"
+					x-show="linkPrompt.error"
+					x-cloak
+					role="alert"
+				><?php esc_html_e( 'Enter a web address that starts with https://', 'mint-lms' ); ?></p>
 			</div>
 
 			<div class="mint-confirm__actions">

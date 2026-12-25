@@ -22,6 +22,153 @@ function fillI18n(template, ...values) {
   return text;
 }
 
+function mintEscapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function mintEscapeAttr(value) {
+  return mintEscapeHtml(value).replace(/'/g, '&#39;');
+}
+
+function mintNormalizeLinkUrl(raw) {
+  let value = String(raw || '').trim();
+  if (!value) {
+    return '';
+  }
+  if (value.indexOf('//') === 0) {
+    value = 'https:' + value;
+  }
+  const schemeMatch = value.match(/^([a-zA-Z][a-zA-Z0-9+.-]*):/);
+  if (schemeMatch) {
+    const scheme = schemeMatch[1].toLowerCase();
+    if (scheme.indexOf('.') !== -1) {
+      value = 'https://' + value;
+    } else if (scheme !== 'http' && scheme !== 'https' && scheme !== 'mailto') {
+      return '';
+    }
+  } else {
+    value = 'https://' + value;
+  }
+  return value;
+}
+
+function mintCaptureVisualRange(editor) {
+  if (!editor) {
+    return null;
+  }
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) {
+    return null;
+  }
+  const range = selection.getRangeAt(0);
+  const node = range.commonAncestorContainer;
+  if (node !== editor && !editor.contains(node)) {
+    return null;
+  }
+  return range.cloneRange();
+}
+
+function mintPlaceCaretAtEnd(editor) {
+  if (!editor) {
+    return;
+  }
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  const selection = window.getSelection();
+  if (!selection) {
+    return;
+  }
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function mintRestoreVisualRange(editor, range) {
+  if (!editor) {
+    return;
+  }
+  editor.focus();
+  if (!range) {
+    return;
+  }
+  const selection = window.getSelection();
+  if (!selection) {
+    return;
+  }
+  selection.removeAllRanges();
+  try {
+    selection.addRange(range);
+  } catch (err) {
+    // Saved range can detach while the dialog is open.
+    mintPlaceCaretAtEnd(editor);
+  }
+}
+
+function mintCaptureTextareaSelection(textarea) {
+  if (!textarea) {
+    return { start: 0, end: 0 };
+  }
+  return {
+    start: textarea.selectionStart ?? 0,
+    end: textarea.selectionEnd ?? 0,
+  };
+}
+
+function mintRestoreTextareaSelection(textarea, saved) {
+  if (!textarea || !saved) {
+    return;
+  }
+  textarea.focus();
+  try {
+    textarea.setSelectionRange(saved.start, saved.end);
+  } catch (err) {
+    // Ignore browsers that reject selection on a hidden field.
+  }
+}
+
+function mintLinkWrapParts(url, selected) {
+  const href = mintEscapeAttr(url);
+  if (selected) {
+    return {
+      before: '<a href="' + href + '">',
+      after: '</a>',
+    };
+  }
+  return {
+    before: '<a href="' + href + '">' + mintEscapeHtml(url) + '</a>',
+    after: '',
+  };
+}
+
+function mintApplyVisualLink(editor, range, url) {
+  if (!editor) {
+    return;
+  }
+  if (range) {
+    mintRestoreVisualRange(editor, range);
+  } else {
+    editor.focus();
+    mintPlaceCaretAtEnd(editor);
+  }
+  const selection = window.getSelection();
+  const collapsed = !selection || selection.rangeCount === 0 || selection.isCollapsed;
+  try {
+    if (collapsed) {
+      const parts = mintLinkWrapParts(url, '');
+      document.execCommand('insertHTML', false, parts.before);
+    } else {
+      document.execCommand('createLink', false, url);
+    }
+  } catch (err) {
+    // Ignore unsupported commands.
+  }
+  editor.focus();
+}
+
 function mintConfirmDialogs(ids) {
   const dangerDialog = '#' + ids.dangerDialog;
   const dangerCancel = '#' + ids.dangerCancel;
@@ -40,6 +187,7 @@ function mintConfirmDialogs(ids) {
     linkPrompt: {
       open: false,
       value: '',
+      error: false,
       trigger: null,
       _resolver: null,
     },
@@ -131,6 +279,7 @@ function mintConfirmDialogs(ids) {
         this.linkPrompt = {
           open: true,
           value: defaultValue || '',
+          error: false,
           trigger: document.activeElement,
           _resolver: resolve,
         };
@@ -147,24 +296,32 @@ function mintConfirmDialogs(ids) {
     cancelLinkPrompt() {
       if (!this.linkPrompt.open) return;
       const resolve = this.linkPrompt._resolver;
-      const trigger = this.linkPrompt.trigger;
       this.linkPrompt.open = false;
+      this.linkPrompt.error = false;
       this.linkPrompt._resolver = null;
       this.linkPrompt.trigger = null;
       if (typeof resolve === 'function') resolve('');
-      this.restoreConfirmTrigger(trigger);
     },
 
     acceptLinkPrompt() {
       if (!this.linkPrompt.open) return;
+      const normalized = mintNormalizeLinkUrl(this.linkPrompt.value);
+      if (!normalized) {
+        this.linkPrompt.error = true;
+        this.$nextTick(() => {
+          const input = document.querySelector(linkInput);
+          if (input) {
+            input.focus();
+          }
+        });
+        return;
+      }
       const resolve = this.linkPrompt._resolver;
-      const trigger = this.linkPrompt.trigger;
-      const value = String(this.linkPrompt.value || '').trim();
       this.linkPrompt.open = false;
+      this.linkPrompt.error = false;
       this.linkPrompt._resolver = null;
       this.linkPrompt.trigger = null;
-      if (typeof resolve === 'function') resolve(value);
-      this.restoreConfirmTrigger(trigger);
+      if (typeof resolve === 'function') resolve(normalized);
     },
 
     trapLinkPromptFocus(event) {
@@ -767,26 +924,36 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async insertQuizMaterialsLink() {
+      const visual = this.quizMaterialsEditorView === 'visual';
+      const editor = this.quizMaterialsVisualEl();
+      const textarea = this.quizMaterialsCodeEl();
+      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
       const url = await this.askLinkUrl();
-      if (!url) return;
-      if (this.quizMaterialsEditorView === 'visual') {
-        this.focusQuizMaterialsVisual();
-        try {
-          document.execCommand('createLink', false, url);
-        } catch {
-          /* ignore */
+      if (!url) {
+        if (visual) {
+          mintRestoreVisualRange(editor, savedRange);
+        } else {
+          mintRestoreTextareaSelection(textarea, savedSel);
         }
+        return;
+      }
+      if (visual) {
+        mintApplyVisualLink(editor, savedRange, url);
         this.onQuizMaterialsVisualInput();
         return;
       }
-      this.wrapQuizMaterialsCodeSelection(`<a href="${url}">`, '</a>');
+      mintRestoreTextareaSelection(textarea, savedSel);
+      const selected = (textarea?.value || '').slice(savedSel.start, savedSel.end);
+      const parts = mintLinkWrapParts(url, selected);
+      this.wrapQuizMaterialsCodeSelection(parts.before, parts.after, savedSel);
     },
 
-    wrapQuizMaterialsCodeSelection(before, after = '') {
+    wrapQuizMaterialsCodeSelection(before, after = '', saved = null) {
       const textarea = this.quizMaterialsCodeEl();
       if (!textarea || !this.lessonQuiz?.settings) return;
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? 0;
+      const start = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const end = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const value = textarea.value || '';
       const selected = value.slice(start, end);
       const next = this.sanitizeQuizMaterialsHtml(
@@ -2002,7 +2169,7 @@ function courseBuilder(courseId, opts = {}) {
       return document.getElementById(`mint-result-msg-${Number(index)}`);
     },
 
-    wrapResultMessageSelection(index, before, after = '') {
+    wrapResultMessageSelection(index, before, after = '', saved = null) {
       const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
       if (!row) return;
       const textarea = this.resultMessageTextarea(index);
@@ -2011,8 +2178,8 @@ function courseBuilder(courseId, opts = {}) {
         row.message = `${before}${value}${after}`;
         return;
       }
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? 0;
+      const start = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const end = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const selected = value.slice(start, end);
       const next = `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`;
       row.message = next;
@@ -2033,9 +2200,19 @@ function courseBuilder(courseId, opts = {}) {
       const name = String(tag || '');
       if (name === 'close tags') return;
       if (name === 'link') {
+        const textarea = this.resultMessageTextarea(index);
+        const savedSel = mintCaptureTextareaSelection(textarea);
         const url = await this.askLinkUrl('https://');
-        if (!url) return;
-        this.wrapResultMessageSelection(index, `<a href="${url}">`, '</a>');
+        if (!url) {
+          mintRestoreTextareaSelection(textarea, savedSel);
+          return;
+        }
+        mintRestoreTextareaSelection(textarea, savedSel);
+        const row = this.lessonQuiz?.settings?.resultMessages?.[Number(index)];
+        const value = String(row?.message || textarea?.value || '');
+        const selected = value.slice(savedSel.start, savedSel.end);
+        const parts = mintLinkWrapParts(url, selected);
+        this.wrapResultMessageSelection(index, parts.before, parts.after, savedSel);
         return;
       }
       if (name === 'img') {
@@ -2086,17 +2263,17 @@ function courseBuilder(courseId, opts = {}) {
       frame.open();
     },
 
-    async resetQuizUserIdentification() {
+    async resetAllQuizAttempts() {
       const quizId = Number(this.lessonQuiz?.id || 0);
       if (!quizId) return;
       if (
         !(await this.confirmDanger({
-          title: this.t('resetQuizAttemptsTitle', 'Reset quiz attempts?'),
+          title: this.t('resetQuizAttemptsTitle', 'Reset all attempts?'),
           body: this.t(
             'resetQuizAttemptsBody',
-            "This clears every student's attempt history for this quiz. This cannot be undone."
+            "This clears every student's attempt history for this quiz. This cannot be undone. Essay grades are kept. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again."
           ),
-          confirmLabel: this.t('resetQuizAttemptsAction', 'Reset attempts'),
+          confirmLabel: this.t('resetQuizAttemptsAction', 'Reset all attempts'),
         }))
       ) {
         return;
@@ -2107,9 +2284,9 @@ function courseBuilder(courseId, opts = {}) {
           method: 'POST',
           body: '{}',
         });
-        window.MintLMS.toast.success('User identification reset.');
+        window.MintLMS.toast.success(this.t('resetQuizAttemptsDone', 'All attempts reset.'));
       } catch (err) {
-        window.MintLMS.toast.error(err.message || 'Could not reset identification.');
+        window.MintLMS.toast.error(err.message || this.t('resetQuizAttemptsFailed', 'Could not reset attempts.'));
       } finally {
         this.quizSaving = false;
       }
@@ -9870,23 +10047,37 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async insertEditorLink() {
+      const visual = this.editorView === 'visual';
+      const editor = this.visualEditorEl();
+      const textarea = document.getElementById(this.editorId());
+      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
       const url = await this.askLinkUrl();
-      if (!url) return;
-      if (this.editorView === 'visual') {
-        this.focusVisualEditor();
-        try { document.execCommand('createLink', false, url); } catch { /* ignore */ }
+      if (!url) {
+        if (visual) {
+          mintRestoreVisualRange(editor, savedRange);
+        } else {
+          mintRestoreTextareaSelection(textarea, savedSel);
+        }
+        return;
+      }
+      if (visual) {
+        mintApplyVisualLink(editor, savedRange, url);
         this.onLessonVisualInput();
         this.refreshLessonEditorMarks();
         return;
       }
-      this.wrapTextareaSelection(`<a href="${url}">`, '</a>');
+      mintRestoreTextareaSelection(textarea, savedSel);
+      const selected = (textarea?.value || '').slice(savedSel.start, savedSel.end);
+      const parts = mintLinkWrapParts(url, selected);
+      this.wrapTextareaSelection(parts.before, parts.after, savedSel);
     },
 
-    wrapTextareaSelection(before, after = '') {
+    wrapTextareaSelection(before, after = '', saved = null) {
       const textarea = document.getElementById(this.editorId());
       if (!textarea) return;
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? 0;
+      const start = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const end = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const selected = (textarea.value || '').slice(start, end);
       const next = this.sanitizeEditorHtml(
         `${(textarea.value || '').slice(0, start)}${before}${selected}${after}${(textarea.value || '').slice(end)}`
@@ -13108,7 +13299,7 @@ function courseBuilder(courseId, opts = {}) {
       this.activeQuestion.settings.allowHtml[index] = !!checked;
     },
 
-    wrapQuestionPrompt(before, after = '') {
+    wrapQuestionPrompt(before, after = '', saved = null) {
       if (!this.activeQuestion) return;
       if (this.questionEditorView === 'visual') {
         this.focusQuestionVisualEditor();
@@ -13124,8 +13315,8 @@ function courseBuilder(courseId, opts = {}) {
       }
       const textarea = document.getElementById(this.questionEditorId());
       if (!textarea) return;
-      const startPos = textarea.selectionStart ?? 0;
-      const endPos = textarea.selectionEnd ?? 0;
+      const startPos = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const endPos = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const value = textarea.value || '';
       const selected = value.slice(startPos, endPos);
       const next = this.sanitizeEditorHtml(`${value.slice(0, startPos)}${before}${selected}${after}${value.slice(endPos)}`);
@@ -13143,16 +13334,30 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async insertQuestionLink() {
+      const visual = this.questionEditorView === 'visual';
+      const editor = this.questionVisualEditorEl();
+      const textarea = document.getElementById(this.questionEditorId());
+      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
       const url = await this.askLinkUrl();
-      if (!url) return;
-      if (this.questionEditorView === 'visual') {
-        this.focusQuestionVisualEditor();
-        try { document.execCommand('createLink', false, url); } catch { /* ignore */ }
+      if (!url) {
+        if (visual) {
+          mintRestoreVisualRange(editor, savedRange);
+        } else {
+          mintRestoreTextareaSelection(textarea, savedSel);
+        }
+        return;
+      }
+      if (visual) {
+        mintApplyVisualLink(editor, savedRange, url);
         this.onQuestionVisualInput();
         this.refreshQuestionEditorMarks();
         return;
       }
-      this.wrapQuestionPrompt(`<a href="${url}">`, '</a>');
+      mintRestoreTextareaSelection(textarea, savedSel);
+      const selected = (textarea?.value || '').slice(savedSel.start, savedSel.end);
+      const parts = mintLinkWrapParts(url, selected);
+      this.wrapQuestionPrompt(parts.before, parts.after, savedSel);
     },
 
     insertQuestionCodeTag(tag) {
@@ -13299,12 +13504,12 @@ function courseBuilder(courseId, opts = {}) {
       this.$nextTick(() => this.syncQuestionEditorFromActive());
     },
 
-    wrapExtraTfPrompt(index, before, after = '') {
+    wrapExtraTfPrompt(index, before, after = '', saved = null) {
       const extra = this.activeQuestion?.extraTf?.[index];
       const textarea = document.getElementById(`mint-extra-tf-prompt-${index}`);
       if (!extra || !textarea) return;
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? 0;
+      const start = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const end = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const value = textarea.value || '';
       const selected = value.slice(start, end);
       const next = `${value.slice(0, start)}${before}${selected}${after}${value.slice(end)}`;
@@ -13319,17 +13524,19 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     async insertExtraTfLink(index) {
-      const url = await this.askLinkUrl();
-      if (!url) return;
       const textarea = document.getElementById(`mint-extra-tf-prompt-${index}`);
-      const selected = textarea
-        ? (textarea.value || '').slice(textarea.selectionStart || 0, textarea.selectionEnd || 0)
-        : '';
-      if (selected) {
-        this.wrapExtraTfPrompt(index, `<a href="${url}">`, '</a>');
-      } else {
-        this.wrapExtraTfPrompt(index, `<a href="${url}">${url}</a>`, '');
+      const savedSel = mintCaptureTextareaSelection(textarea);
+      const url = await this.askLinkUrl();
+      if (!url) {
+        mintRestoreTextareaSelection(textarea, savedSel);
+        return;
       }
+      mintRestoreTextareaSelection(textarea, savedSel);
+      const selected = textarea
+        ? (textarea.value || '').slice(savedSel.start, savedSel.end)
+        : '';
+      const parts = mintLinkWrapParts(url, selected);
+      this.wrapExtraTfPrompt(index, parts.before, parts.after, savedSel);
     },
 
     addMediaToExtraTfPrompt(index) {
@@ -13991,26 +14198,36 @@ function courseEdit(courseId) {
     },
 
     async insertMaterialsLink() {
+      const visual = this.materialsEditorView === 'visual';
+      const editor = this.materialsVisualEl();
+      const textarea = this.materialsCodeEl();
+      const savedRange = visual ? mintCaptureVisualRange(editor) : null;
+      const savedSel = visual ? null : mintCaptureTextareaSelection(textarea);
       const url = await this.askLinkUrl();
-      if (!url) return;
-      if (this.materialsEditorView === 'visual') {
-        this.focusMaterialsVisual();
-        try {
-          document.execCommand('createLink', false, url);
-        } catch {
-          // Ignore.
+      if (!url) {
+        if (visual) {
+          mintRestoreVisualRange(editor, savedRange);
+        } else {
+          mintRestoreTextareaSelection(textarea, savedSel);
         }
+        return;
+      }
+      if (visual) {
+        mintApplyVisualLink(editor, savedRange, url);
         this.onMaterialsVisualInput();
         return;
       }
-      this.wrapMaterialsCodeSelection(`<a href="${url}">`, '</a>');
+      mintRestoreTextareaSelection(textarea, savedSel);
+      const selected = (textarea?.value || '').slice(savedSel.start, savedSel.end);
+      const parts = mintLinkWrapParts(url, selected);
+      this.wrapMaterialsCodeSelection(parts.before, parts.after, savedSel);
     },
 
-    wrapMaterialsCodeSelection(before, after = '') {
+    wrapMaterialsCodeSelection(before, after = '', saved = null) {
       const textarea = this.materialsCodeEl();
       if (!textarea) return;
-      const start = textarea.selectionStart ?? 0;
-      const end = textarea.selectionEnd ?? 0;
+      const start = saved ? saved.start : (textarea.selectionStart ?? 0);
+      const end = saved ? saved.end : (textarea.selectionEnd ?? 0);
       const value = textarea.value || '';
       const selected = value.slice(start, end);
       const next = this.sanitizeMaterialsHtml(

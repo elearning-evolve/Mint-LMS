@@ -6848,6 +6848,15 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   color: var(--mint-ink);
 }
 
+#mint-lms-root .mint-confirm__field-error {
+  margin: 0;
+  font-family: var(--mint-font);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #C22B2B;
+}
+
 @keyframes mint-confirm-toss {
   0% { transform: none; opacity: 1; }
   40% { transform: translate(0, -6px) scale(0.98); opacity: 1; }
@@ -9979,7 +9988,8 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   transform: translateY(-1px);
 }
 
-#mint-lms-root button.mint-cs-choice:hover:not(.is-selected) .mint-cs-choice__radio {
+#mint-lms-root button.mint-cs-choice:hover:not(.is-selected) .mint-cs-choice__radio,
+#mint-lms-root .mint-publish-choice:hover:not(.is-selected) .mint-cs-choice__radio {
   border-color: var(--mint-cta-ink);
 }
 
@@ -10014,11 +10024,15 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   transition: border-color 140ms ease-out;
 }
 
-#mint-lms-root button.mint-cs-choice.is-selected .mint-cs-choice__radio {
+#mint-lms-root button.mint-cs-choice.is-selected .mint-cs-choice__radio,
+#mint-lms-root .mint-publish-choice.is-selected .mint-cs-choice__radio,
+#mint-lms-root .mint-publish-choice input[type="radio"]:checked + .mint-cs-choice__radio {
   border-color: var(--mint-check-border, #98FBCB);
 }
 
-#mint-lms-root button.mint-cs-choice.is-selected .mint-cs-choice__radio span {
+#mint-lms-root button.mint-cs-choice.is-selected .mint-cs-choice__radio span,
+#mint-lms-root .mint-publish-choice.is-selected .mint-cs-choice__radio span,
+#mint-lms-root .mint-publish-choice input[type="radio"]:checked + .mint-cs-choice__radio span {
   width: 8px;
   height: 8px;
   border-radius: 999px;
@@ -15629,6 +15643,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 }
 
 #mint-lms-root .mint-publish-choice {
+  position: relative;
   display: flex;
   gap: 12px;
   width: 100%;
@@ -15655,28 +15670,29 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   box-shadow: var(--mint-cta-focus);
 }
 
-#mint-lms-root .mint-publish-choice input[type="radio"] {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 3px 0 0;
-  border: 1.5px solid #b9b6ce;
-  border-radius: 999px;
-  background: #fff;
+#mint-lms-root .mint-publish-choice input[type="radio"],
+#mint-lms-root .mint-publish-choice input[type="radio"]:checked,
+#mint-lms-root .mint-publish-choice input[type="radio"]:focus {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-width: 0;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
   appearance: none;
-  -webkit-appearance: none;
+  display: block;
 }
 
-#mint-lms-root .mint-publish-choice input[type="radio"]:checked {
-  border-color: var(--mint-check-border, #98fbcb);
-  background:
-    radial-gradient(circle, var(--mint-check-fill, #98fbcb) 0 4px, transparent 4.5px),
-    #fff;
-}
-
-#mint-lms-root .mint-publish-choice input[type="radio"]:focus-visible {
-  outline: 2px solid var(--mint-ink);
-  outline-offset: 2px;
+#mint-lms-root .mint-publish-choice input[type="radio"]::before,
+#mint-lms-root .mint-publish-choice input[type="radio"]:checked::before {
+  content: none;
+  display: none;
 }
 
 #mint-lms-root .mint-publish-choice__copy {

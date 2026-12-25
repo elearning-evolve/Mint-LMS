@@ -800,7 +800,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	}
 
 	/**
-	 * Clear every learner's attempt history for a quiz (admin “reset identification”).
+	 * Delete every learner's attempt rows for a quiz.
 	 * Intentional quiz-wide wipe — confirm in the builder UI before calling.
 	 */
 	public function resetAttempts( int $quizId, int $userId ): void {

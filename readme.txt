@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.139
+Stable tag: 1.1.140
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.140 =
+* Publish dialog radios now look exactly like the course settings choices.
+* Cancel buttons in dialogs lift on hover like other Mint buttons.
+* Adding a link now links the selected text again, and only safe web addresses are accepted.
+* Quiz settings reset button has a clear name that says what it does.
 
 = 1.1.139 =
 * Publish dialog radios use the same Mint style as other choices.
