@@ -501,6 +501,11 @@ final class StudentExperienceService {
 			$editorOutline   = $this->buildEditorContentOutline( $editorStructure );
 		}
 
+		$materialsHtml = '';
+		if ( $canBrowse && $course->settings->materialsEnabled ) {
+			$materialsHtml = $course->settings->materialsContent;
+		}
+
 		return new StudentCourseOverviewDto(
 			$course->id,
 			$course->title,
@@ -531,6 +536,7 @@ final class StudentExperienceService {
 			$publication['publishedQuizCount'],
 			$canEdit ? $publication['previewDraftLessonId'] : 0,
 			$editorOutline,
+			$materialsHtml,
 		);
 	}
 

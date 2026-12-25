@@ -281,6 +281,15 @@ $overview_alpine = array(
 		</section>
 	<?php endif; ?>
 
+	<?php if ( '' !== trim( wp_strip_all_tags( $overview->materialsHtml ) ) || str_contains( $overview->materialsHtml, '<img' ) ) : ?>
+		<section class="content">
+			<div class="sec-t"><?php esc_html_e( 'Course materials', 'mint-lms' ); ?></div>
+			<div class="mint-course-overview__description mint-rich-text">
+				<?php echo wp_kses_post( $overview->materialsHtml ); ?>
+			</div>
+		</section>
+	<?php endif; ?>
+
 	<section class="content">
 		<div class="sec-t"><?php esc_html_e( 'Course content', 'mint-lms' ); ?></div>
 		<div class="sec-s"><?php esc_html_e( "Here's how your course is put together. Open a lesson group to see its lessons, open a lesson to see its quiz.", 'mint-lms' ); ?></div>

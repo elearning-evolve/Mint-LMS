@@ -12,6 +12,7 @@ use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Infrastructure\Capability\Roles;
+use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 
 /**
  * Registers Mint LMS Abilities for Claude Desktop / MCP Adapter.
@@ -430,7 +431,7 @@ final class AiAbilitiesRegistrar {
 		return $this->run(
 			function () use ( $input ) {
 				$lessonId  = isset( $input['lesson_id'] ) ? (int) $input['lesson_id'] : null;
-				$questions = isset( $input['questions'] ) && is_array( $input['questions'] ) ? $input['questions'] : null;
+				$questions = isset( $input['questions'] ) && is_array( $input['questions'] ) ? $this->plainCreateQuestions( $input['questions'] ) : null;
 				$result    = $this->drafts->createQuizDraft(
 					(string) ( $input['title'] ?? '' ),
 					get_current_user_id(),
@@ -452,15 +453,29 @@ final class AiAbilitiesRegistrar {
 
 		return $this->run(
 			function () use ( $input ) {
-				$options = array();
+				$sanitizer = new WpOptionTextSanitizer();
+				$options   = array();
 				if ( isset( $input['options'] ) && is_array( $input['options'] ) ) {
 					foreach ( $input['options'] as $option ) {
-						$options[] = (string) $option;
+						$options[] = $sanitizer->sanitize( (string) $option );
 					}
 				}
 
 				$statements = isset( $input['statements'] ) && is_array( $input['statements'] ) ? $input['statements'] : array();
-				$correct    = $input['correct_answer'] ?? '';
+				foreach ( $statements as $statementIndex => $statement ) {
+					if ( is_array( $statement ) ) {
+						$statements[ $statementIndex ]['text'] = $sanitizer->sanitize( (string) ( $statement['text'] ?? '' ) );
+					}
+				}
+				$correct = $input['correct_answer'] ?? '';
+				if ( is_array( $correct ) ) {
+					$correct = array_map(
+						static fn( mixed $answer ): string => $sanitizer->sanitize( (string) $answer ),
+						$correct
+					);
+				} else {
+					$correct = $sanitizer->sanitize( (string) $correct );
+				}
 
 				$result = $this->drafts->createQuestionDraft(
 					(int) ( $input['quiz_id'] ?? 0 ),
@@ -785,6 +800,49 @@ final class AiAbilitiesRegistrar {
 
 			return new \WP_Error( 'mintlms_ai_error', $message, array( 'status' => 500 ) );
 		}
+	}
+
+	/**
+	 * Create abilities keep option text and ignore option images.
+	 *
+	 * @param array<int, mixed> $questions Raw questions.
+	 * @return list<array<string, mixed>>
+	 */
+	private function plainCreateQuestions( array $questions ): array {
+		$clean = array();
+		foreach ( $questions as $question ) {
+			if ( ! is_array( $question ) ) {
+				continue;
+			}
+			unset( $question['option_media'], $question['optionMedia'] );
+			$sanitizer = new WpOptionTextSanitizer();
+			if ( isset( $question['options'] ) && is_array( $question['options'] ) ) {
+				$options = array();
+				foreach ( $question['options'] as $option ) {
+					$options[] = $sanitizer->sanitize( (string) $option );
+				}
+				$question['options'] = $options;
+			}
+			if ( isset( $question['statements'] ) && is_array( $question['statements'] ) ) {
+				foreach ( $question['statements'] as $index => $statement ) {
+					if ( is_array( $statement ) ) {
+						$question['statements'][ $index ]['text'] = $sanitizer->sanitize( (string) ( $statement['text'] ?? '' ) );
+					}
+				}
+			}
+			if ( isset( $question['correct_answer'] ) && is_array( $question['correct_answer'] ) ) {
+				$answers = array();
+				foreach ( $question['correct_answer'] as $answer ) {
+					$answers[] = $sanitizer->sanitize( (string) $answer );
+				}
+				$question['correct_answer'] = $answers;
+			} elseif ( isset( $question['correct_answer'] ) ) {
+				$question['correct_answer'] = $sanitizer->sanitize( (string) $question['correct_answer'] );
+			}
+			$clean[] = $question;
+		}
+
+		return $clean;
 	}
 
 	/**

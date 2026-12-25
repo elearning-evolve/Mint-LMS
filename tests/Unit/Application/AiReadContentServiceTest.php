@@ -304,6 +304,35 @@ final class AiReadContentServiceTest extends TestCase
         $this->service->getQuiz(999, 2);
     }
 
+    public function test_get_quiz_returns_option_media_ids(): void
+    {
+        $quiz = new \MintLMS\Domain\Quiz\Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $question = new \MintLMS\Domain\Quiz\QuizQuestion(
+            8,
+            5,
+            \MintLMS\Domain\Quiz\QuizQuestion::TYPE_MCQ,
+            'Pick a city',
+            ['Paris', 'Lyon'],
+            'Paris',
+            0,
+            1,
+            \MintLMS\Domain\Quiz\EssayGradingMode::NOT_GRADED_NO_POINTS,
+            'Text Box',
+            [44, null],
+        );
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, false)->willReturn([$question]);
+
+        $result = $this->service->getQuiz(5, 2);
+
+        $this->assertSame([44, null], $result['questions'][0]['option_media']);
+        $this->assertSame(['Paris', 'Lyon'], $result['questions'][0]['options']);
+        $this->assertArrayNotHasKey('optionMedia', $result['questions'][0]);
+    }
+
     public function test_search_lessons_rejects_empty_query(): void
     {
         $this->lessonRepository->expects($this->never())->method('searchByTitle');

@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.141
+Stable tag: 1.1.142
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.142 =
+* Course materials are now shown on the course page.
+* Answer options can have their own image; option text stays the answer.
+* Old option images saved as HTML are moved to the new image field.
+* Fixed: opening a single-statement True/False question in the builder no longer replaces it with "Option 1 / Option 2".
 
 = 1.1.141 =
 * Links in lessons, questions, materials and result messages are now clearly visible to students.

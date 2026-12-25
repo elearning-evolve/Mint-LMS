@@ -6,6 +6,8 @@ namespace MintLMS\Application\Quiz;
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Contract\AuthorizationInterface;
+use MintLMS\Application\Contract\ImageAttachmentAccessInterface;
+use MintLMS\Application\Contract\OptionTextSanitizerInterface;
 use MintLMS\Application\Contract\QuizLifecycleInterface;
 use MintLMS\Application\Contract\QuizStudentQueryInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
@@ -48,7 +50,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		private ?LessonAccessService $lessonAccessService = null,
 		private ?EssaySubmissionRepositoryInterface $essaySubmissionRepository = null,
 		private ?QuizTimerService $quizTimer = null,
+		private ?ImageAttachmentAccessInterface $imageAttachments = null,
+		private ?OptionTextSanitizerInterface $optionTextSanitizer = null,
 	) {
+		$this->optionTextSanitizer = $optionTextSanitizer ?? new OptionTextSanitizer();
 	}
 
 	public function getByLessonId( int $lessonId, int $userId, bool $forStudent = false, bool $editorReview = false ): ?QuizDto {
@@ -148,7 +153,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		if ( null !== $dto->questions ) {
 			foreach ( $dto->questions as $index => $questionData ) {
-				$this->createQuestionFromArray( $quiz->id, $questionData, $index );
+				$this->createQuestionFromArray( $quiz->id, $questionData, $index, $userId );
 			}
 		}
 
@@ -184,7 +189,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		if ( null !== $dto->questions ) {
 			foreach ( $dto->questions as $index => $questionData ) {
-				$this->createQuestionFromArray( $quiz->id, $questionData, $index );
+				$this->createQuestionFromArray( $quiz->id, $questionData, $index, $userId );
 			}
 		}
 
@@ -219,7 +224,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		if ( null !== $dto->questions ) {
 			foreach ( $dto->questions as $index => $questionData ) {
-				$this->createQuestionFromArray( $quiz->id, $questionData, $index );
+				$this->createQuestionFromArray( $quiz->id, $questionData, $index, $userId );
 			}
 		}
 
@@ -488,6 +493,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$question->options,
 				$question->correctAnswer,
 				$sortOrder,
+				$question->points,
+				$question->gradingMode,
+				$question->submitMethod,
+				$question->optionMedia,
 			)
 		);
 
@@ -549,6 +558,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$question->options,
 				$question->correctAnswer,
 				0,
+				$question->points,
+				$question->gradingMode,
+				$question->submitMethod,
+				$question->optionMedia,
 			)
 		);
 
@@ -577,7 +590,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$quiz = $this->findQuizOrFail( $quizId );
 		$this->assertCanManageQuiz( $userId, $quiz );
 
-		$this->createQuestion( $quizId, $dto );
+		$this->createQuestion( $quizId, $dto, $userId );
 
 		return $this->get( $quizId, $userId );
 	}
@@ -598,12 +611,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			: $this->normalizeStoredQuestionPrompt( $question->prompt );
 		$options       = null !== $dto->options ? $dto->options : $question->options;
 		$correctAnswer = null !== $dto->correctAnswer ? $dto->correctAnswer : $question->correctAnswer;
+		$optionMedia   = null !== $dto->optionMedia ? $dto->optionMedia : $question->optionMedia;
 
 		if ( QuizQuestion::TYPE_ESSAY === $type ) {
 			$options       = array();
 			$correctAnswer = '';
+			$optionMedia   = array();
 		} else {
+			$options       = $this->sanitizeOptionTexts( $options );
+			$correctAnswer = $this->sanitizeCorrectAnswer( $type, $correctAnswer );
 			$correctAnswer = QuestionAnswerCodec::normalizeForType( $type, $correctAnswer, $options );
+			$optionMedia   = $this->normalizeOptionMedia( $options, $optionMedia, $userId );
 		}
 
 		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer );
@@ -616,6 +634,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$options,
 			$correctAnswer,
 			$question->sortOrder,
+			$question->points,
+			$question->gradingMode,
+			$question->submitMethod,
+			$optionMedia,
 		);
 
 		$this->quizRepository->saveQuestion( $updated );
@@ -1067,11 +1089,14 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		return trim( $submitted ) === trim( $question->correctAnswer );
 	}
 
-	private function createQuestion( int $quizId, CreateQuestionDto $dto ): QuizQuestion {
+	private function createQuestion( int $quizId, CreateQuestionDto $dto, int $userId ): QuizQuestion {
 		$prompt  = $this->normalizeStoredQuestionPrompt( $dto->prompt );
 		$type    = $dto->type;
-		$options = QuizQuestion::TYPE_ESSAY === $type ? array() : $dto->options;
-		$correct = QuestionAnswerCodec::normalizeForType( $type, $dto->correctAnswer, $options );
+		$options = QuizQuestion::TYPE_ESSAY === $type ? array() : $this->sanitizeOptionTexts( $dto->options );
+		$correct = QuestionAnswerCodec::normalizeForType( $type, $this->sanitizeCorrectAnswer( $type, $dto->correctAnswer ), $options );
+		$media   = QuizQuestion::TYPE_ESSAY === $type
+			? array()
+			: $this->normalizeOptionMedia( $options, $dto->optionMedia ?? array(), $userId );
 
 		$this->assertValidQuestion( $type, $prompt, $options, $correct );
 
@@ -1084,6 +1109,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$options,
 				$correct,
 				$this->quizRepository->nextQuestionSortOrder( $quizId ),
+				1,
+				EssayGradingMode::NOT_GRADED_NO_POINTS,
+				'Text Box',
+				$media,
 			)
 		);
 	}
@@ -1091,21 +1120,27 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	/**
 	 * @param array<string, mixed> $data
 	 */
-	private function createQuestionFromArray( int $quizId, array $data, int $sortOrder ): void {
+	private function createQuestionFromArray( int $quizId, array $data, int $sortOrder, int $userId ): void {
 		$type          = (string) ( $data['type'] ?? QuizQuestion::TYPE_MCQ );
 		$prompt        = $this->normalizeStoredQuestionPrompt( (string) ( $data['prompt'] ?? '' ) );
 		$options       = isset( $data['options'] ) && is_array( $data['options'] )
-			? array_values( array_map( 'strval', $data['options'] ) )
+			? $this->sanitizeOptionTexts( array_values( array_map( 'strval', $data['options'] ) ) )
 			: array();
 		$correctAnswer = QuestionAnswerCodec::normalizeForType(
 			$type,
-			$data['correct_answer'] ?? $data['correctAnswer'] ?? '',
+			$this->sanitizeCorrectAnswer( $type, $data['correct_answer'] ?? $data['correctAnswer'] ?? '' ),
 			$options
 		);
+		$rawMedia      = isset( $data['option_media'] ) && is_array( $data['option_media'] )
+			? $data['option_media']
+			: ( isset( $data['optionMedia'] ) && is_array( $data['optionMedia'] ) ? $data['optionMedia'] : array() );
 
 		if ( QuizQuestion::TYPE_ESSAY === $type ) {
-			$options = array();
+			$options  = array();
+			$rawMedia = array();
 		}
+
+		$optionMedia = $this->normalizeOptionMedia( $options, $rawMedia, $userId );
 
 		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer );
 
@@ -1118,6 +1153,10 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$options,
 				$correctAnswer,
 				$sortOrder,
+				1,
+				EssayGradingMode::NOT_GRADED_NO_POINTS,
+				'Text Box',
+				$optionMedia,
 			)
 		);
 	}
@@ -1174,6 +1213,15 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		if ( QuizQuestion::TYPE_MCQ_MULTI === $type || QuizQuestion::TYPE_TRUE_FALSE === $type ) {
+			$legacyTrueFalse = strtolower( trim( $correctAnswer ) );
+			if (
+				QuizQuestion::TYPE_TRUE_FALSE === $type
+				&& ( 'true' === $legacyTrueFalse || 'false' === $legacyTrueFalse )
+				&& ! str_starts_with( trim( $correctAnswer ), '[' )
+			) {
+				return;
+			}
+
 			$answers = QuestionAnswerCodec::decodeMulti( $correctAnswer );
 
 			if ( QuizQuestion::TYPE_MCQ_MULTI === $type && count( $answers ) < 1 ) {
@@ -1201,6 +1249,103 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				array( 'correct_answer' => 'Correct answer must match one of the options.' )
 			);
 		}
+	}
+
+	/**
+	 * @param list<string> $options Raw option or statement text.
+	 * @return list<string>
+	 */
+	private function sanitizeOptionTexts( array $options ): array {
+		$clean = array();
+		foreach ( $options as $option ) {
+			$clean[] = $this->optionTextSanitizer->sanitize( (string) $option );
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * @param mixed $correctAnswer Raw correct answer.
+	 */
+	private function sanitizeCorrectAnswer( string $type, mixed $correctAnswer ): mixed {
+		if ( QuizQuestion::TYPE_ESSAY === $type ) {
+			return '';
+		}
+
+		if ( is_array( $correctAnswer ) ) {
+			$clean = array();
+			foreach ( $correctAnswer as $answer ) {
+				$clean[] = $this->optionTextSanitizer->sanitize( (string) $answer );
+			}
+
+			return $clean;
+		}
+
+		if ( ! is_string( $correctAnswer ) ) {
+			return $correctAnswer;
+		}
+
+		$trimmed = trim( $correctAnswer );
+		if ( str_starts_with( $trimmed, '[' ) ) {
+			$clean = array();
+			foreach ( QuestionAnswerCodec::decodeMulti( $trimmed ) as $answer ) {
+				$clean[] = $this->optionTextSanitizer->sanitize( $answer );
+			}
+
+			return QuestionAnswerCodec::encodeMulti( $clean );
+		}
+
+		return $this->optionTextSanitizer->sanitize( $correctAnswer );
+	}
+
+	/**
+	 * @param list<string>     $options Answer options.
+	 * @param list<mixed>|null $media   Attachment IDs aligned with options.
+	 * @return list<int|null>
+	 */
+	private function normalizeOptionMedia( array $options, ?array $media, int $userId ): array {
+		$aligned  = array();
+		$checkIds = array();
+
+		foreach ( $options as $index => $option ) {
+			$raw = is_array( $media ) && array_key_exists( $index, $media ) ? $media[ $index ] : null;
+			$id  = is_numeric( $raw ) ? (int) $raw : 0;
+			if ( $id <= 0 ) {
+				$aligned[] = null;
+				continue;
+			}
+
+			$aligned[]  = $id;
+			$checkIds[] = $id;
+			unset( $option );
+		}
+
+		if ( array() === $checkIds || null === $this->imageAttachments ) {
+			return $aligned;
+		}
+
+		$usable = $this->imageAttachments->usableImageIds( array_values( array_unique( $checkIds ) ), $userId );
+
+		foreach ( $aligned as $index => $id ) {
+			if ( null === $id || isset( $usable[ $id ] ) ) {
+				continue;
+			}
+
+			$label = trim( (string) ( $options[ $index ] ?? '' ) );
+			throw new ValidationException(
+				'Validation failed.',
+				array(
+					'option_media' => sprintf(
+						'Option %1$d (%2$s) cannot use that image.',
+						(int) $index + 1,
+						// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Application layer cannot call WordPress escaping; this message is not HTML output.
+						$label
+					),
+				)
+			);
+		}
+
+		return $aligned;
 	}
 
 	private function normalizePassPercent( int $passPercent ): int {

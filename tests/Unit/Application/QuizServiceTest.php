@@ -4,8 +4,11 @@ declare(strict_types=1);
 namespace MintLMS\Tests\Unit\Application;
 
 use MintLMS\Application\Contract\AuthorizationInterface;
+use MintLMS\Application\Contract\ImageAttachmentAccessInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
 use MintLMS\Application\Exception\ForbiddenException;
+use MintLMS\Application\Exception\ValidationException;
+use MintLMS\Application\Quiz\Dto\CreateQuestionDto;
 use MintLMS\Application\Quiz\Dto\SubmitQuizAttemptDto;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Course\CourseRepositoryInterface;
@@ -658,6 +661,279 @@ final class QuizServiceTest extends TestCase
         $this->assertSame(['Ice is a gas.'], $saved[0]->options);
         $this->assertSame('[]', $saved[0]->correctAnswer);
         $this->assertSame('[]', $saved[1]->correctAnswer);
+    }
+
+    public function test_update_keeps_single_statement_true_false_and_all_false_and_mcq(): void
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $stored = [
+            11 => new QuizQuestion(11, 5, QuizQuestion::TYPE_TRUE_FALSE, 'Water boils at 100 C at sea level.', ['Water boils at 100 C at sea level.'], '["Water boils at 100 C at sea level."]', 0),
+            12 => new QuizQuestion(12, 5, QuizQuestion::TYPE_TRUE_FALSE, 'Mark each statement.', ['Ice is a gas.', 'Water is dry.'], '[]', 1),
+            13 => new QuizQuestion(13, 5, QuizQuestion::TYPE_MCQ, 'Pick one', ['Alpha', 'Beta'], 'Alpha', 2),
+            14 => new QuizQuestion(14, 5, QuizQuestion::TYPE_TRUE_FALSE, 'Legacy classic', ['Water boils at 100 C at sea level.'], 'true', 3),
+        ];
+        $saved = [];
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('findQuestionById')->willReturnCallback(
+            function (int $id) use (&$stored): ?QuizQuestion {
+                return $stored[$id] ?? null;
+            }
+        );
+        $this->quizRepository->method('saveQuestion')->willReturnCallback(
+            function (QuizQuestion $question) use (&$saved, &$stored): QuizQuestion {
+                $saved[$question->id] = $question;
+                $stored[$question->id] = $question;
+
+                return $question;
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->willReturnCallback(
+            function () use (&$stored): array {
+                return array_values($stored);
+            }
+        );
+
+        $this->service->updateQuestion(
+            5,
+            11,
+            new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                'Water boils at 100 C at sea level.',
+                ['Water boils at 100 C at sea level.'],
+                '["Water boils at 100 C at sea level."]'
+            ),
+            2
+        );
+        $this->service->updateQuestion(
+            5,
+            12,
+            new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                'Mark each statement.',
+                ['Ice is a gas.', 'Water is dry.'],
+                '[]'
+            ),
+            2
+        );
+        $this->service->updateQuestion(
+            5,
+            13,
+            new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                QuizQuestion::TYPE_MCQ,
+                'Pick one',
+                ['Alpha', 'Beta'],
+                'Alpha'
+            ),
+            2
+        );
+        $this->service->updateQuestion(
+            5,
+            14,
+            new \MintLMS\Application\Quiz\Dto\UpdateQuestionDto(
+                null,
+                null,
+                null,
+                null
+            ),
+            2
+        );
+
+        $this->assertSame(['Water boils at 100 C at sea level.'], $saved[11]->options);
+        $this->assertSame('["Water boils at 100 C at sea level."]', $saved[11]->correctAnswer);
+        $this->assertSame(['Ice is a gas.', 'Water is dry.'], $saved[12]->options);
+        $this->assertSame('[]', $saved[12]->correctAnswer);
+        $this->assertSame(['Alpha', 'Beta'], $saved[13]->options);
+        $this->assertSame('Alpha', $saved[13]->correctAnswer);
+        $this->assertSame(['Water boils at 100 C at sea level.'], $saved[14]->options);
+        $this->assertSame('true', $saved[14]->correctAnswer);
+    }
+
+    public function test_option_text_with_angle_brackets_saves_and_grades(): void
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $saved = [];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('nextQuestionSortOrder')->willReturn(0);
+        $this->quizRepository->method('saveQuestion')->willReturnCallback(
+            function (QuizQuestion $question) use (&$saved): QuizQuestion {
+                $saved[] = $question;
+
+                return new QuizQuestion(
+                    count($saved),
+                    $question->quizId,
+                    $question->type,
+                    $question->prompt,
+                    $question->options,
+                    $question->correctAnswer,
+                    $question->sortOrder
+                );
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->willReturnCallback(
+            function () use (&$saved): array {
+                return $saved;
+            }
+        );
+
+        $cases = [
+            ['<div>', '<p>'],
+            ['a < b', 'a > b'],
+            ['< BLOOD >', 'A'],
+        ];
+
+        foreach ($cases as $index => $options) {
+            $this->service->addQuestion(
+                5,
+                new \MintLMS\Application\Quiz\Dto\CreateQuestionDto(
+                    QuizQuestion::TYPE_MCQ,
+                    'Pick the marked answer.',
+                    $options,
+                    $options[0]
+                ),
+                2
+            );
+
+            $this->assertSame($options, $saved[$index]->options);
+            $this->assertSame($options[0], $saved[$index]->correctAnswer);
+            $this->assertTrue($this->service->isAnswerCorrect($saved[$index], $options[0]));
+            $this->assertFalse($this->service->isAnswerCorrect($saved[$index], $options[1]));
+        }
+
+        $this->service->addQuestion(
+            5,
+            new \MintLMS\Application\Quiz\Dto\CreateQuestionDto(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                'Mark the statement.',
+                ['< BLOOD >'],
+                '["< BLOOD >"]'
+            ),
+            2
+        );
+
+        $statement = $saved[3];
+        $this->assertSame(['< BLOOD >'], $statement->options);
+        $this->assertSame('["< BLOOD >"]', $statement->correctAnswer);
+        $this->assertTrue($this->service->isAnswerCorrect($statement, '["< BLOOD >"]'));
+        $this->assertFalse($this->service->isAnswerCorrect($statement, '[]'));
+    }
+
+    public function test_add_question_stores_usable_option_images(): void
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $saved = [];
+        $images = $this->createMock(ImageAttachmentAccessInterface::class);
+        $images->expects($this->once())
+            ->method('usableImageIds')
+            ->with([44], 2)
+            ->willReturn([44 => true]);
+
+        $service = new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            null,
+            null,
+            $images,
+        );
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->method('nextQuestionSortOrder')->willReturn(0);
+        $this->quizRepository->method('saveQuestion')->willReturnCallback(
+            function (QuizQuestion $question) use (&$saved): QuizQuestion {
+                $saved[] = $question;
+
+                return new QuizQuestion(
+                    count($saved),
+                    $question->quizId,
+                    $question->type,
+                    $question->prompt,
+                    $question->options,
+                    $question->correctAnswer,
+                    $question->sortOrder,
+                    $question->points,
+                    $question->gradingMode,
+                    $question->submitMethod,
+                    $question->optionMedia,
+                );
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->willReturnCallback(
+            function () use (&$saved): array {
+                return $saved;
+            }
+        );
+
+        $service->addQuestion(
+            5,
+            new CreateQuestionDto(
+                QuizQuestion::TYPE_MCQ,
+                'Pick a city',
+                ['Paris', 'Lyon'],
+                'Paris',
+                [44, null],
+            ),
+            2
+        );
+
+        $this->assertCount(1, $saved);
+        $this->assertSame([44, null], $saved[0]->optionMedia);
+        $this->assertSame(['Paris', 'Lyon'], $saved[0]->options);
+        $this->assertSame('Paris', $saved[0]->correctAnswer);
+    }
+
+    public function test_add_question_rejects_unusable_option_image_and_names_the_option(): void
+    {
+        $quiz = new Quiz(5, 0, 0, 'Quiz', 70, 0);
+        $images = $this->createMock(ImageAttachmentAccessInterface::class);
+        $images->method('usableImageIds')->willReturn([]);
+
+        $service = new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            null,
+            null,
+            $images,
+        );
+
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->authorization->method('canCreateCourse')->willReturn(true);
+        $this->authorization->method('ownsPost')->willReturn(true);
+        $this->quizRepository->expects($this->never())->method('saveQuestion');
+
+        try {
+            $service->addQuestion(
+                5,
+                new CreateQuestionDto(
+                    QuizQuestion::TYPE_MCQ,
+                    'Pick a city',
+                    ['Paris', 'Lyon'],
+                    'Paris',
+                    [99, null],
+                ),
+                2
+            );
+            $this->fail('Unusable option image must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('Option 1 (Paris) cannot use that image.', $exception->errors()['option_media']);
+        }
     }
 
     private function mcqQuestion(int $id, string $correct): QuizQuestion

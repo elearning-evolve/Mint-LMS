@@ -909,3 +909,27 @@
     grid-template-columns: 1fr;
   }
 }
+
+#mint-lms-root.mint-lms-student .mint-lv-quiz__option-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+#mint-lms-root.mint-lms-student .mint-lv-quiz__option-media img,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__option-image {
+  display: block;
+  max-width: min(220px, 100%);
+  height: auto;
+  border-radius: 10px;
+}
+
+@media (max-width: 360px) {
+  #mint-lms-root.mint-lms-student .mint-lv-quiz__option-media img,
+  #mint-lms-root.mint-lms-student .mint-lv-quiz__option-image {
+    max-width: 100%;
+  }
+}

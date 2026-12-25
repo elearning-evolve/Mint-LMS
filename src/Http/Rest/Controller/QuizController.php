@@ -22,6 +22,7 @@ use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Http\Rest\Response\ApiResponse;
 use MintLMS\Infrastructure\Http\RestContentSanitizer;
+use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 use MintLMS\Infrastructure\PostType\PostTypes;
 
 final class QuizController {
@@ -812,17 +813,20 @@ final class QuizController {
 			if ( $request->offsetExists( 'correct_answer' ) ) {
 				$rawCorrect    = $request->get_param( 'correct_answer' );
 				$correctAnswer = is_array( $rawCorrect )
-					? QuestionAnswerCodec::encodeMulti( array_map( 'strval', $rawCorrect ) )
-					: (string) $rawCorrect;
+					? QuestionAnswerCodec::encodeMulti( $this->sanitizeOptionTexts( $rawCorrect ) )
+					: ( new WpOptionTextSanitizer() )->sanitize( (string) $rawCorrect );
 			}
 
 			$dto = new UpdateQuestionDto(
 				$request->offsetExists( 'type' ) ? (string) $request->get_param( 'type' ) : null,
 				$request->offsetExists( 'prompt' ) ? (string) $request->get_param( 'prompt' ) : null,
 				$request->offsetExists( 'options' ) && is_array( $request->get_param( 'options' ) )
-					? array_values( array_map( 'strval', $request->get_param( 'options' ) ) )
+					? $this->sanitizeOptionTexts( $request->get_param( 'options' ) )
 					: null,
 				$correctAnswer,
+				$request->offsetExists( 'option_media' ) && is_array( $request->get_param( 'option_media' ) )
+					? $this->sanitizeOptionMedia( $request->get_param( 'option_media' ) )
+					: null,
 			);
 
 			$quiz = $this->quizService->updateQuestion( $quizId, $questionId, $dto, $userId );
@@ -1159,6 +1163,10 @@ final class QuizController {
 				'type'     => 'array',
 				'required' => false,
 			),
+			'option_media'   => array(
+				'type'     => 'array',
+				'required' => false,
+			),
 			'correct_answer' => array(
 				'required' => $requireAll,
 			),
@@ -1202,16 +1210,22 @@ final class QuizController {
 	}
 
 	private function questionDtoFromRequest( \WP_REST_Request $request ): CreateQuestionDto {
-		$options = $request->get_param( 'options' );
-		$type    = (string) $request->get_param( 'type' );
-		$opts    = is_array( $options ) ? array_values( array_map( 'strval', $options ) ) : array();
-		$correct = QuestionAnswerCodec::normalizeForType( $type, $request->get_param( 'correct_answer' ), $opts );
+		$options    = $request->get_param( 'options' );
+		$type       = (string) $request->get_param( 'type' );
+		$opts       = is_array( $options ) ? $this->sanitizeOptionTexts( $options ) : array();
+		$rawCorrect = $request->get_param( 'correct_answer' );
+		$correctIn  = is_array( $rawCorrect )
+			? $this->sanitizeOptionTexts( $rawCorrect )
+			: ( new WpOptionTextSanitizer() )->sanitize( (string) $rawCorrect );
+		$correct    = QuestionAnswerCodec::normalizeForType( $type, $correctIn, $opts );
+		$media      = $request->get_param( 'option_media' );
 
 		return new CreateQuestionDto(
 			$type,
 			(string) $request->get_param( 'prompt' ),
 			$opts,
 			$correct,
+			is_array( $media ) ? $this->sanitizeOptionMedia( $media ) : null,
 		);
 	}
 
@@ -1253,6 +1267,86 @@ final class QuizController {
 				}
 				$data['questions'][ $index ]['settings'] = $this->readQuestionSettings( $questionId );
 			}
+		}
+
+		return $this->attachOptionMediaUrls( $data );
+	}
+
+	/**
+	 * @param mixed $options Raw option values.
+	 * @return list<string>
+	 */
+	private function sanitizeOptionTexts( mixed $options ): array {
+		if ( ! is_array( $options ) ) {
+			return array();
+		}
+
+		$sanitizer = new WpOptionTextSanitizer();
+		$clean     = array();
+		foreach ( $options as $option ) {
+			$clean[] = $sanitizer->sanitize( (string) $option );
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * @param mixed $media Raw option media IDs.
+	 * @return list<int|null>
+	 */
+	private function sanitizeOptionMedia( mixed $media ): array {
+		if ( ! is_array( $media ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $media as $id ) {
+			$value   = absint( $id );
+			$clean[] = $value > 0 ? $value : null;
+		}
+
+		return $clean;
+	}
+
+	/**
+	 * @param array<string, mixed> $data Quiz payload.
+	 * @return array<string, mixed>
+	 */
+	private function attachOptionMediaUrls( array $data ): array {
+		if ( ! isset( $data['questions'] ) || ! is_array( $data['questions'] ) ) {
+			return $data;
+		}
+
+		$ids = array();
+		foreach ( $data['questions'] as $question ) {
+			if ( ! is_array( $question ) || ! isset( $question['optionMedia'] ) || ! is_array( $question['optionMedia'] ) ) {
+				continue;
+			}
+			foreach ( $question['optionMedia'] as $mediaId ) {
+				$id = absint( $mediaId );
+				if ( $id > 0 ) {
+					$ids[] = $id;
+				}
+			}
+		}
+
+		$ids = array_values( array_unique( $ids ) );
+		if ( array() !== $ids ) {
+			_prime_post_caches( $ids, false, true );
+		}
+
+		foreach ( $data['questions'] as $index => $question ) {
+			if ( ! is_array( $question ) ) {
+				continue;
+			}
+			$media = isset( $question['optionMedia'] ) && is_array( $question['optionMedia'] ) ? $question['optionMedia'] : array();
+			$urls  = array();
+			foreach ( $media as $mediaId ) {
+				$id     = absint( $mediaId );
+				$url    = $id > 0 ? wp_get_attachment_image_url( $id, 'thumbnail' ) : '';
+				$urls[] = is_string( $url ) ? $url : '';
+			}
+			$data['questions'][ $index ]['optionMediaUrls'] = $urls;
 		}
 
 		return $data;

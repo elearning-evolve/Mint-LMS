@@ -638,10 +638,20 @@ document.addEventListener('alpine:init', () => {
     prepareQuestions(list) {
       const rows = (list || []).map((question) => {
         const options = Array.isArray(question.options) ? [...question.options] : [];
+        const optionImages = Array.isArray(question.optionImages) ? [...question.optionImages] : [];
         if (this.settings.randomizeAnswers) {
-          options.sort(() => Math.random() - 0.5);
+          const paired = options.map((option, index) => ({
+            option,
+            image: optionImages[index] || '',
+          }));
+          paired.sort(() => Math.random() - 0.5);
+          return {
+            ...question,
+            options: paired.map((row) => row.option),
+            optionImages: paired.map((row) => row.image),
+          };
         }
-        return { ...question, options };
+        return { ...question, options, optionImages };
       });
       if (this.settings.randomizeOrder) {
         rows.sort(() => Math.random() - 0.5);
@@ -1164,6 +1174,16 @@ document.addEventListener('alpine:init', () => {
       return [String(value)];
     },
 
+    classicTfReviewImage(item) {
+      const question = this.questionById(item.id);
+      const type = item.type || question?.type || '';
+      const options = Array.isArray(question?.options) ? question.options : [];
+      if (type !== 'true_false' || options.length !== 1) {
+        return '';
+      }
+      return (question.optionImages || [])[0] || '';
+    },
+
     buildReviewOptionRows(item) {
       const question = this.questionById(item.id);
       const type = item.type || question?.type || '';
@@ -1172,6 +1192,7 @@ document.addEventListener('alpine:init', () => {
       }
       const i18n = mintLmsStudent.i18n || {};
       let options = Array.isArray(question?.options) ? question.options.map((option) => String(option)) : [];
+      const optionImages = Array.isArray(question?.optionImages) ? question.optionImages : [];
       if (type === 'true_false' && options.length === 0) {
         options = [];
       }
@@ -1216,6 +1237,7 @@ document.addEventListener('alpine:init', () => {
           return {
             key: String.fromCharCode(65 + index),
             label: keysHidden ? option : option + ' — ' + verdict,
+            imageHtml: optionImages[index] || '',
             selected,
             isRight: keysHidden ? selected && item.correct === true : isRight && selected === correctTrue,
             isWrongPick: keysHidden ? selected && item.correct !== true : selected !== correctTrue,
@@ -1242,6 +1264,7 @@ document.addEventListener('alpine:init', () => {
         return {
           key: String.fromCharCode(65 + index),
           label: labels[option.toLowerCase()] || option,
+          imageHtml: optionImages[index] || '',
           selected,
           isRight,
           isWrongPick: selected && !isRight,

@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.141  
+**Stable tag:** 1.1.142  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,13 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.142
+
+- Course materials are now shown on the course page.
+- Answer options can have their own image; option text stays the answer.
+- Old option images saved as HTML are moved to the new image field.
+- Fixed: opening a single-statement True/False question in the builder no longer replaces it with "Option 1 / Option 2".
 
 ### 1.1.141
 

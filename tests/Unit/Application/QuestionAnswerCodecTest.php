@@ -23,4 +23,34 @@ final class QuestionAnswerCodecTest extends TestCase
         );
         $this->assertNotSame( '', QuestionAnswerCodec::encodeMulti( array() ) );
     }
+
+    public function test_true_false_keeps_legacy_true_false_and_statement_keys(): void
+    {
+        $statement = array( 'Water boils at 100 C at sea level.' );
+
+        $this->assertSame(
+            'true',
+            QuestionAnswerCodec::normalizeForType( QuizQuestion::TYPE_TRUE_FALSE, 'true', $statement )
+        );
+        $this->assertSame(
+            'false',
+            QuestionAnswerCodec::normalizeForType( QuizQuestion::TYPE_TRUE_FALSE, 'FALSE', $statement )
+        );
+        $this->assertSame(
+            '["Water boils at 100 C at sea level."]',
+            QuestionAnswerCodec::normalizeForType(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                '["Water boils at 100 C at sea level."]',
+                $statement
+            )
+        );
+        $this->assertSame(
+            '[]',
+            QuestionAnswerCodec::normalizeForType(
+                QuizQuestion::TYPE_TRUE_FALSE,
+                '[]',
+                array( 'Ice is a gas.', 'Water is dry.' )
+            )
+        );
+    }
 }

@@ -454,6 +454,110 @@ final class StudentExperienceServiceTest extends TestCase
         $this->service->getCourseOverview(10, 0);
     }
 
+    public function test_enrolled_student_sees_enabled_course_materials(): void
+    {
+        $settings = CourseSettings::fromArray([
+            'materialsEnabled' => true,
+            'materialsContent' => '<p>Download the workbook.</p>',
+        ]);
+        $course = $this->sampleCourse(10, 'Materials Course', EnrollmentType::Free, $settings);
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->with(7, 10)->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+
+        $overview = $this->service->getCourseOverview(10, 7);
+
+        $this->assertTrue($overview->isEnrolled);
+        $this->assertSame('<p>Download the workbook.</p>', $overview->materialsHtml);
+    }
+
+    public function test_guest_without_course_content_access_does_not_see_materials(): void
+    {
+        $settings = CourseSettings::fromArray([
+            'materialsEnabled' => true,
+            'materialsContent' => '<p>Download the workbook.</p>',
+            'lessonListVisibility' => 'everyone',
+        ]);
+        $course = $this->sampleCourse(10, 'Materials Course', EnrollmentType::Free, $settings);
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+
+        $overview = $this->service->getCourseOverview(10, 0);
+
+        $this->assertTrue($overview->curriculumVisible);
+        $this->assertSame('', $overview->materialsHtml);
+    }
+
+    public function test_guest_with_public_browse_sees_course_materials(): void
+    {
+        $settings = CourseSettings::fromArray([
+            'materialsEnabled' => true,
+            'materialsContent' => '<p>Download the workbook.</p>',
+        ]);
+        $course = $this->sampleCourse(10, 'Open Materials', EnrollmentType::Open, $settings);
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+
+        $overview = $this->service->getCourseOverview(10, 0);
+
+        $this->assertSame('<p>Download the workbook.</p>', $overview->materialsHtml);
+    }
+
+    public function test_disabled_course_materials_are_hidden_from_enrolled_students(): void
+    {
+        $settings = CourseSettings::fromArray([
+            'materialsEnabled' => false,
+            'materialsContent' => '<p>Download the workbook.</p>',
+        ]);
+        $course = $this->sampleCourse(10, 'Materials Course', EnrollmentType::Free, $settings);
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->with(7, 10)->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+
+        $overview = $this->service->getCourseOverview(10, 7);
+
+        $this->assertSame('', $overview->materialsHtml);
+    }
+
+    public function test_editor_preview_sees_course_materials(): void
+    {
+        $authorization = $this->createMock(\MintLMS\Application\Contract\AuthorizationInterface::class);
+        $authorization->method('canEditCourse')->with(3, 1)->willReturn(true);
+
+        $service = new StudentExperienceService(
+            $this->courseRepository,
+            $this->sectionRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            null,
+            $authorization,
+        );
+
+        $settings = CourseSettings::fromArray([
+            'materialsEnabled' => true,
+            'materialsContent' => '<p>Editor notes.</p>',
+        ]);
+        $course = $this->sampleCourse(10, 'Materials Course', EnrollmentType::Free, $settings);
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+
+        $overview = $service->getCourseOverview(10, 3);
+
+        $this->assertTrue($overview->isEditorPreview);
+        $this->assertSame('<p>Editor notes.</p>', $overview->materialsHtml);
+    }
+
     private function sampleCourse(int $id, string $title, EnrollmentType $enrollmentType = EnrollmentType::Open, ?CourseSettings $settings = null): Course
     {
         return new Course(

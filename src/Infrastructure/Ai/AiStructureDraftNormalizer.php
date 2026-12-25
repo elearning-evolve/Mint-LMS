@@ -9,6 +9,7 @@ use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiQuestionNormalizer;
 use MintLMS\Application\Ai\AiScope;
 use MintLMS\Application\Exception\ValidationException;
+use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 
 /**
  * Validates + strips AI JSON so only Mint LMS hierarchy remains.
@@ -221,13 +222,16 @@ final class AiStructureDraftNormalizer {
 	 * @return array{type: string, prompt: string, options: list<string>, correct_answer: string}
 	 */
 	private function normalizeQuestion( array $item, int $index, string $path ): array {
+		$sanitizer      = new WpOptionTextSanitizer();
+		$rawPrompt      = (string) ( $item['prompt'] ?? $item['title'] ?? '' );
 		$item['type']   = sanitize_key( (string) ( $item['type'] ?? '' ) );
-		$item['prompt'] = sanitize_text_field( (string) ( $item['prompt'] ?? $item['title'] ?? '' ) );
+		$item['prompt'] = sanitize_text_field( $rawPrompt );
+		unset( $item['option_media'], $item['optionMedia'] );
 
 		if ( isset( $item['options'] ) && is_array( $item['options'] ) ) {
 			$options = array();
 			foreach ( $item['options'] as $option ) {
-				$options[] = sanitize_text_field( (string) $option );
+				$options[] = $sanitizer->sanitize( (string) $option );
 			}
 			$item['options'] = $options;
 		}
@@ -236,7 +240,7 @@ final class AiStructureDraftNormalizer {
 			$statements = array();
 			foreach ( $item['statements'] as $row ) {
 				if ( is_array( $row ) ) {
-					$row['text']  = sanitize_text_field( (string) ( $row['text'] ?? '' ) );
+					$row['text']  = $sanitizer->sanitize( (string) ( $row['text'] ?? '' ) );
 					$statements[] = $row;
 				} else {
 					$statements[] = $row;
@@ -245,14 +249,22 @@ final class AiStructureDraftNormalizer {
 			$item['statements'] = $statements;
 		}
 
+		if (
+			'true_false' === $item['type']
+			&& ( ! isset( $item['statements'] ) || ! is_array( $item['statements'] ) || array() === $item['statements'] )
+			&& ( ! isset( $item['options'] ) || ! is_array( $item['options'] ) || array() === $item['options'] )
+		) {
+			$item['prompt'] = $sanitizer->sanitize( $rawPrompt );
+		}
+
 		if ( isset( $item['correct_answer'] ) && is_array( $item['correct_answer'] ) ) {
 			$answers = array();
 			foreach ( $item['correct_answer'] as $answer ) {
-				$answers[] = sanitize_text_field( (string) $answer );
+				$answers[] = $sanitizer->sanitize( (string) $answer );
 			}
 			$item['correct_answer'] = $answers;
 		} elseif ( isset( $item['correct_answer'] ) ) {
-			$item['correct_answer'] = sanitize_text_field( (string) $item['correct_answer'] );
+			$item['correct_answer'] = $sanitizer->sanitize( (string) $item['correct_answer'] );
 		}
 
 		return AiQuestionNormalizer::normalize( $item, $index, false, $path );

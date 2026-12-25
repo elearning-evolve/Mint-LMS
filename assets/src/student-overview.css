@@ -47,6 +47,11 @@
   margin-bottom: 0;
 }
 
+#mint-lms-root.mint-lms-student .mint-course-overview__description img {
+  max-width: 100%;
+  height: auto;
+}
+
 /* Course tip: visible when Alpine x-show (override base display:none + x-cloak) */
 #mint-lms-root.mint-lms-student .cv-frame .course-tip[x-cloak] {
   display: none !important;
@@ -59,6 +64,16 @@
 
   #mint-lms-root.mint-lms-student .cv-frame .wrap {
     padding: 0 16px;
+  }
+}
+
+@media (max-width: 360px) {
+  #mint-lms-root.mint-lms-student .cv-frame .wrap {
+    padding: 0 12px;
+  }
+
+  #mint-lms-root.mint-lms-student .mint-course-overview__description {
+    overflow-wrap: anywhere;
   }
 }
 

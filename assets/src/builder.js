@@ -8772,7 +8772,7 @@ function courseBuilder(courseId, opts = {}) {
     normalizeActiveQuestion(question) {
       const type = this.normalizeQuestionType(question?.type);
       const correctAnswers = this.extractCorrectAnswers(question);
-      const settings = this.normalizeQuestionSettings(question?.settings, Array.isArray(question?.options) ? question.options.length : 2);
+      const settings = this.normalizeQuestionSettings(question?.settings, Array.isArray(question?.options) ? question.options.length : 0);
       const rawPrompt = String(question.prompt || '');
       const displayTitle = (
         settings.displayTitle ||
@@ -8791,25 +8791,35 @@ function courseBuilder(courseId, opts = {}) {
       ) {
         prompt = '';
       }
-      const options =
-        type === 'essay'
-          ? []
-          : Array.isArray(question.options) && question.options.length >= 2
-            ? [...question.options]
-            : ['Option 1', 'Option 2'];
+      const options = this.loadedQuestionOptions(type, question);
+      const optionMediaIds = options.map((_, index) => {
+        const raw = Array.isArray(question.optionMedia) ? question.optionMedia[index] : null;
+        const id = Number(raw || 0);
+        return id > 0 ? id : null;
+      });
+      const optionMediaUrls = options.map((_, index) => {
+        const urls = Array.isArray(question.optionMediaUrls) ? question.optionMediaUrls : [];
+        return String(urls[index] || '');
+      });
       const normalizedCorrectAnswers =
         type === 'mcq_multi' || type === 'true_false'
-          ? this.trueFalseCorrectAnswers(type, question, correctAnswers)
+          ? this.trueFalseCorrectAnswers(type, { ...question, options }, correctAnswers)
           : [];
       // Clear stale pending once options / answers prove a type was already chosen.
       if (
         settings.answerTypePending &&
         (type === 'essay' ||
           options.length >= 2 ||
+          (type === 'true_false' && options.length >= 1) ||
           normalizedCorrectAnswers.length > 0 ||
           String(question.correctAnswer || '').trim() !== '')
       ) {
         settings.answerTypePending = false;
+      }
+      if (type === 'true_false') {
+        settings.tfFlags = options.map((option) =>
+          normalizedCorrectAnswers.includes(option) ? 'true' : 'false'
+        );
       }
       return {
         ...question,
@@ -8817,6 +8827,8 @@ function courseBuilder(courseId, opts = {}) {
         type,
         prompt,
         options,
+        optionMediaIds,
+        optionMediaUrls,
         correctAnswer:
           type === 'mcq_multi' || type === 'true_false'
             ? ''
@@ -8885,7 +8897,7 @@ function courseBuilder(courseId, opts = {}) {
       while (allowHtml.length < optionCount) allowHtml.push(false);
       merged.allowHtml = allowHtml.slice(0, Math.max(optionCount, allowHtml.length));
       const tfFlags = Array.isArray(merged.tfFlags) ? [...merged.tfFlags] : [];
-      while (tfFlags.length < optionCount) tfFlags.push(tfFlags.length === 0 ? 'true' : 'false');
+      while (tfFlags.length < optionCount) tfFlags.push('false');
       merged.tfFlags = tfFlags.slice(0, Math.max(optionCount, tfFlags.length));
       merged.freePreview = !!merged.freePreview;
       merged.attachmentId = Number(merged.attachmentId) || 0;
@@ -8904,10 +8916,27 @@ function courseBuilder(courseId, opts = {}) {
       return 'mcq';
     },
 
+    /**
+     * Keep saved options. Placeholders are only for a brand-new question with none.
+     */
+    loadedQuestionOptions(type, question) {
+      if (type === 'essay') return [];
+      if (Array.isArray(question?.options)) {
+        return question.options.map((option) => String(option ?? ''));
+      }
+      if (Number(question?.id || 0) > 0) {
+        return [];
+      }
+      return type === 'true_false' ? ['Option 1'] : ['Option 1', 'Option 2'];
+    },
+
     extractCorrectAnswers(question) {
       if (!question) return [];
       if (Array.isArray(question.correctAnswers)) {
-        return question.correctAnswers.filter((item) => String(item || '').trim() !== '');
+        const listed = question.correctAnswers.filter((item) => String(item || '').trim() !== '');
+        if (listed.length > 0) {
+          return listed;
+        }
       }
       const raw = question.correctAnswer;
       if (typeof raw === 'string' && raw.trim().startsWith('[')) {
@@ -9181,10 +9210,18 @@ function courseBuilder(courseId, opts = {}) {
         return extracted;
       }
       const options = Array.isArray(question?.options) ? question.options : [];
-      const raw = String(question?.correctAnswer || '').trim();
-      if (raw === 'true' || raw === 'false') {
-        if (options.length >= 2) {
-          return raw === 'true' ? [options[0]] : [options[1]];
+      const raw = String(question?.correctAnswer || '').trim().toLowerCase();
+      const listedTrueFalse =
+        extracted.length === 1 && (extracted[0] === 'true' || extracted[0] === 'false')
+          ? extracted[0]
+          : '';
+      const classic = raw === 'true' || raw === 'false' ? raw : listedTrueFalse;
+      if (classic === 'true' || classic === 'false') {
+        if (options.includes('True') && options.includes('False')) {
+          return [classic === 'true' ? 'True' : 'False'];
+        }
+        if (options.length === 1) {
+          return classic === 'true' ? [options[0]] : [];
         }
         return [];
       }
@@ -9553,15 +9590,23 @@ function courseBuilder(courseId, opts = {}) {
         // Preserve pending answer-type drafts across title-only saves.
         settings.answerTypePending = !!this.activeQuestion.settings?.answerTypePending;
 
-        const options =
-          type === 'essay'
-            ? []
-            : (this.activeQuestion.options || []).filter((o) => String(o || '').trim());
+        const keptIndexes = [];
+        if (type !== 'essay') {
+          (this.activeQuestion.options || []).forEach((option, index) => {
+            if (String(option || '').trim()) keptIndexes.push(index);
+          });
+        }
+        const options = keptIndexes.map((index) => this.activeQuestion.options[index]);
+        const optionMedia = keptIndexes.map((index) => {
+          const id = Number((this.activeQuestion.optionMediaIds || [])[index] || 0);
+          return id > 0 ? id : null;
+        });
 
         const payload = {
           type,
           prompt,
           options,
+          option_media: optionMedia,
           featured_image_id: this.activeQuestion.featuredImageId || 0,
           settings,
         };
@@ -13213,10 +13258,14 @@ function courseBuilder(courseId, opts = {}) {
               type,
               status: this.normalizeMintContentStatus(question.status),
               correctAnswers:
-                type === 'mcq_multi' ? this.extractCorrectAnswers(question) : Array.isArray(question.correctAnswers) ? question.correctAnswers : [],
+                type === 'mcq_multi' || type === 'true_false'
+                  ? this.extractCorrectAnswers(question)
+                  : Array.isArray(question.correctAnswers)
+                    ? question.correctAnswers
+                    : [],
               settings: this.normalizeQuestionSettings(
                 question.settings,
-                Array.isArray(question.options) ? question.options.length : 2
+                Array.isArray(question.options) ? question.options.length : 0
               ),
             };
           })
@@ -13490,6 +13539,10 @@ function courseBuilder(courseId, opts = {}) {
       if (!question || question.type === 'essay') return;
       if (question.options.length >= 6) return;
       question.options.push(`Option ${question.options.length + 1}`);
+      if (!Array.isArray(question.optionMediaIds)) question.optionMediaIds = [];
+      if (!Array.isArray(question.optionMediaUrls)) question.optionMediaUrls = [];
+      question.optionMediaIds.push(null);
+      question.optionMediaUrls.push('');
       if (!question.settings) {
         question.settings = this.normalizeQuestionSettings(null, question.options.length);
       } else {
@@ -13505,6 +13558,8 @@ function courseBuilder(courseId, opts = {}) {
       if (!question || question.options.length <= minOptions) return;
       const removed = question.options[index];
       question.options.splice(index, 1);
+      if (Array.isArray(question.optionMediaIds)) question.optionMediaIds.splice(index, 1);
+      if (Array.isArray(question.optionMediaUrls)) question.optionMediaUrls.splice(index, 1);
       if (question.settings && Array.isArray(question.settings.allowHtml)) {
         question.settings.allowHtml.splice(index, 1);
       }
@@ -13556,6 +13611,12 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       question.options = order.map((index) => question.options[index]);
+      if (Array.isArray(question.optionMediaIds)) {
+        question.optionMediaIds = order.map((index) => question.optionMediaIds[index] || null);
+      }
+      if (Array.isArray(question.optionMediaUrls)) {
+        question.optionMediaUrls = order.map((index) => question.optionMediaUrls[index] || '');
+      }
       if (question.settings && Array.isArray(question.settings.allowHtml)) {
         while (question.settings.allowHtml.length < order.length) {
           question.settings.allowHtml.push(false);
@@ -13736,29 +13797,33 @@ function courseBuilder(courseId, opts = {}) {
     addMediaToQuestionOption(index) {
       if (!window.wp?.media || !this.activeQuestion) return;
       const frame = window.wp.media({
-        title: 'Add media to answer',
-        button: { text: 'Insert' },
+        title: 'Add image to answer',
+        button: { text: 'Use image' },
         multiple: false,
+        library: { type: 'image' },
       });
       frame.on('select', () => {
         const attachment = frame.state().get('selection').first()?.toJSON();
-        if (!attachment?.url || !this.activeQuestion?.options || this.activeQuestion.options[index] === undefined) return;
-        const current = this.activeQuestion.options[index] || '';
-        const label = attachment.title || attachment.filename || attachment.url;
-        const snippet =
-          attachment.type === 'image'
-            ? `<img src="${attachment.url}" alt="${attachment.alt || label}" />`
-            : `<a href="${attachment.url}">${label}</a>`;
-        this.activeQuestion.options[index] = current ? `${current} ${snippet}` : snippet;
-        if (!Array.isArray(this.activeQuestion.settings.allowHtml)) {
-          this.activeQuestion.settings.allowHtml = [];
+        if (!attachment?.id || attachment.type !== 'image' || !this.activeQuestion?.options || this.activeQuestion.options[index] === undefined) {
+          window.MintLMS.toast.error('Choose an image');
+          return;
         }
-        while (this.activeQuestion.settings.allowHtml.length <= index) {
-          this.activeQuestion.settings.allowHtml.push(false);
-        }
-        this.activeQuestion.settings.allowHtml[index] = true;
+        if (!Array.isArray(this.activeQuestion.optionMediaIds)) this.activeQuestion.optionMediaIds = [];
+        if (!Array.isArray(this.activeQuestion.optionMediaUrls)) this.activeQuestion.optionMediaUrls = [];
+        while (this.activeQuestion.optionMediaIds.length <= index) this.activeQuestion.optionMediaIds.push(null);
+        while (this.activeQuestion.optionMediaUrls.length <= index) this.activeQuestion.optionMediaUrls.push('');
+        this.activeQuestion.optionMediaIds[index] = Number(attachment.id);
+        this.activeQuestion.optionMediaUrls[index] = attachment.sizes?.thumbnail?.url || attachment.url || '';
       });
       frame.open();
+    },
+
+    removeQuestionOptionImage(index) {
+      if (!this.activeQuestion) return;
+      if (!Array.isArray(this.activeQuestion.optionMediaIds)) this.activeQuestion.optionMediaIds = [];
+      if (!Array.isArray(this.activeQuestion.optionMediaUrls)) this.activeQuestion.optionMediaUrls = [];
+      this.activeQuestion.optionMediaIds[index] = null;
+      this.activeQuestion.optionMediaUrls[index] = '';
     },
 
     chooseQuestionAttachment() {
@@ -13980,10 +14045,17 @@ function courseBuilder(courseId, opts = {}) {
       if (!this.lessonQuiz?.id) return false;
 
       const type = this.normalizeQuestionType(question.type);
-      const options =
-        type === 'essay'
-          ? []
-          : (question.options || []).filter((o) => String(o || '').trim());
+      const keptIndexes = [];
+      if (type !== 'essay') {
+        (question.options || []).forEach((option, index) => {
+          if (String(option || '').trim()) keptIndexes.push(index);
+        });
+      }
+      const options = keptIndexes.map((index) => question.options[index]);
+      const optionMedia = keptIndexes.map((index) => {
+        const id = Number((question.optionMediaIds || [])[index] || 0);
+        return id > 0 ? id : null;
+      });
       if ((type === 'mcq' || type === 'mcq_multi') && options.length < 2) {
         window.MintLMS.toast.info('Add at least two answer options');
         return false;
@@ -14021,6 +14093,7 @@ function courseBuilder(courseId, opts = {}) {
         // Keep WP post_content empty until the author writes the student-facing question.
         prompt: this.isBlankQuestionPrompt(question.prompt) ? '' : question.prompt,
         options,
+        option_media: optionMedia,
         correct_answer: correctAnswer,
         featured_image_id: question.featuredImageId || 0,
         settings,

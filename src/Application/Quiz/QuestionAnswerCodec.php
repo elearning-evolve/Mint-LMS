@@ -77,6 +77,16 @@ final class QuestionAnswerCodec {
 			\MintLMS\Domain\Quiz\QuizQuestion::TYPE_MCQ_MULTI === $type
 			|| \MintLMS\Domain\Quiz\QuizQuestion::TYPE_TRUE_FALSE === $type
 		) {
+			if (
+				\MintLMS\Domain\Quiz\QuizQuestion::TYPE_TRUE_FALSE === $type
+				&& is_string( $correctAnswer )
+			) {
+				$legacy = strtolower( trim( $correctAnswer ) );
+				if ( ( 'true' === $legacy || 'false' === $legacy ) && ! str_starts_with( trim( $correctAnswer ), '[' ) ) {
+					return $legacy;
+				}
+			}
+
 			if ( is_array( $correctAnswer ) ) {
 				$list = array_map( 'strval', $correctAnswer );
 			} elseif ( is_string( $correctAnswer ) ) {

@@ -36,6 +36,8 @@ final readonly class QuizQuestion {
 		public int $points = 1,
 		public string $gradingMode = EssayGradingMode::NOT_GRADED_NO_POINTS,
 		public string $submitMethod = 'Text Box',
+		/** @var list<int|null> Attachment IDs aligned with $options. Null means no image. */
+		public array $optionMedia = array(),
 	) {
 	}
 

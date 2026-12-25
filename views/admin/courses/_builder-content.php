@@ -3540,6 +3540,10 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 															:placeholder="'Type answer ' + (oIndex + 1) + '…'"
 																/>
 															</div>
+															<div class="mint-qeditor__option-image" x-show="(activeQuestion.optionMediaUrls || [])[oIndex]" x-cloak>
+																<img :src="(activeQuestion.optionMediaUrls || [])[oIndex]" :alt="activeQuestion.options[oIndex] || ''" />
+																<button type="button" class="mint-qeditor__btn-outline" @click="removeQuestionOptionImage(oIndex)"><?php esc_html_e( 'Remove image', 'mint-lms' ); ?></button>
+															</div>
 														</div>
 														<div class="mint-qeditor__option-opts">
 															<span class="mint-qeditor__option-col-label" x-show="activeQuestion.type !== 'true_false' || (activeQuestion.options || []).length !== 1"><?php esc_html_e( 'Options', 'mint-lms' ); ?></span>

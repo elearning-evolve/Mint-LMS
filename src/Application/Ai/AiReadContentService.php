@@ -220,6 +220,7 @@ final class AiReadContentService {
 		$options = isset( $question['options'] ) && is_array( $question['options'] )
 			? array_values( array_map( 'strval', $question['options'] ) )
 			: array();
+		$media   = $this->optionMediaForAi( $question['optionMedia'] ?? array(), count( $options ) );
 		$correct = isset( $question['correctAnswer'] ) ? (string) $question['correctAnswer'] : '';
 
 		if ( 'essay' === $type ) {
@@ -233,16 +234,32 @@ final class AiReadContentService {
 		}
 
 		if ( 'true_false' === $type ) {
-			$out['statements'] = TrueFalseDraft::statementsFromStored( $options, $correct );
+			$out['statements']   = TrueFalseDraft::statementsFromStored( $options, $correct );
+			$out['option_media'] = $media;
 
 			return $out;
 		}
 
-		$out['options'] = $options;
+		$out['options']      = $options;
+		$out['option_media'] = $media;
 		if ( 'mcq_multi' === $type ) {
 			$out['correct_answer'] = QuestionAnswerCodec::decodeMulti( $correct );
 		} else {
 			$out['correct_answer'] = $correct;
+		}
+
+		return $out;
+	}
+
+	/**
+	 * @param mixed $media Stored option media.
+	 * @return list<int|null>
+	 */
+	private function optionMediaForAi( mixed $media, int $count ): array {
+		$out = array();
+		for ( $index = 0; $index < $count; $index++ ) {
+			$id    = is_array( $media ) && isset( $media[ $index ] ) ? (int) $media[ $index ] : 0;
+			$out[] = $id > 0 ? $id : null;
 		}
 
 		return $out;

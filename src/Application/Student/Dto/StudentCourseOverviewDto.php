@@ -61,6 +61,7 @@ final readonly class StudentCourseOverviewDto {
 		public int $publishedQuizCount = 0,
 		public int $previewDraftLessonId = 0,
 		public array $editorContentOutline = array(),
+		public string $materialsHtml = '',
 	) {
 	}
 
@@ -98,6 +99,7 @@ final readonly class StudentCourseOverviewDto {
 			'publishedQuizCount'   => $this->publishedQuizCount,
 			'previewDraftLessonId' => $this->previewDraftLessonId,
 			'editorContentOutline' => $this->editorContentOutline,
+			'materialsHtml'        => $this->materialsHtml,
 		);
 	}
 }

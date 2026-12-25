@@ -100,7 +100,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT p.ID AS id, j.quiz_id, qd.question_type AS type, p.post_title, p.post_content,
-						qd.options_json, qd.correct_answer, qd.points, j.sort_order
+						qd.options_json, qd.option_media_json, qd.correct_answer, qd.points, j.sort_order
 					FROM %i j
 					INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s AND p.post_status = 'publish'
 					INNER JOIN %i qd ON qd.post_id = j.question_id
@@ -118,7 +118,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			$rows = $wpdb->get_results(
 				$wpdb->prepare(
 					"SELECT p.ID AS id, j.quiz_id, qd.question_type AS type, p.post_title, p.post_content,
-						qd.options_json, qd.correct_answer, qd.points, j.sort_order
+						qd.options_json, qd.option_media_json, qd.correct_answer, qd.points, j.sort_order
 					FROM %i j
 					INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s AND p.post_status NOT IN ('trash','auto-draft')
 					INNER JOIN %i qd ON qd.post_id = j.question_id
@@ -154,7 +154,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
 				"SELECT p.ID AS id, j.quiz_id, qd.question_type AS type, p.post_title, p.post_content,
-					qd.options_json, qd.correct_answer, qd.points, j.sort_order
+					qd.options_json, qd.option_media_json, qd.correct_answer, qd.points, j.sort_order
 				FROM %i qd
 				INNER JOIN %i p ON p.ID = qd.post_id AND p.post_type = %s AND p.post_status != 'trash'
 				LEFT JOIN %i j ON j.question_id = qd.post_id
@@ -247,6 +247,8 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$postFields  = $this->postFieldsForQuestion( $question );
 		$optionsJson = wp_json_encode( $question->options );
 		$optionsJson = is_string( $optionsJson ) ? $optionsJson : '[]';
+		$mediaJson   = wp_json_encode( $this->alignedOptionMedia( $question ) );
+		$mediaJson   = is_string( $mediaJson ) ? $mediaJson : '[]';
 		$now         = current_time( 'mysql' );
 		$dataTable   = Schema::validateTable( Schema::questionDataTable( $wpdb->prefix ), $wpdb->prefix );
 		$junction    = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
@@ -273,15 +275,16 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			$inserted = $wpdb->insert(
 				$dataTable,
 				array(
-					'post_id'        => $postId,
-					'question_type'  => $question->type,
-					'options_json'   => $optionsJson,
-					'correct_answer' => $question->correctAnswer,
-					'points'         => 1,
-					'created_at'     => $now,
-					'updated_at'     => $now,
+					'post_id'           => $postId,
+					'question_type'     => $question->type,
+					'options_json'      => $optionsJson,
+					'option_media_json' => $mediaJson,
+					'correct_answer'    => $question->correctAnswer,
+					'points'            => 1,
+					'created_at'        => $now,
+					'updated_at'        => $now,
 				),
-				array( '%d', '%s', '%s', '%s', '%d', '%s', '%s' )
+				array( '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s' )
 			);
 
 			if ( false === $inserted ) {
@@ -315,6 +318,10 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 				$question->options,
 				$question->correctAnswer,
 				$question->sortOrder,
+				$question->points,
+				$question->gradingMode,
+				$question->submitMethod,
+				$this->alignedOptionMedia( $question ),
 			);
 		}
 
@@ -343,13 +350,14 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$updated = $wpdb->update(
 			$dataTable,
 			array(
-				'question_type'  => $question->type,
-				'options_json'   => $optionsJson,
-				'correct_answer' => $question->correctAnswer,
-				'updated_at'     => $now,
+				'question_type'     => $question->type,
+				'options_json'      => $optionsJson,
+				'option_media_json' => $mediaJson,
+				'correct_answer'    => $question->correctAnswer,
+				'updated_at'        => $now,
 			),
 			array( 'post_id' => $question->id ),
-			array( '%s', '%s', '%s', '%s' ),
+			array( '%s', '%s', '%s', '%s', '%s' ),
 			array( '%d' )
 		);
 
@@ -373,15 +381,16 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 				$wpdb->insert(
 					$dataTable,
 					array(
-						'post_id'        => $question->id,
-						'question_type'  => $question->type,
-						'options_json'   => $optionsJson,
-						'correct_answer' => $question->correctAnswer,
-						'points'         => 1,
-						'created_at'     => $now,
-						'updated_at'     => $now,
+						'post_id'           => $question->id,
+						'question_type'     => $question->type,
+						'options_json'      => $optionsJson,
+						'option_media_json' => $mediaJson,
+						'correct_answer'    => $question->correctAnswer,
+						'points'            => 1,
+						'created_at'        => $now,
+						'updated_at'        => $now,
 					),
-					array( '%d', '%s', '%s', '%s', '%d', '%s', '%s' )
+					array( '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s' )
 				);
 			}
 		}
@@ -906,6 +915,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	private function mapRowToQuestion( object $row ): QuizQuestion {
 		$decoded = json_decode( (string) ( $row->options_json ?? '[]' ), true );
 		$options = is_array( $decoded ) ? array_values( array_map( 'strval', $decoded ) ) : array();
+		$media   = $this->decodeOptionMedia( (string) ( $row->option_media_json ?? '' ), count( $options ) );
 		$prompt  = $this->resolvePrompt( (string) ( $row->post_content ?? '' ) );
 
 		$questionId = (int) $row->id;
@@ -928,7 +938,37 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			in_array( (string) ( $settings['submitMethod'] ?? '' ), array( 'Text Box', 'Upload' ), true )
 				? (string) $settings['submitMethod']
 				: 'Text Box',
+			$media,
 		);
+	}
+
+	/**
+	 * @return list<int|null>
+	 */
+	private function alignedOptionMedia( QuizQuestion $question ): array {
+		$media = array();
+		foreach ( $question->options as $index => $option ) {
+			$id      = isset( $question->optionMedia[ $index ] ) ? (int) $question->optionMedia[ $index ] : 0;
+			$media[] = $id > 0 ? $id : null;
+			unset( $option );
+		}
+
+		return $media;
+	}
+
+	/**
+	 * @return list<int|null>
+	 */
+	private function decodeOptionMedia( string $json, int $count ): array {
+		$decoded = json_decode( $json, true );
+		$media   = array();
+
+		for ( $index = 0; $index < $count; $index++ ) {
+			$id      = is_array( $decoded ) && isset( $decoded[ $index ] ) ? (int) $decoded[ $index ] : 0;
+			$media[] = $id > 0 ? $id : null;
+		}
+
+		return $media;
 	}
 
 	/**

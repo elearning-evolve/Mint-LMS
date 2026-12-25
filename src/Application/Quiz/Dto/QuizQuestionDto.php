@@ -21,6 +21,8 @@ final readonly class QuizQuestionDto {
 		public int $points = 1,
 		public string $submitMethod = 'Text Box',
 		public string $gradingMode = 'Not Graded, No Points Awarded',
+		/** @var list<int|null> */
+		public array $optionMedia = array(),
 	) {
 	}
 
@@ -35,6 +37,7 @@ final readonly class QuizQuestionDto {
 			$question->pointsPossible(),
 			$question->submitMethod,
 			$question->gradingMode,
+			$question->optionMedia,
 		);
 	}
 
@@ -51,12 +54,16 @@ final readonly class QuizQuestionDto {
 			'points'       => $this->points,
 			'submitMethod' => $this->submitMethod,
 			'gradingMode'  => $this->gradingMode,
+			'optionMedia'  => $this->optionMedia,
 		);
 
 		if ( null !== $this->correctAnswer ) {
 			$data['correctAnswer'] = $this->correctAnswer;
 
-			if ( QuizQuestion::TYPE_MCQ_MULTI === $this->type ) {
+			if (
+				QuizQuestion::TYPE_MCQ_MULTI === $this->type
+				|| QuizQuestion::TYPE_TRUE_FALSE === $this->type
+			) {
 				$data['correctAnswers'] = QuestionAnswerCodec::decodeMulti( $this->correctAnswer );
 			}
 		}

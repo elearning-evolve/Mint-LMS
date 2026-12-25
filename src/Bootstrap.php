@@ -75,6 +75,9 @@ use MintLMS\Infrastructure\Database\Migration\Migration_009_LdCourseSettingDefau
 use MintLMS\Infrastructure\Database\Migration\Migration_010_LdEnrollmentDefaultFree;
 use MintLMS\Infrastructure\Database\Migration\Migration_011_EssaySubmissions;
 use MintLMS\Infrastructure\Database\Migration\Migration_012_RemoveLegacyByokOptions;
+use MintLMS\Infrastructure\Database\Migration\Migration_013_QuestionOptionMedia;
+use MintLMS\Infrastructure\Media\WpImageAttachmentAccess;
+use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 use MintLMS\Infrastructure\Database\Repository\WpdbEssaySubmissionRepository;
 use MintLMS\Infrastructure\Database\Migration\MigrationRunner;
 use MintLMS\Infrastructure\Database\Repository\WpdbAdminDashboardRepository;
@@ -267,7 +270,7 @@ final class Bootstrap {
 		);
 		$essayRepo           = new WpdbEssaySubmissionRepository( $wpdb );
 		$quizTimer           = new QuizTimerService( $clock );
-		$quizService         = new QuizService( $quizRepo, $lessonRepo, $courseRepo, $authorization, $clock, $progressRepo, $userLookup, $lessonAccessService, $essayRepo, $quizTimer );
+		$quizService         = new QuizService( $quizRepo, $lessonRepo, $courseRepo, $authorization, $clock, $progressRepo, $userLookup, $lessonAccessService, $essayRepo, $quizTimer, new WpImageAttachmentAccess(), new WpOptionTextSanitizer() );
 
 		$studentExperience = new StudentExperienceService(
 			$courseRepo,
@@ -331,7 +334,9 @@ final class Bootstrap {
 			$userLookup,
 			$lessonAccessService,
 			$essayRepo,
-			$quizTimer
+			$quizTimer,
+			new WpImageAttachmentAccess(),
+			new WpOptionTextSanitizer()
 		);
 		$lessonRequirements  = new LessonRequirementService( new WpLessonVideoProgress(), $quizService );
 		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements, $lessonRepo, $authorization, $enrollmentRepo );
@@ -435,6 +440,7 @@ final class Bootstrap {
 				new Migration_010_LdEnrollmentDefaultFree(),
 				new Migration_011_EssaySubmissions(),
 				new Migration_012_RemoveLegacyByokOptions(),
+				new Migration_013_QuestionOptionMedia(),
 			)
 		);
 
