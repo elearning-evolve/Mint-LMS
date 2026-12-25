@@ -23,8 +23,90 @@ if ( ! function_exists( 'apply_filters' ) ) {
 	 * @return mixed
 	 */
 	function apply_filters( $hook_name, $value, ...$args ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
-		unset( $hook_name, $args );
+		$callbacks = $GLOBALS['mintlms_test_filters'][ $hook_name ] ?? array();
+		foreach ( $callbacks as $callback ) {
+			$value = $callback( $value, ...$args );
+		}
+
 		return $value;
+	}
+}
+
+if ( ! function_exists( 'add_filter' ) ) {
+	/**
+	 * @param callable $callback Callback.
+	 */
+	function add_filter( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $priority, $accepted_args );
+		$GLOBALS['mintlms_test_filters'][ $hook_name ][] = $callback;
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'do_action' ) ) {
+	function do_action( $hook_name, ...$args ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$callbacks = $GLOBALS['mintlms_test_actions'][ $hook_name ] ?? array();
+		foreach ( $callbacks as $callback ) {
+			$callback( ...$args );
+		}
+	}
+}
+
+if ( ! function_exists( 'add_action' ) ) {
+	/**
+	 * @param callable $callback Callback.
+	 */
+	function add_action( $hook_name, $callback, $priority = 10, $accepted_args = 1 ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $priority, $accepted_args );
+		$GLOBALS['mintlms_test_actions'][ $hook_name ][] = $callback;
+
+		return true;
+	}
+}
+
+if ( ! class_exists( 'WP_Error' ) ) {
+	class WP_Error { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var string */
+		private $code;
+
+		/** @var string */
+		private $message;
+
+		/** @var mixed */
+		private $data;
+
+		/**
+		 * @param string $code    Error code.
+		 * @param string $message Error message.
+		 * @param mixed  $data    Error data.
+		 */
+		public function __construct( $code = '', $message = '', $data = '' ) {
+			$this->code    = (string) $code;
+			$this->message = (string) $message;
+			$this->data    = $data;
+		}
+
+		public function get_error_code() {
+			return $this->code;
+		}
+
+		public function get_error_message() {
+			return $this->message;
+		}
+
+		public function get_error_data() {
+			return $this->data;
+		}
+	}
+}
+
+if ( ! function_exists( 'is_wp_error' ) ) {
+	/**
+	 * @param mixed $thing Value.
+	 */
+	function is_wp_error( $thing ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return $thing instanceof WP_Error;
 	}
 }
 
@@ -128,6 +210,15 @@ if ( ! function_exists( 'wp_check_invalid_utf8' ) ) {
 	}
 }
 
+if ( ! function_exists( 'absint' ) ) {
+	/**
+	 * @param mixed $maybeint Value to convert.
+	 */
+	function absint( $maybeint ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return abs( (int) $maybeint );
+	}
+}
+
 if ( ! function_exists( 'sanitize_text_field' ) ) {
 	function sanitize_text_field( $str ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
 		return is_string( $str ) ? trim( $str ) : '';
@@ -161,6 +252,10 @@ if ( ! function_exists( 'delete_post_meta' ) ) {
 
 if ( ! function_exists( 'get_post_meta' ) ) {
 	function get_post_meta( $post_id, $key = '', $single = false ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		if ( isset( $GLOBALS['mintlms_test_post_meta'] ) && is_array( $GLOBALS['mintlms_test_post_meta'] ) ) {
+			$value = $GLOBALS['mintlms_test_post_meta'][ (int) $post_id ][ (string) $key ] ?? ( $single ? '' : array() );
+			return $value;
+		}
 		unset( $post_id, $key );
 		return $single ? '' : array();
 	}
@@ -168,7 +263,10 @@ if ( ! function_exists( 'get_post_meta' ) ) {
 
 if ( ! function_exists( 'update_post_meta' ) ) {
 	function update_post_meta( $post_id, $meta_key, $meta_value, $prev_value = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
-		unset( $post_id, $meta_key, $meta_value, $prev_value );
+		unset( $prev_value );
+		if ( isset( $GLOBALS['mintlms_test_post_meta'] ) && is_array( $GLOBALS['mintlms_test_post_meta'] ) ) {
+			$GLOBALS['mintlms_test_post_meta'][ (int) $post_id ][ (string) $meta_key ] = $meta_value;
+		}
 		return true;
 	}
 }

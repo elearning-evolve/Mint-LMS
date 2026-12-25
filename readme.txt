@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.146
+Stable tag: 1.1.147
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,7 +72,63 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
+== Hooks for developers ==
+
+These hooks apply only to Mint LMS AI creates and edits. They do not run when a person edits content in the builder.
+
+= mintlms_ai_can_edit_published =
+
+Filter. Default false. Return true to let AI edit a published item. Capabilities still apply. Quiz attempt protection still applies.
+
+`
+apply_filters( 'mintlms_ai_can_edit_published', false, $objectType, $objectId, $userId, $ability );
+`
+
+* `$allowed` (bool) Whether AI may edit the published item. Default false.
+* `$objectType` (string) course, lesson, lesson-group, quiz, or question.
+* `$objectId` (int) Item ID.
+* `$userId` (int) Connected user ID.
+* `$ability` (string) Ability name, for example mint-lms/update-lesson.
+
+= mintlms_ai_pre_change =
+
+Filter. Runs before an AI create or update is saved. Return a WP_Error to stop the change. The ability returns that error.
+
+`
+apply_filters( 'mintlms_ai_pre_change', null, $change );
+`
+
+`$change` contains:
+
+* `ability` (string)
+* `object_type` (string)
+* `object_id` (int) 0 when the item is being created
+* `user_id` (int)
+* `fields` (array) The requested changes
+
+= mintlms_ai_content_changed =
+
+Action. Fires after an AI create or update is saved.
+
+`
+do_action( 'mintlms_ai_content_changed', $change );
+`
+
+`$change` contains:
+
+* `ability` (string)
+* `object_type` (string)
+* `object_id` (int)
+* `user_id` (int)
+* `before` (array) Previous values of the changed fields. Empty for a create.
+* `after` (array) New values of the changed fields.
+
 == Changelog ==
+
+= 1.1.147 =
+* AI can edit draft courses, lessons, lesson groups, quizzes and questions.
+* AI cannot change answers, scoring or questions of a quiz that students have taken.
+* New developer hooks for AI changes.
 
 = 1.1.146 =
 * In questions with image options, text options keep their normal look; only options with an image show it.

@@ -24,6 +24,7 @@ use MintLMS\Frontend\StudentAssetLoader;
 use MintLMS\Frontend\TemplateLoader;
 use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
+use MintLMS\Application\AiEdit\AiEditContentService;
 use MintLMS\Http\Rest\Controller\AdminSearchController;
 use MintLMS\Http\Rest\Controller\ContentPostListController;
 use MintLMS\Http\Rest\Controller\CourseController;
@@ -87,6 +88,7 @@ use MintLMS\Infrastructure\Database\Repository\WpdbSectionRepository;
 use MintLMS\Infrastructure\Database\Repository\WpPostCourseRepository;
 use MintLMS\Infrastructure\Database\Repository\WpPostLessonRepository;
 use MintLMS\Infrastructure\Database\Repository\WpPostQuizRepository;
+use MintLMS\Infrastructure\Database\Repository\WpQuizSettingsRepository;
 use MintLMS\Infrastructure\Notification\EmailNotificationRegistrar;
 use MintLMS\Infrastructure\PostType\PostTypeRegistrar;
 use MintLMS\Infrastructure\Setup\Activator;
@@ -336,7 +338,8 @@ final class Bootstrap {
 			$essayRepo,
 			$quizTimer,
 			new WpImageAttachmentAccess(),
-			new WpOptionTextSanitizer()
+			new WpOptionTextSanitizer(),
+			new WpQuizSettingsRepository()
 		);
 		$lessonRequirements  = new LessonRequirementService( new WpLessonVideoProgress(), $quizService );
 		$progressService     = new ProgressService( $progressRepo, Plugin::eventPublisher(), $clock, $quizService, $lessonAccessService, $courseRepo, $lessonRequirements, $lessonRepo, $authorization, $enrollmentRepo );
@@ -415,7 +418,13 @@ final class Bootstrap {
 			$quizService,
 			$quizRepo
 		);
-		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads ) )->register();
+		$aiEdits  = new AiEditContentService(
+			$courseService,
+			$sectionService,
+			$lessonService,
+			$quizService
+		);
+		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads, $aiEdits ) )->register();
 	}
 
 	private static function runMigrations(): void {

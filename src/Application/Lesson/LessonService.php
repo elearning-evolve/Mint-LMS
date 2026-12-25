@@ -390,6 +390,32 @@ final class LessonService {
 	}
 
 	/**
+	 * @return 'published'|'draft'|'other'
+	 */
+	public function publicationState( int $id ): string {
+		return $this->lessonRepository->publicationState( $id );
+	}
+
+	/**
+	 * Lesson ids in one course bucket, in saved order. sectionId 0 is ungrouped.
+	 *
+	 * @return list<int>
+	 */
+	public function lessonIdsInBucket( int $courseId, int $sectionId, int $userId ): array {
+		$course = $this->findCourseOrFail( $courseId );
+		if ( ! $this->authorization->canEditCourse( $userId, $course->authorId ) ) {
+			throw new ForbiddenException();
+		}
+
+		$ids = array();
+		foreach ( $this->lessonRepository->findByCourseIdAndSectionId( $courseId, $sectionId ) as $lesson ) {
+			$ids[] = $lesson->id;
+		}
+
+		return $ids;
+	}
+
+	/**
 	 * Title-only lesson search for AI / admin tooling.
 	 * Course-attached lessons use canViewCourse; orphans require ownsPost or canViewAllContent.
 	 *

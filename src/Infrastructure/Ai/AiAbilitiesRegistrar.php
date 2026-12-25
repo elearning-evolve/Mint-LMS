@@ -8,11 +8,17 @@ defined( 'ABSPATH' ) || exit;
 use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\Ai\AiScope;
+use MintLMS\Application\AiEdit\AiEditContentService;
+use MintLMS\Application\Exception\AiPublishedLockedException;
+use MintLMS\Application\Exception\AiQuizAttemptsException;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
+use MintLMS\Application\Quiz\QuizSettings;
 use MintLMS\Infrastructure\Capability\Roles;
+use MintLMS\Infrastructure\I18n\AiEditMessages;
 use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
+use MintLMS\Infrastructure\Quiz\WpQuizSettingsSanitizer;
 
 /**
  * Registers Mint LMS Abilities for Claude Desktop / MCP Adapter.
@@ -26,6 +32,7 @@ final class AiAbilitiesRegistrar {
 		private AiDraftContentService $drafts,
 		private AiStructureDraftNormalizer $normalizer,
 		private AiReadContentService $reads,
+		private ?AiEditContentService $edits = null,
 	) {
 	}
 
@@ -47,7 +54,7 @@ final class AiAbilitiesRegistrar {
 			self::CATEGORY,
 			array(
 				'label'       => __( 'Mint LMS', 'mint-lms' ),
-				'description' => __( 'Create Mint LMS drafts and read existing courses, lessons, and quizzes.', 'mint-lms' ),
+				'description' => __( 'Create and edit Mint LMS drafts, and read existing courses, lessons, and quizzes.', 'mint-lms' ),
 			)
 		);
 	}
@@ -331,6 +338,204 @@ final class AiAbilitiesRegistrar {
 			array( $this, 'executeSearchLessons' ),
 			true
 		);
+
+		$this->registerEditAbilities();
+	}
+
+	private function registerEditAbilities(): void {
+		$courseSettings = array();
+		foreach ( AiEditContentService::COURSE_SETTING_KEYS as $key ) {
+			$courseSettings[ $key ] = array(
+				'description' => 'Course setting the builder already lets an editor change.',
+			);
+		}
+
+		$this->registerAbility(
+			'mint-lms/update-course',
+			__( 'Update Mint LMS course draft', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS course. Only the fields you send change. Published courses stay locked unless a site filter allows it. Never changes enrollment, price, author, or status.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array_merge(
+					array(
+						'course_id'   => array(
+							'type'        => 'integer',
+							'description' => 'Mint course ID',
+						),
+						'title'       => array(
+							'type'        => 'string',
+							'description' => 'Course title',
+						),
+						'description' => array(
+							'type'        => 'string',
+							'description' => 'Course description',
+						),
+					),
+					$courseSettings
+				),
+				'required'   => array( 'course_id' ),
+			),
+			array( $this, 'executeUpdateCourse' )
+		);
+
+		$this->registerAbility(
+			'mint-lms/update-lesson',
+			__( 'Update Mint LMS lesson draft', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS lesson. Only the fields you send change. section_id moves the lesson into an existing lesson group. order is the position in that group, starting at 1. Does not create a lesson group.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'lesson_id'  => array(
+						'type'        => 'integer',
+						'description' => 'Mint lesson ID',
+					),
+					'title'      => array(
+						'type'        => 'string',
+						'description' => 'Lesson title',
+					),
+					'content'    => array(
+						'type'        => 'string',
+						'description' => 'Lesson content',
+					),
+					'section_id' => array(
+						'type'        => 'integer',
+						'description' => 'Existing lesson group ID. Use 0 for no group. The group is not created.',
+					),
+					'order'      => array(
+						'type'        => 'integer',
+						'description' => 'Position in the lesson group, starting at 1.',
+					),
+				),
+				'required'   => array( 'lesson_id' ),
+			),
+			array( $this, 'executeUpdateLesson' )
+		);
+
+		$quizSettings = array();
+		foreach ( QuizSettings::keys() as $key ) {
+			$quizSettings[ $key ] = array(
+				'description' => 'Quiz setting the builder already exposes.',
+			);
+		}
+
+		$this->registerAbility(
+			'mint-lms/update-quiz',
+			__( 'Update Mint LMS quiz draft', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS quiz. Only the fields you send change. If students have already taken the quiz, the pass percent cannot change. Never changes status.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array_merge(
+					array(
+						'quiz_id'      => array(
+							'type'        => 'integer',
+							'description' => 'Mint quiz ID',
+						),
+						'title'        => array(
+							'type'        => 'string',
+							'description' => 'Quiz title',
+						),
+						'pass_percent' => array(
+							'type'        => 'integer',
+							'description' => 'Pass percent',
+						),
+						'settings'     => array(
+							'type'        => 'object',
+							'description' => 'Quiz settings the builder exposes. Only sent keys change.',
+						),
+					),
+					$quizSettings
+				),
+				'required'   => array( 'quiz_id' ),
+			),
+			array( $this, 'executeUpdateQuiz' )
+		);
+
+		$this->registerAbility(
+			'mint-lms/update-question',
+			__( 'Update Mint LMS question draft', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS question. option_media is not accepted. If students have already taken the quiz, only the prompt can change.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'quiz_id'        => array(
+						'type'        => 'integer',
+						'description' => 'Mint quiz ID',
+					),
+					'question_id'    => array(
+						'type'        => 'integer',
+						'description' => 'Mint question ID',
+					),
+					'prompt'         => array(
+						'type'        => 'string',
+						'description' => 'Question prompt',
+					),
+					'type'           => array(
+						'type'        => 'string',
+						'description' => 'mcq, mcq_multi, true_false, or essay',
+					),
+					'options'        => array(
+						'type'        => 'array',
+						'description' => 'Answer options as plain text',
+						'items'       => array( 'type' => 'string' ),
+					),
+					'correct_answer' => array(
+						'description' => 'Correct answer text, or a list for multiple answers',
+					),
+					'statements'     => array(
+						'type'        => 'array',
+						'description' => 'True/false statements with text and is_true',
+					),
+					'points'         => array(
+						'type'        => 'integer',
+						'description' => 'Question points',
+					),
+				),
+				'required'   => array( 'quiz_id', 'question_id' ),
+			),
+			array( $this, 'executeUpdateQuestion' )
+		);
+
+		$this->registerAbility(
+			'mint-lms/add-lesson-group',
+			__( 'Add Mint LMS lesson group', 'mint-lms' ),
+			__( 'Creates a lesson group only when asked. Does not create a group as a side effect of another change.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'course_id' => array(
+						'type'        => 'integer',
+						'description' => 'Mint course ID',
+					),
+					'title'     => array(
+						'type'        => 'string',
+						'description' => 'Lesson group title',
+					),
+				),
+				'required'   => array( 'course_id', 'title' ),
+			),
+			array( $this, 'executeAddLessonGroup' )
+		);
+
+		$this->registerAbility(
+			'mint-lms/update-lesson-group',
+			__( 'Update Mint LMS lesson group', 'mint-lms' ),
+			__( 'Renames an existing lesson group. Does not create a group.', 'mint-lms' ),
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'section_id' => array(
+						'type'        => 'integer',
+						'description' => 'Lesson group ID',
+					),
+					'title'      => array(
+						'type'        => 'string',
+						'description' => 'Lesson group title',
+					),
+				),
+				'required'   => array( 'section_id' ),
+			),
+			array( $this, 'executeUpdateLessonGroup' )
+		);
 	}
 
 	/**
@@ -384,7 +589,10 @@ final class AiAbilitiesRegistrar {
 	public function executeCreateCourse( $input = null ) {
 		$input = is_array( $input ) ? $input : array();
 
-		return $this->run(
+		return $this->runCreate(
+			'mint-lms/create-course-draft',
+			'course',
+			$input,
 			function () use ( $input ) {
 				$result = $this->drafts->createCourseDraft(
 					(string) ( $input['title'] ?? '' ),
@@ -404,7 +612,10 @@ final class AiAbilitiesRegistrar {
 	public function executeCreateLesson( $input = null ) {
 		$input = is_array( $input ) ? $input : array();
 
-		return $this->run(
+		return $this->runCreate(
+			'mint-lms/create-lesson-draft',
+			'lesson',
+			$input,
 			function () use ( $input ) {
 				$courseId  = isset( $input['course_id'] ) ? (int) $input['course_id'] : null;
 				$sectionId = isset( $input['section_id'] ) ? (int) $input['section_id'] : null;
@@ -428,7 +639,10 @@ final class AiAbilitiesRegistrar {
 	public function executeCreateQuiz( $input = null ) {
 		$input = is_array( $input ) ? $input : array();
 
-		return $this->run(
+		return $this->runCreate(
+			'mint-lms/create-quiz-draft',
+			'quiz',
+			$input,
 			function () use ( $input ) {
 				$lessonId  = isset( $input['lesson_id'] ) ? (int) $input['lesson_id'] : null;
 				$questions = isset( $input['questions'] ) && is_array( $input['questions'] ) ? $this->plainCreateQuestions( $input['questions'] ) : null;
@@ -451,7 +665,10 @@ final class AiAbilitiesRegistrar {
 	public function executeCreateQuestion( $input = null ) {
 		$input = is_array( $input ) ? $input : array();
 
-		return $this->run(
+		return $this->runCreate(
+			'mint-lms/create-question-draft',
+			'question',
+			$input,
 			function () use ( $input ) {
 				$sanitizer = new WpOptionTextSanitizer();
 				$options   = array();
@@ -642,7 +859,12 @@ final class AiAbilitiesRegistrar {
 	public function executeCreateStructure( $input = null ) {
 		$input = is_array( $input ) ? $input : array();
 
-		return $this->run(
+		$root = sanitize_key( (string) ( $input['root'] ?? '' ) );
+
+		return $this->runCreate(
+			'mint-lms/create-structure-drafts',
+			'' !== $root ? $root : 'course',
+			$input,
 			function () use ( $input ) {
 				// Reject any attempt to target non-Mint types in the payload.
 				$normalized = $this->normalizer->normalize( $input );
@@ -777,14 +999,289 @@ final class AiAbilitiesRegistrar {
 	}
 
 	/**
-	 * @param callable(): array<string, mixed> $callback
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUpdateCourse( $input = null ) {
+		return $this->runUpdate( 'mint-lms/update-course', 'course', is_array( $input ) ? $input : array(), 'course_id' );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUpdateLesson( $input = null ) {
+		return $this->runUpdate( 'mint-lms/update-lesson', 'lesson', is_array( $input ) ? $input : array(), 'lesson_id' );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUpdateQuiz( $input = null ) {
+		$input     = is_array( $input ) ? $input : array();
+		$sanitizer = new WpQuizSettingsSanitizer();
+		if ( isset( $input['settings'] ) && is_array( $input['settings'] ) ) {
+			$input['settings'] = $sanitizer->sanitizePatch( $input['settings'] );
+		}
+		$top = array();
+		foreach ( QuizSettings::keys() as $key ) {
+			if ( array_key_exists( $key, $input ) ) {
+				$top[ $key ] = $input[ $key ];
+			}
+		}
+		if ( array() !== $top ) {
+			$clean = $sanitizer->sanitizePatch( $top );
+			foreach ( $clean as $key => $value ) {
+				$input[ $key ] = $value;
+			}
+		}
+
+		return $this->runUpdate( 'mint-lms/update-quiz', 'quiz', $input, 'quiz_id' );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUpdateQuestion( $input = null ) {
+		$input     = is_array( $input ) ? $input : array();
+		$sanitizer = new WpOptionTextSanitizer();
+		if ( isset( $input['options'] ) && is_array( $input['options'] ) ) {
+			$options = array();
+			foreach ( $input['options'] as $option ) {
+				$options[] = $sanitizer->sanitize( (string) $option );
+			}
+			$input['options'] = $options;
+		}
+		if ( isset( $input['statements'] ) && is_array( $input['statements'] ) ) {
+			foreach ( $input['statements'] as $index => $statement ) {
+				if ( is_array( $statement ) ) {
+					$input['statements'][ $index ]['text'] = $sanitizer->sanitize( (string) ( $statement['text'] ?? '' ) );
+				}
+			}
+		}
+		if ( isset( $input['correct_answer'] ) && is_array( $input['correct_answer'] ) ) {
+			$answers = array();
+			foreach ( $input['correct_answer'] as $answer ) {
+				$answers[] = $sanitizer->sanitize( (string) $answer );
+			}
+			$input['correct_answer'] = $answers;
+		} elseif ( isset( $input['correct_answer'] ) ) {
+			$input['correct_answer'] = $sanitizer->sanitize( (string) $input['correct_answer'] );
+		}
+		if ( isset( $input['prompt'] ) ) {
+			$input['prompt'] = sanitize_textarea_field( (string) $input['prompt'] );
+		}
+
+		return $this->runUpdate( 'mint-lms/update-question', 'question', $input, 'question_id' );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeAddLessonGroup( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+		if ( isset( $input['title'] ) ) {
+			$input['title'] = sanitize_text_field( (string) $input['title'] );
+		}
+
+		return $this->runCreate(
+			'mint-lms/add-lesson-group',
+			'lesson-group',
+			$input,
+			function () use ( $input ) {
+				$allow  = $this->publishedEditAllowed( 'course', (int) ( $input['course_id'] ?? 0 ), 'mint-lms/add-lesson-group' );
+				$result = $this->requireEdits()->addLessonGroup( $input, get_current_user_id(), $allow );
+
+				return $this->publicEditResult( $result );
+			}
+		);
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUpdateLessonGroup( $input = null ) {
+		$input = is_array( $input ) ? $input : array();
+		if ( isset( $input['title'] ) ) {
+			$input['title'] = sanitize_text_field( (string) $input['title'] );
+		}
+
+		return $this->runUpdate( 'mint-lms/update-lesson-group', 'lesson-group', $input, 'section_id' );
+	}
+
+	/**
+	 * @param array<string, mixed>              $fields
+	 * @param callable(): array<string, mixed> $save
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function runCreate( string $ability, string $objectType, array $fields, callable $save ) {
+		return $this->run(
+			function () use ( $ability, $objectType, $fields, $save ) {
+				$userId  = get_current_user_id();
+				$change  = array(
+					'ability'     => $ability,
+					'object_type' => $objectType,
+					'object_id'   => 0,
+					'user_id'     => $userId,
+					'fields'      => $fields,
+				);
+				$blocked = apply_filters( 'mintlms_ai_pre_change', null, $change );
+				if ( $blocked instanceof \WP_Error ) {
+					return $blocked;
+				}
+
+				$result = $save();
+				if ( $result instanceof \WP_Error ) {
+					return $result;
+				}
+
+				do_action(
+					'mintlms_ai_content_changed',
+					array(
+						'ability'     => $ability,
+						'object_type' => $objectType,
+						'object_id'   => (int) ( $result['id'] ?? 0 ),
+						'user_id'     => $userId,
+						'before'      => array(),
+						'after'       => $this->createAfter( $result ),
+					)
+				);
+
+				return $result;
+			}
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function runUpdate( string $ability, string $objectType, array $input, string $idKey ) {
+		return $this->run(
+			function () use ( $ability, $objectType, $input, $idKey ) {
+				$userId   = get_current_user_id();
+				$objectId = (int) ( $input[ $idKey ] ?? 0 );
+				$quizId   = (int) ( $input['quiz_id'] ?? 0 );
+				$this->requireEdits()->statusFor( $objectType, $objectId, $userId, $quizId );
+
+				$allow   = $this->publishedEditAllowed( $objectType, $objectId, $ability, $userId );
+				$change  = array(
+					'ability'     => $ability,
+					'object_type' => $objectType,
+					'object_id'   => $objectId,
+					'user_id'     => $userId,
+					'fields'      => $input,
+				);
+				$blocked = apply_filters( 'mintlms_ai_pre_change', null, $change );
+				if ( $blocked instanceof \WP_Error ) {
+					return $blocked;
+				}
+
+				$result = match ( $ability ) {
+					'mint-lms/update-course' => $this->requireEdits()->updateCourse( $input, $userId, $allow ),
+					'mint-lms/update-lesson' => $this->requireEdits()->updateLesson( $input, $userId, $allow ),
+					'mint-lms/update-quiz' => $this->requireEdits()->updateQuiz( $input, $userId, $allow ),
+					'mint-lms/update-question' => $this->requireEdits()->updateQuestion( $input, $userId, $allow ),
+					default => $this->requireEdits()->updateLessonGroup( $input, $userId, $allow ),
+				};
+
+				do_action(
+					'mintlms_ai_content_changed',
+					array(
+						'ability'     => $ability,
+						'object_type' => $objectType,
+						'object_id'   => $objectId,
+						'user_id'     => $userId,
+						'before'      => $result['before'],
+						'after'       => $result['changed'],
+					)
+				);
+
+				return $this->publicEditResult( $result );
+			},
+			__( 'Could not update Mint LMS content.', 'mint-lms' )
+		);
+	}
+
+	private function publishedEditAllowed( string $objectType, int $objectId, string $ability, ?int $userId = null ): bool {
+		$userId = $userId ?? get_current_user_id();
+
+		return (bool) apply_filters( 'mintlms_ai_can_edit_published', false, $objectType, $objectId, $userId, $ability );
+	}
+
+	private function requireEdits(): AiEditContentService {
+		if ( null === $this->edits ) {
+			throw new ValidationException( 'ai_edits_unavailable', array( 'ai' => 'unavailable' ) );
+		}
+
+		return $this->edits;
+	}
+
+	/**
+	 * @param array<string, mixed> $result Edit result.
+	 * @return array<string, mixed>
+	 */
+	private function publicEditResult( array $result ): array {
+		return array(
+			'id'       => (int) ( $result['id'] ?? 0 ),
+			'status'   => (string) ( $result['status'] ?? '' ),
+			'changed'  => is_array( $result['changed'] ?? null ) ? $result['changed'] : array(),
+			'warnings' => is_array( $result['warnings'] ?? null ) ? $result['warnings'] : array(),
+			'scope'    => 'mintlms_only',
+		);
+	}
+
+	/**
+	 * @param array<string, mixed> $result Create result.
+	 * @return array<string, mixed>
+	 */
+	private function createAfter( array $result ): array {
+		$after = $result;
+		unset( $after['edit_url'], $after['scope'] );
+
+		return $after;
+	}
+
+	/**
+	 * @param callable(): (array<string, mixed>|\WP_Error) $callback
 	 * @return array<string, mixed>|\WP_Error
 	 */
 	private function run( callable $callback, ?string $failure_message = null ) {
 		try {
 			return $callback();
+		} catch ( AiPublishedLockedException $e ) {
+			return new \WP_Error(
+				'mintlms_ai_published_locked',
+				AiEditMessages::publishedLocked( $e->objectType, $e->state ),
+				array(
+					'status' => 403,
+					'code'   => 'mintlms_ai_published_locked',
+				)
+			);
+		} catch ( AiQuizAttemptsException $e ) {
+			unset( $e );
+			return new \WP_Error(
+				'mintlms_ai_quiz_has_attempts',
+				AiEditMessages::quizHasAttempts(),
+				array(
+					'status' => 409,
+					'code'   => 'mintlms_ai_quiz_has_attempts',
+				)
+			);
 		} catch ( ValidationException $e ) {
-			return new \WP_Error( 'mintlms_ai_validation', $e->getMessage(), array( 'status' => 400 ) );
+			return new \WP_Error(
+				'mintlms_ai_validation',
+				AiEditMessages::validation( $e ),
+				array(
+					'status' => 400,
+					'code'   => 'mintlms_ai_validation',
+					'errors' => $e->errors(),
+				)
+			);
 		} catch ( ForbiddenException $e ) {
 			$forbidden_msg = $e->getMessage();
 			if ( '' === $forbidden_msg ) {

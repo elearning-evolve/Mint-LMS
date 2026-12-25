@@ -17,6 +17,7 @@ final readonly class UpdateQuestionDto {
 		public ?array $options = null,
 		public ?string $correctAnswer = null,
 		public ?array $optionMedia = null,
+		public ?int $points = null,
 	) {
 	}
 }

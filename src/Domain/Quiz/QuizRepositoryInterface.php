@@ -77,6 +77,11 @@ interface QuizRepositoryInterface {
 
 	public function countAttemptsByQuizAndUser( int $quizId, int $userId ): int;
 
+	/**
+	 * Attempt count for one quiz. One query, any student.
+	 */
+	public function countAttemptsByQuizId( int $quizId ): int;
+
 	public function deleteAttemptsByQuizId( int $quizId ): void;
 
 	public function findBestPassedAttempt( int $userId, int $quizId ): ?QuizAttempt;

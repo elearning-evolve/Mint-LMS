@@ -226,8 +226,9 @@ $missing_label = __( 'Missing', 'mint-lms' );
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'What AI can and cannot do in Mint LMS', 'mint-lms' ); ?></h2>
 			</header>
 			<div class="mint-settings-card__body">
+				<p class="mint-settings-card__desc"><?php esc_html_e( 'AI can create drafts and edit drafts. Published content and quizzes students have taken are protected.', 'mint-lms' ); ?></p>
 				<ul class="mint-ai-page__bullets">
-					<li><?php esc_html_e( 'AI can create Mint LMS drafts only: courses, lessons, quizzes, and questions.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI can create Mint LMS drafts: courses, lessons, quizzes, and questions.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI can read existing Mint LMS courses, lessons, and quizzes that the connected user can view.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI never publishes, trashes, or deletes content.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI works only on Mint LMS content. It does not change WordPress pages, posts, menus, media, or other plugins.', 'mint-lms' ); ?></li>

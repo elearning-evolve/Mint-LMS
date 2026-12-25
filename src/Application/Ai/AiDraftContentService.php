@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\Dto\CreateCourseDto;
+use MintLMS\Application\Exception\AiQuizAttemptsException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Application\Lesson\Dto\CreateLessonDto;
 use MintLMS\Application\Lesson\LessonService;
@@ -154,7 +155,12 @@ final class AiDraftContentService {
 		array $statements = array()
 	): array {
 		if ( $quizId <= 0 ) {
-			throw new ValidationException( 'quiz_id is required.', array( 'quiz_id' => 'required' ) );
+			throw new ValidationException( 'quiz_id_required', array( 'quiz_id' => 'required' ) );
+		}
+
+		$this->quizzes->get( $quizId, $userId, false );
+		if ( $this->quizzes->countAttempts( $quizId ) > 0 ) {
+			throw new AiQuizAttemptsException();
 		}
 
 		$normalized = AiQuestionNormalizer::normalize(
@@ -372,6 +378,14 @@ final class AiDraftContentService {
 	 * @return array<string, mixed>
 	 */
 	private function persistQuizOnLesson( array $quizIn, ?int $lessonId, int $userId ): array {
+		$existingId = (int) ( $quizIn['quiz_id'] ?? $quizIn['id'] ?? 0 );
+		if ( $existingId > 0 ) {
+			$this->quizzes->get( $existingId, $userId, false );
+			if ( $this->quizzes->countAttempts( $existingId ) > 0 ) {
+				throw new AiQuizAttemptsException();
+			}
+		}
+
 		$questions = array();
 		foreach ( (array) ( $quizIn['questions'] ?? array() ) as $index => $question ) {
 			if ( ! is_array( $question ) ) {

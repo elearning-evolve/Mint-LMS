@@ -55,6 +55,17 @@ final class SectionService {
 		return SectionDto::fromSection( $this->sectionRepository->save( $section ) );
 	}
 
+	public function get( int $id, int $userId ): SectionDto {
+		$section = $this->findSectionOrFail( $id );
+		$course  = $this->findCourseOrFail( $section->courseId );
+
+		if ( ! $this->authorization->canEditCourse( $userId, $course->authorId ) ) {
+			throw new ForbiddenException();
+		}
+
+		return SectionDto::fromSection( $section );
+	}
+
 	public function update( int $id, UpdateSectionDto $dto, int $userId ): SectionDto {
 		$section = $this->findSectionOrFail( $id );
 		$course  = $this->findCourseOrFail( $section->courseId );

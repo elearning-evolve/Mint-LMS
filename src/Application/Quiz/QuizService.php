@@ -35,6 +35,7 @@ use MintLMS\Domain\Quiz\Quiz;
 use MintLMS\Domain\Quiz\QuizAttempt;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Domain\Quiz\QuizRepositoryInterface;
+use MintLMS\Domain\Quiz\QuizSettingsRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
 
 final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInterface {
@@ -52,6 +53,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		private ?QuizTimerService $quizTimer = null,
 		private ?ImageAttachmentAccessInterface $imageAttachments = null,
 		private ?OptionTextSanitizerInterface $optionTextSanitizer = null,
+		private ?QuizSettingsRepositoryInterface $quizSettings = null,
 	) {
 		$this->optionTextSanitizer = $optionTextSanitizer ?? new OptionTextSanitizer();
 	}
@@ -300,6 +302,52 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$this->quizRepository->saveQuiz( $updated );
 
 		return $this->get( $quizId, $userId );
+	}
+
+	/**
+	 * Merge builder quiz settings. Only keys present in $patch change.
+	 *
+	 * @param array<string, mixed> $patch Settings keys from the builder.
+	 * @return array<string, mixed>
+	 */
+	public function updateSettings( int $quizId, array $patch, int $userId ): array {
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		if ( null === $this->quizSettings ) {
+			return QuizSettings::defaults();
+		}
+
+		$merged = QuizSettings::merge( $this->quizSettings->readQuizSettings( $quizId ), $patch );
+		$this->quizSettings->saveQuizSettings( $quizId, $merged );
+
+		return $this->quizSettings->readQuizSettings( $quizId );
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	public function getSettings( int $quizId, int $userId ): array {
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		if ( null === $this->quizSettings ) {
+			return QuizSettings::defaults();
+		}
+
+		return QuizSettings::merge( $this->quizSettings->readQuizSettings( $quizId ), array() );
+	}
+
+	public function publicationState( int $quizId ): string {
+		return $this->quizRepository->quizPublicationState( $quizId );
+	}
+
+	public function questionPublicationState( int $questionId ): string {
+		return $this->quizRepository->questionPublicationState( $questionId );
+	}
+
+	public function countAttempts( int $quizId ): int {
+		return $this->quizRepository->countAttemptsByQuizId( $quizId );
 	}
 
 	public function reorderQuizzes( int $lessonId, ReorderQuizzesDto $dto, int $userId ): void {
@@ -629,6 +677,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		$this->assertValidQuestion( $type, $prompt, $options, $correctAnswer, $optionMedia );
 
+		$points = null !== $dto->points ? max( 0, $dto->points ) : $question->points;
+
 		$updated = new QuizQuestion(
 			$question->id,
 			$quizId,
@@ -637,13 +687,20 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$options,
 			$correctAnswer,
 			$question->sortOrder,
-			$question->points,
+			$points,
 			$question->gradingMode,
 			$question->submitMethod,
 			$optionMedia,
 		);
 
 		$this->quizRepository->saveQuestion( $updated );
+
+		if ( null !== $dto->points ) {
+			$this->quizRepository->updateQuestionPoints( $questionId, $points );
+			if ( null !== $this->quizSettings ) {
+				$this->quizSettings->saveQuestionPointsSetting( $questionId, $points );
+			}
+		}
 
 		return $this->get( $quizId, $userId );
 	}

@@ -644,6 +644,24 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		);
 	}
 
+	public function countAttemptsByQuizId( int $quizId ): int {
+		if ( $quizId <= 0 ) {
+			return 0;
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::quizAttemptsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT COUNT(*) FROM %i WHERE quiz_id = %d',
+				$table,
+				$quizId
+			)
+		);
+	}
+
 	public function findAttemptsByQuizId( int $quizId ): array {
 		$wpdb  = $this->wpdb;
 		$table = Schema::validateTable( Schema::quizAttemptsTable( $wpdb->prefix ), $wpdb->prefix );
