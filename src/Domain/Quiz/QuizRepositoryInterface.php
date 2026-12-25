@@ -30,6 +30,11 @@ interface QuizRepositoryInterface {
 
 	public function findQuestionById( int $questionId ): ?QuizQuestion;
 
+	/**
+	 * Quiz id for a question, including a trashed question. Null when the link is missing.
+	 */
+	public function findQuestionQuizId( int $questionId ): ?int;
+
 	public function saveQuiz( Quiz $quiz ): Quiz;
 
 	public function saveQuestion( QuizQuestion $question ): QuizQuestion;
@@ -145,6 +150,53 @@ interface QuizRepositoryInterface {
 	 * Publish a draft question. Archived, trashed, and non-question posts are left unchanged.
 	 */
 	public function publishQuestion( int $questionId ): bool;
+
+	/**
+	 * WordPress post status for a quiz or question, or empty when missing.
+	 */
+	public function quizPostStatus( int $quizId ): string;
+
+	/**
+	 * WordPress post status for a question, or empty when missing.
+	 */
+	public function questionPostStatus( int $questionId ): string;
+
+	/**
+	 * Set a published quiz back to draft. Other statuses are left unchanged.
+	 */
+	public function unpublishQuiz( int $quizId ): bool;
+
+	/**
+	 * Set a published question back to draft. Other statuses are left unchanged.
+	 */
+	public function unpublishQuestion( int $questionId ): bool;
+
+	/**
+	 * Restore a trashed quiz as a draft. Lesson and course links stay as stored.
+	 */
+	public function restoreQuiz( int $quizId ): bool;
+
+	/**
+	 * Restore a trashed question as a draft. The quiz link stays as stored.
+	 */
+	public function restoreQuestion( int $questionId ): bool;
+
+	/**
+	 * Remember which parent trash moved this quiz or question.
+	 */
+	public function markTrashedBy( int $postId, string $marker ): void;
+
+	/**
+	 * Clear the parent-trash marker after restore.
+	 */
+	public function clearTrashedBy( int $postId ): void;
+
+	/**
+	 * Trashed quizzes and questions marked by one parent trash. One query.
+	 *
+	 * @return list<array{type: string, id: int}>
+	 */
+	public function findTrashedByMarker( string $marker ): array;
 
 	/**
 	 * Prompt and answer-type flag for publish checks. One query for the id list.

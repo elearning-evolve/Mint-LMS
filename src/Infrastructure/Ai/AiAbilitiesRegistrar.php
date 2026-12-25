@@ -9,8 +9,10 @@ use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\Ai\AiScope;
 use MintLMS\Application\AiEdit\AiEditContentService;
+use MintLMS\Application\AiEdit\AiStatusContentService;
 use MintLMS\Application\Exception\AiPublishedLockedException;
 use MintLMS\Application\Exception\AiQuizAttemptsException;
+use MintLMS\Application\Exception\AiQuizIncompleteException;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
@@ -33,6 +35,7 @@ final class AiAbilitiesRegistrar {
 		private AiStructureDraftNormalizer $normalizer,
 		private AiReadContentService $reads,
 		private ?AiEditContentService $edits = null,
+		private ?AiStatusContentService $status = null,
 	) {
 	}
 
@@ -453,7 +456,7 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/update-question',
 			__( 'Update Mint LMS question draft', 'mint-lms' ),
-			__( 'Updates a draft Mint LMS question. option_media is not accepted. If students have already taken the quiz, only the prompt can change.', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS question. option_media is accepted only to restore previous option images, aligned to the given options. If students have already taken the quiz, only the prompt can change.', 'mint-lms' ),
 			array(
 				'type'       => 'object',
 				'properties' => array(
@@ -488,6 +491,11 @@ final class AiAbilitiesRegistrar {
 					'points'         => array(
 						'type'        => 'integer',
 						'description' => 'Question points',
+					),
+					'option_media'   => array(
+						'type'        => 'array',
+						'description' => 'Restore only. Attachment IDs aligned to the given options. Use the before values from the change hook.',
+						'items'       => array( 'type' => 'integer' ),
 					),
 				),
 				'required'   => array( 'quiz_id', 'question_id' ),
@@ -536,6 +544,64 @@ final class AiAbilitiesRegistrar {
 			),
 			array( $this, 'executeUpdateLessonGroup' )
 		);
+
+		$this->registerStatusAbilities();
+	}
+
+	private function registerStatusAbilities(): void {
+		$status_input = array(
+			'type'       => 'object',
+			'properties' => array(
+				'object_type' => array(
+					'type'        => 'string',
+					'description' => 'course, lesson, quiz, or question',
+					'enum'        => array( 'course', 'lesson', 'quiz', 'question' ),
+				),
+				'id'          => array(
+					'type'        => 'integer',
+					'description' => 'Mint item ID',
+				),
+			),
+			'required'   => array( 'object_type', 'id' ),
+		);
+
+		$publish_input                                 = $status_input;
+		$publish_input['properties']['include_drafts'] = array(
+			'type'        => 'boolean',
+			'description' => 'For a course only. Also publish ready draft lessons, quizzes, and questions. Default false.',
+			'default'     => false,
+		);
+
+		$this->registerAbility(
+			'mint-lms/publish-content',
+			__( 'Publish Mint LMS content', 'mint-lms' ),
+			__( 'Publishes a Mint LMS course, lesson, quiz, or question. This runs only after a person approves the change.', 'mint-lms' ),
+			$publish_input,
+			array( $this, 'executePublishContent' )
+		);
+		$this->registerAbility(
+			'mint-lms/unpublish-content',
+			__( 'Unpublish Mint LMS content', 'mint-lms' ),
+			__( 'Sets a published Mint LMS course, lesson, quiz, or question back to draft. A course unpublish does not change its lessons, quizzes, or questions. This runs only after a person approves the change.', 'mint-lms' ),
+			$status_input,
+			array( $this, 'executeUnpublishContent' )
+		);
+		$this->registerAbility(
+			'mint-lms/trash-content',
+			__( 'Move Mint LMS content to trash', 'mint-lms' ),
+			__( 'Moves a Mint LMS course, lesson, quiz, or question to trash. It does not delete the item forever. This runs only after a person approves the change.', 'mint-lms' ),
+			$status_input,
+			array( $this, 'executeTrashContent' ),
+			false,
+			true
+		);
+		$this->registerAbility(
+			'mint-lms/restore-content',
+			__( 'Restore Mint LMS content', 'mint-lms' ),
+			__( 'Restores a trashed Mint LMS course, lesson, quiz, or question as a draft. This runs only after a person approves the change.', 'mint-lms' ),
+			$status_input,
+			array( $this, 'executeRestoreContent' )
+		);
 	}
 
 	/**
@@ -548,7 +614,8 @@ final class AiAbilitiesRegistrar {
 		string $description,
 		array $input_schema,
 		callable $execute,
-		bool $is_readonly = false
+		bool $is_readonly = false,
+		bool $is_destructive = false
 	): void {
 		wp_register_ability(
 			$name,
@@ -567,7 +634,7 @@ final class AiAbilitiesRegistrar {
 					'show_in_rest' => true,
 					'annotations'  => array(
 						'readonly'    => $is_readonly,
-						'destructive' => false,
+						'destructive' => $is_destructive,
 						'idempotent'  => $is_readonly,
 					),
 				),
@@ -1073,6 +1140,9 @@ final class AiAbilitiesRegistrar {
 		if ( isset( $input['prompt'] ) ) {
 			$input['prompt'] = sanitize_textarea_field( (string) $input['prompt'] );
 		}
+		if ( array_key_exists( 'option_media', $input ) ) {
+			$input['option_media'] = $this->sanitizeOptionMedia( $input['option_media'] );
+		}
 
 		return $this->runUpdate( 'mint-lms/update-question', 'question', $input, 'question_id' );
 	}
@@ -1128,6 +1198,7 @@ final class AiAbilitiesRegistrar {
 					'object_id'   => 0,
 					'user_id'     => $userId,
 					'fields'      => $fields,
+					'context'     => $this->createContext( $objectType, $fields, $userId ),
 				);
 				$blocked = apply_filters( 'mintlms_ai_pre_change', null, $change );
 				if ( $blocked instanceof \WP_Error ) {
@@ -1139,15 +1210,25 @@ final class AiAbilitiesRegistrar {
 					return $result;
 				}
 
+				$objectId = (int) ( $result['id'] ?? 0 );
+				$context  = array();
+				if ( null !== $this->edits && $objectId > 0 ) {
+					$context = $this->edits->contextFor( $objectType, $objectId, $userId );
+				}
+				if ( array() === $context ) {
+					$context = $this->createContext( $objectType, array_merge( $fields, $result ), $userId );
+				}
+
 				do_action(
 					'mintlms_ai_content_changed',
 					array(
 						'ability'     => $ability,
 						'object_type' => $objectType,
-						'object_id'   => (int) ( $result['id'] ?? 0 ),
+						'object_id'   => $objectId,
 						'user_id'     => $userId,
 						'before'      => array(),
 						'after'       => $this->createAfter( $result ),
+						'context'     => $context,
 					)
 				);
 
@@ -1169,12 +1250,14 @@ final class AiAbilitiesRegistrar {
 				$this->requireEdits()->statusFor( $objectType, $objectId, $userId, $quizId );
 
 				$allow   = $this->publishedEditAllowed( $objectType, $objectId, $ability, $userId );
+				$context = $this->requireEdits()->contextFor( $objectType, $objectId, $userId, $quizId );
 				$change  = array(
 					'ability'     => $ability,
 					'object_type' => $objectType,
 					'object_id'   => $objectId,
 					'user_id'     => $userId,
 					'fields'      => $input,
+					'context'     => $context,
 				);
 				$blocked = apply_filters( 'mintlms_ai_pre_change', null, $change );
 				if ( $blocked instanceof \WP_Error ) {
@@ -1196,8 +1279,9 @@ final class AiAbilitiesRegistrar {
 						'object_type' => $objectType,
 						'object_id'   => $objectId,
 						'user_id'     => $userId,
-						'before'      => $result['before'],
-						'after'       => $result['changed'],
+						'before'      => is_array( $result['hook_before'] ?? null ) ? $result['hook_before'] : $result['before'],
+						'after'       => is_array( $result['hook_after'] ?? null ) ? $result['hook_after'] : $result['changed'],
+						'context'     => $context,
 					)
 				);
 
@@ -1210,7 +1294,150 @@ final class AiAbilitiesRegistrar {
 	private function publishedEditAllowed( string $objectType, int $objectId, string $ability, ?int $userId = null ): bool {
 		$userId = $userId ?? get_current_user_id();
 
-		return (bool) apply_filters( 'mintlms_ai_can_edit_published', false, $objectType, $objectId, $userId, $ability );
+		return (bool) apply_filters( 'mintlms_ai_can_edit_published', false, $ability, $objectType, $objectId, $userId );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executePublishContent( $input = null ) {
+		return $this->runStatus( 'mint-lms/publish-content', 'publish', is_array( $input ) ? $input : array() );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeUnpublishContent( $input = null ) {
+		return $this->runStatus( 'mint-lms/unpublish-content', 'unpublish', is_array( $input ) ? $input : array() );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeTrashContent( $input = null ) {
+		return $this->runStatus( 'mint-lms/trash-content', 'trash', is_array( $input ) ? $input : array() );
+	}
+
+	/**
+	 * @param mixed $input
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	public function executeRestoreContent( $input = null ) {
+		return $this->runStatus( 'mint-lms/restore-content', 'restore', is_array( $input ) ? $input : array() );
+	}
+
+	/**
+	 * @param array<string, mixed> $input Ability input.
+	 * @return array<string, mixed>|\WP_Error
+	 */
+	private function runStatus( string $ability, string $action, array $input ) {
+		return $this->run(
+			function () use ( $ability, $action, $input ) {
+				$objectType = sanitize_key( (string) ( $input['object_type'] ?? '' ) );
+				$objectId   = absint( $input['id'] ?? 0 );
+				$userId     = get_current_user_id();
+
+				if ( ! $this->statusChangeAllowed( $action, $objectType, $objectId, $userId ) ) {
+					return new \WP_Error(
+						'mintlms_ai_needs_approval',
+						AiEditMessages::needsApproval(),
+						array(
+							'status' => 403,
+							'code'   => 'mintlms_ai_needs_approval',
+						)
+					);
+				}
+
+				$before  = $this->requireStatus()->snapshot( $objectType, $objectId, $userId );
+				$context = $this->statusContext( $objectType, $before );
+				$change  = array(
+					'ability'     => $ability,
+					'object_type' => $objectType,
+					'object_id'   => $objectId,
+					'user_id'     => $userId,
+					'fields'      => $input,
+					'context'     => $context,
+				);
+				$blocked = apply_filters( 'mintlms_ai_pre_change', null, $change );
+				if ( $blocked instanceof \WP_Error ) {
+					return $blocked;
+				}
+
+				$includeDrafts = 'course' === $objectType && ! empty( $input['include_drafts'] );
+				$result        = match ( $action ) {
+					'publish' => $this->requireStatus()->publish( $objectType, $objectId, $userId, $includeDrafts ),
+					'unpublish' => $this->requireStatus()->unpublish( $objectType, $objectId, $userId ),
+					'trash' => $this->requireStatus()->trash( $objectType, $objectId, $userId ),
+					default => $this->requireStatus()->restore( $objectType, $objectId, $userId ),
+				};
+
+				$after = $this->requireStatus()->snapshot( $objectType, $objectId, $userId );
+				if ( 'publish' === $action && $includeDrafts ) {
+					$after['children'] = $this->childStatusChanges( is_array( $result['changed'] ?? null ) ? $result['changed'] : array() );
+				}
+				if ( 'trash' === $action && isset( $result['children'] ) && is_array( $result['children'] ) ) {
+					$after['children'] = $result['children'];
+				}
+				if ( isset( $result['skipped'] ) && is_array( $result['skipped'] ) ) {
+					$result['skipped'] = AiEditMessages::skipped( $result['skipped'] );
+				}
+				unset( $result['changed'] );
+
+				do_action(
+					'mintlms_ai_content_changed',
+					array(
+						'ability'     => $ability,
+						'object_type' => $objectType,
+						'object_id'   => $objectId,
+						'user_id'     => $userId,
+						'before'      => $before,
+						'after'       => $after,
+						'context'     => $context,
+					)
+				);
+
+				$result['scope'] = 'mintlms_only';
+
+				return $result;
+			},
+			__( 'Could not change Mint LMS content.', 'mint-lms' )
+		);
+	}
+
+	private function statusChangeAllowed( string $action, string $objectType, int $objectId, int $userId ): bool {
+		return (bool) apply_filters( 'mintlms_ai_can_change_status', false, $action, $objectType, $objectId, $userId );
+	}
+
+	/**
+	 * @param list<array{type?: string, id?: int, before_status?: string, after_status?: string}> $changed Status changes.
+	 * @return list<array{type: string, id: int, before_status: string, after_status: string}>
+	 */
+	private function childStatusChanges( array $changed ): array {
+		$children = array();
+		foreach ( $changed as $row ) {
+			if ( 'course' === ( $row['type'] ?? '' ) ) {
+				continue;
+			}
+			$children[] = array(
+				'type'          => (string) ( $row['type'] ?? '' ),
+				'id'            => (int) ( $row['id'] ?? 0 ),
+				'before_status' => (string) ( $row['before_status'] ?? '' ),
+				'after_status'  => (string) ( $row['after_status'] ?? '' ),
+			);
+		}
+
+		return $children;
+	}
+
+	private function requireStatus(): AiStatusContentService {
+		if ( null === $this->status ) {
+			throw new ValidationException( 'ai_status_unavailable', array( 'ai' => 'unavailable' ) );
+		}
+
+		return $this->status;
 	}
 
 	private function requireEdits(): AiEditContentService {
@@ -1219,6 +1446,80 @@ final class AiAbilitiesRegistrar {
 		}
 
 		return $this->edits;
+	}
+
+	/**
+	 * @param array<string, mixed> $fields Create input or result.
+	 * @return array<string, int>
+	 */
+	private function createContext( string $objectType, array $fields, int $userId ): array {
+		if ( null !== $this->edits ) {
+			return $this->edits->contextFromFields( $objectType, $fields, $userId );
+		}
+		if ( 'lesson' === $objectType || 'lesson-group' === $objectType ) {
+			$courseId = (int) ( $fields['course_id'] ?? 0 );
+
+			return $courseId > 0 ? array( 'course_id' => $courseId ) : array();
+		}
+		if ( 'quiz' === $objectType ) {
+			$context  = array();
+			$lessonId = (int) ( $fields['lesson_id'] ?? 0 );
+			$courseId = (int) ( $fields['course_id'] ?? 0 );
+			if ( $lessonId > 0 ) {
+				$context['lesson_id'] = $lessonId;
+			}
+			if ( $courseId > 0 ) {
+				$context['course_id'] = $courseId;
+			}
+
+			return $context;
+		}
+		if ( 'question' === $objectType ) {
+			$quizId = (int) ( $fields['quiz_id'] ?? 0 );
+
+			return $quizId > 0 ? array( 'quiz_id' => $quizId ) : array();
+		}
+
+		return array();
+	}
+
+	/**
+	 * @param array<string, mixed> $snapshot Status snapshot.
+	 * @return array<string, int>
+	 */
+	private function statusContext( string $objectType, array $snapshot ): array {
+		if ( 'lesson' === $objectType ) {
+			return array( 'course_id' => (int) ( $snapshot['course_id'] ?? 0 ) );
+		}
+		if ( 'quiz' === $objectType ) {
+			return array(
+				'lesson_id' => (int) ( $snapshot['lesson_id'] ?? 0 ),
+				'course_id' => (int) ( $snapshot['course_id'] ?? 0 ),
+			);
+		}
+		if ( 'question' === $objectType ) {
+			return array( 'quiz_id' => (int) ( $snapshot['quiz_id'] ?? 0 ) );
+		}
+
+		return array();
+	}
+
+	/**
+	 * @param mixed $media Raw option media IDs.
+	 * @return list<int|null>
+	 */
+	private function sanitizeOptionMedia( mixed $media ): array {
+		if ( ! is_array( $media ) ) {
+			return array();
+		}
+
+		$clean = array();
+		foreach ( $media as $id ) {
+			$value   = absint( $id );
+			$clean[] = $value > 0 ? $value : null;
+		}
+
+		return $clean;
 	}
 
 	/**
@@ -1270,6 +1571,15 @@ final class AiAbilitiesRegistrar {
 				array(
 					'status' => 409,
 					'code'   => 'mintlms_ai_quiz_has_attempts',
+				)
+			);
+		} catch ( AiQuizIncompleteException $e ) {
+			return new \WP_Error(
+				'mintlms_ai_validation',
+				AiEditMessages::quizIncomplete( $e->incomplete ),
+				array(
+					'status' => 400,
+					'code'   => 'mintlms_ai_validation',
 				)
 			);
 		} catch ( ValidationException $e ) {

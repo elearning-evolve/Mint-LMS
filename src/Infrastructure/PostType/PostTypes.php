@@ -35,6 +35,7 @@ final class PostTypes {
 	public const META_QUESTION_SETTINGS    = '_mint_question_settings';
 	public const META_QUESTION_SHELL       = '_mint_question_shell';
 	public const META_DISPOSABLE_HOST      = '_mint_disposable_host';
+	public const META_TRASHED_BY           = '_mint_trashed_by';
 	public const META_LEGACY_ID            = '_mint_legacy_id';
 
 	/**

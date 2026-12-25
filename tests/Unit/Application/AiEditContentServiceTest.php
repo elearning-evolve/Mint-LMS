@@ -240,6 +240,106 @@ final class AiEditContentServiceTest extends TestCase
         $this->assertSame(1, $this->questions[8]->points);
     }
 
+    public function test_update_question_keeps_option_images_when_options_are_reordered(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Paris', 'Lyon'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(44, 55));
+
+        $result = $this->edits->updateQuestion(
+            array('quiz_id' => 5, 'question_id' => 8, 'options' => array('Lyon', 'Paris'), 'correct_answer' => 'Paris'),
+            2,
+            false
+        );
+
+        $this->assertSame(array('Lyon', 'Paris'), $this->questions[8]->options);
+        $this->assertSame(array(55, 44), $this->questions[8]->optionMedia);
+        $this->assertContains('Image 55 moved with option "Lyon".', $result['warnings']);
+        $this->assertContains('Image 44 moved with option "Paris".', $result['warnings']);
+        $this->assertSame(array(44, 55), $result['hook_before']['option_media']);
+        $this->assertSame(array(55, 44), $result['hook_after']['option_media']);
+    }
+
+    public function test_update_question_drops_image_when_option_is_removed(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Paris', 'Lyon', 'Nice'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(44, 55, 66));
+
+        $result = $this->edits->updateQuestion(
+            array('quiz_id' => 5, 'question_id' => 8, 'options' => array('Paris', 'Nice'), 'correct_answer' => 'Paris'),
+            2,
+            false
+        );
+
+        $this->assertSame(array('Paris', 'Nice'), $this->questions[8]->options);
+        $this->assertSame(array(44, 66), $this->questions[8]->optionMedia);
+        $this->assertContains('Image 55 was dropped because option "Lyon" was removed.', $result['warnings']);
+    }
+
+    public function test_update_question_gives_new_option_no_image(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Paris', 'Lyon'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(44, 55));
+
+        $result = $this->edits->updateQuestion(
+            array('quiz_id' => 5, 'question_id' => 8, 'options' => array('Paris', 'Lyon', 'Nice'), 'correct_answer' => 'Paris'),
+            2,
+            false
+        );
+
+        $this->assertSame(array('Paris', 'Lyon', 'Nice'), $this->questions[8]->options);
+        $this->assertSame(array(44, 55, null), $this->questions[8]->optionMedia);
+        $this->assertSame(array(), $result['warnings']);
+    }
+
+    public function test_update_question_keeps_image_only_option_by_stored_label(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Eiffel', 'Lyon'), 'Eiffel', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(44, null));
+
+        $result = $this->edits->updateQuestion(
+            array('quiz_id' => 5, 'question_id' => 8, 'options' => array('Lyon', 'Eiffel'), 'correct_answer' => 'Eiffel'),
+            2,
+            false
+        );
+
+        $this->assertSame(array('Lyon', 'Eiffel'), $this->questions[8]->options);
+        $this->assertSame(array(null, 44), $this->questions[8]->optionMedia);
+        $this->assertContains('Image 44 moved with option "Eiffel".', $result['warnings']);
+    }
+
+    public function test_update_question_restores_option_media_when_given(): void
+    {
+        $this->questions[8] = new QuizQuestion(8, 5, QuizQuestion::TYPE_MCQ, 'Pick a city', array('Lyon', 'Paris'), 'Paris', 0, 1, 'Not Graded, No Points Awarded', 'Text Box', array(55, 44));
+
+        $this->edits->updateQuestion(
+            array(
+                'quiz_id'        => 5,
+                'question_id'    => 8,
+                'options'        => array('Paris', 'Lyon'),
+                'correct_answer' => 'Paris',
+                'option_media'   => array(44, 55),
+            ),
+            2,
+            false
+        );
+
+        $this->assertSame(array('Paris', 'Lyon'), $this->questions[8]->options);
+        $this->assertSame(array(44, 55), $this->questions[8]->optionMedia);
+    }
+
+    public function test_content_changed_includes_undo_context(): void
+    {
+        $seen = null;
+        add_filter(
+            'mintlms_ai_pre_change',
+            static function ($blocked, array $change) use (&$seen) {
+                $seen = $change;
+                return $blocked;
+            }
+        );
+
+        $this->registrar->executeUpdateQuestion(array('quiz_id' => 5, 'question_id' => 8, 'prompt' => 'Pick one'));
+
+        $this->assertIsArray($seen);
+        $this->assertSame(array('quiz_id' => 5), $seen['context']);
+    }
+
     public function test_published_course_is_refused_by_default(): void
     {
         $this->publishCourse();

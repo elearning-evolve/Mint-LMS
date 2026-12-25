@@ -5,12 +5,14 @@ namespace MintLMS\Application\Quiz;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Content\ContentPublishReadiness;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ImageAttachmentAccessInterface;
 use MintLMS\Application\Contract\OptionTextSanitizerInterface;
 use MintLMS\Application\Contract\QuizLifecycleInterface;
 use MintLMS\Application\Contract\QuizStudentQueryInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
+use MintLMS\Application\Exception\AiQuizIncompleteException;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
@@ -344,6 +346,181 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	public function questionPublicationState( int $questionId ): string {
 		return $this->quizRepository->questionPublicationState( $questionId );
+	}
+
+	public function quizPostStatus( int $quizId ): string {
+		return $this->quizRepository->quizPostStatus( $quizId );
+	}
+
+	public function questionPostStatus( int $questionId ): string {
+		return $this->quizRepository->questionPostStatus( $questionId );
+	}
+
+	/**
+	 * Quiz id for a question, including a trashed question.
+	 */
+	public function questionQuizId( int $questionId ): int {
+		$quizId = $this->quizRepository->findQuestionQuizId( $questionId );
+		if ( null === $quizId ) {
+			throw new NotFoundException( 'Question not found.' );
+		}
+
+		return $quizId;
+	}
+
+	/**
+	 * Publish a draft quiz, then ready draft questions on that quiz.
+	 *
+	 * @return array{
+	 *     skipped: list<array{id: int, type: string, title: string, reason: string}>,
+	 *     changed: list<array{type: string, id: int, before_status: string, after_status: string}>
+	 * }
+	 */
+	public function publish( int $quizId, int $userId ): array {
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		$readiness = new ContentPublishReadiness( $this->authorization, $this->quizRepository );
+		if ( ! $readiness->canPublishItem( $userId, $quizId ) ) {
+			throw new ForbiddenException();
+		}
+
+		$questions  = $readiness->questionsByQuizIds( array( $quizId ) )[ $quizId ] ?? array();
+		$incomplete = $readiness->quizIncompleteCount( $questions );
+		if ( $incomplete > 0 ) {
+			$blocked             = new AiQuizIncompleteException();
+			$blocked->incomplete = $incomplete;
+			throw $blocked;
+		}
+
+		$status  = $this->quizRepository->quizPostStatus( $quizId );
+		$changed = array();
+		if ( 'publish' !== $status ) {
+			if ( 'draft' !== $status || ! $this->quizRepository->publishQuiz( $quizId ) ) {
+				throw new ValidationException( 'publish_failed', array( 'status' => 'publish_failed' ) );
+			}
+			$changed[] = array(
+				'type'          => 'quiz',
+				'id'            => $quizId,
+				'before_status' => 'draft',
+				'after_status'  => 'publish',
+			);
+		}
+
+		$cascade = $readiness->publishReadyDraftQuestions( $userId, $questions );
+		foreach ( $cascade['published'] as $questionId ) {
+			$changed[] = array(
+				'type'          => 'question',
+				'id'            => (int) $questionId,
+				'before_status' => 'draft',
+				'after_status'  => 'publish',
+			);
+		}
+
+		return array(
+			'skipped' => $cascade['skipped'],
+			'changed' => $changed,
+		);
+	}
+
+	/**
+	 * Publish one draft question when it is ready.
+	 */
+	public function publishQuestion( int $questionId, int $userId ): void {
+		$quizId = $this->questionQuizId( $questionId );
+		$quiz   = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		$readiness = new ContentPublishReadiness( $this->authorization, $this->quizRepository );
+		if ( ! $readiness->canPublishItem( $userId, $questionId ) ) {
+			throw new ForbiddenException();
+		}
+
+		$reason = $readiness->questionBlockReason( $readiness->questionFields( $questionId ) );
+		if ( ContentPublishReadiness::REASON_ANSWER_TYPE_MISSING === $reason ) {
+			throw new ValidationException( 'answer_type_missing', array( 'question' => 'answer_type_missing' ) );
+		}
+		if ( ContentPublishReadiness::REASON_QUESTION_TEXT_MISSING === $reason ) {
+			throw new ValidationException( 'question_text_missing', array( 'question' => 'question_text_missing' ) );
+		}
+
+		$status = $this->quizRepository->questionPostStatus( $questionId );
+		if ( 'publish' === $status ) {
+			return;
+		}
+		if ( 'draft' !== $status || ! $this->quizRepository->publishQuestion( $questionId ) ) {
+			throw new ValidationException( 'publish_failed', array( 'status' => 'publish_failed' ) );
+		}
+	}
+
+	/**
+	 * Set a published quiz back to draft. Questions stay as they are.
+	 */
+	public function unpublish( int $quizId, int $userId ): void {
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		$status = $this->quizRepository->quizPostStatus( $quizId );
+		if ( 'draft' === $status ) {
+			return;
+		}
+		if ( 'publish' !== $status || ! $this->quizRepository->unpublishQuiz( $quizId ) ) {
+			throw new ValidationException( 'unpublish_failed', array( 'status' => 'unpublish_failed' ) );
+		}
+	}
+
+	/**
+	 * Set a published question back to draft.
+	 */
+	public function unpublishQuestion( int $questionId, int $userId ): void {
+		$quizId = $this->questionQuizId( $questionId );
+		$quiz   = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		$status = $this->quizRepository->questionPostStatus( $questionId );
+		if ( 'draft' === $status ) {
+			return;
+		}
+		if ( 'publish' !== $status || ! $this->quizRepository->unpublishQuestion( $questionId ) ) {
+			throw new ValidationException( 'unpublish_failed', array( 'status' => 'unpublish_failed' ) );
+		}
+	}
+
+	/**
+	 * Restore a trashed quiz as a draft. Lesson and course links are kept.
+	 * Questions trashed by this quiz are restored to draft.
+	 */
+	public function restore( int $quizId, int $userId ): void {
+		$quiz = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		if ( 'trash' !== $this->quizRepository->quizPostStatus( $quizId ) ) {
+			return;
+		}
+		if ( ! $this->quizRepository->restoreQuiz( $quizId ) ) {
+			throw new ValidationException( 'restore_failed', array( 'status' => 'restore_failed' ) );
+		}
+
+		$this->quizRepository->clearTrashedBy( $quizId );
+		$this->restoreChildrenTrashedBy( 'quiz:' . $quizId, $userId );
+	}
+
+	/**
+	 * Restore a trashed question as a draft. The quiz link is kept.
+	 */
+	public function restoreQuestion( int $questionId, int $userId ): void {
+		$quizId = $this->questionQuizId( $questionId );
+		$quiz   = $this->findQuizOrFail( $quizId );
+		$this->assertCanManageQuiz( $userId, $quiz );
+
+		if ( 'trash' !== $this->quizRepository->questionPostStatus( $questionId ) ) {
+			return;
+		}
+		if ( ! $this->quizRepository->restoreQuestion( $questionId ) ) {
+			throw new ValidationException( 'restore_failed', array( 'status' => 'restore_failed' ) );
+		}
+
+		$this->quizRepository->clearTrashedBy( $questionId );
 	}
 
 	public function countAttempts( int $quizId ): int {
@@ -972,8 +1149,51 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 	public function onLessonTrashed( int $lessonId ): void {
 		foreach ( $this->quizRepository->findAllByLessonId( $lessonId ) as $quiz ) {
-			$this->trashQuizCascade( $quiz->id );
+			$this->trashQuizCascade( $quiz->id, 'lesson:' . $lessonId );
 		}
+	}
+
+	/**
+	 * Live nested quizzes and questions that a lesson trash will move.
+	 *
+	 * @return list<array{type: string, id: int, previous_status: string}>
+	 */
+	public function liveChildrenForLesson( int $lessonId ): array {
+		$children = array();
+		foreach ( $this->quizRepository->findAllByLessonId( $lessonId ) as $quiz ) {
+			$children[] = array(
+				'type'            => 'quiz',
+				'id'              => $quiz->id,
+				'previous_status' => $this->quizRepository->quizPostStatus( $quiz->id ),
+			);
+			foreach ( $this->quizRepository->findQuestionsByQuizId( $quiz->id ) as $question ) {
+				$children[] = array(
+					'type'            => 'question',
+					'id'              => $question->id,
+					'previous_status' => $this->quizRepository->questionPostStatus( $question->id ),
+				);
+			}
+		}
+
+		return $children;
+	}
+
+	/**
+	 * Live questions that a quiz trash will move.
+	 *
+	 * @return list<array{type: string, id: int, previous_status: string}>
+	 */
+	public function liveChildrenForQuiz( int $quizId ): array {
+		$children = array();
+		foreach ( $this->quizRepository->findQuestionsByQuizId( $quizId ) as $question ) {
+			$children[] = array(
+				'type'            => 'question',
+				'id'              => $question->id,
+				'previous_status' => $this->quizRepository->questionPostStatus( $question->id ),
+			);
+		}
+
+		return $children;
 	}
 
 	/**
@@ -983,7 +1203,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$quiz = $this->findQuizOrFail( $quizId );
 		$this->assertCanManageQuiz( $userId, $quiz );
 
-		$this->trashQuizCascade( $quizId );
+		$this->trashQuizCascade( $quizId, 'quiz:' . $quizId );
 	}
 
 	/**
@@ -1001,11 +1221,29 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$this->quizRepository->trashQuestion( $questionId );
 	}
 
-	private function trashQuizCascade( int $quizId ): void {
+	private function trashQuizCascade( int $quizId, string $marker ): void {
 		foreach ( $this->quizRepository->findQuestionsByQuizId( $quizId ) as $question ) {
+			$this->quizRepository->markTrashedBy( $question->id, $marker );
 			$this->quizRepository->trashQuestion( $question->id );
 		}
+		$this->quizRepository->markTrashedBy( $quizId, $marker );
 		$this->quizRepository->trashQuiz( $quizId );
+	}
+
+	/**
+	 * Restore quizzes and questions that this same parent trash moved. Already-trashed items stay in trash.
+	 */
+	public function restoreChildrenTrashedBy( string $marker, int $userId ): void {
+		unset( $userId );
+		foreach ( $this->quizRepository->findTrashedByMarker( $marker ) as $child ) {
+			$id = (int) $child['id'];
+			if ( 'quiz' === $child['type'] ) {
+				$this->quizRepository->restoreQuiz( $id );
+			} elseif ( 'question' === $child['type'] ) {
+				$this->quizRepository->restoreQuestion( $id );
+			}
+			$this->quizRepository->clearTrashedBy( $id );
+		}
 	}
 
 	/**

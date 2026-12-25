@@ -45,6 +45,33 @@ final class AiEditMessages {
 		return __( 'Students have already taken this quiz, so answers and scoring cannot be changed.', 'mint-lms' );
 	}
 
+	public static function needsApproval(): string {
+		return __( 'This change needs your approval. Publish, unpublish or trash it from the Mint LMS builder, or use an AI connector that asks you to approve changes.', 'mint-lms' );
+	}
+
+	public static function quizIncomplete( int $count ): string {
+		return self::publishReason( 'quiz_incomplete', 'quiz', $count );
+	}
+
+	/**
+	 * @param list<array<string, mixed>> $skipped Skipped publish items with reason codes.
+	 * @return list<array<string, mixed>>
+	 */
+	public static function skipped( array $skipped ): array {
+		$out = array();
+		foreach ( $skipped as $item ) {
+			$item['reason'] = self::publishReason(
+				(string) ( $item['reason'] ?? '' ),
+				(string) ( $item['type'] ?? '' ),
+				(int) ( $item['count'] ?? 0 )
+			);
+			unset( $item['count'] );
+			$out[] = $item;
+		}
+
+		return $out;
+	}
+
 	public static function validation( ValidationException $exception ): string {
 		$code = $exception->getMessage();
 		if ( 'unknown_item' === $code ) {
@@ -55,6 +82,15 @@ final class AiEditMessages {
 		}
 		if ( 'ai_edits_unavailable' === $code ) {
 			return __( 'AI edits are not available.', 'mint-lms' );
+		}
+		if ( 'ai_status_unavailable' === $code ) {
+			return __( 'AI status changes are not available.', 'mint-lms' );
+		}
+		if ( in_array( $code, array( 'answer_type_missing', 'question_text_missing', 'publish_failed', 'unpublish_failed', 'restore_failed', 'cannot_publish' ), true ) ) {
+			$errors = $exception->errors();
+			$type   = isset( $errors['question'] ) ? 'question' : '';
+
+			return self::publishReason( $code, $type, 0 );
 		}
 
 		$errors = $exception->errors();
@@ -69,5 +105,49 @@ final class AiEditMessages {
 		}
 
 		return '' !== $code ? $code : __( 'Validation failed.', 'mint-lms' );
+	}
+
+	private static function publishReason( string $code, string $type, int $count ): string {
+		if ( 'cannot_publish' === $code ) {
+			if ( 'lesson' === $type ) {
+				return __( 'You cannot publish this lesson.', 'mint-lms' );
+			}
+			if ( 'quiz' === $type ) {
+				return __( 'You cannot publish this quiz.', 'mint-lms' );
+			}
+
+			return __( 'You cannot publish this question.', 'mint-lms' );
+		}
+		if ( 'answer_type_missing' === $code ) {
+			return __( 'Choose an answer type first', 'mint-lms' );
+		}
+		if ( 'question_text_missing' === $code ) {
+			return __( 'Write your question', 'mint-lms' );
+		}
+		if ( 'quiz_incomplete' === $code ) {
+			$incomplete = max( 1, $count );
+
+			return sprintf(
+				/* translators: %d: number of questions */
+				_n(
+					'Choose an answer type for %d incomplete question before publishing.',
+					'Choose an answer type for %d incomplete questions before publishing.',
+					$incomplete,
+					'mint-lms'
+				),
+				$incomplete
+			);
+		}
+		if ( 'publish_failed' === $code ) {
+			return __( 'Could not publish this.', 'mint-lms' );
+		}
+		if ( 'unpublish_failed' === $code ) {
+			return __( 'Could not move this back to draft.', 'mint-lms' );
+		}
+		if ( 'restore_failed' === $code ) {
+			return __( 'Could not restore this.', 'mint-lms' );
+		}
+
+		return $code;
 	}
 }

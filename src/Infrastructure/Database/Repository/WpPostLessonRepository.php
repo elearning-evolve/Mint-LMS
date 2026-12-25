@@ -583,6 +583,70 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		return ! is_wp_error( $result );
 	}
 
+	public function postStatus( int $lessonId ): string {
+		$post = get_post( $lessonId );
+		if ( ! $post instanceof \WP_Post || PostTypes::LESSON !== $post->post_type ) {
+			return '';
+		}
+
+		return (string) $post->post_status;
+	}
+
+	public function unpublishToDraft( int $lessonId ): bool {
+		return $this->setLessonStatus( $lessonId, 'publish', 'draft' );
+	}
+
+	public function restoreToDraft( int $lessonId ): bool {
+		return $this->restoreLessonToDraft( $lessonId );
+	}
+
+	/**
+	 * @param string $from Required current status.
+	 * @param string $to   Status to set.
+	 */
+	private function setLessonStatus( int $lessonId, string $from, string $to ): bool {
+		$post = get_post( $lessonId );
+		if ( ! $post instanceof \WP_Post || PostTypes::LESSON !== $post->post_type || $from !== $post->post_status ) {
+			return false;
+		}
+
+		$result = wp_update_post(
+			array(
+				'ID'          => $lessonId,
+				'post_status' => $to,
+			),
+			true
+		);
+
+		return ! is_wp_error( $result );
+	}
+
+	private function restoreLessonToDraft( int $lessonId ): bool {
+		$post = get_post( $lessonId );
+		if ( ! $post instanceof \WP_Post || PostTypes::LESSON !== $post->post_type || 'trash' !== $post->post_status ) {
+			return false;
+		}
+
+		$restored = wp_untrash_post( $lessonId );
+		if ( ! $restored instanceof \WP_Post ) {
+			return false;
+		}
+
+		if ( 'draft' === $restored->post_status ) {
+			return true;
+		}
+
+		$result = wp_update_post(
+			array(
+				'ID'          => $lessonId,
+				'post_status' => 'draft',
+			),
+			true
+		);
+
+		return ! is_wp_error( $result );
+	}
+
 	private function nullablePositiveInt( mixed $value ): ?int {
 		$int = $this->nullableInt( $value );
 

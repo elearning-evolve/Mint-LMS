@@ -397,6 +397,69 @@ final class LessonService {
 	}
 
 	/**
+	 * WordPress post status for this lesson, or empty when missing.
+	 */
+	public function postStatus( int $id ): string {
+		return $this->lessonRepository->postStatus( $id );
+	}
+
+	/**
+	 * Publish a draft lesson the user is allowed to edit.
+	 */
+	public function publish( int $id, int $userId ): void {
+		$lesson = $this->findLessonOrFail( $id );
+		$this->assertCanManageLesson( $userId, $lesson );
+
+		if ( ! $this->authorization->canEditPost( $userId, $id ) ) {
+			throw new ForbiddenException();
+		}
+
+		$status = $this->lessonRepository->postStatus( $id );
+		if ( 'publish' === $status ) {
+			return;
+		}
+		if ( 'draft' !== $status || ! $this->lessonRepository->publishDraft( $id ) ) {
+			throw new ValidationException( 'publish_failed', array( 'status' => 'publish_failed' ) );
+		}
+	}
+
+	/**
+	 * Set a published lesson back to draft. Nested quizzes stay as they are.
+	 */
+	public function unpublish( int $id, int $userId ): void {
+		$lesson = $this->findLessonOrFail( $id );
+		$this->assertCanManageLesson( $userId, $lesson );
+
+		$status = $this->lessonRepository->postStatus( $id );
+		if ( 'draft' === $status ) {
+			return;
+		}
+		if ( 'publish' !== $status || ! $this->lessonRepository->unpublishToDraft( $id ) ) {
+			throw new ValidationException( 'unpublish_failed', array( 'status' => 'unpublish_failed' ) );
+		}
+	}
+
+	/**
+	 * Restore a trashed lesson as a draft. Course and lesson-group links are kept.
+	 * Nested quizzes and questions trashed by this lesson are restored to draft.
+	 */
+	public function restore( int $id, int $userId ): void {
+		$lesson = $this->findLessonOrFail( $id );
+		$this->assertCanManageLesson( $userId, $lesson );
+
+		if ( 'trash' !== $this->lessonRepository->postStatus( $id ) ) {
+			return;
+		}
+		if ( ! $this->lessonRepository->restoreToDraft( $id ) ) {
+			throw new ValidationException( 'restore_failed', array( 'status' => 'restore_failed' ) );
+		}
+
+		if ( null !== $this->quizService ) {
+			$this->quizService->restoreChildrenTrashedBy( 'lesson:' . $id, $userId );
+		}
+	}
+
+	/**
 	 * Lesson ids in one course bucket, in saved order. sectionId 0 is ungrouped.
 	 *
 	 * @return list<int>

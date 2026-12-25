@@ -82,4 +82,19 @@ interface LessonRepositoryInterface {
 	 * Publish a draft lesson. Archived, trashed, and non-lesson posts are left unchanged.
 	 */
 	public function publishDraft( int $lessonId ): bool;
+
+	/**
+	 * WordPress post status, or empty when the lesson is missing.
+	 */
+	public function postStatus( int $lessonId ): string;
+
+	/**
+	 * Set a published lesson back to draft. Other statuses are left unchanged.
+	 */
+	public function unpublishToDraft( int $lessonId ): bool;
+
+	/**
+	 * Restore a trashed lesson as a draft. Course and lesson-group links stay as stored.
+	 */
+	public function restoreToDraft( int $lessonId ): bool;
 }

@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.147
+Stable tag: 1.1.148
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,25 +74,39 @@ Suggested privacy-policy text is also offered under **Settings → Privacy** whe
 
 == Hooks for developers ==
 
-These hooks apply only to Mint LMS AI creates and edits. They do not run when a person edits content in the builder.
+These hooks apply only to Mint LMS AI creates, edits, and status changes. They do not run when a person edits content in the builder.
 
 = mintlms_ai_can_edit_published =
 
 Filter. Default false. Return true to let AI edit a published item. Capabilities still apply. Quiz attempt protection still applies.
 
 `
-apply_filters( 'mintlms_ai_can_edit_published', false, $objectType, $objectId, $userId, $ability );
+apply_filters( 'mintlms_ai_can_edit_published', false, $action, $objectType, $objectId, $userId );
 `
 
 * `$allowed` (bool) Whether AI may edit the published item. Default false.
+* `$action` (string) Ability name, for example mint-lms/update-lesson.
 * `$objectType` (string) course, lesson, lesson-group, quiz, or question.
 * `$objectId` (int) Item ID.
 * `$userId` (int) Connected user ID.
-* `$ability` (string) Ability name, for example mint-lms/update-lesson.
+
+= mintlms_ai_can_change_status =
+
+Filter. Default false. Return true to let AI publish, unpublish, trash, or restore an item. Mint LMS cannot see approvals itself. Capabilities still apply. The user must be able to publish or delete that item.
+
+`
+apply_filters( 'mintlms_ai_can_change_status', false, $action, $objectType, $objectId, $userId );
+`
+
+* `$allowed` (bool) Whether AI may change this item's status. Default false.
+* `$action` (string) publish, unpublish, trash, or restore.
+* `$objectType` (string) course, lesson, quiz, or question.
+* `$objectId` (int) Item ID.
+* `$userId` (int) Connected user ID.
 
 = mintlms_ai_pre_change =
 
-Filter. Runs before an AI create or update is saved. Return a WP_Error to stop the change. The ability returns that error.
+Filter. Runs before an AI create, update, or status change is saved. Return a WP_Error to stop the change. The ability returns that error.
 
 `
 apply_filters( 'mintlms_ai_pre_change', null, $change );
@@ -105,10 +119,11 @@ apply_filters( 'mintlms_ai_pre_change', null, $change );
 * `object_id` (int) 0 when the item is being created
 * `user_id` (int)
 * `fields` (array) The requested changes
+* `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 = mintlms_ai_content_changed =
 
-Action. Fires after an AI create or update is saved.
+Action. Fires after an AI create, update, or status change is saved.
 
 `
 do_action( 'mintlms_ai_content_changed', $change );
@@ -120,10 +135,18 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `object_type` (string)
 * `object_id` (int)
 * `user_id` (int)
-* `before` (array) Previous values of the changed fields. Empty for a create.
-* `after` (array) New values of the changed fields.
+* `before` (array) Previous values of the changed fields. Empty for a create. For a question, includes `option_media`. For a status change, includes `post_status`. For trash, also includes the course, lesson group, lesson, or quiz links that stay stored.
+* `after` (array) New values of the changed fields. For a question, includes `option_media`. For a status change, includes `post_status`. For a course publish that also publishes drafts, `children` lists every child whose status changed: `type`, `id`, `before_status`, `after_status`. For a lesson or quiz trash, `children` lists nested quizzes and questions that this trash moved: `type`, `id`, `previous_status`.
+* `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.148 =
+* AI can publish, unpublish, trash or restore Mint content only after a person approves it through an approval tool.
+* Developer filter for approved AI status changes.
+* AI question edits keep option images with the matching option text.
+* AI change hooks include parent ids so a change can be undone.
+* Restoring a trashed lesson or quiz also restores children that trash moved.
 
 = 1.1.147 =
 * AI can edit draft courses, lessons, lesson groups, quizzes and questions.

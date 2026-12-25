@@ -343,11 +343,12 @@ final class AiEditContentService {
 		$questionId = (int) ( $input['question_id'] ?? 0 );
 		$warnings   = $this->unknownWarnings(
 			$input,
-			array( 'quiz_id', 'question_id', 'prompt', 'type', 'options', 'correct_answer', 'statements', 'points' )
+			array( 'quiz_id', 'question_id', 'prompt', 'type', 'options', 'correct_answer', 'statements', 'points', 'option_media' )
 		);
-		if ( array_key_exists( 'option_media', $input ) || array_key_exists( 'optionMedia', $input ) ) {
+		if ( array_key_exists( 'optionMedia', $input ) ) {
 			$warnings[] = 'option_media was ignored.';
 		}
+		$restoreMedia = array_key_exists( 'option_media', $input );
 
 		try {
 			$quiz   = $this->quizzes->get( $quizId, $userId, false );
@@ -401,6 +402,7 @@ final class AiEditContentService {
 		if ( array_key_exists( 'points', $input ) ) {
 			$previous['points'] = $question->points;
 		}
+		$previousMedia = $question->optionMedia;
 
 		$type    = array_key_exists( 'type', $input ) ? (string) $input['type'] : null;
 		$prompt  = array_key_exists( 'prompt', $input ) ? (string) $input['prompt'] : null;
@@ -444,6 +446,15 @@ final class AiEditContentService {
 			}
 		}
 
+		$optionMedia = null;
+		if ( $restoreMedia ) {
+			$optionMedia = $this->alignedOptionMedia( $input['option_media'] );
+		} elseif ( null !== $options && $this->hasOptionMedia( $question->optionMedia ) ) {
+			$remapped    = $this->remapOptionMedia( $question->options, $question->optionMedia, $options );
+			$optionMedia = $remapped['media'];
+			$warnings    = array_merge( $warnings, $remapped['warnings'] );
+		}
+
 		try {
 			$saved = $this->quizzes->updateQuestion(
 				$quizId,
@@ -453,7 +464,7 @@ final class AiEditContentService {
 					$prompt,
 					$options,
 					$correct,
-					null,
+					$optionMedia,
 					array_key_exists( 'points', $input ) ? (int) $input['points'] : null,
 				),
 				$userId
@@ -494,7 +505,87 @@ final class AiEditContentService {
 			$changed['points'] = $fresh->points;
 		}
 
-		return $this->result( $questionId, $status, $changed, $previous, $warnings, 'question' );
+		$result                = $this->result( $questionId, $status, $changed, $previous, $warnings, 'question' );
+		$result['hook_before'] = array_merge( $previous, array( 'option_media' => $previousMedia ) );
+		$result['hook_after']  = array_merge( $changed, array( 'option_media' => $fresh->optionMedia ) );
+
+		return $result;
+	}
+
+	/**
+	 * Parent ids needed to call the matching ability again.
+	 *
+	 * @return array<string, int>
+	 */
+	public function contextFor( string $objectType, int $objectId, int $userId, int $quizId = 0 ): array {
+		try {
+			if ( 'lesson' === $objectType ) {
+				return array( 'course_id' => $this->lessons->get( $objectId, $userId )->courseId );
+			}
+			if ( 'lesson-group' === $objectType ) {
+				return array( 'course_id' => $this->sections->get( $objectId, $userId )->courseId );
+			}
+			if ( 'quiz' === $objectType ) {
+				$quiz = $this->quizzes->get( $objectId, $userId, false );
+
+				return array(
+					'lesson_id' => $quiz->lessonId,
+					'course_id' => $quiz->courseId,
+				);
+			}
+			if ( 'question' === $objectType ) {
+				$id = $quizId > 0 ? $quizId : $this->quizzes->questionQuizId( $objectId );
+
+				return array( 'quiz_id' => $id );
+			}
+		} catch ( ForbiddenException | NotFoundException $e ) {
+			unset( $e );
+			return array();
+		}
+
+		return array();
+	}
+
+	/**
+	 * Parent ids from create input, used before the new id exists.
+	 *
+	 * @param array<string, mixed> $fields Ability input.
+	 * @return array<string, int>
+	 */
+	public function contextFromFields( string $objectType, array $fields, int $userId ): array {
+		if ( 'lesson' === $objectType || 'lesson-group' === $objectType ) {
+			$courseId = (int) ( $fields['course_id'] ?? 0 );
+
+			return $courseId > 0 ? array( 'course_id' => $courseId ) : array();
+		}
+		if ( 'quiz' === $objectType ) {
+			$lessonId = (int) ( $fields['lesson_id'] ?? 0 );
+			$courseId = (int) ( $fields['course_id'] ?? 0 );
+			if ( $courseId <= 0 && $lessonId > 0 ) {
+				try {
+					$courseId = $this->lessons->get( $lessonId, $userId )->courseId;
+				} catch ( ForbiddenException | NotFoundException $e ) {
+					unset( $e );
+					$courseId = 0;
+				}
+			}
+			$context = array();
+			if ( $lessonId > 0 ) {
+				$context['lesson_id'] = $lessonId;
+			}
+			if ( $courseId > 0 ) {
+				$context['course_id'] = $courseId;
+			}
+
+			return $context;
+		}
+		if ( 'question' === $objectType ) {
+			$quizId = (int) ( $fields['quiz_id'] ?? 0 );
+
+			return $quizId > 0 ? array( 'quiz_id' => $quizId ) : array();
+		}
+
+		return array();
 	}
 
 	/**
@@ -716,5 +807,97 @@ final class AiEditContentService {
 			unset( $e );
 			throw new NotFoundException( 'Lesson not found.' );
 		}
+	}
+
+	/**
+	 * @param list<int|null>|mixed $media Raw option media.
+	 * @return list<int|null>
+	 */
+	private function alignedOptionMedia( mixed $media ): array {
+		if ( ! is_array( $media ) ) {
+			return array();
+		}
+
+		$aligned = array();
+		foreach ( $media as $id ) {
+			$value     = is_numeric( $id ) ? (int) $id : 0;
+			$aligned[] = $value > 0 ? $value : null;
+		}
+
+		return $aligned;
+	}
+
+	/**
+	 * @param list<int|null> $media Stored option media.
+	 */
+	private function hasOptionMedia( array $media ): bool {
+		foreach ( $media as $id ) {
+			if ( null !== $id && (int) $id > 0 ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Keep each image with the option whose stored text still matches.
+	 *
+	 * @param list<string>   $oldOptions Stored option text, including generated image-only labels.
+	 * @param list<int|null> $oldMedia   Stored attachment IDs aligned with $oldOptions.
+	 * @param list<string>   $newOptions Requested option text.
+	 * @return array{media: list<int|null>, warnings: list<string>}
+	 */
+	private function remapOptionMedia( array $oldOptions, array $oldMedia, array $newOptions ): array {
+		$used     = array();
+		$media    = array();
+		$warnings = array();
+
+		foreach ( $newOptions as $newIndex => $text ) {
+			$match = null;
+			foreach ( $oldOptions as $oldIndex => $oldText ) {
+				if ( isset( $used[ $oldIndex ] ) ) {
+					continue;
+				}
+				if ( (string) $oldText === (string) $text ) {
+					$match = $oldIndex;
+					break;
+				}
+			}
+			if ( null === $match ) {
+				$media[] = null;
+				continue;
+			}
+
+			$used[ $match ] = true;
+			$id             = $oldMedia[ $match ] ?? null;
+			$media[]        = $id;
+			if ( null !== $id && (int) $id > 0 && (int) $match !== (int) $newIndex ) {
+				$warnings[] = sprintf(
+					'Image %1$d moved with option "%2$s".',
+					(int) $id,
+					(string) $text
+				);
+			}
+		}
+
+		foreach ( $oldOptions as $oldIndex => $oldText ) {
+			if ( isset( $used[ $oldIndex ] ) ) {
+				continue;
+			}
+			$id = $oldMedia[ $oldIndex ] ?? null;
+			if ( null !== $id && (int) $id > 0 ) {
+				$warnings[] = sprintf(
+					'Image %1$d was dropped because option "%2$s" was removed.',
+					(int) $id,
+					(string) $oldText
+				);
+			}
+		}
+
+		return array(
+			'media'    => $media,
+			'warnings' => $warnings,
+		);
 	}
 }

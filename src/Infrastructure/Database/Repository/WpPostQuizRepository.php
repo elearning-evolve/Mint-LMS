@@ -176,6 +176,31 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return $this->mapRowToQuestion( $row );
 	}
 
+	public function findQuestionQuizId( int $questionId ): ?int {
+		$wpdb     = $this->wpdb;
+		$junction = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
+		$posts    = $wpdb->posts;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$quizId = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT j.quiz_id FROM %i j
+				INNER JOIN %i p ON p.ID = j.question_id AND p.post_type = %s
+				WHERE j.question_id = %d
+				ORDER BY j.id ASC
+				LIMIT 1',
+				$junction,
+				$posts,
+				PostTypes::QUESTION,
+				$questionId
+			)
+		);
+
+		$id = (int) $quizId;
+
+		return $id > 0 ? $id : null;
+	}
+
 	public function saveQuiz( Quiz $quiz ): Quiz {
 		$postarr = array(
 			'post_type'  => PostTypes::QUIZ,
@@ -1285,6 +1310,89 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return $this->publishDraftPost( $questionId, PostTypes::QUESTION );
 	}
 
+	public function quizPostStatus( int $quizId ): string {
+		return $this->postStatusForType( $quizId, PostTypes::QUIZ );
+	}
+
+	public function questionPostStatus( int $questionId ): string {
+		return $this->postStatusForType( $questionId, PostTypes::QUESTION );
+	}
+
+	public function unpublishQuiz( int $quizId ): bool {
+		return $this->setPostStatus( $quizId, PostTypes::QUIZ, 'publish', 'draft' );
+	}
+
+	public function unpublishQuestion( int $questionId ): bool {
+		return $this->setPostStatus( $questionId, PostTypes::QUESTION, 'publish', 'draft' );
+	}
+
+	public function restoreQuiz( int $quizId ): bool {
+		return $this->restorePostToDraft( $quizId, PostTypes::QUIZ );
+	}
+
+	public function restoreQuestion( int $questionId ): bool {
+		return $this->restorePostToDraft( $questionId, PostTypes::QUESTION );
+	}
+
+	public function markTrashedBy( int $postId, string $marker ): void {
+		if ( $postId <= 0 || '' === $marker ) {
+			return;
+		}
+
+		update_post_meta( $postId, PostTypes::META_TRASHED_BY, $marker );
+	}
+
+	public function clearTrashedBy( int $postId ): void {
+		if ( $postId <= 0 ) {
+			return;
+		}
+
+		delete_post_meta( $postId, PostTypes::META_TRASHED_BY );
+	}
+
+	public function findTrashedByMarker( string $marker ): array {
+		if ( '' === $marker ) {
+			return array();
+		}
+
+		$query = new \WP_Query(
+			array(
+				'post_type'              => array( PostTypes::QUIZ, PostTypes::QUESTION ),
+				'post_status'            => 'trash',
+				'posts_per_page'         => -1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+				'meta_query'             => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Parent-trash restore lookup.
+					array(
+						'key'   => PostTypes::META_TRASHED_BY,
+						'value' => $marker,
+					),
+				),
+			)
+		);
+
+		$found = array();
+		foreach ( $query->posts as $post ) {
+			if ( ! $post instanceof \WP_Post ) {
+				continue;
+			}
+			if ( PostTypes::QUIZ === $post->post_type ) {
+				$found[] = array(
+					'type' => 'quiz',
+					'id'   => (int) $post->ID,
+				);
+			} elseif ( PostTypes::QUESTION === $post->post_type ) {
+				$found[] = array(
+					'type' => 'question',
+					'id'   => (int) $post->ID,
+				);
+			}
+		}
+
+		return $found;
+	}
+
 	/**
 	 * @param list<int> $questionIds Question ids.
 	 * @return array<int, array{prompt: string, answerTypePending: bool}>
@@ -1427,15 +1535,54 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 	}
 
 	private function publishDraftPost( int $postId, string $postType ): bool {
+		return $this->setPostStatus( $postId, $postType, 'draft', 'publish' );
+	}
+
+	private function postStatusForType( int $postId, string $postType ): string {
 		$post = get_post( $postId );
-		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type || 'draft' !== $post->post_status ) {
+		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type ) {
+			return '';
+		}
+
+		return (string) $post->post_status;
+	}
+
+	private function setPostStatus( int $postId, string $postType, string $from, string $to ): bool {
+		$post = get_post( $postId );
+		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type || $from !== $post->post_status ) {
 			return false;
 		}
 
 		$result = wp_update_post(
 			array(
 				'ID'          => $postId,
-				'post_status' => 'publish',
+				'post_status' => $to,
+			),
+			true
+		);
+
+		return ! is_wp_error( $result );
+	}
+
+	private function restorePostToDraft( int $postId, string $postType ): bool {
+		$post = get_post( $postId );
+		if ( ! $post instanceof \WP_Post || $postType !== $post->post_type || 'trash' !== $post->post_status ) {
+			return false;
+		}
+
+		$restored = wp_untrash_post( $postId );
+		if ( ! $restored instanceof \WP_Post ) {
+			return false;
+		}
+
+		if ( 'draft' === $restored->post_status ) {
+			return true;
+		}
+
+		$result = wp_update_post(
+			array(
+				'ID'          => $postId,
+				'post_status' => 'draft',
 			),
 			true
 		);

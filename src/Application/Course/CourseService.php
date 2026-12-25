@@ -403,6 +403,37 @@ final class CourseService {
 	}
 
 	/**
+	 * Set a published course back to draft. Lessons, quizzes, and questions stay as they are.
+	 */
+	public function unpublish( int $id, int $userId ): CourseDto {
+		$course = $this->findCourseOrFail( $id );
+
+		if ( ! $this->authorization->canPublishCourse( $userId, $course->authorId ) ) {
+			throw new ForbiddenException();
+		}
+
+		if ( CourseStatus::Published !== $course->status ) {
+			return CourseDto::fromCourse( $course );
+		}
+
+		$draft = new Course(
+			$course->id,
+			$course->title,
+			$course->slug,
+			$course->description,
+			$course->featuredImageId,
+			CourseStatus::Draft,
+			$course->enrollmentType,
+			$course->authorId,
+			$course->createdAt,
+			$this->clock->now(),
+			$course->settings,
+		);
+
+		return CourseDto::fromCourse( $this->repository->save( $draft ) );
+	}
+
+	/**
 	 * Draft lessons, quizzes, and questions attached to this course.
 	 * Archived and trashed items are not counted.
 	 *
@@ -429,13 +460,15 @@ final class CourseService {
 	 * @return array{
 	 *     course: CourseDto,
 	 *     published: array{lessons: int, quizzes: int, questions: int},
-	 *     skipped: list<array{id: int, type: string, title: string, reason: string, count?: int}>
+	 *     skipped: list<array{id: int, type: string, title: string, reason: string, count?: int}>,
+	 *     changed: list<array{type: string, id: int, before_status: string, after_status: string}>
 	 * }
 	 */
 	public function publishIncludingDrafts( int $id, int $userId ): array {
-		$courseDto = $this->publish( $id, $userId );
-		$outline   = $this->courseDraftOutline( $id );
-		$readiness = $this->readiness();
+		$courseBefore = $this->findCourseOrFail( $id )->status;
+		$courseDto    = $this->publish( $id, $userId );
+		$outline      = $this->courseDraftOutline( $id );
+		$readiness    = $this->readiness();
 
 		$published = array(
 			'lessons'   => 0,
@@ -443,6 +476,15 @@ final class CourseService {
 			'questions' => 0,
 		);
 		$skipped   = array();
+		$changed   = array();
+		if ( CourseStatus::Published !== $courseBefore && 'published' === $courseDto->status ) {
+			$changed[] = array(
+				'type'          => 'course',
+				'id'            => $id,
+				'before_status' => $this->coursePostStatus( $courseBefore ),
+				'after_status'  => 'publish',
+			);
+		}
 
 		if ( null !== $this->progressRefresh ) {
 			$this->progressRefresh->beginCourseRefreshBatch( $id );
@@ -457,6 +499,7 @@ final class CourseService {
 				}
 				if ( null !== $this->lessonRepository && $this->lessonRepository->publishDraft( $lessonId ) ) {
 					++$published['lessons'];
+					$changed[] = $this->statusChange( 'lesson', $lessonId, 'draft', 'publish' );
 				} else {
 					$skipped[] = $this->skippedItem( $lessonId, 'lesson', (string) $lesson['title'], ContentPublishReadiness::REASON_PUBLISH_FAILED );
 				}
@@ -497,10 +540,12 @@ final class CourseService {
 
 				if ( null !== $this->quizRepository && $this->quizRepository->publishQuiz( $quizId ) ) {
 					++$published['quizzes'];
+					$changed[]               = $this->statusChange( 'quiz', $quizId, 'draft', 'publish' );
 					$cascade                 = $readiness->publishReadyDraftQuestions( $userId, $questions );
 					$published['questions'] += count( $cascade['published'] );
 					foreach ( $cascade['published'] as $questionId ) {
 						$handledQuestions[ $questionId ] = true;
+						$changed[]                       = $this->statusChange( 'question', (int) $questionId, 'draft', 'publish' );
 					}
 					foreach ( $cascade['skipped'] as $item ) {
 						$handledQuestions[ (int) $item['id'] ] = true;
@@ -552,6 +597,7 @@ final class CourseService {
 
 				if ( null !== $this->quizRepository && $this->quizRepository->publishQuestion( $questionId ) ) {
 					++$published['questions'];
+					$changed[] = $this->statusChange( 'question', $questionId, 'draft', 'publish' );
 				} else {
 					$skipped[] = $this->skippedItem( $questionId, 'question', $title, ContentPublishReadiness::REASON_PUBLISH_FAILED );
 				}
@@ -566,7 +612,29 @@ final class CourseService {
 			'course'    => $courseDto,
 			'published' => $published,
 			'skipped'   => $skipped,
+			'changed'   => $changed,
 		);
+	}
+
+	/**
+	 * @return array{type: string, id: int, before_status: string, after_status: string}
+	 */
+	private function statusChange( string $type, int $id, string $before, string $after ): array {
+		return array(
+			'type'          => $type,
+			'id'            => $id,
+			'before_status' => $before,
+			'after_status'  => $after,
+		);
+	}
+
+	private function coursePostStatus( CourseStatus $status ): string {
+		return match ( $status ) {
+			CourseStatus::Published => 'publish',
+			CourseStatus::Trashed   => 'trash',
+			CourseStatus::Archived  => 'mint-archived',
+			CourseStatus::Draft     => 'draft',
+		};
 	}
 
 	/**

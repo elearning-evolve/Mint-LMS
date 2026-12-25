@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.147  
+**Stable tag:** 1.1.148  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,15 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.148
+
+
+- AI can publish, unpublish, trash or restore Mint content only after a person approves it through an approval tool.
+- Developer filter for approved AI status changes.
+- AI question edits keep option images with the matching option text.
+- AI change hooks include parent ids so a change can be undone.
+- Restoring a trashed lesson or quiz also restores children that trash moved.
 
 ### 1.1.147
 

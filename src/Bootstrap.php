@@ -25,6 +25,7 @@ use MintLMS\Frontend\TemplateLoader;
 use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\AiEdit\AiEditContentService;
+use MintLMS\Application\AiEdit\AiStatusContentService;
 use MintLMS\Http\Rest\Controller\AdminSearchController;
 use MintLMS\Http\Rest\Controller\ContentPostListController;
 use MintLMS\Http\Rest\Controller\CourseController;
@@ -424,7 +425,8 @@ final class Bootstrap {
 			$lessonService,
 			$quizService
 		);
-		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads, $aiEdits ) )->register();
+		$aiStatus = new AiStatusContentService( $courseService, $lessonService, $quizService );
+		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads, $aiEdits, $aiStatus ) )->register();
 	}
 
 	private static function runMigrations(): void {
