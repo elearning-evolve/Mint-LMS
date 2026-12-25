@@ -551,6 +551,39 @@ function mintLinkPopover() {
       };
       this._linkPopoverAnchor = link;
       this._linkPopoverEditor = editor;
+      const place = () => this.placeLinkPopover(link);
+      if (typeof this.$nextTick === 'function') {
+        this.$nextTick(place);
+      } else {
+        place();
+      }
+    },
+
+    placeLinkPopover(link) {
+      const pop = document.getElementById(this.linkPopoverId());
+      if (!pop || !link || !this.linkPopover.open) {
+        return;
+      }
+      const rect = link.getBoundingClientRect();
+      const width = pop.offsetWidth || 320;
+      const height = pop.offsetHeight || 96;
+      const margin = 8;
+      let left = rect.left;
+      let top = rect.bottom + 6;
+      if (left + width > window.innerWidth - margin) {
+        left = window.innerWidth - width - margin;
+      }
+      if (left < margin) {
+        left = margin;
+      }
+      if (top + height > window.innerHeight - margin) {
+        top = rect.top - height - 6;
+      }
+      if (top < margin) {
+        top = margin;
+      }
+      this.linkPopover.top = Math.round(top);
+      this.linkPopover.left = Math.round(left);
     },
 
     closeLinkPopover() {

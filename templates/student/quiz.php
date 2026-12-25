@@ -261,21 +261,34 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 									x-text="reviewBadge(item)"
 								></span>
 							</div>
+							<div class="q-opts q-opts--cards q-opts--statement" x-show="classicTfReviewImage(item)" style="margin-top:12px">
+								<div class="q-o q-o--review q-o--media">
+									<span class="mint-lv-quiz__option-body">
+										<span class="mint-lv-quiz__option-media" x-html="classicTfReviewImage(item)"></span>
+										<span
+											class="q-txt"
+											:class="{ 'mint-sr-only': !!(questionById(item.id)?.optionImageOnly || [])[0] }"
+											x-show="classicTfStatementVisible(questionById(item.id)) || !!(questionById(item.id)?.optionImageOnly || [])[0]"
+											x-text="(questionById(item.id)?.options || [])[0] || ''"
+										></span>
+									</span>
+								</div>
+							</div>
 							<div
-								class="mint-lv-quiz__option-media"
-								x-show="classicTfReviewImage(item)"
-								x-html="classicTfReviewImage(item)"
-							></div>
-							<div class="q-opts" x-show="!isEssayReview(item) && item.optionRows && item.optionRows.length" style="margin-top:12px">
+								class="q-opts"
+								:class="{ 'q-opts--cards': reviewUsesImageCards(item) }"
+								x-show="!isEssayReview(item) && item.optionRows && item.optionRows.length"
+								style="margin-top:12px"
+							>
 								<template x-for="(opt, oi) in item.optionRows" :key="item.id + '-opt-' + oi">
 									<div
 										class="q-o q-o--review"
-										:class="{ 'is-right': opt.isRight, 'is-wrong': opt.isWrongPick, 'is-missed': opt.isMissed }"
+										:class="{ 'is-right': opt.isRight, 'is-wrong': opt.isWrongPick, 'is-missed': opt.isMissed, 'q-o--media': !!opt.imageHtml }"
 									>
 										<span class="q-l" x-text="opt.key"></span>
 										<span class="mint-lv-quiz__option-body">
 											<span class="mint-lv-quiz__option-media" x-show="opt.imageHtml" x-html="opt.imageHtml"></span>
-											<span class="q-txt" x-show="opt.label" x-text="opt.label"></span>
+											<span class="q-txt" :class="{ 'mint-sr-only': !!opt.imageOnly }" x-show="opt.label" x-text="opt.label"></span>
 										</span>
 										<span class="q-tick" x-show="opt.isRight" style="opacity:1"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 										<span class="q-cross" x-show="opt.isWrongPick" style="opacity:1"><?php echo $q_cross; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
@@ -325,19 +338,19 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 					<h3 class="q-q mint-rich-text" x-html="question.prompt"></h3>
 
 					<template x-if="question.type === 'mcq'">
-						<div class="q-opts">
+						<div class="q-opts" :class="{ 'q-opts--cards': questionHasOptionImages(question) }">
 							<template x-for="(option, oIndex) in question.options" :key="'mcq-' + question.id + '-' + oIndex">
 								<button
 									type="button"
 									class="q-o"
-									:class="{ sel: isChoiceSelected(question.id, option) }"
+									:class="{ sel: isChoiceSelected(question.id, option), 'q-o--media': !!(question.optionImages || [])[oIndex] }"
 									:aria-label="option"
 									@click="pickMcq(question.id, option)"
 								>
 									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 									<span class="mint-lv-quiz__option-body">
 										<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-										<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
+										<span class="q-txt" :class="{ 'mint-sr-only': !!(question.optionImageOnly || [])[oIndex] }" x-show="questionHasOptionImages(question) || !(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 									</span>
 									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 								</button>
@@ -346,19 +359,19 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 					</template>
 
 					<template x-if="question.type === 'mcq_multi'">
-						<div class="q-opts">
+						<div class="q-opts" :class="{ 'q-opts--cards': questionHasOptionImages(question) }">
 							<template x-for="(option, oIndex) in question.options" :key="'mm-' + question.id + '-' + oIndex">
 								<button
 									type="button"
 									class="q-o"
-									:class="{ sel: isMultiSelected(question.id, option) }"
+									:class="{ sel: isMultiSelected(question.id, option), 'q-o--media': !!(question.optionImages || [])[oIndex] }"
 									:aria-label="option"
 									@click="toggleMultiAnswer(question.id, option, !isMultiSelected(question.id, option))"
 								>
 									<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 									<span class="mint-lv-quiz__option-body">
 										<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-										<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
+										<span class="q-txt" :class="{ 'mint-sr-only': !!(question.optionImageOnly || [])[oIndex] }" x-show="questionHasOptionImages(question) || !(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 									</span>
 									<span class="q-tick"><?php echo $q_tick; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG. ?></span>
 								</button>
@@ -368,8 +381,15 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 
 					<template x-if="question.type === 'true_false' && (question.options || []).length === 1">
 						<div>
-							<div class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[0]" x-html="(question.optionImages || [])[0]"></div>
-							<p class="q-txt" x-show="classicTfStatementVisible(question) && !(question.optionImageOnly || [])[0]" x-text="(question.options || [])[0]"></p>
+							<div class="q-opts q-opts--cards q-opts--statement" x-show="(question.optionImages || [])[0]">
+								<div class="q-o q-o--review q-o--media">
+									<span class="mint-lv-quiz__option-body">
+										<span class="mint-lv-quiz__option-media" x-html="(question.optionImages || [])[0]"></span>
+										<span class="q-txt" :class="{ 'mint-sr-only': !!(question.optionImageOnly || [])[0] }" x-show="classicTfStatementVisible(question) || !!(question.optionImageOnly || [])[0]" x-text="(question.options || [])[0]"></span>
+									</span>
+								</div>
+							</div>
+							<p class="q-txt" x-show="!(question.optionImages || [])[0] && classicTfStatementVisible(question)" x-text="(question.options || [])[0]"></p>
 							<div class="q-opts">
 								<button
 									type="button"
@@ -396,14 +416,14 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 					</template>
 
 					<template x-if="question.type === 'true_false' && (question.options || []).length !== 1">
-						<div class="q-opts mint-lv-quiz__tf">
+						<div class="q-opts mint-lv-quiz__tf" :class="{ 'q-opts--cards': questionHasOptionImages(question) }">
 							<template x-for="(option, oIndex) in question.options" :key="'tf-' + question.id + '-' + oIndex">
-								<div class="mint-lv-quiz__tf-row">
+								<div class="mint-lv-quiz__tf-row" :class="{ 'q-o--media': !!(question.optionImages || [])[oIndex], sel: isTfPicked(question.id, option, 'true') || isTfPicked(question.id, option, 'false') }">
 									<div class="mint-lv-quiz__tf-label">
 										<span class="q-l" x-text="String.fromCharCode(65 + oIndex)"></span>
 										<span class="mint-lv-quiz__option-body">
 											<span class="mint-lv-quiz__option-media" x-show="(question.optionImages || [])[oIndex]" x-html="(question.optionImages || [])[oIndex]"></span>
-											<span class="q-txt" x-show="!(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
+											<span class="q-txt" :class="{ 'mint-sr-only': !!(question.optionImageOnly || [])[oIndex] }" x-show="questionHasOptionImages(question) || !(question.optionImageOnly || [])[oIndex]" x-text="option"></span>
 										</span>
 									</div>
 									<div class="q-opts" style="grid-template-columns:1fr 1fr;margin:0">

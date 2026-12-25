@@ -120,6 +120,7 @@ final class StudentAssetLoader {
 					'reviewSaved'         => __( 'Thanks — your review was saved.', 'mint-lms' ),
 					'reviewError'         => __( 'Could not save review.', 'mint-lms' ),
 					'reviewStarsRequired' => __( 'Select a star rating before submitting your review.', 'mint-lms' ),
+					'opensInNewTab'          => __( 'Opens in a new tab', 'mint-lms' ),
 				),
 			)
 		);

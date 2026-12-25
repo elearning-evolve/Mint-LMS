@@ -1727,3 +1727,38 @@
   outline: 2px solid var(--mint-accent);
   outline-offset: 2px;
 }
+
+#mint-lms-root.mint-lms-student .mint-rich-link-tip {
+  position: fixed;
+  z-index: 9999;
+  display: grid;
+  gap: 4px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid #98FBCB;
+  border-radius: 10px;
+  background: #E3FAF6;
+  color: #0F0E1A;
+  box-shadow: 0 10px 24px -12px rgba(15, 14, 26, .6);
+  pointer-events: auto;
+}
+
+#mint-lms-root.mint-lms-student .mint-rich-link-tip[hidden] {
+  display: none;
+}
+
+#mint-lms-root.mint-lms-student .mint-rich-link-tip__url {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#mint-lms-root.mint-lms-student .mint-rich-link-tip__note {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #33334A;
+}

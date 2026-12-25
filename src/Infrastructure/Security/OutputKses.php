@@ -151,11 +151,23 @@ final class OutputKses {
 		foreach ( array( home_url( '/' ), site_url( '/' ) ) as $siteUrl ) {
 			$siteHost = wp_parse_url( $siteUrl, PHP_URL_HOST );
 			if ( is_string( $siteHost ) && '' !== $siteHost ) {
-				$siteHosts[] = strtolower( $siteHost );
+				$siteHosts[] = self::normalizeSiteHost( $siteHost );
 			}
 		}
 
-		return ! in_array( strtolower( $host ), $siteHosts, true );
+		return ! in_array( self::normalizeSiteHost( $host ), $siteHosts, true );
+	}
+
+	/**
+	 * Lowercase host, treating a leading www. as the same site.
+	 */
+	private static function normalizeSiteHost( string $host ): string {
+		$host = strtolower( $host );
+		if ( str_starts_with( $host, 'www.' ) ) {
+			return substr( $host, 4 );
+		}
+
+		return $host;
 	}
 
 	/**

@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.143
+Stable tag: 1.1.144
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,12 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.144 =
+* Builder link popover uses Mint buttons and is easier to use.
+* Students see the link address in a tooltip on hover.
+* Questions with image options show even image cards on desktop and mobile.
+* A site's own links with or without www open in the same tab.
 
 = 1.1.143 =
 * Builder editors show a link popover to open, copy, edit or remove a link.

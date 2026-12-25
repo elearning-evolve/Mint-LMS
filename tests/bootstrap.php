@@ -215,6 +215,53 @@ if ( ! function_exists( 'home_url' ) ) {
 	}
 }
 
+if ( ! function_exists( 'site_url' ) ) {
+	/**
+	 * @param string $path Optional path relative to site.
+	 */
+	function site_url( $path = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$path = is_string( $path ) ? $path : '';
+
+		return 'http://example.com' . ( '' === $path || str_starts_with( $path, '/' ) ? $path : '/' . $path );
+	}
+}
+
+if ( ! function_exists( 'wp_kses_post' ) ) {
+	/**
+	 * @param string $data HTML.
+	 */
+	function wp_kses_post( $data ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return (string) $data;
+	}
+}
+
+if ( ! function_exists( 'wp_kses' ) ) {
+	/**
+	 * @param string               $content HTML.
+	 * @param array<string, mixed> $allowed Allowed tags.
+	 */
+	function wp_kses( $content, $allowed ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $allowed );
+		return (string) $content;
+	}
+}
+
+if ( ! function_exists( 'wp_kses_allowed_html' ) ) {
+	/**
+	 * @param string $context Context.
+	 * @return array<string, array<string, bool>>
+	 */
+	function wp_kses_allowed_html( $context = 'post' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $context );
+		return array(
+			'a'    => array(
+				'href' => true,
+			),
+			'span' => array(),
+		);
+	}
+}
+
 if ( ! function_exists( 'get_permalink' ) ) {
 	/**
 	 * @param int|\WP_Post|null $post Post ID or object.

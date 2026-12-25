@@ -636,27 +636,50 @@ document.addEventListener('alpine:init', () => {
     },
 
     prepareQuestions(list) {
-      const rows = (list || []).map((question) => {
-        const options = Array.isArray(question.options) ? [...question.options] : [];
-        const optionImages = Array.isArray(question.optionImages) ? [...question.optionImages] : [];
-        if (this.settings.randomizeAnswers) {
-          const paired = options.map((option, index) => ({
-            option,
-            image: optionImages[index] || '',
-          }));
-          paired.sort(() => Math.random() - 0.5);
-          return {
-            ...question,
-            options: paired.map((row) => row.option),
-            optionImages: paired.map((row) => row.image),
-          };
-        }
-        return { ...question, options, optionImages };
-      });
+      const rows = (list || []).map((question) => this.prepareQuestion(question));
       if (this.settings.randomizeOrder) {
         rows.sort(() => Math.random() - 0.5);
       }
       return rows;
+    },
+
+    prepareQuestion(question) {
+      const options = Array.isArray(question.options) ? [...question.options] : [];
+      const next = { ...question, options };
+      if (!this.settings.randomizeAnswers || options.length < 2) {
+        if (Array.isArray(question.optionImages)) {
+          next.optionImages = [...question.optionImages];
+        }
+        return next;
+      }
+      const order = this.shuffledOptionOrder(options.length);
+      next.options = order.map((index) => options[index]);
+      this.reorderOptionFields(next, question, order);
+      if (question.settings && typeof question.settings === 'object') {
+        next.settings = { ...question.settings };
+        this.reorderOptionFields(next.settings, question.settings, order);
+      }
+      return next;
+    },
+
+    shuffledOptionOrder(length) {
+      const order = Array.from({ length }, (_, index) => index);
+      for (let i = order.length - 1; i > 0; i -= 1) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const swap = order[i];
+        order[i] = order[j];
+        order[j] = swap;
+      }
+      return order;
+    },
+
+    reorderOptionFields(target, source, order) {
+      ['optionImages', 'optionImageOnly', 'optionMedia', 'allowHtml'].forEach((key) => {
+        if (!Array.isArray(source[key])) {
+          return;
+        }
+        target[key] = order.map((index) => source[key][index]);
+      });
     },
 
     storageKey() {
@@ -1186,6 +1209,21 @@ document.addEventListener('alpine:init', () => {
       return [String(value)];
     },
 
+    questionHasOptionImages(question) {
+      const images = Array.isArray(question?.optionImages) ? question.optionImages : [];
+      return images.some((html) => String(html || '').trim() !== '');
+    },
+
+    reviewUsesImageCards(item) {
+      const question = this.questionById(item.id);
+      const type = item.type || question?.type || '';
+      const options = Array.isArray(question?.options) ? question.options : [];
+      if (type === 'true_false' && options.length === 1) {
+        return false;
+      }
+      return (item.optionRows || []).some((opt) => String(opt.imageHtml || '').trim() !== '');
+    },
+
     classicTfReviewImage(item) {
       const question = this.questionById(item.id);
       const type = item.type || question?.type || '';
@@ -1249,7 +1287,8 @@ document.addEventListener('alpine:init', () => {
           const imageOnly = !!(question?.optionImageOnly || [])[index];
           return {
             key: String.fromCharCode(65 + index),
-            label: imageOnly ? (keysHidden ? '' : verdict) : (keysHidden ? option : option + ' — ' + verdict),
+            label: keysHidden ? option : option + ' — ' + verdict,
+            imageOnly: false,
             imageHtml: optionImages[index] || '',
             selected,
             isRight: keysHidden ? selected && item.correct === true : isRight && selected === correctTrue,
@@ -1277,7 +1316,8 @@ document.addEventListener('alpine:init', () => {
         const imageOnly = !!(question?.optionImageOnly || [])[index];
         return {
           key: String.fromCharCode(65 + index),
-          label: imageOnly ? '' : (labels[option.toLowerCase()] || option),
+          label: labels[option.toLowerCase()] || option,
+          imageOnly,
           imageHtml: optionImages[index] || '',
           selected,
           isRight,
@@ -1461,4 +1501,222 @@ Alpine.start();
   });
 
   document.addEventListener('scroll', hide, true);
+})();
+
+/** One Mint tooltip for links inside mint-rich-text. */
+(() => {
+  const tipId = 'mintRichLinkTip';
+  const closeDelayMs = 180;
+  let activeLink = null;
+  let dismissedFor = null;
+  let closeTimer = 0;
+
+  const canHover = () => window.matchMedia('(hover: hover)').matches;
+  const isTouchOnly = () => window.matchMedia('(hover: none)').matches;
+
+  const richLinkFrom = (node) => {
+    if (!(node instanceof Element)) {
+      return null;
+    }
+    const link = node.closest('#mint-lms-root .mint-rich-text a[href]');
+    return link instanceof HTMLAnchorElement ? link : null;
+  };
+
+  const ensureTip = () => {
+    let tip = document.getElementById(tipId);
+    if (tip) {
+      return tip;
+    }
+    tip = document.createElement('div');
+    tip.id = tipId;
+    tip.className = 'mint-rich-link-tip';
+    tip.setAttribute('role', 'tooltip');
+    tip.hidden = true;
+    tip.addEventListener('mouseenter', () => {
+      cancelClose();
+    });
+    tip.addEventListener('mouseleave', (event) => {
+      const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+      if (related && activeLink && (activeLink === related || activeLink.contains(related))) {
+        return;
+      }
+      scheduleClose();
+    });
+    const root = document.getElementById('mint-lms-root') || document.body;
+    root.appendChild(tip);
+    return tip;
+  };
+
+  const cancelClose = () => {
+    if (closeTimer) {
+      window.clearTimeout(closeTimer);
+      closeTimer = 0;
+    }
+  };
+
+  const scheduleClose = () => {
+    cancelClose();
+    closeTimer = window.setTimeout(() => {
+      closeTimer = 0;
+      if (activeLink && document.activeElement === activeLink) {
+        return;
+      }
+      dismissedFor = null;
+      hideTip();
+    }, closeDelayMs);
+  };
+
+  const clearDescribedBy = (link) => {
+    if (!link || link.getAttribute('aria-describedby') !== tipId) {
+      return;
+    }
+    link.removeAttribute('aria-describedby');
+  };
+
+  const hideTip = () => {
+    cancelClose();
+    const tip = document.getElementById(tipId);
+    clearDescribedBy(activeLink);
+    activeLink = null;
+    if (!tip) {
+      return;
+    }
+    tip.hidden = true;
+    tip.classList.remove('is-visible');
+    tip.replaceChildren();
+  };
+
+  const placeTip = (tip, link) => {
+    const rect = link.getBoundingClientRect();
+    const margin = 8;
+    const gap = 8;
+    const tipW = tip.offsetWidth || 160;
+    const tipH = tip.offsetHeight || 32;
+    let left = rect.left + rect.width / 2 - tipW / 2;
+    left = Math.max(margin, Math.min(left, window.innerWidth - tipW - margin));
+    let top = rect.top - tipH - gap;
+    if (top < margin) {
+      top = rect.bottom + gap;
+    }
+    if (top < rect.bottom && top + tipH > rect.top) {
+      top = rect.top - tipH - gap;
+      if (top < margin) {
+        top = rect.bottom + gap;
+      }
+    }
+    tip.style.left = `${Math.round(left)}px`;
+    tip.style.top = `${Math.round(top)}px`;
+  };
+
+  const showTip = (link) => {
+    if (!link || dismissedFor === link || isTouchOnly()) {
+      return;
+    }
+    cancelClose();
+    const href = link.getAttribute('href') || '';
+    if (!href) {
+      return;
+    }
+    const tip = ensureTip();
+    const i18n = (window.mintLmsStudent && window.mintLmsStudent.i18n) || {};
+    const external = link.classList.contains('mint-ext-link') || link.getAttribute('target') === '_blank';
+    const url = document.createElement('span');
+    url.className = 'mint-rich-link-tip__url';
+    url.textContent = href;
+    tip.replaceChildren(url);
+    if (external) {
+      const note = document.createElement('span');
+      note.className = 'mint-rich-link-tip__note';
+      note.textContent = i18n.opensInNewTab || 'Opens in a new tab';
+      tip.appendChild(note);
+    }
+    if (activeLink && activeLink !== link) {
+      clearDescribedBy(activeLink);
+    }
+    activeLink = link;
+    link.setAttribute('aria-describedby', tipId);
+    tip.hidden = false;
+    tip.classList.add('is-visible');
+    placeTip(tip, link);
+  };
+
+  document.addEventListener('mouseover', (event) => {
+    if (!canHover()) {
+      return;
+    }
+    const link = richLinkFrom(event.target);
+    if (!link) {
+      return;
+    }
+    const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+    if (related && link.contains(related)) {
+      return;
+    }
+    if (dismissedFor && dismissedFor !== link) {
+      dismissedFor = null;
+    }
+    cancelClose();
+    showTip(link);
+  });
+
+  document.addEventListener('mouseout', (event) => {
+    const tip = document.getElementById(tipId);
+    const fromLink = richLinkFrom(event.target);
+    const fromTip = event.target instanceof Node && tip && tip.contains(event.target);
+    if (!fromLink && !fromTip) {
+      return;
+    }
+    const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+    if (related && ((fromLink && fromLink.contains(related)) || (tip && tip.contains(related)) || (activeLink && activeLink.contains(related)))) {
+      return;
+    }
+    if (activeLink && document.activeElement === activeLink) {
+      return;
+    }
+    scheduleClose();
+  });
+
+  document.addEventListener('focusin', (event) => {
+    const link = richLinkFrom(event.target);
+    if (!link || !link.matches(':focus-visible')) {
+      return;
+    }
+    dismissedFor = null;
+    showTip(link);
+  });
+
+  document.addEventListener('focusout', (event) => {
+    const link = richLinkFrom(event.target);
+    if (!link || link !== activeLink) {
+      return;
+    }
+    const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+    if (related && link.contains(related)) {
+      return;
+    }
+    dismissedFor = null;
+    hideTip();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !activeLink) {
+      return;
+    }
+    dismissedFor = activeLink;
+    hideTip();
+  });
+
+  window.addEventListener('resize', () => {
+    const tip = document.getElementById(tipId);
+    if (tip && activeLink && !tip.hidden) {
+      placeTip(tip, activeLink);
+    }
+  });
+
+  document.addEventListener('scroll', () => {
+    const tip = document.getElementById(tipId);
+    if (tip && activeLink && !tip.hidden) {
+      placeTip(tip, activeLink);
+    }
+  }, true);
 })();
