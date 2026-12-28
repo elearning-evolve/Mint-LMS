@@ -13315,7 +13315,7 @@ function courseBuilder(courseId, opts = {}) {
             this.syncActiveQuestionIntoQuizList();
             await this.saveQuizQuestion(this.activeQuestion);
           }
-          await this.saveQuiz();
+          if ((await this.saveQuiz()) !== true) return;
           const gate = this.countIncompleteQuizQuestions(this.lessonQuiz);
           // Empty quiz is allowed; only pending answer types on attached questions block publish.
           if (gate.incomplete > 0) {
@@ -13935,7 +13935,11 @@ function courseBuilder(courseId, opts = {}) {
         if (!this.lessonQuiz?.id) return false;
       }
       if (!this.isWholePassPercent(this.lessonQuiz?.passPercent)) {
-        this.passPercentError = this.t('passPercentInvalid', 'Passing score must be a whole number from 0 to 100.');
+        const message = this.t('passPercentInvalid', 'Passing score must be a whole number from 0 to 100.');
+        this.passPercentError = message;
+        if (!this.quizSettingsView) {
+          window.MintLMS.toast.error(message);
+        }
         return false;
       }
       this.passPercentError = '';
