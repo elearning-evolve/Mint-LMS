@@ -517,3 +517,46 @@ if ( ! class_exists( 'WP_Query' ) ) {
 		}
 	}
 }
+
+if ( ! function_exists( '_doing_it_wrong' ) ) {
+	/**
+	 * @param string $function Function name.
+	 * @param string $message  Message.
+	 * @param string $version  Version.
+	 */
+	function _doing_it_wrong( $function, $message, $version ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $function, $message, $version );
+	}
+}
+
+if ( ! function_exists( 'wp_kses_uri_attributes' ) ) {
+	/**
+	 * @return list<string>
+	 */
+	function wp_kses_uri_attributes() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return array( 'href', 'src' );
+	}
+}
+
+if ( ! function_exists( 'wp_has_noncharacters' ) ) {
+	/**
+	 * @param string $text Text to check.
+	 */
+	function wp_has_noncharacters( $text ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $text );
+		return false;
+	}
+}
+
+$mintlms_wp_includes = dirname( __DIR__, 4 ) . '/wp-includes';
+$mintlms_html_api    = $mintlms_wp_includes . '/html-api';
+if ( ! class_exists( 'WP_HTML_Tag_Processor' ) && is_readable( $mintlms_html_api . '/class-wp-html-tag-processor.php' ) ) {
+	require_once $mintlms_wp_includes . '/class-wp-token-map.php';
+	require_once $mintlms_html_api . '/html5-named-character-references.php';
+	require_once $mintlms_html_api . '/class-wp-html-attribute-token.php';
+	require_once $mintlms_html_api . '/class-wp-html-span.php';
+	require_once $mintlms_html_api . '/class-wp-html-text-replacement.php';
+	require_once $mintlms_html_api . '/class-wp-html-decoder.php';
+	require_once $mintlms_html_api . '/class-wp-html-tag-processor.php';
+}
+unset( $mintlms_html_api, $mintlms_wp_includes );

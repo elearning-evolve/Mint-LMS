@@ -1570,6 +1570,10 @@ Alpine.start();
     if (!link || link.getAttribute('aria-describedby') !== tipId) {
       return;
     }
+    if (link.classList.contains('mint-ext-link')) {
+      link.setAttribute('aria-describedby', 'mint-lms-ext-link-note');
+      return;
+    }
     link.removeAttribute('aria-describedby');
   };
 

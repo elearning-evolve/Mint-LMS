@@ -18,7 +18,7 @@ $ringCirc = 616.0;
 $ringPct  = null !== $continue ? max( 0, min( 100, $continue->progressPct ) ) : 0;
 $ringOff  = $ringCirc * ( 1 - ( $ringPct / 100 ) );
 
-$weekPayload = array(
+$weekPayload     = array(
 	'thisWeek' => array(
 		'days'  => array_map(
 			static fn( $d ) => array(
@@ -61,7 +61,7 @@ $mint_sd_render_week_chart = static function ( array $days ): void {
 	$unit   = 180 / $max;
 	$xs     = array( 54, 142, 230, 318, 406, 494, 582 );
 	for ( $v = $max; $v >= 0; $v-- ) {
-		if ( $v !== $max && 0 !== $v && $v !== (int) floor( $max / 2 ) ) {
+		if ( $max !== $v && 0 !== $v && (int) floor( $max / 2 ) !== $v ) {
 			continue;
 		}
 		$y = 20 + ( $max - $v ) * $unit + 5;
@@ -197,8 +197,8 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 								printf(
 									/* translators: 1: done, 2: total */
 									esc_html__( '%1$d of %2$d lessons', 'mint-lms' ),
-									$continue->lessonsDone,
-									$continue->lessonsTotal
+									(int) $continue->lessonsDone,
+									(int) $continue->lessonsTotal
 								);
 								?>
 							</em>
@@ -277,7 +277,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 						<?php $mint_sd_render_week_chart( $dashboard->lastWeekDays ); ?>
 					</svg>
 					<div class="mint-sd__foot-row">
-						<span><?php esc_html_e( 'Total', 'mint-lms' ); ?>: <b x-text="totalLabel"><?php echo esc_html( sprintf( _n( '%d lesson', '%d lessons', $dashboard->thisWeekTotal, 'mint-lms' ), $dashboard->thisWeekTotal ) ); ?></b></span>
+						<span><?php esc_html_e( 'Total', 'mint-lms' ); ?>: <b x-text="totalLabel"><?php echo esc_html( sprintf( /* translators: %d: lessons completed this week */ _n( '%d lesson', '%d lessons', $dashboard->thisWeekTotal, 'mint-lms' ), $dashboard->thisWeekTotal ) ); ?></b></span>
 						<span x-show="bestLabel"<?php echo $dashboard->thisWeekBestDayLabel ? '' : ' style="display:none"'; ?>><?php esc_html_e( 'Best day', 'mint-lms' ); ?>: <b x-text="bestLabel"><?php echo esc_html( (string) ( $dashboard->thisWeekBestDayLabel ?? '' ) ); ?></b></span>
 					</div>
 				</div>

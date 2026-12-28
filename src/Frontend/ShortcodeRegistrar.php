@@ -1015,7 +1015,7 @@ final class ShortcodeRegistrar {
 	}
 
 	private function wrap( string $content ): string {
-		return UiRoot::open( 'student' ) . $content . UiRoot::close();
+		return UiRoot::open( 'student' ) . $content . OutputKses::studentExternalLinkNote() . UiRoot::close();
 	}
 
 	private function renderGatedLesson(

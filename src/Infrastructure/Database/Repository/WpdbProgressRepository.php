@@ -293,9 +293,12 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 
 		$wpdb  = $this->wpdb;
 		$table = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
-		$utc = new \DateTimeZone( 'UTC' );
+		$utc   = new \DateTimeZone( 'UTC' );
 		// Display timezone for day keys (Mon/Tue bars match the learner's site day).
-		$displayTz = $fromInclusive->getTimezone() ?: $utc;
+		$displayTz = $fromInclusive->getTimezone();
+		if ( ! $displayTz ) {
+			$displayTz = $utc;
+		}
 		$fromLocal = $fromInclusive->setTimezone( $displayTz );
 		$toLocal   = $toExclusive->setTimezone( $displayTz );
 		$fromKey   = $fromLocal->format( 'Y-m-d' );

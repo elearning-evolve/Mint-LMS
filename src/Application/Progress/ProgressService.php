@@ -328,7 +328,7 @@ final class ProgressService implements ProgressLifecycleInterface {
 					'text'    => (string) $payload['text'],
 					'at'      => (string) $payload['at'],
 				);
-				$found = true;
+				$found  = true;
 				continue;
 			}
 			$next[] = array(

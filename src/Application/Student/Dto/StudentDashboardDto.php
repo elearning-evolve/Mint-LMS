@@ -23,6 +23,7 @@ final readonly class StudentDashboardDto {
 		public string $firstName,
 		public string $displayName,
 		public string $initials,
+		// phpcs:ignore Universal.NamingConventions.NoReservedKeywordParameterNames.continueFound -- Public dashboard field read by the student template.
 		public ?StudentDashboardContinueDto $continue,
 		public int $coursesInProgress,
 		public int $lessonsFinished,

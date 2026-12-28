@@ -440,7 +440,7 @@ final class AiStatusContentServiceTest extends TestCase
         $this->assertInstanceOf(\WP_Error::class, $result);
         $this->assertSame('mintlms_ai_needs_approval', $result->get_error_code());
         $this->assertSame(
-            'This change needs your approval. Publish, unpublish or trash it from the Mint LMS builder, or use an AI connector that asks you to approve changes.',
+            'This change needs your approval. Publish, unpublish or trash it from the Mint LMS builder, or use an AI connector that supports Mint LMS approvals.',
             $result->get_error_message()
         );
         $this->assertSame(CourseStatus::Draft, $this->courses[1]->status);

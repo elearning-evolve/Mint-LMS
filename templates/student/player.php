@@ -64,18 +64,18 @@ if ( null !== $context->previousLessonId ) {
 }
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only focus flag for student player UX.
-$mint_focus       = isset( $_GET['mint_focus'] ) ? sanitize_key( wp_unslash( (string) $_GET['mint_focus'] ) ) : '';
+$mint_focus = isset( $_GET['mint_focus'] ) ? sanitize_key( wp_unslash( (string) $_GET['mint_focus'] ) ) : '';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only quiz deep-link.
-$mint_quiz_param  = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
-$start_quiz_phase = ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
-$next_lesson_url  = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
-$leave_url        = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
-$glyphs           = array(
+$mint_quiz_param    = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
+$start_quiz_phase   = ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
+$next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
+$leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
+$glyphs             = array(
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
 );
-$player_config = array(
+$player_config      = array(
 	'courseId'         => (int) $context->courseId,
 	'lessonId'         => (int) $lesson->id,
 	'progressPct'      => (float) $context->progressPct,
@@ -191,7 +191,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 				}
 				$sec_pct   = $sec_total > 0 ? (int) round( ( $sec_done / $sec_total ) * 100 ) : 0;
 				$glyph     = $glyphs[ $si % count( $glyphs ) ];
-				$is_open   = $sec_id === (int) $open_section_id || ( 0 === $sec_id && $open_section_id === 0 );
+				$is_open   = (int) $open_section_id === $sec_id || ( 0 === $sec_id && 0 === $open_section_id );
 				$sec_title = '' !== trim( $section->title ) ? $section->title : __( 'Lessons', 'mint-lms' );
 				$sec_tip   = sprintf(
 					/* translators: 1: group title, 2: completed lessons, 3: total lessons */
@@ -223,15 +223,15 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						<?php
 						foreach ( $sec_lessons as $sectionLesson ) :
 							++$rail_lesson_n;
-							$isCurrent       = $sectionLesson->id === $lesson->id;
-							$accessible      = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
-							$lessonId        = (int) $sectionLesson->id;
-							$is_done         = in_array( $lessonId, $completedIds, true );
-							$lesson_has_quiz = ! empty( $sectionLesson->hasQuiz );
-							$lock_reason     = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
+							$isCurrent        = $sectionLesson->id === $lesson->id;
+							$accessible       = ( $context->isEnrolled || ! empty( $context->isStudentPreview ) || $sectionLesson->isPreview || ! empty( $context->isReviewMode ) ) && ! $sectionLesson->isDripLocked;
+							$lessonId         = (int) $sectionLesson->id;
+							$is_done          = in_array( $lessonId, $completedIds, true );
+							$lesson_has_quiz  = ! empty( $sectionLesson->hasQuiz );
+							$lock_reason      = is_string( $sectionLesson->lockReason ?? null ) && '' !== $sectionLesson->lockReason
 								? $sectionLesson->lockReason
 								: ForbiddenException::REASON_DRIP;
-							$lock_message    = StudentCopy::lockMessage(
+							$lock_message     = StudentCopy::lockMessage(
 								$lock_reason,
 								is_string( $sectionLesson->dripMessage ?? null ) ? (string) $sectionLesson->dripMessage : ''
 							);

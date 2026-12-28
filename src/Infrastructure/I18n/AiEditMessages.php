@@ -46,7 +46,7 @@ final class AiEditMessages {
 	}
 
 	public static function needsApproval(): string {
-		return __( 'This change needs your approval. Publish, unpublish or trash it from the Mint LMS builder, or use an AI connector that asks you to approve changes.', 'mint-lms' );
+		return __( 'This change needs your approval. Publish, unpublish or trash it from the Mint LMS builder, or use an AI connector that supports Mint LMS approvals.', 'mint-lms' );
 	}
 
 	public static function quizIncomplete( int $count ): string {

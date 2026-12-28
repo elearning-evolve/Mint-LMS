@@ -49,6 +49,19 @@ final class OutputKses {
 	}
 
 	/**
+	 * Hidden note referenced by external student links. Printed once per request.
+	 */
+	public static function studentExternalLinkNote(): string {
+		static $printed = false;
+		if ( $printed ) {
+			return '';
+		}
+		$printed = true;
+
+		return '<span id="mint-lms-ext-link-note" class="mint-sr-only">' . esc_html__( '(opens in a new tab)', 'mint-lms' ) . '</span>';
+	}
+
+	/**
 	 * Full student canvas (Alpine UI + embeds). Strips foreign scripts.
 	 */
 	public static function studentCanvas( string $html ): string {
@@ -63,11 +76,12 @@ final class OutputKses {
 	 * @return array<string, array<string, bool>>
 	 */
 	private static function studentRichTextAllowedHtml(): array {
-		$allowed                = wp_kses_allowed_html( 'post' );
-		$allowed['a']['class']  = true;
-		$allowed['a']['target'] = true;
-		$allowed['a']['rel']    = true;
-		$allowed['span']        = array_merge(
+		$allowed                          = wp_kses_allowed_html( 'post' );
+		$allowed['a']['class']            = true;
+		$allowed['a']['target']           = true;
+		$allowed['a']['rel']              = true;
+		$allowed['a']['aria-describedby'] = true;
+		$allowed['span']                  = array_merge(
 			isset( $allowed['span'] ) && is_array( $allowed['span'] ) ? $allowed['span'] : array(),
 			array(
 				'class' => true,
@@ -81,52 +95,27 @@ final class OutputKses {
 	 * Add new-tab attributes to links that leave this site. Saved HTML is not changed.
 	 */
 	private static function markExternalLinks( string $html ): string {
-		$previous = libxml_use_internal_errors( true );
-		$dom      = new \DOMDocument();
-		$wrapped  = '<?xml encoding="utf-8" ?><div id="mint-rich-root">' . $html . '</div>';
-		$loaded   = $dom->loadHTML( $wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
-		libxml_clear_errors();
-		libxml_use_internal_errors( $previous );
+		$processor = new \WP_HTML_Tag_Processor( $html );
 
-		if ( ! $loaded ) {
-			return $html;
-		}
-
-		$root = $dom->getElementById( 'mint-rich-root' );
-		if ( ! $root instanceof \DOMElement ) {
-			return $html;
-		}
-
-		$note = __( '(opens in a new tab)', 'mint-lms' );
-		foreach ( $root->getElementsByTagName( 'a' ) as $anchor ) {
-			if ( ! $anchor instanceof \DOMElement ) {
-				continue;
-			}
-			$href = trim( $anchor->getAttribute( 'href' ) );
+		while ( $processor->next_tag( array( 'tag_name' => 'a' ) ) ) {
+			$href = $processor->get_attribute( 'href' );
+			$href = is_string( $href ) ? trim( $href ) : '';
 			if ( ! self::isExternalStudentUrl( $href ) ) {
 				continue;
 			}
-			if ( str_contains( $anchor->getAttribute( 'class' ), 'mint-ext-link' ) ) {
+
+			$class = $processor->get_attribute( 'class' );
+			if ( is_string( $class ) && str_contains( $class, 'mint-ext-link' ) ) {
 				continue;
 			}
 
-			$anchor->setAttribute( 'target', '_blank' );
-			$anchor->setAttribute( 'rel', 'noopener noreferrer' );
-			$class = trim( $anchor->getAttribute( 'class' ) . ' mint-ext-link' );
-			$anchor->setAttribute( 'class', $class );
-
-			$sr = $dom->createElement( 'span' );
-			$sr->setAttribute( 'class', 'mint-sr-only' );
-			$sr->appendChild( $dom->createTextNode( ' ' . $note ) );
-			$anchor->appendChild( $sr );
+			$processor->set_attribute( 'target', '_blank' );
+			$processor->set_attribute( 'rel', 'noopener noreferrer' );
+			$processor->add_class( 'mint-ext-link' );
+			$processor->set_attribute( 'aria-describedby', 'mint-lms-ext-link-note' );
 		}
 
-		$out = '';
-		foreach ( $root->childNodes as $child ) {
-			$out .= $dom->saveHTML( $child );
-		}
-
-		return $out;
+		return $processor->get_updated_html();
 	}
 
 	/**
@@ -302,9 +291,9 @@ final class OutputKses {
 			$allowed[ $tag ] = array_merge( $base, $alpine, self::commonUiAttributes() );
 		}
 
-		$allowed['iframe']   = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
-		$allowed['video']    = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
-		$allowed['svg']      = array_merge(
+		$allowed['iframe']         = array_merge( $allowed['iframe'] ?? array(), self::embedAllowedHtml()['iframe'] );
+		$allowed['video']          = array_merge( $allowed['video'] ?? array(), self::embedAllowedHtml()['video'], $alpine );
+		$allowed['svg']            = array_merge(
 			$allowed['svg'] ?? array(),
 			array(
 				'viewbox'         => true,
@@ -320,7 +309,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['path']     = array_merge(
+		$allowed['path']           = array_merge(
 			$allowed['path'] ?? array(),
 			array(
 				'd'               => true,
@@ -331,7 +320,7 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
-		$allowed['rect'] = array_merge(
+		$allowed['rect']           = array_merge(
 			$allowed['rect'] ?? array(),
 			array(
 				'x'               => true,
@@ -347,13 +336,13 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
-		$allowed['svg'] = array_merge(
+		$allowed['svg']            = array_merge(
 			$allowed['svg'] ?? array(),
 			array(
 				'viewBox' => true,
 			)
 		);
-		$allowed['polyline'] = array_merge(
+		$allowed['polyline']       = array_merge(
 			$allowed['polyline'] ?? array(),
 			array(
 				'points'          => true,
@@ -364,7 +353,7 @@ final class OutputKses {
 				'stroke-linejoin' => true,
 			)
 		);
-		$allowed['line']     = array_merge(
+		$allowed['line']           = array_merge(
 			$allowed['line'] ?? array(),
 			array(
 				'x1'             => true,
@@ -376,22 +365,22 @@ final class OutputKses {
 				'stroke-linecap' => true,
 			)
 		);
-		$allowed['circle'] = array_merge(
+		$allowed['circle']         = array_merge(
 			$allowed['circle'] ?? array(),
 			array(
-				'cx'                 => true,
-				'cy'                 => true,
-				'r'                  => true,
-				'fill'               => true,
-				'stroke'             => true,
-				'stroke-width'       => true,
-				'stroke-linecap'     => true,
-				'stroke-dasharray'   => true,
-				'stroke-dashoffset'  => true,
-				'class'              => true,
+				'cx'                => true,
+				'cy'                => true,
+				'r'                 => true,
+				'fill'              => true,
+				'stroke'            => true,
+				'stroke-width'      => true,
+				'stroke-linecap'    => true,
+				'stroke-dasharray'  => true,
+				'stroke-dashoffset' => true,
+				'class'             => true,
 			)
 		);
-		$allowed['defs'] = array_merge( $allowed['defs'] ?? array(), $alpine );
+		$allowed['defs']           = array_merge( $allowed['defs'] ?? array(), $alpine );
 		$allowed['linearGradient'] = array_merge(
 			$allowed['linearGradient'] ?? array(),
 			array(
@@ -403,14 +392,14 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['stop'] = array_merge(
+		$allowed['stop']           = array_merge(
 			$allowed['stop'] ?? array(),
 			array(
 				'offset'     => true,
 				'stop-color' => true,
 			)
 		);
-		$allowed['filter'] = array_merge(
+		$allowed['filter']         = array_merge(
 			$allowed['filter'] ?? array(),
 			array(
 				'id'     => true,
@@ -420,17 +409,17 @@ final class OutputKses {
 				'height' => true,
 			)
 		);
-		$allowed['feDropShadow'] = array_merge(
+		$allowed['feDropShadow']   = array_merge(
 			$allowed['feDropShadow'] ?? array(),
 			array(
-				'dx'             => true,
-				'dy'             => true,
-				'stdDeviation'   => true,
-				'flood-color'    => true,
-				'flood-opacity'  => true,
+				'dx'            => true,
+				'dy'            => true,
+				'stdDeviation'  => true,
+				'flood-color'   => true,
+				'flood-opacity' => true,
 			)
 		);
-		$allowed['text'] = array_merge(
+		$allowed['text']           = array_merge(
 			$allowed['text'] ?? array(),
 			array(
 				'x'           => true,
@@ -441,15 +430,15 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['g'] = array_merge( $allowed['g'] ?? array(), $alpine );
-		$allowed['rect'] = array_merge(
+		$allowed['g']              = array_merge( $allowed['g'] ?? array(), $alpine );
+		$allowed['rect']           = array_merge(
 			$allowed['rect'] ?? array(),
 			array(
 				'filter' => true,
 			),
 			$alpine
 		);
-		$allowed['progress'] = array_merge(
+		$allowed['progress']       = array_merge(
 			$allowed['progress'] ?? array(),
 			array(
 				'value'      => true,
@@ -459,7 +448,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['input']    = array_merge(
+		$allowed['input']          = array_merge(
 			$allowed['input'] ?? array(),
 			array(
 				'type'        => true,
@@ -476,7 +465,7 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['button']   = array_merge(
+		$allowed['button']         = array_merge(
 			$allowed['button'] ?? array(),
 			array(
 				'type'     => true,
@@ -486,13 +475,14 @@ final class OutputKses {
 			),
 			$alpine
 		);
-		$allowed['template'] = array_merge( $allowed['template'] ?? array(), $alpine );
+		$allowed['template']       = array_merge( $allowed['template'] ?? array(), $alpine );
 		$allowed['a']              = array_merge(
 			isset( $allowed['a'] ) && is_array( $allowed['a'] ) ? $allowed['a'] : array(),
 			array(
-				'target' => true,
-				'rel'    => true,
-				'class'  => true,
+				'target'           => true,
+				'rel'              => true,
+				'class'            => true,
+				'aria-describedby' => true,
 			)
 		);
 		$allowed['span']           = array_merge(
@@ -510,51 +500,51 @@ final class OutputKses {
 	 */
 	private static function alpineAttributes(): array {
 		return array(
-			'x-data'               => true,
-			'x-show'               => true,
-			'x-cloak'              => true,
-			'x-text'               => true,
-			'x-html'               => true,
-			'x-model'              => true,
-			'x-ref'                => true,
-			'x-bind'               => true,
-			'x-bind:hidden'        => true,
-			'x-bind:class'         => true,
-			'x-effect'             => true,
-			'x-init'               => true,
-			'x-if'                 => true,
-			'x-for'                => true,
-			'x-transition'         => true,
-			'x-on:click'           => true,
-			'x-on:ended'           => true,
-			'x-on:submit'          => true,
-			'x-on:change'          => true,
-			'x-on:input'           => true,
-			'@click'               => true,
-			'@click.stop'          => true,
-			'@change'              => true,
-			'@keydown.enter'       => true,
-			'@input'               => true,
-			'@mint-quiz-progress'  => true,
-			':class'               => true,
-			':value'               => true,
-			':disabled'            => true,
-			':href'                => true,
-			':aria-pressed'        => true,
-			':aria-expanded'       => true,
-			':aria-label'          => true,
-			':checked'             => true,
-			':d'                   => true,
-			':key'                 => true,
-			':name'                => true,
-			':style'               => true,
-			':x'                   => true,
-			':y'                   => true,
-			':cx'                  => true,
-			':width'               => true,
-			':height'              => true,
-			':fill'                => true,
-			':filter'              => true,
+			'x-data'              => true,
+			'x-show'              => true,
+			'x-cloak'             => true,
+			'x-text'              => true,
+			'x-html'              => true,
+			'x-model'             => true,
+			'x-ref'               => true,
+			'x-bind'              => true,
+			'x-bind:hidden'       => true,
+			'x-bind:class'        => true,
+			'x-effect'            => true,
+			'x-init'              => true,
+			'x-if'                => true,
+			'x-for'               => true,
+			'x-transition'        => true,
+			'x-on:click'          => true,
+			'x-on:ended'          => true,
+			'x-on:submit'         => true,
+			'x-on:change'         => true,
+			'x-on:input'          => true,
+			'@click'              => true,
+			'@click.stop'         => true,
+			'@change'             => true,
+			'@keydown.enter'      => true,
+			'@input'              => true,
+			'@mint-quiz-progress' => true,
+			':class'              => true,
+			':value'              => true,
+			':disabled'           => true,
+			':href'               => true,
+			':aria-pressed'       => true,
+			':aria-expanded'      => true,
+			':aria-label'         => true,
+			':checked'            => true,
+			':d'                  => true,
+			':key'                => true,
+			':name'               => true,
+			':style'              => true,
+			':x'                  => true,
+			':y'                  => true,
+			':cx'                 => true,
+			':width'              => true,
+			':height'             => true,
+			':fill'               => true,
+			':filter'             => true,
 		);
 	}
 
@@ -563,20 +553,20 @@ final class OutputKses {
 	 */
 	private static function commonUiAttributes(): array {
 		return array(
-			'class'       => true,
-			'id'          => true,
-			'style'       => true,
-			'role'        => true,
-			'title'       => true,
-			'hidden'      => true,
-			'aria-label'     => true,
-			'aria-hidden'    => true,
-			'aria-pressed'   => true,
-			'aria-expanded'  => true,
-			'aria-disabled'  => true,
-			'tabindex'       => true,
-			'data-mint'      => true,
-			'data-tip'       => true,
+			'class'         => true,
+			'id'            => true,
+			'style'         => true,
+			'role'          => true,
+			'title'         => true,
+			'hidden'        => true,
+			'aria-label'    => true,
+			'aria-hidden'   => true,
+			'aria-pressed'  => true,
+			'aria-expanded' => true,
+			'aria-disabled' => true,
+			'tabindex'      => true,
+			'data-mint'     => true,
+			'data-tip'      => true,
 		);
 	}
 }

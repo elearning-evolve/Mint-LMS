@@ -17,8 +17,8 @@ final class PostTypes {
 
 	public const STATUS_ARCHIVED = 'mint-archived';
 
-	public const META_ENROLLMENT_TYPE      = '_mint_enrollment_type';
-	public const META_COURSE_SETTINGS      = '_mint_course_settings';
+	public const META_ENROLLMENT_TYPE = '_mint_enrollment_type';
+	public const META_COURSE_SETTINGS = '_mint_course_settings';
 	/** @var string Serialized list of student reviews for Reports (staff). */
 	public const META_COURSE_REVIEWS       = '_mint_course_reviews';
 	public const META_SECTION_ID           = '_mint_section_id';

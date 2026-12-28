@@ -14,8 +14,8 @@ use MintLMS\Infrastructure\PostType\PostTypes;
  */
 final class AdminSearchController {
 
-	private const NAMESPACE     = 'mintlms/v1';
-	private const LIMIT         = 28;
+	private const NAMESPACE      = 'mintlms/v1';
+	private const LIMIT          = 28;
 	private const PER_TYPE_LIMIT = 7;
 
 	public function registerRoutes(): void {
@@ -71,8 +71,8 @@ final class AdminSearchController {
 					'quiz'            => 4,
 					'question'        => 5,
 				);
-				$ta = $typeOrder[ (string) $a['type'] ] ?? 9;
-				$tb = $typeOrder[ (string) $b['type'] ] ?? 9;
+				$ta        = $typeOrder[ (string) $a['type'] ] ?? 9;
+				$tb        = $typeOrder[ (string) $b['type'] ] ?? 9;
 				if ( $ta !== $tb ) {
 					return $ta <=> $tb;
 				}
@@ -218,7 +218,7 @@ final class AdminSearchController {
 	 * @return list<array{id:int,title:string,page:string,type:string,url:string}>
 	 */
 	private function courseSettingsWhenAsked( string $needle ): array {
-		$settingsStems = array( 'setting', 'settings', 'course setting', 'course settings' );
+		$settingsStems   = array( 'setting', 'settings', 'course setting', 'course settings' );
 		$isSettingsQuery = false;
 		foreach ( $settingsStems as $stem ) {
 			if ( str_starts_with( $stem, $needle ) || str_starts_with( $needle, $stem ) ) {

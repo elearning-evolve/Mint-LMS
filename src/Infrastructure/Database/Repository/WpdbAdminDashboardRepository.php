@@ -22,13 +22,14 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	}
 
 	/**
-	 * Enrolments that count toward dashboards: learning or finished (not cancelled).
+	 * Status values for counted enrolments: learning or finished (not cancelled).
+	 *
+	 * @return list<string>
 	 */
-	private function countedEnrollmentStatusSql(): string {
-		return sprintf(
-			"status IN ('%s','%s')",
+	private function countedEnrollmentStatusArgs(): array {
+		return array(
 			EnrollmentStatus::Active->value,
-			EnrollmentStatus::Completed->value
+			EnrollmentStatus::Completed->value,
 		);
 	}
 
@@ -91,10 +92,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
+						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
+					) . 'status IN (%s,%s)',
+					array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs() )
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
@@ -103,10 +104,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$startedCount = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
+					) . 'status IN (%s,%s)',
+					array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs() )
 				)
 			);
 		}
@@ -143,10 +144,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsDelta = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds, array( $weekAgo ) )
+					) . 'status IN (%s,%s)' . ' AND enrolled_at >= %s',
+					array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $weekAgo ) )
 				)
 			);
 		}
@@ -209,11 +210,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 						'SELECT e.user_id, c.post_title AS course_title, e.enrolled_at AS occurred_at, \'enrolled\' AS type
 					FROM %%i e
 					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
-					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . '
-					ORDER BY e.enrolled_at DESC LIMIT 5',
+					WHERE e.course_id IN (%s) AND e.',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds )
+					) . 'status IN (%s,%s)' . '
+					ORDER BY e.enrolled_at DESC LIMIT 5',
+					array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds, $this->countedEnrollmentStatusArgs() )
 				)
 			);
 			$merged       = array();
@@ -381,10 +382,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$studentRows = $wpdb->get_results(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' GROUP BY course_id',
+					'SELECT course_id, COUNT(*) AS student_count FROM %%i WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds )
+				) . 'status IN (%s,%s)' . ' GROUP BY course_id',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs() )
 			)
 		);
 		if ( is_array( $studentRows ) ) {
@@ -446,8 +447,6 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$postsTable       = $wpdb->posts;
 		$enrollmentsTable = Schema::validateTable( Schema::enrollmentsTable( $wpdb->prefix ), $wpdb->prefix );
 		$courseType       = PostTypes::COURSE;
-		$statusSql        = $this->countedEnrollmentStatusSql();
-
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; object-cached at method level.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
@@ -455,15 +454,15 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 					'SELECT e.id AS enrollment_id, e.user_id, e.course_id, c.post_title AS course_title, e.enrolled_at, e.status
 					FROM %%i e
 					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
-					WHERE e.course_id IN (%s) AND e.%s
+					WHERE e.course_id IN (%s) AND e.status IN (%%s,%%s)
 					ORDER BY e.enrolled_at DESC
 					LIMIT %%d',
-					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) ),
-					$statusSql
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
 				),
 				array_merge(
 					array( $enrollmentsTable, $postsTable, $courseType ),
 					$courseIds,
+					$this->countedEnrollmentStatusArgs(),
 					array( $limit )
 				)
 			)
@@ -565,20 +564,20 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$studentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
+						'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
+					) . 'status IN (%s,%s)',
+					array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs() )
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
 			$enrollmentsTotal = (int) $wpdb->get_var(
 				$wpdb->prepare(
 					sprintf(
-						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql(),
+						'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ',
 						implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-					),
-					array_merge( array( $enrollmentsTable ), $courseIds )
+					) . 'status IN (%s,%s)',
+					array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs() )
 				)
 			);
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom LMS table; object-cached at method level.
@@ -824,20 +823,20 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$empty['enrollments'] = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
+					'SELECT COUNT(*) FROM %%i WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $since ) )
+				) . 'status IN (%s,%s)' . ' AND enrolled_at >= %s',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $since ) )
 			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 		$empty['students'] = (int) $wpdb->get_var(
 			$wpdb->prepare(
 				sprintf(
-					'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . ' AND enrolled_at >= %%s',
+					'SELECT COUNT(DISTINCT user_id) FROM %%i WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $since ) )
+				) . 'status IN (%s,%s)' . ' AND enrolled_at >= %s',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $since ) )
 			)
 		);
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -993,11 +992,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$wpdb->prepare(
 				sprintf(
 					'SELECT enrolled_at FROM %%i
-					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
-						AND enrolled_at >= %%s AND enrolled_at <= %%s',
+					WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $rangeStart, $rangeEnd ) )
+				) . 'status IN (%s,%s)' . '
+						AND enrolled_at >= %s AND enrolled_at <= %s',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $rangeStart, $rangeEnd ) )
 			)
 		);
 
@@ -1203,8 +1202,8 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 					continue;
 				}
 
-				$user = get_userdata( $userId );
-				$name = $user instanceof \WP_User ? (string) $user->display_name : __( 'A student', 'mint-lms' );
+				$user   = get_userdata( $userId );
+				$name   = $user instanceof \WP_User ? (string) $user->display_name : __( 'A student', 'mint-lms' );
 				$whenAt = sanitize_text_field( (string) ( $row['at'] ?? '' ) );
 
 				$items[] = array(
@@ -1260,12 +1259,12 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 
 		$byRange = array();
 		foreach ( $dayRanges as $key => $days ) {
-			$buckets     = $this->buildDayBuckets( $now, $days );
-			$bars        = $this->countEnrollmentBars( $courseIds, $buckets );
-			$currSince   = gmdate( 'Y-m-d H:i:s', $now - ( $days * DAY_IN_SECONDS ) );
-			$prevSince   = gmdate( 'Y-m-d H:i:s', $now - ( 2 * $days * DAY_IN_SECONDS ) );
-			$prevUntil   = $currSince;
-			$currDeltas  = $this->countReportDeltas( $authorId, $courseIds, $currSince );
+			$buckets      = $this->buildDayBuckets( $now, $days );
+			$bars         = $this->countEnrollmentBars( $courseIds, $buckets );
+			$currSince    = gmdate( 'Y-m-d H:i:s', $now - ( $days * DAY_IN_SECONDS ) );
+			$prevSince    = gmdate( 'Y-m-d H:i:s', $now - ( 2 * $days * DAY_IN_SECONDS ) );
+			$prevUntil    = $currSince;
+			$currDeltas   = $this->countReportDeltas( $authorId, $courseIds, $currSince );
 			$prevStudents = $this->countDistinctStudentsBetween( $courseIds, $prevSince, $prevUntil );
 			$prevEnrol    = $this->countEnrollmentsBetween( $courseIds, $prevSince, $prevUntil );
 			$best         = $this->buildBestCoursesInRange( $courseIds, $currSince, 4 );
@@ -1291,19 +1290,19 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 		$sales = $this->buildSalesOverview( $courseIds, 30 );
 
 		$result = array(
-			'totals'      => array(
+			'totals'     => array(
 				'students'    => (int) ( $summary['total_students'] ?? 0 ),
 				'courses'     => (int) ( $summary['total_courses'] ?? 0 ),
 				'enrollments' => (int) ( $summary['total_enrollments'] ?? 0 ),
 				'completions' => (int) ( $summary['total_completions'] ?? 0 ),
 			),
-			'status'      => $status,
-			'ranges'      => $byRange,
-			'courses'     => $this->buildOverviewCourses( $courseIds, 40 ),
-			'students'    => $this->buildOverviewStudents( $courseIds, 40 ),
-			'enrolments'  => $this->buildOverviewEnrolments( $courseIds, 40 ),
-			'sales'       => $sales,
-			'links'       => array(
+			'status'     => $status,
+			'ranges'     => $byRange,
+			'courses'    => $this->buildOverviewCourses( $courseIds, 40 ),
+			'students'   => $this->buildOverviewStudents( $courseIds, 40 ),
+			'enrolments' => $this->buildOverviewEnrolments( $courseIds, 40 ),
+			'sales'      => $sales,
+			'links'      => array(
 				'newCourse' => \MintLMS\Infrastructure\Admin\CourseBuilderPage::newCourseUrl(),
 				'reports'   => admin_url( 'admin.php?page=mint-lms-reports' ),
 				'students'  => admin_url( 'admin.php?page=mint-lms-course-students' ),
@@ -1392,11 +1391,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$wpdb->prepare(
 				sprintf(
 					'SELECT COUNT(DISTINCT user_id) FROM %%i
-					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
-						AND enrolled_at >= %%s AND enrolled_at < %%s',
+					WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $since, $until ) )
+				) . 'status IN (%s,%s)' . '
+						AND enrolled_at >= %s AND enrolled_at < %s',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $since, $until ) )
 			)
 		);
 	}
@@ -1417,11 +1416,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			$wpdb->prepare(
 				sprintf(
 					'SELECT COUNT(*) FROM %%i
-					WHERE course_id IN (%s) AND ' . $this->countedEnrollmentStatusSql() . '
-						AND enrolled_at >= %%s AND enrolled_at < %%s',
+					WHERE course_id IN (%s) AND ',
 					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $since, $until ) )
+				) . 'status IN (%s,%s)' . '
+						AND enrolled_at >= %s AND enrolled_at < %s',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $since, $until ) )
 			)
 		);
 	}
@@ -1458,13 +1457,13 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 					'SELECT e.course_id, c.post_title AS title, COUNT(*) AS enrolments
 					FROM %%i e
 					INNER JOIN %%i c ON c.ID = e.course_id AND c.post_type = %%s
-					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . ' AND e.enrolled_at >= %%s
+					WHERE e.course_id IN (%s) AND e.',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				) . 'status IN (%s,%s)' . ' AND e.enrolled_at >= %s
 					GROUP BY e.course_id, c.post_title
 					ORDER BY enrolments DESC
-					LIMIT %%d',
-					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds, array( $since, $limit ) )
+					LIMIT %d',
+				array_merge( array( $enrollmentsTable, $postsTable, $courseType ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $since, $limit ) )
 			)
 		);
 
@@ -1503,10 +1502,10 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			return array();
 		}
 
-		$stats  = $this->getCourseStatsBatch( $courseIds );
+		$stats    = $this->getCourseStatsBatch( $courseIds );
 		$archived = PostTypes::STATUS_ARCHIVED;
-		$out    = array();
-		$limit  = max( 1, min( 100, $limit ) );
+		$out      = array();
+		$limit    = max( 1, min( 100, $limit ) );
 
 		foreach ( $courseIds as $courseId ) {
 			if ( count( $out ) >= $limit ) {
@@ -1571,13 +1570,13 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 						COUNT(*) AS course_count,
 						MIN(e.enrolled_at) AS joined_at
 					FROM %%i e
-					WHERE e.course_id IN (%s) AND e.' . $this->countedEnrollmentStatusSql() . '
+					WHERE e.course_id IN (%s) AND e.',
+					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
+				) . 'status IN (%s,%s)' . '
 					GROUP BY e.user_id
 					ORDER BY joined_at DESC
-					LIMIT %%d',
-					implode( ',', array_fill( 0, count( $courseIds ), '%d' ) )
-				),
-				array_merge( array( $enrollmentsTable ), $courseIds, array( $limit ) )
+					LIMIT %d',
+				array_merge( array( $enrollmentsTable ), $courseIds, $this->countedEnrollmentStatusArgs(), array( $limit ) )
 			)
 		);
 
@@ -1678,11 +1677,11 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 	private function buildSalesOverview( array $courseIds, int $days = 30 ): array {
 		$buckets = $this->buildDayBuckets( time(), $days );
 		$empty   = array(
-			'available'       => false,
-			'currency'        => '',
-			'currencySymbol'  => '',
-			'orders'          => array(),
-			'series'          => array_fill( 0, count( $buckets ), 0.0 ),
+			'available'      => false,
+			'currency'       => '',
+			'currencySymbol' => '',
+			'orders'         => array(),
+			'series'         => array_fill( 0, count( $buckets ), 0.0 ),
 		);
 
 		if ( ! $this->woocommerceAvailable() ) {
@@ -1737,12 +1736,12 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 			}
 			$created = $order->get_date_created();
 			$rows[]  = array(
-				'who'     => $buyer,
-				'initials'=> \MintLMS\Infrastructure\Ui\MintUi::initials( $buyer ),
-				'course'  => $courseTitle,
-				'amount'  => $symbol . number_format_i18n( (float) $order->get_total(), 2 ),
-				'date'    => null !== $created ? wp_date( 'j M', $created->getTimestamp() ) : '',
-				'status'  => $statusKey,
+				'who'         => $buyer,
+				'initials'    => \MintLMS\Infrastructure\Ui\MintUi::initials( $buyer ),
+				'course'      => $courseTitle,
+				'amount'      => $symbol . number_format_i18n( (float) $order->get_total(), 2 ),
+				'date'        => null !== $created ? wp_date( 'j M', $created->getTimestamp() ) : '',
+				'status'      => $statusKey,
 				'statusLabel' => $statusLabel,
 			);
 		}

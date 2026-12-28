@@ -190,20 +190,20 @@ final class StudentExperienceService {
 			$nextWeekStart
 		);
 
-		$thisWeekDays = $this->buildWeekDayDtos( $thisWeekStart, $dayCounts, $todayKey );
-		$lastWeekDays = $this->buildWeekDayDtos( $lastWeekStart, $dayCounts, $todayKey );
+		$thisWeekDays  = $this->buildWeekDayDtos( $thisWeekStart, $dayCounts, $todayKey );
+		$lastWeekDays  = $this->buildWeekDayDtos( $lastWeekStart, $dayCounts, $todayKey );
 		$thisWeekTotal = array_sum( array_map( static fn( StudentDashboardWeekDayDto $d ): int => $d->count, $thisWeekDays ) );
 		$lastWeekTotal = array_sum( array_map( static fn( StudentDashboardWeekDayDto $d ): int => $d->count, $lastWeekDays ) );
 
-		$coursesInProgress   = 0;
-		$lessonsFinished     = 0;
-		$gradeScores         = array();
-		$passMarks           = array();
-		$courseCards         = array();
-		$continueCandidate   = null;
-		$continueCourseId    = 0;
-		$comingUp            = array();
-		$allItems            = array();
+		$coursesInProgress = 0;
+		$lessonsFinished   = 0;
+		$gradeScores       = array();
+		$passMarks         = array();
+		$courseCards       = array();
+		$continueCandidate = null;
+		$continueCourseId  = 0;
+		$comingUp          = array();
+		$allItems          = array();
 
 		$result    = $this->enrollmentRepository->listByUser( $userId, 1, self::MAX_COURSES, null );
 		$summaries = $this->summariesForEnrollments( $userId, $result['enrollments'] );
@@ -264,7 +264,7 @@ final class StudentExperienceService {
 				false,
 			);
 
-			$pack = array(
+			$pack       = array(
 				'course'       => $course,
 				'structure'    => $structure,
 				'flat'         => $flat,
@@ -319,22 +319,22 @@ final class StudentExperienceService {
 		$continueDto = null;
 		if ( null !== $continueCandidate ) {
 			/** @var Course $cCourse */
-			$cCourse       = $continueCandidate['course'];
-			$cFlat         = $continueCandidate['flat'];
-			$cDone         = (int) $continueCandidate['lessonsDone'];
-			$cTotal        = (int) $continueCandidate['lessonsTotal'];
-			$cPct          = (int) $continueCandidate['progressPct'];
-			$cLesson       = $continueCandidate['continue'];
-			$lessonId      = null !== $cLesson
+			$cCourse     = $continueCandidate['course'];
+			$cFlat       = $continueCandidate['flat'];
+			$cDone       = (int) $continueCandidate['lessonsDone'];
+			$cTotal      = (int) $continueCandidate['lessonsTotal'];
+			$cPct        = (int) $continueCandidate['progressPct'];
+			$cLesson     = $continueCandidate['continue'];
+			$lessonId    = null !== $cLesson
 				? (int) $cLesson->id
 				: ( isset( $cFlat[0] ) ? (int) $cFlat[0]->id : 0 );
-			$lessonTitle   = null !== $cLesson
+			$lessonTitle = null !== $cLesson
 				? (string) $cLesson->title
 				: ( isset( $cFlat[0] ) ? (string) $cFlat[0]->title : '' );
-			$quizAfter     = null !== $this->quizService && $lessonId > 0
+			$quizAfter   = null !== $this->quizService && $lessonId > 0
 				&& $this->quizService->lessonRequiresQuizPass( $lessonId );
-			$left          = max( 0, $cTotal - $cDone );
-			$continueDto   = new StudentDashboardContinueDto(
+			$left        = max( 0, $cTotal - $cDone );
+			$continueDto = new StudentDashboardContinueDto(
 				$cCourse->id,
 				$cCourse->title,
 				$lessonId,
@@ -903,14 +903,14 @@ final class StudentExperienceService {
 		CourseStructureDto $structure,
 		array $completedLessonIds,
 	): StudentCourseCompletionStatsDto {
-		$completedSet   = array_fill_keys( array_map( 'intval', $completedLessonIds ), true );
-		$lessonsTotal   = 0;
-		$lessonsDone    = 0;
-		$sectionCount   = 0;
-		$quizzesTotal   = 0;
-		$quizzesPassed  = 0;
-		$gradeScores    = array();
-		$passMarks      = array();
+		$completedSet  = array_fill_keys( array_map( 'intval', $completedLessonIds ), true );
+		$lessonsTotal  = 0;
+		$lessonsDone   = 0;
+		$sectionCount  = 0;
+		$quizzesTotal  = 0;
+		$quizzesPassed = 0;
+		$gradeScores   = array();
+		$passMarks     = array();
 
 		foreach ( $structure->sections as $section ) {
 			$sectionLessons = 0;
@@ -1216,7 +1216,7 @@ final class StudentExperienceService {
 			$this->assertCourseAccessWindow( $course, $userId );
 		}
 
-		$structure = $this->loadGatedStructure(
+		$structure      = $this->loadGatedStructure(
 			$courseId,
 			$enrolled || $studentPreview || $publicBrowse,
 			$userId,
@@ -1725,11 +1725,11 @@ final class StudentExperienceService {
 		} elseif ( $progressionLocked ) {
 			$lockReason = ForbiddenException::REASON_PROGRESSION;
 		}
-		$canAccess      = ( ( $canBrowseContent || $lesson->isPreview ) && ! $locked );
-		$primaryQuizId  = null !== $this->quizService
+		$canAccess     = ( ( $canBrowseContent || $lesson->isPreview ) && ! $locked );
+		$primaryQuizId = null !== $this->quizService
 			? $this->quizService->primaryPublishedQuizIdForLesson( $lesson->id )
 			: 0;
-		$hasQuiz        = $primaryQuizId > 0;
+		$hasQuiz       = $primaryQuizId > 0;
 
 		return new CourseStructureLessonDto(
 			$lesson->id,
@@ -2294,8 +2294,8 @@ final class StudentExperienceService {
 		);
 		$days   = array();
 		for ( $i = 0; $i < 7; $i++ ) {
-			$day = $weekStart->modify( '+' . $i . ' days' );
-			$key = $day->format( 'Y-m-d' );
+			$day    = $weekStart->modify( '+' . $i . ' days' );
+			$key    = $day->format( 'Y-m-d' );
 			$days[] = new StudentDashboardWeekDayDto(
 				$key,
 				$labels[ $i ],

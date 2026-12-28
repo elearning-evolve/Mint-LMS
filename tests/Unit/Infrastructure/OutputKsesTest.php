@@ -24,5 +24,18 @@ final class OutputKsesTest extends TestCase
 		$this->assertStringContainsString( 'target="_blank"', $html );
 		$this->assertStringContainsString( 'rel="noopener noreferrer"', $html );
 		$this->assertStringContainsString( 'mint-ext-link', $html );
+		$this->assertStringContainsString( 'aria-describedby="mint-lms-ext-link-note"', $html );
+		$this->assertStringNotContainsString( 'mint-sr-only', $html );
+		$this->assertStringNotContainsString( '(opens in a new tab)', $html );
+	}
+
+	public function test_student_rich_text_does_not_use_domdocument(): void {
+		$source = (string) file_get_contents( dirname( __DIR__, 3 ) . '/src/Infrastructure/Security/OutputKses.php' );
+
+		$this->assertStringNotContainsString( 'DOMDocument', $source );
+		$this->assertStringContainsString( 'WP_HTML_Tag_Processor', $source );
+
+		$html = OutputKses::studentRichText( '<p><a href="https://other.test/page">Other</a></p>' );
+		$this->assertStringContainsString( 'mint-ext-link', $html );
 	}
 }
