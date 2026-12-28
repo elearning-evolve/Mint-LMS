@@ -2255,7 +2255,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
-													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" x-show="item.kind !== 'ungrouped'" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
+													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" x-show="item.kind === 'ungrouped'" @click.stop="openOverviewItem(item)" x-text="t('viewLessons', 'View lessons')"></button>
 													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" x-show="item.kind !== 'ungrouped'" @click.stop="deleteSection(item.id)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
@@ -2337,7 +2338,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy"><?php esc_html_e( 'Every lesson in this course, across all lesson groups.', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__copy" x-text="overviewLessonFilter === 'ungrouped' ? t('ungroupedLessonsCopy', 'Lessons that are not in a lesson group.') : t('lessonsOverviewCopy', 'Every lesson in this course, with or without a lesson group.')"></div>
 									</div>
 								</div>
 								<button
@@ -2359,7 +2360,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<path d="M10 9v5" stroke="#0F0E1A" stroke-width="2.1" stroke-linecap="round"/>
 											<circle cx="10" cy="6.2" r="1.15" fill="#0F0E1A"/>
 										</svg>
-										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <?php esc_html_e( 'Lessons hold the teaching content — text, video, or a quiz. Each lesson lives inside one lesson group.', 'mint-lms' ); ?></span>
+										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <?php esc_html_e( 'Lessons hold the teaching content. Put a lesson in a lesson group, or leave it ungrouped.', 'mint-lms' ); ?></span>
 									</div>
 
 									<div class="mint-builder-overview__toolbar">
@@ -2378,6 +2379,24 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												autocomplete="off"
 											/>
 										</label>
+									</div>
+
+									<div
+										class="mint-builder-overview__active-filter"
+										x-show="overviewLessonFilter === 'ungrouped'"
+										x-cloak
+									>
+										<span class="mint-count-chip mint-builder-overview__filter-chip">
+											<span x-text="t('ungroupedLessons', 'Ungrouped lessons')"></span>
+											<button
+												type="button"
+												class="mint-builder-overview__filter-chip-clear"
+												@click="clearOverviewLessonFilter()"
+												:aria-label="t('clearUngroupedFilter', 'Clear ungrouped lessons filter')"
+											>
+												<span aria-hidden="true">&times;</span>
+											</button>
+										</span>
 									</div>
 
 									<div class="mint-builder-overview__table" role="table" aria-label="<?php echo esc_attr__( 'Lessons', 'mint-lms' ); ?>">

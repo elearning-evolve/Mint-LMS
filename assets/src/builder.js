@@ -827,6 +827,8 @@ function courseBuilder(courseId, opts = {}) {
     contentsSearch: '',
     overviewKind: null,
     overviewSearch: '',
+    /** Lessons Overview filter: '' = all lessons, 'ungrouped' = section 0 only. */
+    overviewLessonFilter: '',
     /** Quizzes Overview fill filter: all | empty | with_questions */
     overviewQuizFilter: 'all',
     overviewPage: 1,
@@ -4749,6 +4751,7 @@ function courseBuilder(courseId, opts = {}) {
       if (['sections', 'lessons', 'quizzes', 'questions'].includes(String(snap.overviewKind || ''))) {
         this.overviewKind = snap.overviewKind;
         this.overviewSearch = '';
+        this.overviewLessonFilter = '';
         this.overviewPage = 1;
         this.selected = null;
         this.activeQuestion = null;
@@ -7069,6 +7072,7 @@ function courseBuilder(courseId, opts = {}) {
         view === 'quizzes' || view === 'questions' ? this.resolveFocusedQuizId() : 0;
       this.overviewKind = view;
       this.overviewSearch = '';
+      this.overviewLessonFilter = '';
       this.overviewQuizFilter = 'all';
       this.overviewPage = 1;
       this.selected = null;
@@ -7828,7 +7832,11 @@ function courseBuilder(courseId, opts = {}) {
           });
         }
       } else if (this.overviewKind === 'lessons') {
-        rows = this.navLessonList().map((lesson) => {
+        const lessonSource =
+          this.overviewLessonFilter === 'ungrouped'
+            ? this.navLessonList().filter((lesson) => Number(lesson.sectionId) === 0)
+            : this.navLessonList();
+        rows = lessonSource.map((lesson) => {
           const sectionId = Number(lesson.sectionId) || 0;
           const section = sectionId
             ? (this.sections || []).find((s) => Number(s.id) === sectionId)
@@ -7979,6 +7987,12 @@ function courseBuilder(courseId, opts = {}) {
       this.overviewPage = 1;
     },
 
+    clearOverviewLessonFilter() {
+      this.overviewLessonFilter = '';
+      this.overviewSearch = '';
+      this.overviewPage = 1;
+    },
+
     overviewItemIcon(kind) {
       if (kind === 'section') {
         return '<svg width="12" height="12" viewBox="0 0 20 20" fill="none" stroke="#5B2BFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M4 10h12M4 14.5h8" /></svg>';
@@ -7996,6 +8010,7 @@ function courseBuilder(courseId, opts = {}) {
       if (!item) return;
       if (item.kind === 'ungrouped') {
         this.overviewKind = 'lessons';
+        this.overviewLessonFilter = 'ungrouped';
         this.overviewSearch = '';
         this.overviewPage = 1;
         return;
