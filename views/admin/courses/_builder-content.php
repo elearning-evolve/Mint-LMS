@@ -3051,17 +3051,17 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</template>
 									<template x-if="!isQuizzesLibraryFlow() && breadcrumbSectionTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<button
-												type="button"
+											<a
 												class="mint-breadcrumb__link mint-truncate"
-												x-show="!isLessonsLibraryFlow()"
+												x-show="breadcrumbSectionUrl()"
 												x-cloak
-												@click="selectItem('section', selected.sectionId)"
+												:href="breadcrumbSectionUrl()"
+												@click="followBreadcrumb($event, breadcrumbSectionUrl())"
 												x-text="breadcrumbSectionTitle()"
-											></button>
+											></a>
 											<span
 												class="mint-truncate"
-												x-show="isLessonsLibraryFlow()"
+												x-show="!breadcrumbSectionUrl()"
 												x-cloak
 												x-text="breadcrumbSectionTitle()"
 											></span>
@@ -3072,10 +3072,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
-												:href="parentLessonEditorUrl()"
+												x-show="breadcrumbLessonUrl()"
+												x-cloak
+												:href="breadcrumbLessonUrl()"
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
+											<span
+												class="mint-truncate"
+												x-show="!breadcrumbLessonUrl()"
+												x-cloak
+												x-text="breadcrumbParentLessonTitle()"
+											></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -3368,17 +3376,17 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</template>
 									<template x-if="!isQuizzesLibraryFlow() && !isQuestionsLibraryFlow() && breadcrumbSectionTitle()">
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-											<button
-												type="button"
+											<a
 												class="mint-breadcrumb__link mint-truncate"
-												x-show="!isLessonsLibraryFlow()"
+												x-show="breadcrumbSectionUrl()"
 												x-cloak
-												@click="selectItem('section', selected.sectionId)"
+												:href="breadcrumbSectionUrl()"
+												@click="followBreadcrumb($event, breadcrumbSectionUrl())"
 												x-text="breadcrumbSectionTitle()"
-											></button>
+											></a>
 											<span
 												class="mint-truncate"
-												x-show="isLessonsLibraryFlow()"
+												x-show="!breadcrumbSectionUrl()"
 												x-cloak
 												x-text="breadcrumbSectionTitle()"
 											></span>
@@ -3389,10 +3397,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
-												:href="parentLessonEditorUrl()"
+												x-show="breadcrumbLessonUrl()"
+												x-cloak
+												:href="breadcrumbLessonUrl()"
 												@click="goToParentLesson($event)"
 												x-text="breadcrumbParentLessonTitle()"
 											></a>
+											<span
+												class="mint-truncate"
+												x-show="!breadcrumbLessonUrl()"
+												x-cloak
+												x-text="breadcrumbParentLessonTitle()"
+											></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -3400,10 +3416,18 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
 											<a
 												class="mint-breadcrumb__link mint-truncate"
-												:href="parentQuizEditorUrl()"
+												x-show="breadcrumbQuizUrl()"
+												x-cloak
+												:href="breadcrumbQuizUrl()"
 												@click="goToParentQuiz($event)"
 												x-text="breadcrumbQuizLabel()"
 											></a>
+											<span
+												class="mint-truncate"
+												x-show="!breadcrumbQuizUrl()"
+												x-cloak
+												x-text="breadcrumbQuizLabel()"
+											></span>
 											<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
 										</span>
 									</template>
@@ -3845,17 +3869,17 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							</template>
 							<template x-if="breadcrumbSectionTitle()">
 								<span class="mint-inline-flex mint-min-w-0 mint-items-center mint-gap-2.5">
-									<button
-										type="button"
+									<a
 										class="mint-breadcrumb__link mint-truncate"
-										x-show="!isLessonsLibraryFlow()"
+										x-show="breadcrumbSectionUrl()"
 										x-cloak
-										@click="selectItem('section', selected.sectionId || resolveSectionIdForLesson(selectedLesson?.id))"
+										:href="breadcrumbSectionUrl()"
+										@click="followBreadcrumb($event, breadcrumbSectionUrl())"
 										x-text="breadcrumbSectionTitle()"
-									></button>
+									></a>
 									<span
 										class="mint-truncate"
-										x-show="isLessonsLibraryFlow()"
+										x-show="!breadcrumbSectionUrl()"
 										x-cloak
 										x-text="breadcrumbSectionTitle()"
 									></span>

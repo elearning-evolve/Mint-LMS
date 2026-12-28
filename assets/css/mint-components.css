@@ -7426,6 +7426,11 @@ body.folded.mint-lms-focus-mode .mint-lms-admin-wrap.wrap {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+#mint-lms-root a.mint-breadcrumb__link:focus-visible,
+#mint-lms-root button.mint-breadcrumb__link:focus-visible {
+  box-shadow: var(--mint-focus);
+  border-radius: 4px;
+}
 #mint-lms-root .mint-breadcrumb__current { font-size: 15px; font-weight: 600; color: var(--mint-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #mint-lms-root .mint-player-progress { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
 #mint-lms-root .mint-player-progress__label { font-size: 14px; font-weight: 500; color: var(--mint-ink-2); }

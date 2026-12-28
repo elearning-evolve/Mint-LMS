@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.152
+Stable tag: 1.1.153
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,10 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.153 =
+* Builder breadcrumbs always open the course, lesson or quiz they name.
+* Opening a quiz keeps where you came from, so breadcrumbs and back work as expected.
 
 = 1.1.152 =
 * Permanently deleting a course also removes its lessons, quizzes, questions, lesson groups, enrollments and progress.

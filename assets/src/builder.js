@@ -805,6 +805,7 @@ function courseBuilder(courseId, opts = {}) {
     /** Standalone lesson → Add Quiz — keep Lesson›Quiz hierarchy. */
     fromLessonOrigin: false,
     fromQuizOrigin: false,
+    selectionOrigin: '',
     preferredLessonTab: null,
     openQuizEditor: false,
     courseQuizzes: [],
@@ -2385,7 +2386,7 @@ function courseBuilder(courseId, opts = {}) {
         }
       }
       // Lesson → Edit Quiz: keep lesson as the known parent for Attach to Lesson.
-      this.fromLessonOrigin = true;
+      this.markLessonOriginFromAttach();
       this.suggestedAttachLessonId = lessonId;
       this.persistQuizAttachLesson(quizId, lessonId);
       const sectionId = this.selected?.sectionId ?? this.resolveSectionIdForLesson(lessonId);
@@ -2817,6 +2818,9 @@ function courseBuilder(courseId, opts = {}) {
       this.fromBuilderOrigin = params.get('origin') === 'builder';
       this.fromLessonOrigin = params.get('origin') === 'lesson';
       this.fromQuizOrigin = params.get('origin') === 'quiz';
+      this.selectionOrigin = this.selectionOriginAllowed(params.get('origin'))
+        ? params.get('origin')
+        : '';
       const tab = params.get('tab');
       this.preferredLessonTab = tab === 'quiz' || tab === 'video' || tab === 'written' ? tab : null;
       this.openQuizEditor = this.fromQuizzes || tab === 'quiz' || !!params.get('quiz_id') || !!params.get('question_id');
@@ -2960,10 +2964,48 @@ function courseBuilder(courseId, opts = {}) {
      * Keep course-builder selection in the URL so refresh / share restores
      * lesson group, lesson, quiz, or question.
      */
+    selectionOriginAllowed(value) {
+      const origin = String(value || '');
+      return origin === 'builder' || origin === 'lesson' || origin === 'quiz' || origin === 'question';
+    },
+
+    currentSelectionOrigin() {
+      try {
+        const origin = new URL(window.location.href).searchParams.get('origin') || '';
+        if (this.selectionOriginAllowed(origin)) return origin;
+      } catch {
+        // Fall through to the origin captured when this screen opened.
+      }
+      return this.selectionOriginAllowed(this.selectionOrigin) ? this.selectionOrigin : '';
+    },
+
+    /**
+     * Remember the parent lesson for Attach.
+     * Do not change the origin the author arrived with.
+     */
+    markLessonOriginFromAttach() {
+      const origin = this.currentSelectionOrigin();
+      if (origin === 'builder' || origin === 'quiz' || origin === 'question') {
+        return;
+      }
+      if (
+        origin === 'lesson' ||
+        this.fromLessonOrigin ||
+        this.fromLessons ||
+        this.isLessonsLibraryFlow()
+      ) {
+        this.fromLessonOrigin = true;
+      }
+    },
+
     syncBuilderSelectionUrl(options = {}) {
       try {
         const url = new URL(window.location.href);
         const type = options.type ?? this.selected?.type ?? null;
+        const entryOrigin = this.selectionOriginAllowed(url.searchParams.get('origin'))
+          ? url.searchParams.get('origin')
+          : '';
+        const entryFrom = url.searchParams.get('from') || '';
 
         if (options.clearContent) {
           ['mint_section', 'section_id', 'lesson_id', 'quiz_id', 'question_id', 'tab'].forEach(
@@ -3106,6 +3148,17 @@ function courseBuilder(courseId, opts = {}) {
           return;
         }
 
+        // Opening, reloading, or restoring a quiz/question must keep the origin
+        // already in the URL. Only a later explicit navigation may replace it.
+        if ((type === 'quiz' || type === 'question') && entryOrigin) {
+          url.searchParams.set('origin', entryOrigin);
+          if (entryFrom) {
+            url.searchParams.set('from', entryFrom);
+          } else if (entryOrigin === 'builder') {
+            url.searchParams.delete('from');
+          }
+        }
+
         window.history.replaceState({}, '', url.toString());
       } catch {
         // Ignore history failures (private mode / unsupported).
@@ -3173,8 +3226,7 @@ function courseBuilder(courseId, opts = {}) {
       const quizId = parseInt(params.get('quiz_id') || '0', 10);
       const lessonId = parseInt(params.get('lesson_id') || '0', 10);
       const sectionId =
-        parseInt(params.get('mint_section') || params.get('section_id') || '0', 10) ||
-        this.readPersistedLessonGroupSelection();
+        parseInt(params.get('mint_section') || params.get('section_id') || '0', 10) || 0;
 
       if (questionId > 0) {
         let row = this.courseQuestions.find((item) => Number(item.id) === questionId);
@@ -3736,7 +3788,7 @@ function courseBuilder(courseId, opts = {}) {
         this.suggestedAttachLessonId = preferred;
         // Prefill Attach only — do not rewrite Quizzes-library chrome into Lesson-origin.
         if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
-          this.fromLessonOrigin = true;
+          this.markLessonOriginFromAttach();
         }
         this.persistQuizAttachLesson(
           this.lessonQuiz?.id || this.selected?.quizId || 0,
@@ -6676,7 +6728,7 @@ function courseBuilder(courseId, opts = {}) {
       const persisted = this.readPersistedQuizAttachLesson(quizId);
       if (persisted > 0) {
         this.suggestedAttachLessonId = persisted;
-        this.fromLessonOrigin = true;
+        this.markLessonOriginFromAttach();
       }
 
       const lessonId = Number(quiz?.lessonId) || persisted || 0;
@@ -6703,7 +6755,7 @@ function courseBuilder(courseId, opts = {}) {
       }
 
       this.suggestedAttachLessonId = lessonId;
-      this.fromLessonOrigin = true;
+      this.markLessonOriginFromAttach();
       if (quizId > 0) {
         this.persistQuizAttachLesson(quizId, lessonId);
       }
@@ -8041,7 +8093,7 @@ function courseBuilder(courseId, opts = {}) {
           lessonId > 0 &&
           (linked || persisted > 0 || this.fromLessonOrigin)
         ) {
-          this.fromLessonOrigin = true;
+          this.markLessonOriginFromAttach();
           this.suggestedAttachLessonId = lessonId;
           this.persistQuizAttachLesson(item.id, lessonId);
         }
@@ -8519,7 +8571,7 @@ function courseBuilder(courseId, opts = {}) {
           // Restore Attach prefill only. Quizzes-library entry must stay Quiz → Question
           // even after the quiz is associated with a lesson.
           if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
-            this.fromLessonOrigin = true;
+            this.markLessonOriginFromAttach();
           }
           this.persistQuizAttachLesson(
             Number(this.lessonQuiz?.id || preferredQuizId || 0),
@@ -8549,7 +8601,7 @@ function courseBuilder(courseId, opts = {}) {
           this.attach.lessonId = parentLessonId;
           // Quizzes-library entry must stay Quiz → Question (do not flip Lesson origin).
           if (!this.fromQuizzes && !this.isStandaloneQuizSurface() && !this.isQuizzesLibraryFlow()) {
-            this.fromLessonOrigin = true;
+            this.markLessonOriginFromAttach();
           }
         }
       }
@@ -11101,7 +11153,113 @@ function courseBuilder(courseId, opts = {}) {
       const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
       const url = new URL(base, window.location.href);
       url.searchParams.set('course_id', String(this.courseId));
+      // Course crumb opens the course overview, not the last selected item.
+      const overview = this.resolveDefaultCourseOverview();
+      if (overview) {
+        url.searchParams.set('view', overview);
+      }
       return url.toString();
+    },
+
+    breadcrumbSectionId() {
+      let sectionId = Number(this.selected?.sectionId);
+      if (!sectionId && this.selected?.type === 'section') {
+        sectionId = Number(this.selected?.id) || 0;
+      }
+      if (!sectionId) {
+        const lessonId = Number(
+          this.selected?.lessonId ||
+            (this.selected?.type === 'lesson' ? this.selected.id : 0) ||
+            this.selectedLesson?.id ||
+            0
+        );
+        sectionId = this.resolveSectionIdForLesson(lessonId);
+      }
+      return sectionId > 0 ? sectionId : 0;
+    },
+
+    breadcrumbFlowParams(url) {
+      if (this.isQuestionsLibraryFlow()) {
+        url.searchParams.set('from', 'questions');
+        url.searchParams.set('origin', 'question');
+        return;
+      }
+      if (this.isQuizzesLibraryFlow()) {
+        url.searchParams.set('from', 'quizzes');
+        url.searchParams.set('origin', 'quiz');
+        return;
+      }
+      if (this.isLessonsLibraryFlow()) {
+        url.searchParams.set('from', 'lessons');
+        url.searchParams.set('origin', 'lesson');
+        return;
+      }
+      if (this.isCourseBuilderSurface()) {
+        url.searchParams.set('origin', 'builder');
+      }
+    },
+
+    breadcrumbSectionUrl() {
+      const sectionId = this.breadcrumbSectionId();
+      if (!Number(this.courseId) || sectionId <= 0 || this.isLessonsLibraryFlow()) {
+        return '';
+      }
+      const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
+      const url = new URL(base, window.location.href);
+      url.searchParams.set('course_id', String(this.courseId));
+      url.searchParams.set('mint_section', String(sectionId));
+      this.breadcrumbFlowParams(url);
+      return url.toString();
+    },
+
+    breadcrumbLessonUrl() {
+      const lessonId = this.breadcrumbParentLessonId();
+      if (lessonId <= 0) return '';
+      if (this.isStandalone || !Number(this.courseId)) {
+        return this.parentLessonEditorUrlFor(lessonId);
+      }
+      const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
+      const url = new URL(base, window.location.href);
+      url.searchParams.set('course_id', String(this.courseId));
+      url.searchParams.set('lesson_id', String(lessonId));
+      this.breadcrumbFlowParams(url);
+      // A lesson crumb always opens the lesson, including from Quizzes/Questions.
+      if (this.isQuizzesLibraryFlow() || this.isQuestionsLibraryFlow()) {
+        url.searchParams.set('from', 'lessons');
+        url.searchParams.set('origin', 'lesson');
+      }
+      return url.toString();
+    },
+
+    breadcrumbQuizUrl() {
+      const quizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
+      const lessonId = this.breadcrumbParentLessonId();
+      if (quizId <= 0) return '';
+      if (this.isStandalone || !Number(this.courseId)) {
+        const href = this.parentQuizEditorUrlFor(lessonId, quizId);
+        return href && href !== '#' ? href : '';
+      }
+      const base = config.urls?.builder || 'admin.php?page=mint-lms-builder';
+      const url = new URL(base, window.location.href);
+      url.searchParams.set('course_id', String(this.courseId));
+      if (lessonId > 0) url.searchParams.set('lesson_id', String(lessonId));
+      url.searchParams.set('quiz_id', String(quizId));
+      url.searchParams.set('tab', 'quiz');
+      this.breadcrumbFlowParams(url);
+      if (this.isQuestionsLibraryFlow()) {
+        url.searchParams.set('from', 'quizzes');
+        url.searchParams.set('origin', 'quiz');
+      }
+      return url.toString();
+    },
+
+    followBreadcrumb(event, href) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      if (!href || href === '#') return;
+      window.location.assign(href);
     },
 
     /** Course settings panel on the builder shell (?view=settings). */
@@ -11145,21 +11303,8 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     goToParentCourse(event) {
-      if (event) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-      if (
-        this.isLessonsLibraryFlow() ||
-        this.isQuizzesLibraryFlow() ||
-        this.isQuestionsLibraryFlow()
-      ) {
-        return;
-      }
-      const href = this.parentCourseEditorUrl();
-      if (href && href !== '#') {
-        window.location.assign(href);
-      }
+      this.clearPersistedLessonGroupSelection();
+      this.followBreadcrumb(event, this.parentCourseEditorUrl());
     },
 
     /** Owning lesson title for quiz/question chrome (sidebar + breadcrumbs). */
@@ -11630,15 +11775,17 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     goToParentLesson(event) {
-      if (event) {
-        event.preventDefault();
-      }
-      this.navigateToLesson(this.breadcrumbParentLessonId(), this.selected?.sectionId ?? null);
+      this.followBreadcrumb(event, this.breadcrumbLessonUrl());
     },
 
     goToParentQuiz(event) {
       if (event) {
         event.preventDefault();
+      }
+      const crumbHref = this.breadcrumbQuizUrl();
+      if (crumbHref) {
+        window.location.assign(crumbHref);
+        return;
       }
       const lessonId = this.breadcrumbParentLessonId();
       const quizId = Number(this.lessonQuiz?.id || this.selected?.quizId || 0);
@@ -13506,7 +13653,7 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
 
-      this.fromLessonOrigin = true;
+      this.markLessonOriginFromAttach();
       this.suggestedAttachLessonId = lessonId;
       if (quizId > 0) {
         this.persistQuizAttachLesson(quizId, lessonId);
