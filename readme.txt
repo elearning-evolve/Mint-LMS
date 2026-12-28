@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.153
+Stable tag: 1.1.154
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,13 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.154 =
+* AI edit errors now say which field failed and why.
+* A standalone lesson can be moved into a lesson group, and that move can be undone while the lesson is still a draft with no student progress.
+* Passing score must be a whole number from 0 to 100 in the builder, the REST API, and AI quiz edits. Bad values are refused and nothing is saved.
+* Reading a lesson also lists its quizzes.
+* Lesson group create and update results no longer include a status, because lesson groups have no status.
 
 = 1.1.153 =
 * Builder breadcrumbs always open the course, lesson or quiz they name.

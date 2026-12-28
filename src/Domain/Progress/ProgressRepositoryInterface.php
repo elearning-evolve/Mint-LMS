@@ -77,4 +77,9 @@ interface ProgressRepositoryInterface {
 	): array;
 
 	public function onLessonDeleted( int $lessonId, \DateTimeImmutable $updatedAt ): void;
+
+	/**
+	 * Whether any learner has a stored completion row for this lesson.
+	 */
+	public function lessonHasProgress( int $lessonId ): bool;
 }

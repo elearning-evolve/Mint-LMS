@@ -417,7 +417,7 @@ final class AiStatusContentServiceTest extends TestCase
             $quizService
         );
 
-        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService);
+        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $this->createMock(ProgressRepositoryInterface::class));
         $status = new AiStatusContentService($courseService, $lessonService, $quizService, $sectionService);
         $drafts = new AiDraftContentService($courseService, $sectionService, $lessonService, $quizService);
         $reads = new AiReadContentService(

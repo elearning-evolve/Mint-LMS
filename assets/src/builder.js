@@ -733,6 +733,7 @@ function courseBuilder(courseId, opts = {}) {
     loading: true,
     error: '',
     saveStatus: '',
+    passPercentError: '',
     publishing: false,
 		addingSection: false,
     addingLesson: false,
@@ -13904,11 +13905,40 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
+    isWholePassPercent(value) {
+      if (value === '' || value === null || typeof value === 'undefined') return false;
+      const number = Number(value);
+      return Number.isInteger(number) && number >= 0 && number <= 100;
+    },
+
+    clearPassPercentError() {
+      if (this.isWholePassPercent(this.lessonQuiz?.passPercent)) {
+        this.passPercentError = '';
+      }
+    },
+
+    passPercentServerError(err) {
+      const params = err?.params;
+      if (params && typeof params.pass_percent === 'string' && params.pass_percent !== '') {
+        return params.pass_percent;
+      }
+      const details = err?.details;
+      const field = details?.pass_percent;
+      if (typeof field === 'string' && field !== '') return field;
+      if (field && typeof field.message === 'string' && field.message !== '') return field.message;
+      return '';
+    },
+
     async saveQuiz() {
       if (!this.lessonQuiz?.id) {
         await this.createQuiz();
         if (!this.lessonQuiz?.id) return false;
       }
+      if (!this.isWholePassPercent(this.lessonQuiz?.passPercent)) {
+        this.passPercentError = this.t('passPercentInvalid', 'Passing score must be a whole number from 0 to 100.');
+        return false;
+      }
+      this.passPercentError = '';
       if (this.quizSettingsView && this.lessonQuiz?.settings?.materialsEnabled) {
         this.pullQuizMaterialsContent();
       }
@@ -13941,7 +13971,12 @@ function courseBuilder(courseId, opts = {}) {
         return true;
       } catch (err) {
         this.saveStatus = 'idle';
-        window.MintLMS.toast.error(err.message);
+        const fieldError = this.passPercentServerError(err);
+        if (fieldError) {
+          this.passPercentError = fieldError;
+        } else {
+          window.MintLMS.toast.error(err.message);
+        }
         return false;
       } finally {
         this.quizSaving = false;

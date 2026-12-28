@@ -425,7 +425,8 @@ final class Bootstrap {
 			$courseService,
 			$sectionService,
 			$lessonService,
-			$quizService
+			$quizService,
+			$progressRepo
 		);
 		$aiStatus = new AiStatusContentService( $courseService, $lessonService, $quizService, $sectionService );
 		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads, $aiEdits, $aiStatus ) )->register();

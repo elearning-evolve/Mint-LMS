@@ -345,7 +345,57 @@ final class AiReadContentServiceTest extends TestCase
 
         $this->assertSame('draft', $courseRead['course']['status']);
         $this->assertSame('published', $lessonRead['status']);
+        $this->assertSame(array(), $lessonRead['quizzes']);
         $this->assertSame('draft', $quizRead['status']);
+    }
+
+    public function test_get_lesson_lists_quizzes(): void
+    {
+        $lesson = new Lesson(
+            20,
+            10,
+            1,
+            'Intro',
+            'intro',
+            'Body',
+            null,
+            null,
+            false,
+            null,
+            0,
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+            new \DateTimeImmutable('2026-01-15 10:00:00'),
+        );
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse());
+        $this->lessonRepository->method('findById')->with(20)->willReturn($lesson);
+        $this->lessonRepository->method('postStatus')->with(20)->willReturn('draft');
+        $this->authorization->method('canViewCourse')->willReturn(true);
+        $this->quizRepository->method('outlineQuizzesByLessonIds')->with(array(20))->willReturn(
+            array(
+                20 => array(
+                    array(
+                        'id' => 5,
+                        'lessonId' => 20,
+                        'title' => 'Check',
+                        'authorId' => 2,
+                        'state' => 'draft',
+                    ),
+                ),
+            )
+        );
+
+        $lessonRead = $this->service->getLesson(20, 2);
+
+        $this->assertSame(
+            array(
+                array(
+                    'id' => 5,
+                    'title' => 'Check',
+                    'status' => 'draft',
+                ),
+            ),
+            $lessonRead['quizzes']
+        );
     }
 
     public function test_get_quiz_returns_option_media_ids(): void

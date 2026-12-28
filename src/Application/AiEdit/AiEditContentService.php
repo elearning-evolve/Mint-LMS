@@ -25,6 +25,7 @@ use MintLMS\Application\Quiz\QuizSettings;
 use MintLMS\Application\Section\Dto\CreateSectionDto;
 use MintLMS\Application\Section\Dto\UpdateSectionDto;
 use MintLMS\Application\Section\SectionService;
+use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Quiz\QuizQuestion;
 
 /**
@@ -65,6 +66,7 @@ final class AiEditContentService {
 		private SectionService $sections,
 		private LessonService $lessons,
 		private QuizService $quizzes,
+		private ProgressRepositoryInterface $progress,
 	) {
 	}
 
@@ -173,7 +175,7 @@ final class AiEditContentService {
 	 */
 	public function updateLesson( array $input, int $userId, bool $allowPublished ): array {
 		$lessonId = (int) ( $input['lesson_id'] ?? 0 );
-		$warnings = $this->unknownWarnings( $input, array( 'lesson_id', 'title', 'content', 'section_id', 'order' ) );
+		$warnings = $this->unknownWarnings( $input, array( 'lesson_id', 'title', 'content', 'section_id', 'order', 'course_id' ) );
 
 		try {
 			$lesson = $this->lessons->get( $lessonId, $userId );
@@ -184,6 +186,27 @@ final class AiEditContentService {
 		}
 
 		$this->assertEditable( 'lesson', $status, $allowPublished );
+
+		$originalCourseId  = $lesson->courseId;
+		$originalSectionId = $lesson->sectionId;
+		$restoreDetach     = array_key_exists( 'course_id', $input ) && 0 === (int) $input['course_id'];
+
+		if ( array_key_exists( 'course_id', $input ) && ! $restoreDetach && (int) $input['course_id'] !== $lesson->courseId ) {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'course_id' => 'course_id is restore only. Use 0 to return a lesson the AI attached to the standalone library.' )
+			);
+		}
+
+		if ( $restoreDetach ) {
+			if ( array_key_exists( 'section_id', $input ) && (int) $input['section_id'] > 0 ) {
+				throw new ValidationException(
+					'Validation failed.',
+					array( 'course_id' => 'course_id 0 cannot be sent with a lesson group.' )
+				);
+			}
+			$this->assertAiAttachCanDetach( $lessonId, $status );
+		}
 
 		$previous = array();
 		$changed  = array();
@@ -217,13 +240,16 @@ final class AiEditContentService {
 			}
 		}
 
-		if ( array_key_exists( 'section_id', $input ) ) {
+		if ( $restoreDetach ) {
 			try {
-				$lesson = $this->lessons->attachToCourse( $lessonId, $lesson->courseId, (int) $input['section_id'], $userId );
+				$lesson = $this->lessons->detachFromCourse( $lessonId, $userId );
 			} catch ( ForbiddenException $e ) {
 				unset( $e );
 				throw new NotFoundException( 'Lesson not found.' );
 			}
+			$this->lessons->clearAiCourseAttach( $lessonId );
+		} elseif ( array_key_exists( 'section_id', $input ) ) {
+			$lesson = $this->placeLessonInGroup( $lessonId, $lesson->courseId, (int) $input['section_id'], $userId );
 		}
 
 		if ( array_key_exists( 'order', $input ) ) {
@@ -237,14 +263,111 @@ final class AiEditContentService {
 		if ( array_key_exists( 'content', $input ) ) {
 			$changed['content'] = $lesson->content;
 		}
-		if ( array_key_exists( 'section_id', $input ) ) {
+		if ( array_key_exists( 'section_id', $input ) || $restoreDetach || $lesson->courseId !== $originalCourseId ) {
 			$changed['section_id'] = $lesson->sectionId;
+		}
+		if ( $restoreDetach || $lesson->courseId !== $originalCourseId ) {
+			$changed['course_id'] = $lesson->courseId;
 		}
 		if ( array_key_exists( 'order', $input ) ) {
 			$changed['order'] = $this->lessonPosition( $lesson->courseId, $lesson->sectionId, $lesson->id, $userId );
 		}
 
-		return $this->result( $lesson->id, $status, $changed, $previous, $warnings, 'lesson' );
+		$result                = $this->result( $lesson->id, $status, $changed, $previous, $warnings, 'lesson' );
+		$result['hook_before'] = array_merge(
+			$previous,
+			array(
+				'course_id'  => $originalCourseId,
+				'section_id' => $originalSectionId,
+			)
+		);
+		$result['hook_after']  = array_merge(
+			$changed,
+			array(
+				'course_id'  => $lesson->courseId,
+				'section_id' => $lesson->sectionId,
+			)
+		);
+
+		return $result;
+	}
+
+	/**
+	 * @return \MintLMS\Application\Lesson\Dto\LessonDto
+	 */
+	private function placeLessonInGroup( int $lessonId, int $courseId, int $sectionId, int $userId ) {
+		if ( $sectionId <= 0 ) {
+			if ( $courseId <= 0 ) {
+				return $this->lessons->get( $lessonId, $userId );
+			}
+
+			try {
+				return $this->lessons->attachToCourse( $lessonId, $courseId, 0, $userId );
+			} catch ( ForbiddenException $e ) {
+				unset( $e );
+				throw new NotFoundException( 'Lesson not found.' );
+			}
+		}
+
+		try {
+			$section = $this->sections->get( $sectionId, $userId );
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Lesson group not found.' );
+		}
+
+		if ( $courseId > 0 && $courseId !== $section->courseId ) {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'section_id' => 'Lesson group does not belong to this course.' )
+			);
+		}
+
+		$targetCourseId = $courseId > 0 ? $courseId : $section->courseId;
+		if ( $courseId <= 0 ) {
+			$this->assertTargetCourseEditable( $targetCourseId, $userId );
+		}
+
+		try {
+			$saved = $this->lessons->attachToCourse( $lessonId, $targetCourseId, $sectionId, $userId );
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Lesson not found.' );
+		}
+
+		if ( $courseId <= 0 ) {
+			$this->lessons->markAiCourseAttach( $lessonId );
+		}
+
+		return $saved;
+	}
+
+	private function assertTargetCourseEditable( int $courseId, int $userId ): void {
+		try {
+			$course = $this->courses->get( $courseId, $userId );
+		} catch ( ForbiddenException $e ) {
+			unset( $e );
+			throw new NotFoundException( 'Course not found.' );
+		}
+
+		$allow = (bool) apply_filters( 'mintlms_ai_can_edit_published', false, 'mint-lms/update-lesson', 'course', $courseId, $userId );
+		$this->assertEditable( 'course', $course->status, $allow );
+	}
+
+	private function assertAiAttachCanDetach( int $lessonId, string $status ): void {
+		if ( 'draft' !== $status || ! $this->lessons->wasAiCourseAttach( $lessonId ) ) {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'course_id' => 'course_id 0 can restore only a draft lesson the AI attached, and only when it has no student progress.' )
+			);
+		}
+
+		if ( $this->progress->lessonHasProgress( $lessonId ) || $this->quizzes->lessonHasAttempts( $lessonId ) ) {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'course_id' => 'course_id 0 can restore only a draft lesson the AI attached, and only when it has no student progress.' )
+			);
+		}
 	}
 
 	/**
@@ -268,6 +391,10 @@ final class AiEditContentService {
 		}
 
 		$this->assertEditable( 'quiz', $status, $allowPublished );
+
+		if ( array_key_exists( 'pass_percent', $input ) ) {
+			$this->assertPassPercent( $input['pass_percent'] );
+		}
 
 		if ( array_key_exists( 'pass_percent', $input ) && $this->quizzes->countAttempts( $quizId ) > 0 ) {
 			throw new AiQuizAttemptsException();
@@ -303,7 +430,7 @@ final class AiEditContentService {
 					$quizId,
 					new UpdateQuizDto(
 						array_key_exists( 'title', $input ) ? (string) $input['title'] : null,
-						array_key_exists( 'pass_percent', $input ) ? (int) $input['pass_percent'] : null,
+						array_key_exists( 'pass_percent', $input ) ? $this->assertPassPercent( $input['pass_percent'] ) : null,
 					),
 					$userId
 				);
@@ -704,6 +831,28 @@ final class AiEditContentService {
 		}
 
 		throw new ValidationException( 'unknown_item', array( 'object' => 'invalid' ) );
+	}
+
+	private function assertPassPercent( mixed $value ): int {
+		if ( is_int( $value ) ) {
+			$number = $value;
+		} elseif ( is_string( $value ) && 1 === preg_match( '/^-?[0-9]+$/', $value ) ) {
+			$number = (int) $value;
+		} else {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'pass_percent' => 'Passing score must be a whole number from 0 to 100.' )
+			);
+		}
+
+		if ( $number < 0 || $number > 100 ) {
+			throw new ValidationException(
+				'Validation failed.',
+				array( 'pass_percent' => 'Passing score must be a whole number from 0 to 100.' )
+			);
+		}
+
+		return $number;
 	}
 
 	private function assertEditable( string $noun, string $status, bool $allowPublished ): void {

@@ -281,7 +281,7 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/get-lesson',
 			__( 'Get Mint LMS lesson', 'mint-lms' ),
-			__( 'Returns one Mint LMS lesson including content. Read-only.', 'mint-lms' ),
+			__( 'Returns one Mint LMS lesson including content and its quizzes. Read-only.', 'mint-lms' ),
 			array(
 				'type'       => 'object',
 				'properties' => array(
@@ -293,7 +293,24 @@ final class AiAbilitiesRegistrar {
 				'required'   => array( 'lesson_id' ),
 			),
 			array( $this, 'executeGetLesson' ),
-			true
+			true,
+			false,
+			array(
+				'type'       => 'object',
+				'properties' => array(
+					'quizzes' => array(
+						'type'  => 'array',
+						'items' => array(
+							'type'       => 'object',
+							'properties' => array(
+								'id'     => array( 'type' => 'integer' ),
+								'title'  => array( 'type' => 'string' ),
+								'status' => array( 'type' => 'string' ),
+							),
+						),
+					),
+				),
+			)
 		);
 
 		$this->registerAbility(
@@ -384,7 +401,7 @@ final class AiAbilitiesRegistrar {
 		$this->registerAbility(
 			'mint-lms/update-lesson',
 			__( 'Update Mint LMS lesson draft', 'mint-lms' ),
-			__( 'Updates a draft Mint LMS lesson. Only the fields you send change. section_id moves the lesson into an existing lesson group. order is the position in that group, starting at 1. Does not create a lesson group.', 'mint-lms' ),
+			__( 'Updates a draft Mint LMS lesson. Only the fields you send change. section_id moves the lesson into an existing lesson group. A standalone lesson joins that group\'s course. order is the position in that group, starting at 1. Does not create a lesson group. course_id is restore only.', 'mint-lms' ),
 			array(
 				'type'       => 'object',
 				'properties' => array(
@@ -407,6 +424,10 @@ final class AiAbilitiesRegistrar {
 					'order'      => array(
 						'type'        => 'integer',
 						'description' => 'Position in the lesson group, starting at 1.',
+					),
+					'course_id'  => array(
+						'type'        => 'integer',
+						'description' => 'Restore only. Use 0 to return a draft lesson the AI attached to the standalone library when it has no student progress. Any other value is refused.',
 					),
 				),
 				'required'   => array( 'lesson_id' ),
@@ -439,7 +460,9 @@ final class AiAbilitiesRegistrar {
 						),
 						'pass_percent' => array(
 							'type'        => 'integer',
-							'description' => 'Pass percent',
+							'minimum'     => 0,
+							'maximum'     => 100,
+							'description' => 'Pass percent. Whole number from 0 to 100.',
 						),
 						'settings'     => array(
 							'type'        => 'object',
@@ -521,7 +544,10 @@ final class AiAbilitiesRegistrar {
 				),
 				'required'   => array( 'course_id', 'title' ),
 			),
-			array( $this, 'executeAddLessonGroup' )
+			array( $this, 'executeAddLessonGroup' ),
+			false,
+			false,
+			$this->lessonGroupOutputSchema()
 		);
 
 		$this->registerAbility(
@@ -542,7 +568,10 @@ final class AiAbilitiesRegistrar {
 				),
 				'required'   => array( 'section_id' ),
 			),
-			array( $this, 'executeUpdateLessonGroup' )
+			array( $this, 'executeUpdateLessonGroup' ),
+			false,
+			false,
+			$this->lessonGroupOutputSchema()
 		);
 
 		$this->registerStatusAbilities();
@@ -622,7 +651,8 @@ final class AiAbilitiesRegistrar {
 		array $input_schema,
 		callable $execute,
 		bool $is_readonly = false,
-		bool $is_destructive = false
+		bool $is_destructive = false,
+		array $output_schema = array()
 	): void {
 		wp_register_ability(
 			$name,
@@ -631,9 +661,7 @@ final class AiAbilitiesRegistrar {
 				'description'         => $description,
 				'category'            => self::CATEGORY,
 				'input_schema'        => $input_schema,
-				'output_schema'       => array(
-					'type' => 'object',
-				),
+				'output_schema'       => array() === $output_schema ? array( 'type' => 'object' ) : $output_schema,
 				'execute_callback'    => $execute,
 				'permission_callback' => array( $this, 'canManageMintContent' ),
 				'meta'                => array(
@@ -1172,7 +1200,7 @@ final class AiAbilitiesRegistrar {
 				$allow  = $this->publishedEditAllowed( 'course', (int) ( $input['course_id'] ?? 0 ), 'mint-lms/add-lesson-group' );
 				$result = $this->requireEdits()->addLessonGroup( $input, get_current_user_id(), $allow );
 
-				return $this->publicEditResult( $result );
+				return $this->publicLessonGroupResult( $result );
 			}
 		);
 	}
@@ -1291,6 +1319,10 @@ final class AiAbilitiesRegistrar {
 						'context'     => $context,
 					)
 				);
+
+				if ( 'lesson-group' === $objectType ) {
+					return $this->publicLessonGroupResult( $result );
+				}
 
 				return $this->publicEditResult( $result );
 			},
@@ -1565,6 +1597,39 @@ final class AiAbilitiesRegistrar {
 			'changed'  => is_array( $result['changed'] ?? null ) ? $result['changed'] : array(),
 			'warnings' => is_array( $result['warnings'] ?? null ) ? $result['warnings'] : array(),
 			'scope'    => 'mintlms_only',
+		);
+	}
+
+	/**
+	 * Lesson groups have no publication status.
+	 *
+	 * @param array<string, mixed> $result Edit result.
+	 * @return array<string, mixed>
+	 */
+	private function publicLessonGroupResult( array $result ): array {
+		return array(
+			'id'       => (int) ( $result['id'] ?? 0 ),
+			'changed'  => is_array( $result['changed'] ?? null ) ? $result['changed'] : array(),
+			'warnings' => is_array( $result['warnings'] ?? null ) ? $result['warnings'] : array(),
+			'scope'    => 'mintlms_only',
+		);
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function lessonGroupOutputSchema(): array {
+		return array(
+			'type'       => 'object',
+			'properties' => array(
+				'id'       => array( 'type' => 'integer' ),
+				'changed'  => array( 'type' => 'object' ),
+				'warnings' => array(
+					'type'  => 'array',
+					'items' => array( 'type' => 'string' ),
+				),
+				'scope'    => array( 'type' => 'string' ),
+			),
 		);
 	}
 

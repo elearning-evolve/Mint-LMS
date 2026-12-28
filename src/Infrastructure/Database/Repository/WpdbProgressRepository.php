@@ -380,6 +380,26 @@ final class WpdbProgressRepository implements ProgressRepositoryInterface {
 		return (int) $query->found_posts;
 	}
 
+	public function lessonHasProgress( int $lessonId ): bool {
+		if ( $lessonId <= 0 ) {
+			return false;
+		}
+
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::progressTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$found = $wpdb->get_var(
+			$wpdb->prepare(
+				'SELECT id FROM %i WHERE lesson_id = %d LIMIT 1',
+				$table,
+				$lessonId
+			)
+		);
+
+		return null !== $found && '' !== $found;
+	}
+
 	public function onLessonDeleted( int $lessonId, \DateTimeImmutable $updatedAt ): void {
 		$wpdb     = $this->wpdb;
 		$courseId = $this->findLessonCourseId( $lessonId );

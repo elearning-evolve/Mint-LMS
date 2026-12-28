@@ -170,10 +170,28 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Passing score', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<input type="number" min="0" max="100" class="mint-settings-input mint-settings-input--sm" x-model.number="lessonQuiz.passPercent" />
+					<input
+						type="number"
+						min="0"
+						max="100"
+						step="1"
+						class="mint-settings-input mint-settings-input--sm"
+						x-model.number="lessonQuiz.passPercent"
+						:aria-invalid="passPercentError ? 'true' : 'false'"
+						:aria-describedby="passPercentError ? 'mint-builder-pass-percent-error' : null"
+						@input="clearPassPercentError()"
+					/>
 					<span class="mint-settings-hint-text"><?php esc_html_e( '%', 'mint-lms' ); ?></span>
 				</div>
 			</div>
+			<p
+				id="mint-builder-pass-percent-error"
+				class="mint-confirm__field-error"
+				x-show="passPercentError"
+				x-cloak
+				x-text="passPercentError"
+				role="alert"
+			></p>
 			<?php if ( SettingsSurface::enabled( 'quiz.certificate' ) ) : ?>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">

@@ -104,4 +104,13 @@ interface LessonRepositoryInterface {
 	 * Restore a trashed lesson as a draft. Course and lesson-group links stay as stored.
 	 */
 	public function restoreToDraft( int $lessonId ): bool;
+
+	/**
+	 * Remember that AI attached this lesson to a course, so undo can detach it.
+	 */
+	public function markAiCourseAttach( int $lessonId ): void;
+
+	public function wasAiCourseAttach( int $lessonId ): bool;
+
+	public function clearAiCourseAttach( int $lessonId ): void;
 }

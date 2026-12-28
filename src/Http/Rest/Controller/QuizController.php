@@ -1083,9 +1083,10 @@ final class QuizController {
 				'sanitize_callback' => 'sanitize_text_field',
 			),
 			'pass_percent' => array(
-				'type'              => 'integer',
-				'default'           => 80,
-				'sanitize_callback' => 'absint',
+				'type'    => 'integer',
+				'default' => 80,
+				'minimum' => 0,
+				'maximum' => 100,
 			),
 			'questions'    => array(
 				'type' => 'array',
@@ -1103,8 +1104,9 @@ final class QuizController {
 				'sanitize_callback' => 'sanitize_text_field',
 			),
 			'pass_percent'      => array(
-				'type'              => 'integer',
-				'sanitize_callback' => 'absint',
+				'type'    => 'integer',
+				'minimum' => 0,
+				'maximum' => 100,
 			),
 			'featured_image_id' => array(
 				'type'              => 'integer',

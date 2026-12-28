@@ -161,6 +161,20 @@ final class AiReadContentService {
 		try {
 			$lesson           = $this->lessons->get( $lessonId, $userId )->toArray();
 			$lesson['status'] = $this->aiStatus( $this->lessons->postStatus( $lessonId ) );
+			$byLesson         = $this->quizRepository->outlineQuizzesByLessonIds( array( $lessonId ) );
+			$rows             = is_array( $byLesson ) ? ( $byLesson[ $lessonId ] ?? array() ) : array();
+			$quizzes          = array();
+			foreach ( $rows as $quiz ) {
+				if ( ! is_array( $quiz ) ) {
+					continue;
+				}
+				$quizzes[] = array(
+					'id'     => (int) ( $quiz['id'] ?? 0 ),
+					'title'  => (string) ( $quiz['title'] ?? '' ),
+					'status' => $this->aiStatus( (string) ( $quiz['state'] ?? '' ) ),
+				);
+			}
+			$lesson['quizzes'] = $quizzes;
 
 			return $lesson;
 		} catch ( ForbiddenException $e ) {

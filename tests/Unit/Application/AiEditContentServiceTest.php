@@ -65,6 +65,11 @@ final class AiEditContentServiceTest extends TestCase
 
     private string $questionStatus = 'draft';
 
+    /** @var array<int, bool> */
+    private array $aiAttached = array();
+
+    private bool $lessonHasProgress = false;
+
     private AiEditContentService $edits;
 
     private AiAbilitiesRegistrar $registrar;
@@ -96,6 +101,14 @@ final class AiEditContentServiceTest extends TestCase
             return $lesson;
         });
         $lessonRepository->method('publicationState')->willReturnCallback(fn () => $this->lessonStatus);
+        $lessonRepository->method('nextSortOrder')->willReturn(1);
+        $lessonRepository->method('wasAiCourseAttach')->willReturnCallback(fn (int $id) => ! empty($this->aiAttached[$id]));
+        $lessonRepository->method('markAiCourseAttach')->willReturnCallback(function (int $id) {
+            $this->aiAttached[$id] = true;
+        });
+        $lessonRepository->method('clearAiCourseAttach')->willReturnCallback(function (int $id) {
+            unset($this->aiAttached[$id]);
+        });
         $lessonRepository->method('findByCourseIdAndSectionId')->willReturnCallback(function (int $courseId, int $sectionId) {
             $rows = array();
             foreach ($this->lessons as $lesson) {
@@ -155,6 +168,8 @@ final class AiEditContentServiceTest extends TestCase
         $authorization = $this->createMock(AuthorizationInterface::class);
         $authorization->method('canViewCourse')->willReturnCallback(static fn (int $userId, int $authorId) => $userId === $authorId);
         $authorization->method('canEditCourse')->willReturnCallback(static fn (int $userId, int $authorId) => $userId === $authorId);
+        $authorization->method('canCreateCourse')->willReturn(true);
+        $authorization->method('canViewAllContent')->willReturn(true);
 
         $clock = $this->createMock(Clock::class);
         $clock->method('now')->willReturn($now);
@@ -185,7 +200,9 @@ final class AiEditContentServiceTest extends TestCase
             $settings
         );
 
-        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService);
+        $progressRepository = $this->createMock(ProgressRepositoryInterface::class);
+        $progressRepository->method('lessonHasProgress')->willReturnCallback(fn () => $this->lessonHasProgress);
+        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $progressRepository);
         $drafts = new AiDraftContentService($courseService, $sectionService, $lessonService, $quizService);
         $reads = new AiReadContentService(
             $courseService,
@@ -514,6 +531,114 @@ final class AiEditContentServiceTest extends TestCase
         } catch (NotFoundException $exception) {
             $this->assertSame('Lesson not found.', $exception->getMessage());
         }
+    }
+
+    public function test_standalone_lesson_joins_the_group_course(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->lessons[30] = new Lesson(30, 0, 0, 'Library', 'library', 'Body', null, null, false, null, 0, $now, $now);
+
+        $result = $this->edits->updateLesson(array('lesson_id' => 30, 'section_id' => 10), 2, false);
+
+        $this->assertSame(1, $this->lessons[30]->courseId);
+        $this->assertSame(10, $this->lessons[30]->sectionId);
+        $this->assertSame(1, $result['changed']['course_id']);
+        $this->assertSame(0, $result['hook_before']['course_id']);
+        $this->assertSame(1, $result['hook_after']['course_id']);
+        $this->assertTrue($this->aiAttached[30]);
+    }
+
+    public function test_standalone_lesson_section_zero_is_unchanged(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->lessons[30] = new Lesson(30, 0, 0, 'Library', 'library', 'Body', null, null, false, null, 0, $now, $now);
+
+        $this->edits->updateLesson(array('lesson_id' => 30, 'section_id' => 0), 2, false);
+
+        $this->assertSame(0, $this->lessons[30]->courseId);
+        $this->assertSame(0, $this->lessons[30]->sectionId);
+    }
+
+    public function test_cross_course_lesson_group_is_refused(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->courses[2] = new Course(2, 'Other', 'other', 'Other course', null, CourseStatus::Draft, EnrollmentType::Free, 2, $now, $now, CourseSettings::defaults());
+        $this->sections[12] = new Section(12, 2, 'Other group', 0, $now);
+
+        try {
+            $this->edits->updateLesson(array('lesson_id' => 20, 'section_id' => 12), 2, false);
+            $this->fail('A group from another course must be refused.');
+        } catch (\MintLMS\Application\Exception\ValidationException $exception) {
+            $this->assertSame('Lesson group does not belong to this course.', $exception->errors()['section_id']);
+            $this->assertSame(1, $this->lessons[20]->courseId);
+        }
+    }
+
+    public function test_restore_detaches_an_ai_attached_draft_lesson(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->lessons[30] = new Lesson(30, 0, 0, 'Library', 'library', 'Body', null, null, false, null, 0, $now, $now);
+        $this->edits->updateLesson(array('lesson_id' => 30, 'section_id' => 10), 2, false);
+
+        $result = $this->edits->updateLesson(array('lesson_id' => 30, 'course_id' => 0), 2, false);
+
+        $this->assertSame(0, $this->lessons[30]->courseId);
+        $this->assertSame(0, $this->lessons[30]->sectionId);
+        $this->assertSame(0, $result['hook_after']['course_id']);
+        $this->assertArrayNotHasKey(30, $this->aiAttached);
+    }
+
+    public function test_published_target_course_refuses_standalone_attach(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->lessons[30] = new Lesson(30, 0, 0, 'Library', 'library', 'Body', null, null, false, null, 0, $now, $now);
+        $this->publishCourse();
+
+        $this->expectException(AiPublishedLockedException::class);
+        $this->edits->updateLesson(array('lesson_id' => 30, 'section_id' => 10), 2, false);
+    }
+
+    public function test_bad_pass_percent_saves_nothing(): void
+    {
+        foreach (array(150, -5, 70.5) as $value) {
+            try {
+                $this->edits->updateQuiz(array('quiz_id' => 5, 'pass_percent' => $value), 2, false);
+                $this->fail('Bad pass percent must be refused.');
+            } catch (\MintLMS\Application\Exception\ValidationException $exception) {
+                $this->assertSame('pass_percent', array_key_first($exception->errors()));
+                $this->assertSame(70, $this->quizzes[5]->passPercent);
+            }
+        }
+    }
+
+    public function test_registrar_returns_field_validation_messages(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $this->courses[2] = new Course(2, 'Other', 'other', 'Other course', null, CourseStatus::Draft, EnrollmentType::Free, 2, $now, $now, CourseSettings::defaults());
+        $this->sections[12] = new Section(12, 2, 'Other group', 0, $now);
+
+        $group = $this->registrar->executeUpdateLesson(array('lesson_id' => 20, 'section_id' => 12));
+        $this->assertInstanceOf(\WP_Error::class, $group);
+        $this->assertSame('section_id: Lesson group does not belong to this course.', $group->get_error_message());
+
+        $answer = $this->registrar->executeUpdateQuestion(
+            array('quiz_id' => 5, 'question_id' => 8, 'correct_answer' => 'Nice')
+        );
+        $this->assertInstanceOf(\WP_Error::class, $answer);
+        $this->assertSame('correct_answer: Correct answer must match one of the options.', $answer->get_error_message());
+        $this->assertSame('Paris', $this->questions[8]->correctAnswer);
+    }
+
+    public function test_lesson_group_ability_result_has_no_status(): void
+    {
+        $created = $this->registrar->executeAddLessonGroup(array('course_id' => 1, 'title' => 'Week 3'));
+        $this->assertIsArray($created);
+        $this->assertArrayNotHasKey('status', $created);
+        $this->assertSame(array('id', 'changed', 'warnings', 'scope'), array_keys($created));
+
+        $updated = $this->registrar->executeUpdateLessonGroup(array('section_id' => 10, 'title' => 'Week 1b'));
+        $this->assertIsArray($updated);
+        $this->assertArrayNotHasKey('status', $updated);
     }
 
     private function publishCourse(): void

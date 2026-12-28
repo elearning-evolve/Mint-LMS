@@ -396,6 +396,18 @@ final class LessonService {
 		return $this->lessonRepository->publicationState( $id );
 	}
 
+	public function markAiCourseAttach( int $lessonId ): void {
+		$this->lessonRepository->markAiCourseAttach( $lessonId );
+	}
+
+	public function wasAiCourseAttach( int $lessonId ): bool {
+		return $this->lessonRepository->wasAiCourseAttach( $lessonId );
+	}
+
+	public function clearAiCourseAttach( int $lessonId ): void {
+		$this->lessonRepository->clearAiCourseAttach( $lessonId );
+	}
+
 	/**
 	 * WordPress post status for this lesson, or empty when missing.
 	 */

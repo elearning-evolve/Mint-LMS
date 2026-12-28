@@ -540,6 +540,30 @@ final class WpPostLessonRepository implements LessonRepositoryInterface {
 		return PostTypes::isDisposableHostLesson( $lessonId );
 	}
 
+	public function markAiCourseAttach( int $lessonId ): void {
+		if ( $lessonId <= 0 ) {
+			return;
+		}
+
+		update_post_meta( $lessonId, PostTypes::META_AI_COURSE_ATTACH, '1' );
+	}
+
+	public function wasAiCourseAttach( int $lessonId ): bool {
+		if ( $lessonId <= 0 ) {
+			return false;
+		}
+
+		return '1' === (string) get_post_meta( $lessonId, PostTypes::META_AI_COURSE_ATTACH, true );
+	}
+
+	public function clearAiCourseAttach( int $lessonId ): void {
+		if ( $lessonId <= 0 ) {
+			return;
+		}
+
+		delete_post_meta( $lessonId, PostTypes::META_AI_COURSE_ATTACH );
+	}
+
 	/**
 	 * @return list<array{id: int, title: string, authorId: int, state: 'published'|'draft'|'other'}>
 	 */

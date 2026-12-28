@@ -104,7 +104,44 @@ final class AiEditMessages {
 			return __( 'AI edits are not available.', 'mint-lms' );
 		}
 
-		return '' !== $code ? $code : __( 'Validation failed.', 'mint-lms' );
+		$parts = array();
+		$codes = true;
+		foreach ( $errors as $field => $message ) {
+			if ( ! is_string( $field ) || '' === $field || ! is_string( $message ) || '' === $message ) {
+				continue;
+			}
+			if ( str_contains( $message, ' ' ) ) {
+				$codes = false;
+			}
+			$parts[] = $field . ': ' . self::translateField( $message );
+		}
+		if ( $codes && '' !== $code && 'Validation failed.' !== $code ) {
+			return $code;
+		}
+		if ( array() !== $parts ) {
+			return implode( '; ', $parts );
+		}
+
+		if ( '' !== $code && 'Validation failed.' !== $code ) {
+			return $code;
+		}
+
+		return __( 'Validation failed.', 'mint-lms' );
+	}
+
+	private static function translateField( string $message ): string {
+		return match ( $message ) {
+			'Lesson group does not belong to this course.' => __( 'Lesson group does not belong to this course.', 'mint-lms' ),
+			'Correct answer must match one of the options.' => __( 'Correct answer must match one of the options.', 'mint-lms' ),
+			'Each correct answer must match one of the options.' => __( 'Each correct answer must match one of the options.', 'mint-lms' ),
+			'Select at least one correct answer.' => __( 'Select at least one correct answer.', 'mint-lms' ),
+			'Passing score must be a whole number from 0 to 100.' => __( 'Passing score must be a whole number from 0 to 100.', 'mint-lms' ),
+			'course_id is restore only. Use 0 to return a lesson the AI attached to the standalone library.' => __( 'course_id is restore only. Use 0 to return a lesson the AI attached to the standalone library.', 'mint-lms' ),
+			'course_id 0 cannot be sent with a lesson group.' => __( 'course_id 0 cannot be sent with a lesson group.', 'mint-lms' ),
+			'course_id 0 can restore only a draft lesson the AI attached, and only when it has no student progress.' => __( 'course_id 0 can restore only a draft lesson the AI attached, and only when it has no student progress.', 'mint-lms' ),
+			'Title is required.' => __( 'Title is required.', 'mint-lms' ),
+			default => $message,
+		};
 	}
 
 	private static function publishReason( string $code, string $type, int $count ): string {

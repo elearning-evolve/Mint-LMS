@@ -523,6 +523,21 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$this->quizRepository->clearTrashedBy( $questionId );
 	}
 
+	public function lessonHasAttempts( int $lessonId ): bool {
+		$quizzes = $this->quizRepository->findAllByLessonId( $lessonId, false );
+		if ( ! is_array( $quizzes ) ) {
+			return false;
+		}
+
+		foreach ( $quizzes as $quiz ) {
+			if ( $this->quizRepository->countAttemptsByQuizId( $quiz->id ) > 0 ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public function countAttempts( int $quizId ): int {
 		return $this->quizRepository->countAttemptsByQuizId( $quizId );
 	}

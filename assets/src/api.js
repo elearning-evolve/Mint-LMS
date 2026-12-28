@@ -58,7 +58,10 @@ export async function mintApi(path, options = {}, config = getAdminConfig()) {
       (typeof json.data?.message === 'string' ? json.data.message : '') ||
       response.statusText ||
       'Request failed';
-    throw new Error(message);
+    const error = new Error(message);
+    error.details = json.error?.details || json.data?.details || null;
+    error.params = json.data?.params || null;
+    throw error;
   }
 
   return json.data ?? null;

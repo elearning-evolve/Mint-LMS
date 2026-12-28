@@ -166,6 +166,7 @@ final class AdminI18n {
 			'optionNeedsTextOrImage'  => __( 'Each answer option needs text or an image.', 'mint-lms' ),
 			// translators: %d: answer option number.
 			'optionNeedsTextOrImageN' => __( 'Option %d needs answer text or an image.', 'mint-lms' ),
+			'passPercentInvalid'      => __( 'Passing score must be a whole number from 0 to 100.', 'mint-lms' ),
 		);
 	}
 }
