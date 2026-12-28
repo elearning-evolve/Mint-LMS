@@ -47,16 +47,25 @@ final class CourseAccessRules {
 	}
 
 	/**
-	 * @param callable(int): bool $isCourseComplete
+	 * @param callable(int): bool      $isCourseComplete Whether the learner finished that course.
+	 * @param callable(int): bool|null $courseExists     When set, missing prerequisite courses are ignored.
 	 */
-	public static function prerequisitesMet( CourseSettings $settings, callable $isCourseComplete ): bool {
+	public static function prerequisitesMet( CourseSettings $settings, callable $isCourseComplete, ?callable $courseExists = null ): bool {
 		if ( ! $settings->prerequisitesEnabled || array() === $settings->prerequisiteCourseIds ) {
 			return true;
 		}
 
 		$results = array();
 		foreach ( $settings->prerequisiteCourseIds as $courseId ) {
-			$results[] = (bool) $isCourseComplete( (int) $courseId );
+			$courseId = (int) $courseId;
+			if ( null !== $courseExists && ! $courseExists( $courseId ) ) {
+				continue;
+			}
+			$results[] = (bool) $isCourseComplete( $courseId );
+		}
+
+		if ( array() === $results ) {
+			return true;
 		}
 
 		if ( CourseSettings::PREREQ_ALL === $settings->prerequisiteCompare ) {

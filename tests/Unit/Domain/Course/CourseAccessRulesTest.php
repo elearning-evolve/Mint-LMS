@@ -58,6 +58,38 @@ final class CourseAccessRulesTest extends TestCase {
 		);
 	}
 
+	public function test_missing_prerequisite_courses_are_ignored(): void {
+		$settings = CourseSettings::fromArray(
+			array(
+				'prerequisitesEnabled'  => true,
+				'prerequisiteCourseIds' => array( 10, 20 ),
+				'prerequisiteCompare'   => 'ALL',
+			)
+		);
+
+		$this->assertTrue(
+			CourseAccessRules::prerequisitesMet(
+				$settings,
+				static fn( int $id ): bool => false,
+				static fn( int $id ): bool => false
+			)
+		);
+		$this->assertTrue(
+			CourseAccessRules::prerequisitesMet(
+				$settings,
+				static fn( int $id ): bool => 10 === $id,
+				static fn( int $id ): bool => 10 === $id
+			)
+		);
+		$this->assertFalse(
+			CourseAccessRules::prerequisitesMet(
+				$settings,
+				static fn( int $id ): bool => false,
+				static fn( int $id ): bool => 10 === $id
+			)
+		);
+	}
+
 	public function test_expire_and_seats(): void {
 		$settings = CourseSettings::fromArray(
 			array(

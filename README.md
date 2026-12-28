@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.151  
+**Stable tag:** 1.1.152  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.152
+
+- Permanently deleting a course also removes its lessons, quizzes, questions, lesson groups, enrollments and progress.
+- Deleted courses are removed from WooCommerce products and from other courses' prerequisites.
+- Uninstall with data removal also clears Mint user data.
 
 ### 1.1.151
 

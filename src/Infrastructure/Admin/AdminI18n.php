@@ -146,7 +146,7 @@ final class AdminI18n {
 			'resetQuizAttemptsFailed' => __( 'Could not reset attempts.', 'mint-lms' ),
 			'deleteCourseTitle'       => __( 'Delete course permanently?', 'mint-lms' ),
 			// translators: %s: course title.
-			'deleteCourseBody'        => __( '%s and all its lessons, quizzes and questions will be deleted. This cannot be undone.', 'mint-lms' ),
+			'deleteCourseBody'        => __( '%s and its lessons, quizzes, questions, student enrollments and progress will be deleted. This cannot be undone.', 'mint-lms' ),
 			'deleteCourseAction'      => __( 'Delete permanently', 'mint-lms' ),
 			'close'                   => __( 'Close', 'mint-lms' ),
 			'enterUrlTitle'           => __( 'Add a link', 'mint-lms' ),

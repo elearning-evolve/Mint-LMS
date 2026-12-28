@@ -946,6 +946,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview );
+		$this->assertQuizPrerequisiteMet( $userId, $quizId );
 		$this->assertSubmittedQuestionsArePublished( $dto->answers );
 
 		if ( array() === $questions ) {
@@ -1023,6 +1024,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview );
+		$this->assertQuizPrerequisiteMet( $userId, $quizId );
 
 		// Same retake budget as submitAttempt — exhausted learners must not start a timer.
 		if ( ! empty( $settings['restrictRetakes'] ) ) {
@@ -2046,6 +2048,29 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$this->assertLearnerQuizWriteAllowed( $userId, $quiz, $lesson->id, $draftPreview, $questionId );
+	}
+
+	/**
+	 * A missing prerequisite quiz does not lock the learner out.
+	 */
+	private function assertQuizPrerequisiteMet( int $userId, int $quizId ): void {
+		if ( null === $this->quizSettings ) {
+			return;
+		}
+
+		$settings = $this->quizSettings->readQuizSettings( $quizId );
+		$prereqId = (int) ( $settings['prerequisiteQuizId'] ?? 0 );
+		if ( $prereqId <= 0 ) {
+			return;
+		}
+
+		if ( null === $this->quizRepository->findById( $prereqId ) ) {
+			return;
+		}
+
+		if ( ! $this->hasPassed( $userId, $prereqId ) ) {
+			throw new ForbiddenException( 'Pass the prerequisite quiz first.' );
+		}
 	}
 
 	/**

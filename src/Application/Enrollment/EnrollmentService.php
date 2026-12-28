@@ -358,6 +358,9 @@ final class EnrollmentService {
 				}
 
 				return $this->progressRepository->isEnrollmentCompleted( $userId, $prereqCourseId );
+			},
+			function ( int $prereqCourseId ): bool {
+				return null !== $this->courseRepository->findById( $prereqCourseId );
 			}
 		);
 

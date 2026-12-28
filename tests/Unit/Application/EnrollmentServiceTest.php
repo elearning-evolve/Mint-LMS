@@ -388,6 +388,59 @@ final class EnrollmentServiceTest extends TestCase
         $this->service->enroll(5, 1, 5);
     }
 
+    public function test_missing_prerequisite_course_does_not_block_enrollment(): void
+    {
+        $progress = $this->createMock(ProgressRepositoryInterface::class);
+        $service = new EnrollmentService(
+            $this->enrollmentRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->events,
+            $progress,
+        );
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        $course = new Course(
+            1,
+            'Sample Course',
+            'sample-course',
+            'Description',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Open,
+            2,
+            $now,
+            $now,
+            new CourseSettings(true, true, false, CourseSettings::PROGRESSION_LINEAR, false, 30, true, [9]),
+        );
+
+        $this->courseRepository->method('findById')->willReturnCallback(
+            static function (int $id) use ($course): ?Course {
+                return 1 === $id ? $course : null;
+            }
+        );
+        $this->enrollmentRepository->method('findByUserAndCourse')->with(5, 1)->willReturn(null);
+        $progress->expects($this->never())->method('isEnrollmentCompleted');
+        $this->enrollmentRepository
+            ->expects($this->once())
+            ->method('save')
+            ->willReturnCallback(static function (Enrollment $enrollment): Enrollment {
+                return new Enrollment(
+                    10,
+                    $enrollment->userId,
+                    $enrollment->courseId,
+                    $enrollment->status,
+                    $enrollment->enrolledAt,
+                    $enrollment->expiresAt,
+                    $enrollment->completedAt,
+                );
+            });
+
+        $result = $service->enroll(5, 1, 5);
+
+        $this->assertSame(10, $result->id);
+    }
+
     public function test_prerequisite_stays_met_when_completed_course_percent_drops(): void
     {
         $progress = $this->createMock(ProgressRepositoryInterface::class);
@@ -414,7 +467,26 @@ final class EnrollmentServiceTest extends TestCase
             new CourseSettings(true, true, false, CourseSettings::PROGRESSION_LINEAR, false, 30, true, [9]),
         );
 
-        $this->courseRepository->method('findById')->with(1)->willReturn($course);
+        $prerequisite = new Course(
+            9,
+            'Prerequisite',
+            'prerequisite',
+            'Description',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Open,
+            2,
+            $now,
+            $now,
+        );
+        $this->courseRepository->method('findById')->willReturnCallback(
+            static function (int $id) use ($course, $prerequisite): ?Course {
+                if (1 === $id) {
+                    return $course;
+                }
+                return 9 === $id ? $prerequisite : null;
+            }
+        );
         $this->enrollmentRepository->method('findByUserAndCourse')->with(5, 1)->willReturn(null);
         $progress->expects($this->once())->method('isEnrollmentCompleted')->with(5, 9)->willReturn(true);
         $progress->expects($this->never())->method('getSummary');

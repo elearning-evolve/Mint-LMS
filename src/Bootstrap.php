@@ -59,6 +59,7 @@ use MintLMS\Infrastructure\Capability\AdminContentListScope;
 use MintLMS\Infrastructure\Capability\CapabilityRegistrar;
 use MintLMS\Infrastructure\Capability\StudentRoleAssigner;
 use MintLMS\Infrastructure\Cache\WpObjectCache;
+use MintLMS\Infrastructure\Database\PermanentDeleteCleanup;
 use MintLMS\Infrastructure\Clock\SystemClock;
 use MintLMS\Infrastructure\PostType\LessonTrashHooks;
 use MintLMS\Infrastructure\PostType\PostTypes;
@@ -168,6 +169,7 @@ final class Bootstrap {
 				}
 			}
 		);
+		( new PermanentDeleteCleanup() )->register();
 
 		( new MenuRegistrar() )->register();
 		( new AiAssistantPage() )->register();

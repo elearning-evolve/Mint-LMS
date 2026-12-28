@@ -31,6 +31,21 @@ final class EnrollmentBridge {
 			return null;
 		}
 
+		$course = get_post( $courseId );
+		if ( ! $course instanceof \WP_Post || 'mint-course' !== $course->post_type ) {
+			$this->log(
+				'warning',
+				sprintf(
+					'Skipping WooCommerce enrollment for missing course %1$d (order #%2$d, product %3$d).',
+					$courseId,
+					$orderId,
+					$productId
+				)
+			);
+
+			return null;
+		}
+
 		/**
 		 * Fires before Mint LMS enrollment is created for a WooCommerce purchase.
 		 *

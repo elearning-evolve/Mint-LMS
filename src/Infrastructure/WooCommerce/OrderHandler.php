@@ -103,6 +103,19 @@ final class OrderHandler {
 		$failed  = array();
 
 		foreach ( $courseProductMap as $courseId => $lookupId ) {
+			$coursePost = get_post( (int) $courseId );
+			if ( ! $coursePost instanceof \WP_Post || 'mint-course' !== $coursePost->post_type ) {
+				$this->log(
+					'warning',
+					sprintf(
+						'Skipping WooCommerce enrollment for missing course %1$d on order #%2$d.',
+						(int) $courseId,
+						$order->get_id()
+					)
+				);
+				continue;
+			}
+
 			$enrollment = $this->bridge->enrollUser( $userId, $courseId, $order->get_id(), $lookupId );
 
 			if ( null === $enrollment ) {

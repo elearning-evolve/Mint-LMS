@@ -15509,7 +15509,7 @@ function courseEdit(courseId) {
           body: fillI18n(
             this.t(
               'deleteCourseBody',
-              '%s and all its lessons, quizzes and questions will be deleted. This cannot be undone.'
+              '%s and its lessons, quizzes, questions, student enrollments and progress will be deleted. This cannot be undone.'
             ),
             courseTitle
           ),

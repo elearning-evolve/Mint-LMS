@@ -142,6 +142,8 @@ function mintlms_uninstall_delete_options(): void {
 		'mintlms_uninstall_delete_pages',
 		'mintlms_wc_cancel_on_refund',
 		'mintlms_wc_enroll_statuses',
+		'mintlms_option_media_migration',
+		'mintlms_student_pages_flush_rewrites',
 	);
 
 	foreach ( $options as $option ) {
@@ -167,6 +169,7 @@ function mintlms_uninstall_delete_meta( \wpdb $wpdb ): void {
 	}
 
 	delete_metadata( 'user', 0, FirstRunState::USER_META_WELCOME_DISMISSED, '', true );
+	mintlms_uninstall_delete_user_meta_prefixes( $wpdb );
 
 	// WooCommerce HPOS order meta (when present).
 	$orders_meta_table = $wpdb->prefix . 'wc_orders_meta';
@@ -181,6 +184,31 @@ function mintlms_uninstall_delete_meta( \wpdb $wpdb ): void {
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- Uninstall cleanup of known HPOS meta keys only.
 			$wpdb->delete( $orders_meta_table, array( 'meta_key' => $meta_key ), array( '%s' ) );
 		}
+	}
+}
+
+/**
+ * Delete Mint user meta whose keys start with a known prefix.
+ *
+ * @param \wpdb $wpdb WordPress database.
+ */
+function mintlms_uninstall_delete_user_meta_prefixes( \wpdb $wpdb ): void {
+	$prefixes = array(
+		'_mint_course_review_',
+		'mintlms_video_watched_',
+		'mintlms_quiz_started_',
+	);
+
+	foreach ( $prefixes as $prefix ) {
+		$like = $wpdb->esc_like( $prefix ) . '%';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Uninstall cleanup of known user meta prefixes.
+		$wpdb->query(
+			$wpdb->prepare(
+				'DELETE FROM %i WHERE meta_key LIKE %s',
+				$wpdb->usermeta,
+				$like
+			)
+		);
 	}
 }
 

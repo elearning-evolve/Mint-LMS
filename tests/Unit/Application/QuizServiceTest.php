@@ -236,6 +236,54 @@ final class QuizServiceTest extends TestCase
         ]);
     }
 
+    public function test_missing_prerequisite_quiz_does_not_block_submit(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $settings = $this->createMock(\MintLMS\Domain\Quiz\QuizSettingsRepositoryInterface::class);
+        $service = new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            null,
+            null,
+            null,
+            null,
+            $settings,
+        );
+
+        $this->quizRepository->method('findById')->willReturnCallback(
+            static function (int $id) use ($quiz): ?Quiz {
+                return 5 === $id ? $quiz : null;
+            }
+        );
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn([$this->mcqQuestion(1, 'A')]);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $settings->method('readQuizSettings')->with(5)->willReturn(['prerequisiteQuizId' => 8]);
+        $this->quizRepository->method('hasPassed')->willReturn(false);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                99,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+            ));
+
+        $result = $service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
+
+        $this->assertTrue($result->passed);
+    }
+
     public function test_submit_attempt_requires_login(): void
     {
         $this->expectException(ForbiddenException::class);
