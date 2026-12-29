@@ -3831,39 +3831,13 @@
   }
 
   #mint-lms-root .mint-builder-overview__table-row,
+  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-row,
   #mint-lms-root .mint-builder-overview--questions .mint-builder-overview__table-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "title actions"
       "lessons updated";
     gap: 8px 12px;
-  }
-
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-row {
-    grid-template-columns: subgrid;
-    grid-template-areas: none;
-    gap: normal;
-  }
-
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--title,
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--count,
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--updated,
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--actions {
-    grid-area: auto;
-  }
-
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--count {
-    text-align: center;
-    justify-content: center;
-  }
-
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--count::before {
-    content: none;
-  }
-
-  #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__td--updated {
-    text-align: left;
-    min-width: 12.75rem;
   }
 
   #mint-lms-root .mint-builder-overview__td--title {

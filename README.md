@@ -115,6 +115,7 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ### 1.1.161
 
 - Overview table headings line up with their columns again.
+- The Lessons overview stacks on small screens like the other tables.
 
 ### 1.1.160
 

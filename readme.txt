@@ -145,6 +145,7 @@ do_action( 'mintlms_ai_content_changed', $change );
 
 = 1.1.161 =
 * Overview table headings line up with their columns again.
+* The Lessons overview stacks on small screens like the other tables.
 
 = 1.1.160 =
 * The Lessons list shows each lesson's group under the title. The Quizzes column shows the quiz count only.
