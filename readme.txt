@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.160
+Stable tag: 1.1.161
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,9 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.161 =
+* Overview table headings line up with their columns again.
 
 = 1.1.160 =
 * The Lessons list shows each lesson's group under the title. The Quizzes column shows the quiz count only.
