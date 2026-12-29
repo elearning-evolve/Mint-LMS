@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buttons.forEach((btn) => {
     const tipId = btn.getAttribute('aria-describedby') || '';
     const tip = tipId ? document.getElementById(tipId) : null;
-    const card = btn.closest('[data-mint-ai-off="1"]') || btn.closest('.mint-ai-page__check--endpoint') || btn.closest('.mint-settings-card');
+    const card = btn.closest('[data-mint-ai-off="1"]') || btn.closest('.mint-ai-page__endpoint--status') || btn.closest('.mint-settings-card');
     if (!tip || !card) {
       return;
     }
@@ -447,6 +447,34 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /**
+ * AI Assistant status cards: keep the 2x2 boxes the same size.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  const grid = document.querySelector('.mint-ai-page__check-tiles');
+  if (!grid) {
+    return;
+  }
+
+  const equalize = () => {
+    const cards = [...grid.querySelectorAll('.mint-ai-page__check')];
+    cards.forEach((card) => {
+      card.style.minHeight = '';
+    });
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+    if (columns < 2 || cards.length === 0) {
+      return;
+    }
+    const max = Math.max(...cards.map((card) => card.getBoundingClientRect().height));
+    cards.forEach((card) => {
+      card.style.minHeight = Math.ceil(max) + 'px';
+    });
+  };
+
+  equalize();
+  window.addEventListener('resize', equalize);
+});
+
+/**
  * AI Assistant option cards: Open steps / Hide steps disclosure.
  */
 document.addEventListener('DOMContentLoaded', () => {
@@ -471,10 +499,16 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const setOpen = (button, panel, open) => {
-    button.setAttribute('aria-expanded', open ? 'true' : 'false');
-    button.textContent = open
+    const label = button.querySelector('.mint-ai-page__steps-toggle-label');
+    const text = open
       ? (button.getAttribute('data-label-hide') || 'Hide steps')
       : (button.getAttribute('data-label-open') || 'Open steps');
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (label) {
+      label.textContent = text;
+    } else {
+      button.textContent = text;
+    }
     if (open) {
       panel.removeAttribute('hidden');
     } else {

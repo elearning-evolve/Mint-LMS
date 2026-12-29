@@ -9532,7 +9532,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   padding: 0;
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: stretch;
 }
@@ -9540,18 +9540,98 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   box-sizing: border-box;
   min-width: 0;
   height: 100%;
-  padding: 14px;
+  padding: 18px;
   border: 1.5px solid #E4E1F0;
-  border-radius: 12px;
+  border-radius: 16px;
   background: #FFFFFF;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+#mint-lms-root .mint-ai-page__check:hover {
+  transform: translateY(-4px);
+  border-color: #98FBCB;
+  background: #98FBCB;
+  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.55);
+}
+#mint-lms-root .mint-ai-page__check:hover .mint-ai-page__badge--ok {
+  background: #FFFFFF;
+}
+#mint-lms-root .mint-ai-page__check:hover .mint-settings-btn--primary,
+#mint-lms-root .mint-ai-page__check:hover .mint-settings-btn--primary:hover:not(:disabled),
+#mint-lms-root .mint-ai-page__check:hover .mint-settings-btn--primary:focus:not(:disabled) {
+  background: #FFFFFF;
+  color: #0F0E1A;
+}
+@media (prefers-reduced-motion: reduce) {
+  #mint-lms-root .mint-ai-page__check,
+  #mint-lms-root .mint-ai-page__check:hover,
+  #mint-lms-root .mint-ai-page__endpoint--status,
+  #mint-lms-root .mint-ai-page__endpoint--status:hover {
+    transition: none;
+    transform: none;
+  }
 }
 #mint-lms-root .mint-ai-page__check-tiles .mint-ai-page__check {
   display: flex;
   flex-direction: column;
   min-height: 148px;
 }
-#mint-lms-root .mint-ai-page__check--endpoint {
-  height: auto;
+#mint-lms-root .mint-ai-page__endpoint--status {
+  margin-top: 0;
+  padding: 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(152, 251, 203, 0.9);
+  background: rgba(152, 251, 203, 0.16);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+#mint-lms-root .mint-ai-page__endpoint--status:hover {
+  transform: translateY(-4px);
+  border-color: #98FBCB;
+  background: #98FBCB;
+  box-shadow: 0 10px 22px rgba(152, 251, 203, 0.55);
+}
+#mint-lms-root .mint-ai-page__endpoint--status:hover .mint-ai-page__endpoint-copy,
+#mint-lms-root .mint-ai-page__endpoint--status:hover .mint-ai-page__copy[aria-disabled="true"],
+#mint-lms-root .mint-ai-page__endpoint--status:hover .mint-ai-page__copy[aria-disabled="true"]:hover,
+#mint-lms-root .mint-ai-page__endpoint--status:hover .mint-ai-page__copy[aria-disabled="true"]:focus {
+  background: #FFFFFF;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__endpoint--status .mint-settings-field__label {
+  display: block;
+  margin-bottom: 10px;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__endpoint-row {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 10px;
+}
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__endpoint-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  background: #FFFFFF;
+  border-radius: 12px;
+}
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__endpoint-copy {
+  flex: none;
+  width: auto;
+  min-width: 88px;
+  padding: 0 22px;
+  border-radius: 12px;
+  background: #98FBCB;
+  color: #0F0E1A;
+  font-weight: 700;
+}
+@media (max-width: 760px) {
+  #mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__endpoint-row {
+    flex-wrap: wrap;
+  }
+  #mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__endpoint-copy {
+    width: 100%;
+  }
 }
 #mint-lms-root .mint-ai-page__check-head {
   display: flex;
@@ -9571,11 +9651,6 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-ai-page__check-tiles .mint-ai-page__ask {
   margin-top: auto;
   padding-top: 10px;
-}
-@media (max-width: 1024px) {
-  #mint-lms-root .mint-ai-page__check-tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 @media (max-width: 760px) {
   #mint-lms-root .mint-ai-page__check-tiles {
@@ -9607,6 +9682,14 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 }
 #mint-lms-root .mint-ai-page__config {
   margin-top: 12px;
+}
+#mint-lms-root .mint-ai-page__config .mint-ai-page__endpoint-row {
+  align-items: center;
+  justify-content: space-between;
+}
+#mint-lms-root .mint-ai-page__config .mint-settings-field__label {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 #mint-lms-root .mint-ai-page__config-pre {
   margin: 10px 0 0;
@@ -9649,14 +9732,46 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   justify-content: flex-start;
   gap: 10px;
   width: 100%;
+  min-width: 0;
+}
+#mint-lms-root .mint-ai-page__card-top .mint-settings-card__title {
+  min-width: 0;
 }
 #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__card-top) .mint-settings-card__desc {
   margin: 0;
   width: 100%;
 }
 @media (max-width: 760px) {
+  #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__steps-toggle) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 10px;
+    row-gap: 4px;
+  }
+  #mint-lms-root .mint-ai-page__card-top:has(.mint-ai-page__steps-toggle) {
+    display: contents;
+  }
   #mint-lms-root .mint-ai-page__card-top {
     flex-wrap: wrap;
+  }
+  #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__steps-toggle) .mint-settings-card__title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__steps-toggle) .mint-ai-page__chip {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__steps-toggle) .mint-settings-card__desc {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  #mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__steps-toggle) .mint-ai-page__steps-toggle {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    margin: 8px 0 0;
   }
 }
 #mint-lms-root .mint-ai-page__chip {
@@ -9677,10 +9792,60 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   background: #F8E7EF;
   color: #A81E5C;
 }
-#mint-lms-root .mint-ai-page__steps-toggle {
-  justify-self: start;
+#mint-lms-root .mint-ai-page__steps-toggle,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-toggle,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-toggle:hover,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-toggle:focus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
   width: auto;
-  margin: 0 0 4px;
+  height: 40px;
+  margin: 0 0 0 auto;
+  padding: 0 16px;
+  border: 1.5px solid #98FBCB;
+  border-radius: 10px;
+  background: #E7FDF3;
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 1;
+  cursor: pointer;
+  box-shadow: none;
+  transform: none;
+}
+#mint-lms-root .mint-ai-page__steps-toggle:hover,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-toggle:hover {
+  background: #C8F8DC;
+  border-color: #7FE8B8;
+  color: #0F0E1A;
+  opacity: 1;
+  transform: none;
+  box-shadow: none;
+}
+#mint-lms-root .mint-ai-page__steps-chevron {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+}
+#mint-lms-root .mint-ai-page__steps-chevron svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+#mint-lms-root .mint-ai-page__steps-toggle[aria-expanded="true"] .mint-ai-page__steps-chevron {
+  --tw-rotate: 180deg;
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  #mint-lms-root .mint-ai-page__steps-chevron {
+    transition: none;
+  }
 }
 #mint-lms-root .mint-ai-page__steps-panel {
   margin-top: 16px;
@@ -9757,9 +9922,9 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"],
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:hover,
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:focus,
-#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"],
-#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"]:hover,
-#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"]:focus {
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__copy[aria-disabled="true"],
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__copy[aria-disabled="true"]:hover,
+#mint-lms-root .mint-ai-page__endpoint--status .mint-ai-page__copy[aria-disabled="true"]:focus {
   cursor: not-allowed;
   opacity: 0.55;
   transform: none;

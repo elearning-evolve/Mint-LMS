@@ -222,18 +222,25 @@ final class AiAssistantConnectorStatus {
 		 * class `mint-ai-page__chip`, plus `mint-ai-page__chip--ready` or
 		 * `mint-ai-page__chip--needs`. Keep any missing-requirement notice
 		 * outside any collapsible region, using `mint-ai-page__notice`. Add an
-		 * Open steps toggle only when the card has real steps. Then use a
-		 * button with `type="button"`, class `mint-ai-page__steps-toggle`,
+		 * Open steps toggle only when the card has real steps. Put that button
+		 * in `div.mint-ai-page__card-top`, after the status chip. Use
+		 * `type="button"`, class `mint-ai-page__steps-toggle`,
 		 * `aria-expanded="false"`, `aria-controls` set to the id of the steps
 		 * region, and `data-label-open` / `data-label-hide` for the Open steps
-		 * and Hide steps labels. Give that region class
-		 * `mint-ai-page__steps-panel` and the `hidden` attribute while it is
-		 * closed. Mint LMS opens and closes every such toggle on the page.
+		 * and Hide steps labels. Inside the button, put the visible label in
+		 * `span.mint-ai-page__steps-toggle-label`, then a chevron element with
+		 * class `mint-ai-page__steps-chevron` and `aria-hidden="true"`. The
+		 * chevron points down while the steps are closed and up while they are
+		 * open.
+		 * Give that region class `mint-ai-page__steps-panel` and the `hidden`
+		 * attribute while it is closed. Mint LMS opens and closes every such
+		 * toggle on the page.
 		 *
 		 * @since 1.1.168
 		 * @since 1.1.170 Fires on every AI Assistant page load, after the built-in cards.
 		 * @since 1.1.172 Documents the option-card markup and Open steps toggle.
 		 * @since 1.1.173 Documents the header order and when to omit the Open steps toggle.
+		 * @since 1.1.174 Documents the header Open steps toggle and chevron.
 		 */
 		do_action( 'mintlms_ai_assistant_connectors' );
 	}

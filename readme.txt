@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.173
+Stable tag: 1.1.174
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,13 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.174 =
+* Open steps sits in the option card header, with a chevron that turns when the steps open.
+* Status checks show four equal cards, two on each row, including the MCP endpoint status.
+* The MCP endpoint URL sits in its own box under those cards, with Copy on the same row as the field.
+* Copy on Option A and Option B sits at the right of the endpoint row.
+* Status cards and the MCP endpoint box lift and turn mint blue when the pointer is over them.
 
 = 1.1.173 =
 * The AI Assistant page shows what AI can and cannot do directly after Status checks.

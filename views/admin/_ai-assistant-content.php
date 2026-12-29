@@ -167,53 +167,53 @@ $ai_limit_rows    = array(
 							</p>
 						<?php endif; ?>
 					</li>
-				</ul>
-				<div class="mint-ai-page__check mint-ai-page__check--endpoint">
-					<div class="mint-ai-page__check-head">
-						<strong><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></strong>
-						<span class="mint-ai-page__badge <?php echo esc_attr( $endpoint_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
-							<?php echo esc_html( $endpoint_ok ? $ok_label : $missing_label ); ?>
-						</span>
-					</div>
-					<?php if ( $endpoint_ok ) : ?>
-						<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Use this URL in your AI client. Copy it if you need the address on its own.', 'mint-lms' ); ?></p>
-					<?php elseif ( ! $mcp_ok ) : ?>
-						<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Install and activate MCP Adapter first.', 'mint-lms' ); ?></p>
-					<?php else : ?>
-						<p class="mint-ai-page__check-fix"><?php esc_html_e( 'WordPress did not return an MCP endpoint URL. Reload this page after confirming the site REST API is reachable.', 'mint-lms' ); ?></p>
-					<?php endif; ?>
-					<div class="mint-ai-page__endpoint">
-						<label class="mint-settings-field__label" for="mintlms_mcp_endpoint"><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></label>
-						<div class="mint-ai-page__endpoint-row">
-							<input
-								type="text"
-								id="mintlms_mcp_endpoint"
-								class="mint-settings-input mint-ai-page__endpoint-input"
-								readonly
-								value="<?php echo esc_attr( $endpoint_ok ? $endpoint : '' ); ?>"
-								<?php echo $endpoint_ok ? 'onclick="this.select();"' : 'disabled aria-disabled="true"'; ?>
-							/>
-							<button
-								type="button"
-								class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy mint-ai-page__copy"
-								data-copy-target="mintlms_mcp_endpoint"
-								aria-label="<?php echo esc_attr__( 'Copy MCP endpoint', 'mint-lms' ); ?>"
-								data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
-								data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
-								data-label-copy-aria="<?php echo esc_attr__( 'Copy MCP endpoint', 'mint-lms' ); ?>"
-								<?php echo $endpoint_ok ? '' : ' aria-disabled="true" aria-describedby="mintlms-ai-copy-tip-endpoint"'; ?>
-							>
-								<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
-							</button>
-							<?php if ( ! $endpoint_ok ) : ?>
-								<div
-									class="mint-ai-page__copy-tip"
-									id="mintlms-ai-copy-tip-endpoint"
-									role="tooltip"
-									hidden
-								><?php echo esc_html( ! $mcp_ok ? __( 'Install and activate MCP Adapter first.', 'mint-lms' ) : __( 'WordPress did not return an MCP endpoint URL. Reload this page after confirming the site REST API is reachable.', 'mint-lms' ) ); ?></div>
-							<?php endif; ?>
+					<li class="mint-ai-page__check mint-ai-page__check--endpoint">
+						<div class="mint-ai-page__check-head">
+							<strong><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></strong>
+							<span class="mint-ai-page__badge <?php echo esc_attr( $endpoint_ok ? 'mint-ai-page__badge--ok' : 'mint-ai-page__badge--missing' ); ?>">
+								<?php echo esc_html( $endpoint_ok ? $ok_label : $missing_label ); ?>
+							</span>
 						</div>
+						<?php if ( $endpoint_ok ) : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Use this URL in your AI client. Copy it if you need the address on its own.', 'mint-lms' ); ?></p>
+						<?php elseif ( ! $mcp_ok ) : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'Install and activate MCP Adapter first.', 'mint-lms' ); ?></p>
+						<?php else : ?>
+							<p class="mint-ai-page__check-fix"><?php esc_html_e( 'WordPress did not return an MCP endpoint URL. Reload this page after confirming the site REST API is reachable.', 'mint-lms' ); ?></p>
+						<?php endif; ?>
+					</li>
+				</ul>
+				<div class="mint-ai-page__endpoint mint-ai-page__endpoint--status">
+					<label class="mint-settings-field__label" for="mintlms_mcp_endpoint"><?php esc_html_e( 'MCP endpoint', 'mint-lms' ); ?></label>
+					<div class="mint-ai-page__endpoint-row">
+						<input
+							type="text"
+							id="mintlms_mcp_endpoint"
+							class="mint-settings-input mint-ai-page__endpoint-input"
+							readonly
+							value="<?php echo esc_attr( $endpoint_ok ? $endpoint : '' ); ?>"
+							<?php echo $endpoint_ok ? 'onclick="this.select();"' : 'disabled aria-disabled="true"'; ?>
+						/>
+						<button
+							type="button"
+							class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy mint-ai-page__copy"
+							data-copy-target="mintlms_mcp_endpoint"
+							aria-label="<?php echo esc_attr__( 'Copy MCP endpoint', 'mint-lms' ); ?>"
+							data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
+							data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
+							data-label-copy-aria="<?php echo esc_attr__( 'Copy MCP endpoint', 'mint-lms' ); ?>"
+							<?php echo $endpoint_ok ? '' : ' aria-disabled="true" aria-describedby="mintlms-ai-copy-tip-endpoint"'; ?>
+						>
+							<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
+						</button>
+						<?php if ( ! $endpoint_ok ) : ?>
+							<div
+								class="mint-ai-page__copy-tip"
+								id="mintlms-ai-copy-tip-endpoint"
+								role="tooltip"
+								hidden
+							><?php echo esc_html( ! $mcp_ok ? __( 'Install and activate MCP Adapter first.', 'mint-lms' ) : __( 'WordPress did not return an MCP endpoint URL. Reload this page after confirming the site REST API is reachable.', 'mint-lms' ) ); ?></div>
+						<?php endif; ?>
 					</div>
 				</div>
 			</div>
@@ -273,6 +273,21 @@ $ai_limit_rows    = array(
 				<div class="mint-ai-page__card-top">
 					<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
 					<span class="mint-ai-page__chip <?php echo esc_attr( $desktop_off ? 'mint-ai-page__chip--needs' : 'mint-ai-page__chip--ready' ); ?>"><?php echo esc_html( $desktop_chip ); ?></span>
+					<button
+						type="button"
+						class="mint-settings-btn mint-ai-page__steps-toggle"
+						aria-expanded="false"
+						aria-controls="mintlms-ai-steps-desktop"
+						data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+						data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+					>
+						<span class="mint-ai-page__steps-toggle-label"><?php echo esc_html( $open_steps ); ?></span>
+						<span class="mint-ai-page__steps-chevron" aria-hidden="true">
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" focusable="false">
+								<path d="M4 6.2 8 10.2 12 6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+						</span>
+					</button>
 				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
 			</header>
@@ -281,14 +296,6 @@ $ai_limit_rows    = array(
 				$card = $desktop;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
 				?>
-				<button
-					type="button"
-					class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
-					aria-expanded="false"
-					aria-controls="mintlms-ai-steps-desktop"
-					data-label-open="<?php echo esc_attr( $open_steps ); ?>"
-					data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
-				><?php echo esc_html( $open_steps ); ?></button>
 				<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-desktop" hidden>
 				<ol class="mint-ai-page__steps">
 					<li>
@@ -360,6 +367,21 @@ $ai_limit_rows    = array(
 				<div class="mint-ai-page__card-top">
 					<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option B: WPVibe', 'mint-lms' ); ?></h2>
 					<span class="mint-ai-page__chip <?php echo esc_attr( $wpvibe_off ? 'mint-ai-page__chip--needs' : 'mint-ai-page__chip--ready' ); ?>"><?php echo esc_html( $wpvibe_chip ); ?></span>
+					<button
+						type="button"
+						class="mint-settings-btn mint-ai-page__steps-toggle"
+						aria-expanded="false"
+						aria-controls="mintlms-ai-steps-wpvibe"
+						data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+						data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+					>
+						<span class="mint-ai-page__steps-toggle-label"><?php echo esc_html( $open_steps ); ?></span>
+						<span class="mint-ai-page__steps-chevron" aria-hidden="true">
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" focusable="false">
+								<path d="M4 6.2 8 10.2 12 6.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+							</svg>
+						</span>
+					</button>
 				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'Use Claude in the browser. WPVibe connects your site without a local config file.', 'mint-lms' ); ?></p>
 			</header>
@@ -368,14 +390,6 @@ $ai_limit_rows    = array(
 				$card = $wpvibe;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
 				?>
-				<button
-					type="button"
-					class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
-					aria-expanded="false"
-					aria-controls="mintlms-ai-steps-wpvibe"
-					data-label-open="<?php echo esc_attr( $open_steps ); ?>"
-					data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
-				><?php echo esc_html( $open_steps ); ?></button>
 				<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-wpvibe" hidden>
 				<ol class="mint-ai-page__steps">
 					<li>

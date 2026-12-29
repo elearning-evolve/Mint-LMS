@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.173  
+**Stable tag:** 1.1.174  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,14 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.174
+
+- Open steps sits in the option card header, with a chevron that turns when the steps open.
+- Status checks show four equal cards, two on each row, including the MCP endpoint status.
+- The MCP endpoint URL sits in its own box under those cards, with Copy on the same row as the field.
+- Copy on Option A and Option B sits at the right of the endpoint row.
+- Status cards and the MCP endpoint box lift and turn mint blue when the pointer is over them.
 
 ### 1.1.173
 
