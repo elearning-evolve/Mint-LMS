@@ -145,6 +145,7 @@ do_action( 'mintlms_ai_content_changed', $change );
 
 = 1.1.159 =
 * Ungrouped lessons are no longer counted as a lesson group. The player shows a lesson icon for them, and the Lessons list shows each lesson's group.
+* Instructors see search hints that match what they can search: name, or a full email address.
 
 = 1.1.158 =
 * Instructors can no longer list site user emails. They can search learners by name or user ID, or look up one person by a full email address they already know.

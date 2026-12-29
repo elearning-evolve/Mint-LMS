@@ -1,4 +1,4 @@
-import { joinRestUrl, getAdminConfig, mintApi } from './api.js';
+import { joinRestUrl, getAdminConfig, mintApi, t } from './api.js';
 
 const AVATAR_HUES = [
   { bg: '#EFEBFF', ink: '#4B23C4' },
@@ -60,11 +60,11 @@ async function searchUsers(query, limit = 10) {
 function exportStudentsCsv() {
   const rows = document.querySelectorAll('#mint-lms-root [data-mint-student-row]');
   if (!rows.length) {
-    window.MintLMS?.toast?.error('No students to export.');
+    window.MintLMS?.toast?.error(t('studentsNoExport'));
     return;
   }
 
-  const lines = ['Name,Email,Progress,Joined'];
+  const lines = [t('studentsCsvHeader')];
   rows.forEach((row) => {
     const name = row.dataset.mintStudentName || '';
     const email = row.dataset.mintStudentEmail || '';
@@ -87,28 +87,58 @@ function exportStudentsCsv() {
  * Alpine component for the in-course Students desk.
  * Owns enroll autocomplete + live list updates (no page reload).
  */
-function progressWhere(progressPct, lessonCount, i18n = {}) {
+function userNumberLabel(id) {
+  return t('userNumber').replace('%d', String(id || ''));
+}
+
+function courseNumberLabel(id) {
+  return t('courseNumber').replace('%d', String(id || ''));
+}
+
+function studentsI18n() {
+  return {
+    notStarted: t('studentsNotStarted'),
+    finished: t('studentsFinished'),
+    inProgress: t('studentsInProgress'),
+    lessonOf: t('studentsLessonOf'),
+    invalidUser: t('studentsInvalidUser'),
+    added: t('studentsAdded'),
+    addFailed: t('studentsAddFailed'),
+    removed: t('studentsRemoved'),
+    removeFailed: t('studentsRemoveFailed'),
+    removeStudentTitle: t('studentsRemoveTitle'),
+    removeStudentBody: t('studentsRemoveBody'),
+    removeStudentAction: t('studentsRemoveAction'),
+    cancel: t('cancel'),
+    untitledCourse: t('untitledCourse'),
+    untitledStudent: t('studentsUntitled'),
+    noMatch: t('studentsNoMatch'),
+    userNumber: t('userNumber'),
+  };
+}
+
+function progressWhere(progressPct, lessonCount) {
   const pct = Math.max(0, Math.min(100, Math.round(Number(progressPct) || 0)));
   const lessons = Math.max(0, Number(lessonCount) || 0);
 
   if (pct >= 100) {
-    return { label: i18n.finished || 'Finished', ink: '#0A6B4C' };
+    return { label: t('studentsFinished'), ink: '#0A6B4C' };
   }
 
   if (pct <= 0) {
-    return { label: i18n.notStarted || 'Not started', ink: '#33334A' };
+    return { label: t('studentsNotStarted'), ink: '#33334A' };
   }
 
   if (lessons > 0) {
     const done = Math.max(1, Math.min(lessons, Math.round((pct / 100) * lessons)));
-    const template = i18n.lessonOf || 'Lesson %1$d of %2$d';
+    const template = t('studentsLessonOf');
     return {
       label: template.replace('%1$d', String(done)).replace('%2$d', String(lessons)),
       ink: '#33334A',
     };
   }
 
-  return { label: i18n.inProgress || 'In progress', ink: '#33334A' };
+  return { label: t('studentsInProgress'), ink: '#33334A' };
 }
 
 function fillI18n(template, ...values) {
@@ -124,7 +154,7 @@ function fillI18n(template, ...values) {
 }
 
 function mintCourseStudents(config = {}) {
-  const i18n = config.i18n || {};
+  const i18n = studentsI18n();
 
   return {
     courseId: Number(config.courseId) || 0,
@@ -182,7 +212,7 @@ function mintCourseStudents(config = {}) {
     },
 
     whereFor(progressPct) {
-      return progressWhere(progressPct, this.lessonCount, this.i18n);
+      return progressWhere(progressPct, this.lessonCount);
     },
 
     onQueryInput() {
@@ -246,7 +276,7 @@ function mintCourseStudents(config = {}) {
         fallback.name ||
         fallback.email ||
         enrollment?.email ||
-        `User #${enrollment?.userId || fallback.id || ''}`;
+        userNumberLabel(enrollment?.userId || fallback.id || '');
       const email = enrollment?.email || fallback.email || '';
       const progressPct = Math.round(Number(enrollment?.progressPct) || 0);
       const where = this.whereFor(progressPct);
@@ -333,7 +363,7 @@ function mintCourseStudents(config = {}) {
       try {
         const match = await this.resolveTargetUser();
         if (!match.id) {
-          window.MintLMS?.toast?.error(i18n.invalidUser || 'Enter a valid email address or user ID.');
+          window.MintLMS?.toast?.error(i18n.invalidUser);
           return;
         }
 
@@ -348,12 +378,12 @@ function mintCourseStudents(config = {}) {
         this.query = '';
         this.selected = null;
         this.suggestions = [];
-        window.MintLMS?.toast?.success(i18n.added || 'Student added to course.');
+        window.MintLMS?.toast?.success(i18n.added);
 
         // Reconcile with server list (authoritative).
         await this.reloadFromServer();
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || i18n.addFailed || 'Enrollment failed.');
+        window.MintLMS?.toast?.error(error?.message || i18n.addFailed);
       } finally {
         this.busy = false;
       }
@@ -434,19 +464,18 @@ function mintCourseStudents(config = {}) {
 
     confirmRemoveStudent(student) {
       const studentName =
-        String(student?.name || '').trim() || i18n.untitledStudent || 'Untitled student';
+        String(student?.name || '').trim() || i18n.untitledStudent;
       const courseTitle =
-        String(this.courseTitle || '').trim() || i18n.untitledCourse || 'Untitled course';
+        String(this.courseTitle || '').trim() || i18n.untitledCourse;
       return new Promise((resolve) => {
         if (this.removeConfirm?._resolver) {
           this.removeConfirm._resolver(false);
         }
         this.removeConfirm = {
           open: true,
-          title: i18n.removeStudentTitle || 'Remove student?',
+          title: i18n.removeStudentTitle,
           body: fillI18n(
-            i18n.removeStudentBody ||
-              '%1$s will be removed from %2$s. Their progress in this course is removed.',
+            i18n.removeStudentBody,
             studentName,
             courseTitle
           ),
@@ -478,10 +507,10 @@ function mintCourseStudents(config = {}) {
           (entry) => Number(entry.enrollmentId) !== enrollmentId
         );
         this.enrolledCount = Math.max(0, Number(this.enrolledCount) - 1);
-        window.MintLMS?.toast?.success(i18n.removed || 'Student removed.');
+        window.MintLMS?.toast?.success(i18n.removed);
         await this.reloadFromServer();
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || i18n.removeFailed || 'Could not remove student.');
+        window.MintLMS?.toast?.error(error?.message || i18n.removeFailed);
       } finally {
         this.busy = false;
       }
@@ -512,7 +541,7 @@ function mintCourseStudents(config = {}) {
     },
 
     mapServerItem(item, index = 0) {
-      const name = item.displayName || item.email || `User #${item.userId || ''}`;
+      const name = item.displayName || item.email || userNumberLabel(item.userId || '');
       const progressPct = Math.round(Number(item.progressPct) || 0);
       const where = this.whereFor(progressPct);
 
@@ -578,12 +607,14 @@ function userLabel(user) {
   if (name && login && name.toLowerCase() !== login.toLowerCase()) {
     return `${name} (${login})`;
   }
-  return name || login || `User #${user?.id || ''}`;
+  return name || login || userNumberLabel(user?.id || '');
 }
 
-function mintCourseSettingsEnroll(courseId) {
+function mintCourseSettingsEnroll(config = {}) {
+  const boot = config && typeof config === 'object' ? config : { courseId: config };
   return {
-    courseId: Number(courseId) || 0,
+    courseId: Number(boot.courseId) || 0,
+    canListUsers: boot.canListUsers === true,
     allUsers: [],
     assignedUsers: [],
     leftQuery: '',
@@ -629,15 +660,15 @@ function mintCourseSettingsEnroll(courseId) {
     availableEmptyLabel() {
       const q = String(this.leftQuery || '').trim();
       if (this.usersLoading) {
-        return 'Loading people…';
+        return t('studentsLoadingPeople');
       }
       if (q.length === 1) {
-        return 'Type at least 2 characters to search.';
+        return t('studentsSearchMinChars');
       }
       if (q.length >= 2) {
-        return 'No matching people. Try another name or email.';
+        return this.canListUsers ? t('studentsNoMatchingPeople') : t('studentsNoMatchingExactEmail');
       }
-      return 'No learners to show yet. Search by name or email to find anyone on the site.';
+      return this.canListUsers ? t('studentsEnrollEmpty') : t('studentsEnrollEmptyExactEmail');
     },
 
     isLeftSelected(id) {
@@ -729,7 +760,7 @@ function mintCourseSettingsEnroll(courseId) {
       try {
         await this.persistAssign(user);
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not assign user.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsAssignFailed'));
         await this.loadAssigned();
       } finally {
         this.busy = false;
@@ -744,7 +775,7 @@ function mintCourseSettingsEnroll(courseId) {
       try {
         await this.persistUnassign(user);
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not remove user.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsUnassignFailed'));
         await this.loadAssigned();
       } finally {
         this.busy = false;
@@ -765,7 +796,7 @@ function mintCourseSettingsEnroll(courseId) {
           }
         }
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not assign user.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsAssignFailed'));
         await this.loadAssigned();
       } finally {
         this.busy = false;
@@ -786,7 +817,7 @@ function mintCourseSettingsEnroll(courseId) {
           }
         }
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not remove user.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsUnassignFailed'));
         await this.loadAssigned();
       } finally {
         this.busy = false;
@@ -835,7 +866,7 @@ function mintUserCourseEnroll(config = {}) {
       return this.filteredAvailable()
         .map((course) => {
           const id = Number(course.id);
-          const title = this.escapeHtml(course.title || `Course #${id}`);
+          const title = this.escapeHtml(course.title || courseNumberLabel(id));
           return `<option value="${id}">${title}</option>`;
         })
         .join('');
@@ -845,7 +876,7 @@ function mintUserCourseEnroll(config = {}) {
       return this.filteredEnrolled()
         .map((course) => {
           const id = Number(course.courseId);
-          const title = this.escapeHtml(course.courseTitle || `Course #${id}`);
+          const title = this.escapeHtml(course.courseTitle || courseNumberLabel(id));
           return `<option value="${id}">${title}</option>`;
         })
         .join('');
@@ -896,7 +927,7 @@ function mintUserCourseEnroll(config = {}) {
         this.enrolled = items.map((item) => ({
           enrollmentId: Number(item.enrollmentId) || 0,
           courseId: Number(item.courseId) || 0,
-          courseTitle: item.courseTitle || `Course #${item.courseId}`,
+          courseTitle: item.courseTitle || courseNumberLabel(item.courseId),
         }));
       } catch (_error) {
         this.enrolled = [];
@@ -913,7 +944,7 @@ function mintUserCourseEnroll(config = {}) {
         {
           enrollmentId: Number(enrollment?.id || enrollment?.enrollmentId) || 0,
           courseId: Number(course.id),
-          courseTitle: course.title || `Course #${course.id}`,
+          courseTitle: course.title || courseNumberLabel(course.id),
         },
       ];
       this.selectedLeft = this.selectedLeft.filter((id) => id !== Number(course.id));
@@ -937,7 +968,7 @@ function mintUserCourseEnroll(config = {}) {
       try {
         await this.persistAssign(course);
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not enroll in course.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsEnrollCourseFailed'));
         await this.loadEnrolled();
       } finally {
         this.busy = false;
@@ -952,7 +983,7 @@ function mintUserCourseEnroll(config = {}) {
       try {
         await this.persistUnassign(row);
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not remove from course.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsRemoveCourseFailed'));
         await this.loadEnrolled();
       } finally {
         this.busy = false;
@@ -974,7 +1005,7 @@ function mintUserCourseEnroll(config = {}) {
           }
         }
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not enroll in course.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsEnrollCourseFailed'));
         await this.loadEnrolled();
       } finally {
         this.busy = false;
@@ -996,7 +1027,7 @@ function mintUserCourseEnroll(config = {}) {
           }
         }
       } catch (error) {
-        window.MintLMS?.toast?.error(error?.message || 'Could not remove from course.');
+        window.MintLMS?.toast?.error(error?.message || t('studentsRemoveCourseFailed'));
         await this.loadEnrolled();
       } finally {
         this.busy = false;

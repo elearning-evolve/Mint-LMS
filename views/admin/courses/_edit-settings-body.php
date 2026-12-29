@@ -141,7 +141,21 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 			</section>
 
 			<!-- Enroll site users -->
-			<section id="mint-cs-students" class="mint-cs-card" data-mint-cs-section="students" x-data="mintCourseSettingsEnroll(<?php echo (int) $courseId; ?>)" x-init="init()">
+			<?php
+			$mint_cs_enroll_json = wp_json_encode(
+				array(
+					'courseId'     => (int) $courseId,
+					'canListUsers' => current_user_can( 'list_users' ),
+				)
+			);
+			if ( ! is_string( $mint_cs_enroll_json ) ) {
+				$mint_cs_enroll_json = '{}';
+			}
+			$mint_cs_enroll_placeholder = current_user_can( 'list_users' )
+				? __( 'Search by name or email…', 'mint-lms' )
+				: __( 'Search by name, or type a full email…', 'mint-lms' );
+			?>
+			<section id="mint-cs-students" class="mint-cs-card" data-mint-cs-section="students" x-data="mintCourseSettingsEnroll(<?php echo esc_attr( $mint_cs_enroll_json ); ?>)" x-init="init()">
 				<header class="mint-cs-card__head">
 					<span class="mint-cs-card__num" aria-hidden="true">2</span>
 					<div class="mint-cs-card__head-text">
@@ -159,7 +173,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 							<input
 								type="search"
 								class="mint-assign__search"
-								placeholder="<?php echo esc_attr__( 'Search by name or email…', 'mint-lms' ); ?>"
+								placeholder="<?php echo esc_attr( $mint_cs_enroll_placeholder ); ?>"
 								autocomplete="off"
 								x-model="leftQuery"
 							/>

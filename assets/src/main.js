@@ -87,7 +87,7 @@ document.addEventListener('alpine:init', () => {
   Alpine.data('courseEdit', courseEdit);
 
   Alpine.data('mintCourseStudents', (config = {}) => mintCourseStudents(config));
-  Alpine.data('mintCourseSettingsEnroll', (courseId) => mintCourseSettingsEnroll(courseId));
+  Alpine.data('mintCourseSettingsEnroll', (config = {}) => mintCourseSettingsEnroll(config));
   Alpine.data('mintUserCourseEnroll', (config = {}) => mintUserCourseEnroll(config));
   Alpine.data('mintReports', (config = {}) => mintReports(config));
   Alpine.data('mintAdminDashboard', (config = {}) => mintAdminDashboard(config));

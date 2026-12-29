@@ -286,6 +286,7 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 	<?php
 	$course_students_boot = array(
 		'courseId'      => (int) $courseId,
+		'canListUsers'  => current_user_can( 'list_users' ),
 		'enrolledCount' => (int) $totalStudents,
 		'finishedCount' => (int) $totalFinished,
 		'lessonCount'   => (int) $lessonCount,
@@ -384,7 +385,7 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 				<input
 					type="text"
 					class="mint-students-course__add-input"
-					placeholder="<?php echo esc_attr__( 'Email address or user ID', 'mint-lms' ); ?>"
+					placeholder="<?php echo esc_attr( current_user_can( 'list_users' ) ? __( 'Email address or user ID', 'mint-lms' ) : __( 'Search by name, or type a full email…', 'mint-lms' ) ); ?>"
 					autocomplete="off"
 					x-model="query"
 					@input="onQueryInput()"
@@ -401,7 +402,7 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 					x-cloak
 				>
 					<template x-if="suggestions.length === 0">
-						<li class="mint-students-enroll-suggestions__empty" role="presentation" x-text="(i18n.noMatch || 'No users match') + ' “' + query + '”'"></li>
+						<li class="mint-students-enroll-suggestions__empty" role="presentation" x-text="i18n.noMatch + ' “' + query + '”'"></li>
 					</template>
 					<template x-for="user in suggestions" :key="user.id">
 						<li
@@ -411,7 +412,7 @@ $studentsPageUrl = admin_url( 'admin.php?page=mint-lms-course-students' );
 						>
 							<span class="mint-students-enroll-suggestions__avatar" aria-hidden="true" x-text="((user.display_name || user.email || '?') + '').trim().split(/\s+/).filter(Boolean).map((p,i,a)=>a.length===1?p.slice(0,2):(p[0]||'')).join('').slice(0,2).toUpperCase()"></span>
 							<span class="mint-students-enroll-suggestions__meta">
-								<span class="mint-students-enroll-suggestions__name" x-text="user.display_name || ('User #' + user.id)"></span>
+								<span class="mint-students-enroll-suggestions__name" x-text="user.display_name || i18n.userNumber.replace('%d', String(user.id))"></span>
 								<span class="mint-students-enroll-suggestions__email" x-text="user.email || ''"></span>
 							</span>
 						</li>

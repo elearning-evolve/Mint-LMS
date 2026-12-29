@@ -115,6 +115,7 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ### 1.1.159
 
 - Ungrouped lessons are no longer counted as a lesson group. The player shows a lesson icon for them, and the Lessons list shows each lesson's group.
+- Instructors see search hints that match what they can search: name, or a full email address.
 
 ### 1.1.158
 
