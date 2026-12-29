@@ -234,7 +234,7 @@ $overview_alpine = array(
 							? esc_html(
 								sprintf(
 									/* translators: %s: formatted product price */
-									__( 'Buy course — %s', 'mint-lms' ),
+									__( 'Buy course: %s', 'mint-lms' ),
 									function_exists( 'wc_price' ) ? wp_strip_all_tags( wc_price( (float) $productPrice ) ) : $productPrice
 								)
 							)

@@ -124,14 +124,14 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 			<span>
 				<?php esc_html_e( 'Student preview', 'mint-lms' ); ?>
 				<?php if ( '' !== $leave_url ) : ?>
-					— <a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a>
+					<a href="<?php echo esc_url( $leave_url ); ?>"><?php esc_html_e( 'Leave', 'mint-lms' ); ?></a>
 				<?php endif; ?>
 			</span>
 		</div>
 	<?php elseif ( ! empty( $context->isReviewMode ) ) : ?>
 		<div class="banner">
 			<span></span>
-			<span><?php esc_html_e( 'Preview mode — this is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?></span>
+			<span><?php esc_html_e( 'Preview mode. This is how students see this lesson. Attempts and progress are not saved.', 'mint-lms' ); ?></span>
 		</div>
 	<?php endif; ?>
 

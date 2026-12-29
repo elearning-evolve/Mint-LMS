@@ -1074,10 +1074,10 @@ document.addEventListener('alpine:init', () => {
     resultTitle() {
       const i18n = mintLmsStudent.i18n || {};
       if (this.pendingEssay && this.review.every((item) => item.pending)) {
-        return i18n.quizPending || 'Submitted — essay answers need grading.';
+        return i18n.quizPending || 'Submitted. Essay answers need grading.';
       }
       if (this.previewMode && this.hasPassed) {
-        return i18n.quizPreviewPassed || 'Preview passed — this attempt was not saved.';
+        return i18n.quizPreviewPassed || 'Preview passed. This attempt was not saved.';
       }
       if (this.hasPassed) return i18n.quizPassed || 'Quiz passed.';
       return i18n.quizFailed || 'Quiz not passed.';
@@ -1111,7 +1111,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     resultHighlight() {
-      return [this.resultStats(), this.resultNote()].filter(Boolean).join(' — ');
+      return [this.resultStats(), this.resultNote()].filter(Boolean).join(' · ');
     },
 
     formatElapsed(total) {
@@ -1287,7 +1287,7 @@ document.addEventListener('alpine:init', () => {
           const imageOnly = !!(question?.optionImageOnly || [])[index];
           return {
             key: String.fromCharCode(65 + index),
-            label: keysHidden ? option : option + ' — ' + verdict,
+            label: keysHidden ? option : option + ' · ' + verdict,
             imageOnly: false,
             imageHtml: optionImages[index] || '',
             selected,

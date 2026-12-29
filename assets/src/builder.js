@@ -6524,7 +6524,31 @@ function courseBuilder(courseId, opts = {}) {
       );
     },
 
-    /** Quizzes Overview subtitle: focused quiz vs full library vs course. */
+    /** Standalone lesson opened from Lessons, with no course. */
+    isStandaloneLessonOverview() {
+      return this.isStandalone && this.isLessonsLibraryFlow() && !Number(this.courseId);
+    },
+
+    /** Lessons Overview subtitle: course list, ungrouped filter, or the opened lesson. */
+    overviewLessonsCopy() {
+      if (this.overviewLessonFilter === 'ungrouped') {
+        return this.t('ungroupedLessonsCopy', 'Lessons that are not in a lesson group.');
+      }
+      if (this.isStandaloneLessonOverview()) {
+        return this.t('thisLessonOnly', 'Showing only the lesson you opened.');
+      }
+      return this.t('lessonsOverviewCopy', 'Every lesson in this course, with or without a lesson group.');
+    },
+
+    /** Lessons stat description for the overview rail. */
+    overviewLessonsStatDesc() {
+      if (this.isStandaloneLessonOverview()) {
+        return this.t('lessonsStatLessonDesc', 'The lesson you opened');
+      }
+      return this.t('lessonsStatCourseDesc', 'All lessons in this course, in a group or not');
+    },
+
+    /** Quizzes Overview subtitle: focused quiz vs full library vs lesson vs course. */
     overviewQuizzesCopy() {
       if (this.isLibraryQuizOverviewSurface() && this.resolveFocusedQuizId() > 0) {
         return this.t('thisQuizOnly');
@@ -6532,16 +6556,22 @@ function courseBuilder(courseId, opts = {}) {
       if (this.isStandaloneQuizSurface() || this.isLibraryQuizOverviewSurface()) {
         return this.t('everyQuizInLibrary');
       }
+      if (this.isStandaloneLessonOverview()) {
+        return this.t('quizzesOnThisLesson', 'Quizzes on this lesson.');
+      }
       return this.t('everyQuizInCourse');
     },
 
-    /** Questions Overview subtitle when scoped to one quiz. */
+    /** Questions Overview subtitle when scoped to one quiz, a lesson, a library, or a course. */
     overviewQuestionsCopy() {
       if (this.isLibraryQuizOverviewSurface() && this.resolveFocusedQuizId() > 0) {
         return this.t('thisQuizQuestionsOnly');
       }
       if (this.isLibraryQuizOverviewSurface()) {
         return this.t('everyQuestionInLibrary');
+      }
+      if (this.isStandaloneLessonOverview()) {
+        return this.t('questionsInLessonQuizzes', "Questions in this lesson's quizzes.");
       }
       return this.t('everyQuestionInCourse');
     },
@@ -12429,11 +12459,11 @@ function courseBuilder(courseId, opts = {}) {
 
       const libraryHint =
         {
-          lesson: 'It stays in your Lessons library — you can add it to a course later.',
-          quiz: 'It stays in your Quizzes library — you can add it to a lesson later.',
-          question: 'It stays in your Questions library — you can add it to a quiz later.',
+          lesson: 'It stays in your Lessons library. You can add it to a course later.',
+          quiz: 'It stays in your Quizzes library. You can add it to a lesson later.',
+          question: 'It stays in your Questions library. You can add it to a quiz later.',
           course: 'The lesson stays in your Lessons library.',
-          section: 'It stays in the course — you can attach it to another group later.',
+          section: 'It stays in the course. You can attach it to another group later.',
         }[kindKey] || 'You can attach it again later.';
 
       const note =

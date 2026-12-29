@@ -88,15 +88,15 @@ $features_step2_manager = array(
 
 $features_step2_instructor = array(
 	array(
-		'label' => __( 'Create freely — lesson, quiz, or question first; finish later', 'mint-lms' ),
+		'label' => __( 'Create freely. Start with a lesson, quiz, or question, then finish later.', 'mint-lms' ),
 		'icon'  => '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>',
 	),
 	array(
-		'label' => __( 'Attach where it belongs — Lesson → Lesson Group, Quiz → Lesson, Question → Quiz', 'mint-lms' ),
+		'label' => __( 'Attach where it belongs: Lesson to Lesson Group, Quiz to Lesson, Question to Quiz', 'mint-lms' ),
 		'icon'  => '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 7H5.5A2.5 2.5 0 003 9.5v1A2.5 2.5 0 005.5 13H8M12 7h2.5A2.5 2.5 0 0117 9.5v1A2.5 2.5 0 0114.5 13H12M7 10h6"/></svg>',
 	),
 	array(
-		'label' => __( 'Your students, your progress — enroll and follow reports on your own courses', 'mint-lms' ),
+		'label' => __( 'Your students, your progress. Enroll and follow reports on your own courses.', 'mint-lms' ),
 		'icon'  => '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 10a3 3 0 100-6 3 3 0 000 6z"/><path d="M4 16a6 6 0 0112 0"/></svg>',
 	),
 );
@@ -111,7 +111,7 @@ if ( $is_instructor_welcome ) {
 
 $features_step3 = array(
 	array(
-		'label' => __( 'Publish when ready — or keep a draft', 'mint-lms' ),
+		'label' => __( 'Publish when ready, or keep a draft', 'mint-lms' ),
 		'icon'  => '<svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10l3 3 7-7"/></svg>',
 	),
 	array(
@@ -135,7 +135,7 @@ $tree = array(
 $attach_steps = array(
 	array(
 		'label' => __( '1. Create a Lesson', 'mint-lms' ),
-		'hint'  => __( 'Starts on its own — not linked yet', 'mint-lms' ),
+		'hint'  => __( 'Starts on its own. Not linked yet.', 'mint-lms' ),
 		'mod'   => '',
 	),
 	array(
@@ -153,7 +153,7 @@ $attach_steps = array(
 $manage_steps = array(
 	array(
 		'label' => __( '1. Create a Lesson / Quiz', 'mint-lms' ),
-		'hint'  => __( 'Starts on its own — not linked yet', 'mint-lms' ),
+		'hint'  => __( 'Starts on its own. Not linked yet.', 'mint-lms' ),
 		'mod'   => '',
 	),
 	array(
@@ -171,7 +171,7 @@ $manage_steps = array(
 $teach_steps = array(
 	array(
 		'label' => __( '1. Create a Lesson / Quiz', 'mint-lms' ),
-		'hint'  => __( 'Starts on its own — not linked yet', 'mint-lms' ),
+		'hint'  => __( 'Starts on its own. Not linked yet.', 'mint-lms' ),
 		'mod'   => '',
 	),
 	array(
@@ -301,7 +301,7 @@ $render_features = static function ( array $features ): void {
 						<p class="mint-welcome__lead"><?php esc_html_e( 'Build and attach course content anywhere, enroll students when ready, and follow progress across the whole LMS.', 'mint-lms' ); ?></p>
 					<?php else : ?>
 						<h1 class="mint-welcome__title"><?php esc_html_e( 'Build one piece at a time.', 'mint-lms' ); ?></h1>
-						<p class="mint-welcome__lead"><?php esc_html_e( 'Create a lesson, quiz, or question first — then attach it where it belongs. Nothing has to be finished in one sitting.', 'mint-lms' ); ?></p>
+						<p class="mint-welcome__lead"><?php esc_html_e( 'Create a lesson, quiz, or question first. Then attach it where it belongs. Nothing has to be finished in one sitting.', 'mint-lms' ); ?></p>
 					<?php endif; ?>
 				</div>
 				<?php $render_features( $features_step2 ); ?>
@@ -365,7 +365,7 @@ $render_features = static function ( array $features ): void {
 				<?php else : ?>
 					<div class="mint-welcome__eyebrow"><?php esc_html_e( 'Step 2 · Build', 'mint-lms' ); ?></div>
 					<h2 class="mint-welcome__heading"><?php esc_html_e( 'Create → Attach', 'mint-lms' ); ?></h2>
-					<p class="mint-welcome__sub"><?php esc_html_e( 'In Mint, new items start on their own. You connect them with Attach — Lesson to Lesson Group, Quiz to Lesson, Question to Quiz.', 'mint-lms' ); ?></p>
+					<p class="mint-welcome__sub"><?php esc_html_e( 'In Mint, new items start on their own. You connect them with Attach: Lesson to Lesson Group, Quiz to Lesson, Question to Quiz.', 'mint-lms' ); ?></p>
 				<?php endif; ?>
 
 				<div

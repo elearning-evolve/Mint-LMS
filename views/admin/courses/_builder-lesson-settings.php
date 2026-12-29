@@ -294,7 +294,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 							</button>
 							<button type="button" class="mint-settings-choice" :class="selectedLesson.settings.releaseSchedule === 'enrollment' ? 'is-selected' : ''" @click="setLessonReleaseSchedule('enrollment')">
 								<span class="mint-settings-choice__dot" aria-hidden="true"><span class="mint-settings-choice__dot-inner"></span></span>
-								<span><span class="mint-settings-choice__title"><?php esc_html_e( 'Days after enrolling', 'mint-lms' ); ?></span><span class="mint-settings-choice__copy"><?php esc_html_e( 'Opens after a wait — set the number of days in “Available after enrollment” below.', 'mint-lms' ); ?></span></span>
+								<span><span class="mint-settings-choice__title"><?php esc_html_e( 'Days after enrolling', 'mint-lms' ); ?></span><span class="mint-settings-choice__copy"><?php esc_html_e( 'Opens after a wait. Set the number of days in “Available after enrollment” below.', 'mint-lms' ); ?></span></span>
 							</button>
 							<?php if ( SettingsSurface::enabled( 'lesson.release_date' ) ) : ?>
 							<button type="button" class="mint-settings-choice" :class="selectedLesson.settings.releaseSchedule === 'specific_date' ? 'is-selected' : ''" @click="setLessonReleaseSchedule('specific_date')">
@@ -312,7 +312,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<div class="mint-settings-row">
 						<div class="mint-settings-row__main">
 							<div class="mint-settings-row__label"><?php esc_html_e( 'External lesson', 'mint-lms' ); ?></div>
-							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.externalLesson" x-cloak><?php esc_html_e( 'Happens live — on Zoom or in person', 'mint-lms' ); ?></p>
+							<p class="mint-settings-row__hint" x-show="selectedLesson.settings.externalLesson" x-cloak><?php esc_html_e( 'Happens live, on Zoom or in person.', 'mint-lms' ); ?></p>
 						</div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Live or in-person lessons', 'mint-lms' ); ?>">?</span>

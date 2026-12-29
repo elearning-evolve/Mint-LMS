@@ -214,7 +214,7 @@ if ( ! is_string( $quizBoot ) ) {
 				<div class="mint-cc__review-done">
 					<div class="mint-cc__review-done-head">
 						<div class="mint-cc__review-badge"><?php esc_html_e( 'Review submitted', 'mint-lms' ); ?></div>
-						<p class="mint-cc__review-hint"><?php esc_html_e( 'Thanks — your review was saved. This is a read-only copy of what you submitted.', 'mint-lms' ); ?></p>
+						<p class="mint-cc__review-hint"><?php esc_html_e( 'Thanks. Your review was saved. This is a read-only copy of what you submitted.', 'mint-lms' ); ?></p>
 					</div>
 					<div class="mint-cc__review-done-card">
 						<div class="mint-cc__review-done-label"><?php esc_html_e( 'Your rating', 'mint-lms' ); ?></div>

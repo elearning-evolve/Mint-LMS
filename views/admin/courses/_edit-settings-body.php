@@ -487,7 +487,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 								<button type="button" class="mint-cs-choice" :class="!form.prerequisitesEnabled ? 'is-selected' : ''" @click="form.prerequisitesEnabled = false">
 									<span class="mint-cs-choice__radio" aria-hidden="true"><span></span></span>
 									<span class="mint-cs-choice__copy">
-										<span class="mint-cs-choice__label"><?php esc_html_e( 'Nothing — anyone can join', 'mint-lms' ); ?></span>
+										<span class="mint-cs-choice__label"><?php esc_html_e( 'Nothing needed. Anyone can join.', 'mint-lms' ); ?></span>
 										<span class="mint-cs-choice__desc"><?php esc_html_e( 'Students can join this course without finishing anything first.', 'mint-lms' ); ?></span>
 									</span>
 								</button>

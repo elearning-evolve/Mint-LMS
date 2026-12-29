@@ -2337,7 +2337,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</span>
 										</div>
 										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons total', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'All lessons in this course, in a group or not', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-desc" x-text="overviewLessonsStatDesc()"></div>
 									</div>
 								</aside>
 							</div>
@@ -2353,7 +2353,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									</span>
 									<div>
 										<div class="mint-builder-overview__title"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__copy" x-text="overviewLessonFilter === 'ungrouped' ? t('ungroupedLessonsCopy', 'Lessons that are not in a lesson group.') : t('lessonsOverviewCopy', 'Every lesson in this course, with or without a lesson group.')"></div>
+										<div class="mint-builder-overview__copy" x-text="overviewLessonsCopy()"></div>
 									</div>
 								</div>
 								<button
@@ -2507,7 +2507,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</span>
 										</div>
 										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'All lessons in this course, in a group or not', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-desc" x-text="overviewLessonsStatDesc()"></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
 										<div class="mint-builder-overview__stat-top">
@@ -2735,7 +2735,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<path d="M10 9v5" stroke="#0F0E1A" stroke-width="2.1" stroke-linecap="round"/>
 											<circle cx="10" cy="6.2" r="1.15" fill="#0F0E1A"/>
 										</svg>
-										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <?php esc_html_e( 'Questions are the individual prompts inside a quiz — multiple choice, true/false, or essay answers.', 'mint-lms' ); ?></span>
+										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <?php esc_html_e( 'Questions are the individual prompts inside a quiz. They can be multiple choice, true/false, or essay answers.', 'mint-lms' ); ?></span>
 									</div>
 
 									<div class="mint-builder-overview__toolbar">
