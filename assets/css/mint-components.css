@@ -9449,6 +9449,73 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   color: #0F0E1A;
   white-space: pre;
 }
+#mint-lms-root .mint-ai-page__card--off {
+  background: #F6F5FA;
+  border-color: #E4E1F0;
+  box-shadow: none;
+}
+#mint-lms-root .mint-ai-page__card--off .mint-settings-card__title,
+#mint-lms-root .mint-ai-page__card--off .mint-settings-card__desc,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps strong,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__plain,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__bullets,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__config-pre {
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps span,
+#mint-lms-root .mint-ai-page__card--off .mint-settings-field__help {
+  color: #33334A;
+}
+#mint-lms-root .mint-ai-page__gate {
+  position: relative;
+  margin: 0 0 16px;
+}
+#mint-lms-root .mint-ai-page__missing {
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__ask,
+#mint-lms-root .mint-ai-page__gate-action {
+  margin: 0;
+}
+#mint-lms-root .mint-ai-page__ask {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #33334A;
+}
+#mint-lms-root .mint-ai-page__req-pop {
+  position: absolute;
+  z-index: 20;
+  box-sizing: border-box;
+  width: min(460px, calc(100% - 8px));
+  padding: 14px;
+  border: 1px solid var(--mint-choice-selected-border);
+  border-radius: 16px;
+  background-color: var(--mint-bg);
+  background-image: linear-gradient(var(--mint-mint-wash), var(--mint-mint-wash));
+  box-shadow: 0 16px 40px rgba(15, 14, 26, 0.14);
+  color: var(--mint-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+#mint-lms-root .mint-ai-page__req-pop[hidden] {
+  display: none;
+}
+#mint-lms-root .mint-ai-page__config-pre--locked {
+  user-select: none;
+  -webkit-user-select: none;
+}
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+#mint-lms-root .mint-ai-page__card--off:focus {
+  outline: 2px solid #3F00FF;
+  outline-offset: 2px;
+}
 #mint-lms-root .mint-ai-settings-linkcard__status {
   margin: 0 0 14px;
   font-size: 14px;

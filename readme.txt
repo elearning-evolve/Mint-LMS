@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.167
+Stable tag: 1.1.168
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -141,7 +141,30 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `after` (array) New values of the changed fields. For a question, includes `option_media`. For a status change, includes `post_status`. For a course publish that also publishes drafts, `children` lists every child whose status changed: `type`, `id`, `before_status`, `after_status`. For a lesson or quiz trash, `children` lists nested quizzes and questions that this trash moved: `type`, `id`, `previous_status`.
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
+= mintlms_ai_assistant_connectors =
+
+Action. Fires on the Mint LMS AI Assistant page when WPUnbound is active, so that plugin can render its own card. Mint LMS does not render its own WPUnbound card in that case. Since 1.1.168.
+
+`
+do_action( 'mintlms_ai_assistant_connectors' );
+`
+
+= mintlms_ai_wpunbound_url =
+
+Filter. Product URL for the WPUnbound card on the AI Assistant page. Default empty. An empty value shows no link and no button. Since 1.1.168.
+
+`
+apply_filters( 'mintlms_ai_wpunbound_url', '' );
+`
+
+* `$url` (string) Product URL. Empty by default.
+
 == Changelog ==
+
+= 1.1.168 =
+* The AI Assistant page shows Claude Desktop, WPVibe, and WPUnbound cards, and each card says what is still missing.
+* New action mintlms_ai_assistant_connectors and filter mintlms_ai_wpunbound_url for the WPUnbound card.
+* The AI limits text now says publishing and trashing stay off until a connector plugin asks for approval.
 
 = 1.1.167 =
 * Overview Remove is hidden when the item has no course, lesson, or quiz to leave.

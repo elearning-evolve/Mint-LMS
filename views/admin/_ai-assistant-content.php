@@ -5,10 +5,12 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- View/template variables scoped to this file.
 
+use MintLMS\Infrastructure\Admin\AiAssistantConnectorStatus;
 use MintLMS\Infrastructure\Admin\AiAssistantSetupStatus;
 
-$status = isset( $status ) && is_array( $status ) ? $status : array();
-$config = isset( $config ) ? (string) $config : '';
+$status     = isset( $status ) && is_array( $status ) ? $status : array();
+$config     = isset( $config ) ? (string) $config : '';
+$connectors = isset( $connectors ) && is_array( $connectors ) ? $connectors : array();
 
 $abilities_ok = ! empty( $status['abilities'] );
 $mcp_ok       = ! empty( $status['mcp'] );
@@ -19,10 +21,21 @@ $app_reason   = isset( $status['app_password_reason'] ) ? (string) $status['app_
 $can_activate = ! empty( $status['can_activate_plugins'] );
 $can_manage   = ! empty( $status['can_manage_options'] );
 
+$desktop               = isset( $connectors['desktop'] ) && is_array( $connectors['desktop'] ) ? $connectors['desktop'] : array();
+$wpvibe                = isset( $connectors['wpvibe'] ) && is_array( $connectors['wpvibe'] ) ? $connectors['wpvibe'] : array();
+$unbound               = isset( $connectors['wpunbound'] ) && is_array( $connectors['wpunbound'] ) ? $connectors['wpunbound'] : array();
+$unbound_url           = isset( $connectors['wpunbound_url'] ) ? (string) $connectors['wpunbound_url'] : '';
+$render_unbound_action = ! empty( $connectors['render_unbound_action'] );
+
 $mcp_install   = self_admin_url( 'plugin-install.php?s=MCP%20Adapter&tab=search&type=term' );
 $app_passwords = admin_url( 'profile.php#application-passwords-section' );
 $ok_label      = __( 'OK', 'mint-lms' );
 $missing_label = __( 'Missing', 'mint-lms' );
+$vibe_mcp_url  = 'https://mcp.wpvibe.ai/mcp';
+
+$desktop_off = empty( $desktop['enabled'] );
+$wpvibe_off  = empty( $wpvibe['enabled'] );
+$unbound_off = empty( $unbound['enabled'] );
 ?>
 <div class="mint-settings mint-ai-page">
 	<div class="mint-settings__hero mint-ai-page__hero">
@@ -155,7 +168,15 @@ $missing_label = __( 'Missing', 'mint-lms' );
 			</div>
 		</section>
 
-		<section class="mint-settings-card mint-ai-page__mcp" id="mintlms-ai-desktop">
+		<section
+			class="mint-settings-card mint-ai-page__mcp<?php echo $desktop_off ? ' mint-ai-page__card--off' : ''; ?>"
+			id="mintlms-ai-desktop"
+			<?php echo $desktop_off ? ' tabindex="0" data-mint-ai-off="1" aria-describedby="mintlms-ai-req-desktop-text"' : ''; ?>
+		>
+			<?php
+			$card = $desktop;
+			require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+			?>
 			<header class="mint-settings-card__head">
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
@@ -188,11 +209,16 @@ $missing_label = __( 'Missing', 'mint-lms' );
 									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
 									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
 									data-label-copy-aria="<?php echo esc_attr__( 'Copy Claude Desktop config', 'mint-lms' ); ?>"
+									<?php echo $desktop_off ? ' disabled' : ''; ?>
 								>
 									<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
 								</button>
 							</div>
-							<pre id="mintlms_claude_config" class="mint-ai-page__config-pre"><?php echo esc_html( $config ); ?></pre>
+							<pre
+								id="mintlms_claude_config"
+								class="mint-ai-page__config-pre<?php echo $desktop_off ? ' mint-ai-page__config-pre--locked' : ''; ?>"
+								<?php echo $desktop_off ? ' tabindex="-1"' : ''; ?>
+							><?php echo esc_html( $config ); ?></pre>
 						</div>
 					</li>
 					<li>
@@ -208,29 +234,103 @@ $missing_label = __( 'Missing', 'mint-lms' );
 			</div>
 		</section>
 
-		<section class="mint-settings-card" id="mintlms-ai-web">
+		<section
+			class="mint-settings-card<?php echo $wpvibe_off ? ' mint-ai-page__card--off' : ''; ?>"
+			id="mintlms-ai-wpvibe"
+			<?php echo $wpvibe_off ? ' tabindex="0" data-mint-ai-off="1" aria-describedby="mintlms-ai-req-wpvibe-text"' : ''; ?>
+		>
+			<?php
+			$card = $wpvibe;
+			require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+			?>
 			<header class="mint-settings-card__head">
-				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option B: Claude web or a no-code connection', 'mint-lms' ); ?></h2>
+				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Claude web with WPVibe', 'mint-lms' ); ?></h2>
+				<p class="mint-settings-card__desc"><?php esc_html_e( 'Use Claude in the browser. WPVibe connects your site without a local config file.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
+				<ol class="mint-ai-page__steps">
+					<li>
+						<strong><?php esc_html_e( 'Connect your site in WPVibe', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'Open WPVibe in WordPress admin and connect your site.', 'mint-lms' ); ?></span>
+					</li>
+					<li>
+						<strong><?php esc_html_e( 'Add the connector in Claude', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'In Claude.ai go to Customize, then Connectors, then Add custom connector, and paste this address.', 'mint-lms' ); ?></span>
+						<div class="mint-ai-page__config">
+							<div class="mint-ai-page__endpoint-row">
+								<span class="mint-settings-field__label"><?php esc_html_e( 'WPVibe connector address', 'mint-lms' ); ?></span>
+								<button
+									type="button"
+									class="mint-settings-btn mint-settings-btn--primary mint-ai-page__endpoint-copy mint-ai-page__copy"
+									data-copy-target="mintlms_wpvibe_mcp"
+									aria-label="<?php echo esc_attr__( 'Copy WPVibe connector address', 'mint-lms' ); ?>"
+									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
+									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
+									data-label-copy-aria="<?php echo esc_attr__( 'Copy WPVibe connector address', 'mint-lms' ); ?>"
+									<?php echo $wpvibe_off ? ' disabled' : ''; ?>
+								>
+									<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
+								</button>
+							</div>
+							<pre
+								id="mintlms_wpvibe_mcp"
+								class="mint-ai-page__config-pre<?php echo $wpvibe_off ? ' mint-ai-page__config-pre--locked' : ''; ?>"
+								<?php echo $wpvibe_off ? ' tabindex="-1"' : ''; ?>
+							><?php echo esc_html( $vibe_mcp_url ); ?></pre>
+						</div>
+					</li>
+					<li>
+						<strong><?php esc_html_e( 'Start a new chat', 'mint-lms' ); ?></strong>
+						<span><?php esc_html_e( 'Open a new chat so Claude loads the WPVibe connection.', 'mint-lms' ); ?></span>
+					</li>
+				</ol>
 				<ul class="mint-ai-page__bullets">
-					<li><?php esc_html_e( 'Claude web needs a sign-in (OAuth) connection. Mint LMS does not provide that. A connector plugin such as WPVibe can provide it.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'Connect with a limited account, for example a Mint LMS instructor, not an administrator. The connector acts with that account\'s permissions.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'Connector plugins can also use general WordPress tools outside Mint LMS. Mint draft-only rules apply only to Mint LMS AI actions. Through the connector\'s general tools, content may be changed or published without Mint asking for approval.', 'mint-lms' ); ?></li>
 				</ul>
 			</div>
 		</section>
 
+		<?php if ( $render_unbound_action ) : ?>
+			<?php AiAssistantConnectorStatus::renderConnectorCards(); ?>
+		<?php else : ?>
+			<section
+				class="mint-settings-card mint-ai-page__card--off"
+				id="mintlms-ai-wpunbound"
+				tabindex="0"
+				data-mint-ai-off="1"
+				aria-describedby="mintlms-ai-req-wpunbound-text"
+			>
+				<?php
+				$card = $unbound;
+				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+				?>
+				<header class="mint-settings-card__head">
+					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound: approvals and undo', 'mint-lms' ); ?></h2>
+				</header>
+				<div class="mint-settings-card__body">
+					<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval. Changes can be undone for a day.', 'mint-lms' ); ?></p>
+					<?php if ( '' !== $unbound_url ) : ?>
+						<p class="mint-ai-page__plain">
+							<a href="<?php echo esc_url( $unbound_url ); ?>"><?php esc_html_e( 'Learn about WPUnbound', 'mint-lms' ); ?></a>
+						</p>
+					<?php endif; ?>
+				</div>
+			</section>
+		<?php endif; ?>
+
 		<section class="mint-settings-card mint-ai-page__safety">
 			<header class="mint-settings-card__head">
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'What AI can and cannot do in Mint LMS', 'mint-lms' ); ?></h2>
 			</header>
 			<div class="mint-settings-card__body">
-				<p class="mint-settings-card__desc"><?php esc_html_e( 'AI can create drafts and edit drafts. Published content and quizzes students have taken are protected.', 'mint-lms' ); ?></p>
+				<p class="mint-settings-card__desc"><?php esc_html_e( 'By default, AI can create drafts and edit drafts. Published content stays locked unless you approve a change through a connector plugin that supports Mint LMS approvals.', 'mint-lms' ); ?></p>
 				<ul class="mint-ai-page__bullets">
-					<li><?php esc_html_e( 'AI can create Mint LMS drafts: courses, lessons, quizzes, and questions.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI can create Mint LMS drafts: courses, lessons, lesson groups, quizzes, and questions.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI can edit Mint LMS drafts. AI can also rename a lesson group.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI can read existing Mint LMS courses, lessons, and quizzes that the connected user can view.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI never publishes, trashes, or deletes content.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'By default, AI cannot publish, unpublish, trash, or delete content. A connector plugin that supports Mint LMS approvals can allow publishing or trashing after you approve each change.', 'mint-lms' ); ?></li>
+					<li><?php esc_html_e( 'AI cannot change answers, scoring, or the passing score of a quiz that students have taken.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI works only on Mint LMS content. It does not change WordPress pages, posts, menus, media, or other plugins.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'AI uses the permissions of the WordPress user who connects.', 'mint-lms' ); ?></li>
 				</ul>

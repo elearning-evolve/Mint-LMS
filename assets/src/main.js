@@ -232,6 +232,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     btn.addEventListener('click', () => {
+      if (btn.disabled || btn.closest('[data-mint-ai-off="1"]')) {
+        return;
+      }
       const value = readValue();
       if (!value) {
         return;
@@ -242,5 +245,74 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       fallbackCopy();
     });
+  });
+});
+
+/**
+ * AI Assistant disabled cards: requirement box on hover and keyboard focus.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  const cards = document.querySelectorAll('.mint-ai-page [data-mint-ai-off="1"]');
+  cards.forEach((card) => {
+    const missing = card.querySelector('.mint-ai-page__missing');
+    const pop = card.querySelector('.mint-ai-page__req-pop');
+    if (!missing || !pop) {
+      return;
+    }
+
+    let dismissed = false;
+    let hideTimer = null;
+
+    const place = () => {
+      const gate = missing.parentElement;
+      if (!gate) {
+        return;
+      }
+      pop.style.top = (missing.offsetTop + missing.offsetHeight + 8) + 'px';
+      pop.style.left = '0px';
+    };
+
+    const show = () => {
+      if (dismissed) {
+        return;
+      }
+      clearTimeout(hideTimer);
+      place();
+      pop.hidden = false;
+    };
+
+    const hideSoon = () => {
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => {
+        if (card.matches(':hover') || card.contains(document.activeElement) || pop.matches(':hover')) {
+          return;
+        }
+        pop.hidden = true;
+        dismissed = false;
+      }, 80);
+    };
+
+    card.addEventListener('mouseenter', show);
+    card.addEventListener('focusin', show);
+    card.addEventListener('mouseleave', hideSoon);
+    card.addEventListener('focusout', hideSoon);
+    pop.addEventListener('mouseenter', show);
+    pop.addEventListener('mouseleave', hideSoon);
+    card.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') {
+        return;
+      }
+      dismissed = true;
+      pop.hidden = true;
+    });
+  });
+
+  document.querySelectorAll('.mint-ai-page__config-pre--locked').forEach((field) => {
+    const block = (event) => {
+      event.preventDefault();
+    };
+    field.addEventListener('copy', block);
+    field.addEventListener('cut', block);
+    field.addEventListener('selectstart', block);
   });
 });

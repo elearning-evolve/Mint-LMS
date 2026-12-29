@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.167  
+**Stable tag:** 1.1.168  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -110,7 +110,43 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 
 ---
 
+## Hooks for developers
+
+These hooks apply only to Mint LMS AI creates, edits, and status changes, plus the AI Assistant page. They do not run when a person edits content in the builder.
+
+### mintlms_ai_can_edit_published
+
+Filter. Default false. Return true to let AI edit a published item. Capabilities still apply. Quiz attempt protection still applies.
+
+### mintlms_ai_can_change_status
+
+Filter. Default false. Return true to let AI publish, unpublish, trash, or restore an item. Capabilities still apply.
+
+### mintlms_ai_pre_change
+
+Filter. Runs before an AI create, update, or status change is saved. Return a WP_Error to stop the change.
+
+### mintlms_ai_content_changed
+
+Action. Fires after an AI create, update, or status change is saved.
+
+### mintlms_ai_assistant_connectors
+
+Action. Since 1.1.168. Fires on the AI Assistant page when WPUnbound is active, so that plugin can render its own card.
+
+### mintlms_ai_wpunbound_url
+
+Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An empty value shows no link and no button.
+
+---
+
 ## Changelog
+
+### 1.1.168
+
+- The AI Assistant page shows Claude Desktop, WPVibe, and WPUnbound cards, and each card says what is still missing.
+- New action mintlms_ai_assistant_connectors and filter mintlms_ai_wpunbound_url for the WPUnbound card.
+- The AI limits text now says publishing and trashing stay off until a connector plugin asks for approval.
 
 ### 1.1.167
 

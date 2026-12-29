@@ -39,6 +39,10 @@ final class AssetLoader {
 			wp_enqueue_editor();
 		}
 
+		if ( str_contains( $hookSuffix, 'mint-lms-ai-assistant' ) ) {
+			add_thickbox();
+		}
+
 		$restBase     = esc_url_raw( rest_url( 'mintlms/v1' ) );
 		$pageSettings = new PageSettings();
 
