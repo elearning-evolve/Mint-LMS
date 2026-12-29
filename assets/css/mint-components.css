@@ -9462,15 +9462,51 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-settings .mint-ai-page__card--off .mint-settings-card__desc {
   color: #33334A;
 }
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-ai-page__steps strong,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-ai-page__steps span,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-ai-page__plain,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-ai-page__bullets,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-settings-field__help,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-settings-field__label,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content .mint-ai-page__config-pre,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content a {
+#mint-lms-root .mint-ai-page__card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+#mint-lms-root .mint-ai-page__chip {
+  flex: none;
+  margin-top: 1px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+#mint-lms-root .mint-ai-page__chip--ready {
+  background: #98FBCB;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-ai-page__chip--needs {
+  background: #F8E7EF;
+  color: #A81E5C;
+}
+#mint-lms-root .mint-ai-page__steps-toggle {
+  justify-self: start;
+  width: auto;
+  margin: 0 0 4px;
+}
+#mint-lms-root .mint-ai-page__steps-panel {
+  margin-top: 16px;
+}
+#mint-lms-root .mint-ai-page__steps-panel[hidden] {
+  display: none;
+}
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__steps strong,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__steps span,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__plain,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__bullets,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-settings-field__help,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-settings-field__label,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__config-pre,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel a {
   color: #5C5C77;
 }
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps li::before {
@@ -9537,9 +9573,31 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   box-shadow: none;
   background: #98FBCB;
 }
-#mint-lms-root .mint-ai-page__off-content:focus {
-  outline: 2px solid #3F00FF;
-  outline-offset: 2px;
+#mint-lms-root .mint-ai-page a:focus,
+#mint-lms-root .mint-ai-page button:focus,
+#mint-lms-root .mint-ai-page input:focus,
+#mint-lms-root .mint-ai-page pre:focus {
+  outline: none;
+}
+#mint-lms-root .mint-ai-page a:focus-visible,
+#mint-lms-root .mint-ai-page button:focus-visible,
+#mint-lms-root .mint-ai-page .mint-settings-btn:focus-visible,
+#mint-lms-root .mint-ai-page .mint-ai-page__copy:focus-visible,
+#mint-lms-root .mint-ai-page .mint-ai-page__copy[aria-disabled="true"]:focus-visible,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:focus-visible,
+#mint-lms-root .mint-ai-page .mint-ai-page__steps-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--mint-focus);
+}
+#mint-lms-root .mint-ai-page .mint-settings-btn:focus:not(:focus-visible),
+#mint-lms-root .mint-ai-page .mint-ai-page__copy:focus:not(:focus-visible) {
+  box-shadow: none;
+  transform: none;
+}
+#mint-lms-root .mint-ai-page__config-pre:focus,
+#mint-lms-root .mint-ai-page__config-pre:focus-visible {
+  outline: none;
+  box-shadow: none;
 }
 #mint-lms-root .mint-ai-settings-linkcard__status {
   margin: 0 0 14px;

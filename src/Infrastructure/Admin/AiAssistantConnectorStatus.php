@@ -179,8 +179,24 @@ final class AiAssistantConnectorStatus {
 		 * built-in cards. When WPUnbound is active and a callback is attached,
 		 * Mint LMS does not render its own WPUnbound card.
 		 *
+		 * To match the built-in option cards, render a section with class
+		 * `mint-settings-card`. Wrap the title and status chip in
+		 * `div.mint-ai-page__card-top`. Put the title in
+		 * `h2.mint-settings-card__title` and the one-line description in
+		 * `p.mint-settings-card__desc`. Add a status chip with class
+		 * `mint-ai-page__chip`, plus `mint-ai-page__chip--ready` or
+		 * `mint-ai-page__chip--needs`. Keep any missing-requirement notice
+		 * outside the collapsible region, using `mint-ai-page__notice`. Add a
+		 * button with `type="button"`, class `mint-ai-page__steps-toggle`,
+		 * `aria-expanded="false"`, `aria-controls` set to the id of the steps
+		 * region, and `data-label-open` / `data-label-hide` for the Open steps
+		 * and Hide steps labels. Give that region class
+		 * `mint-ai-page__steps-panel` and the `hidden` attribute while it is
+		 * closed. Mint LMS opens and closes every such toggle on the page.
+		 *
 		 * @since 1.1.168
 		 * @since 1.1.170 Fires on every AI Assistant page load, after the built-in cards.
+		 * @since 1.1.172 Documents the option-card markup and Open steps toggle.
 		 */
 		do_action( 'mintlms_ai_assistant_connectors' );
 	}
@@ -366,6 +382,44 @@ final class AiAssistantConnectorStatus {
 			'ask'          => '',
 			'install_url'  => '',
 			'activate_url' => '',
+		);
+	}
+
+	/**
+	 * Status chip text for an AI Assistant option card.
+	 *
+	 * @param array<string, mixed> $card Card status.
+	 */
+	public static function statusChip( array $card ): string {
+		if ( ! empty( $card['enabled'] ) ) {
+			return __( 'Ready', 'mint-lms' );
+		}
+
+		$requirement = isset( $card['requirement'] ) ? (string) $card['requirement'] : '';
+		if ( 'abilities' === $requirement ) {
+			return sprintf(
+				/* translators: %s: requirement name */
+				__( 'Needs %s', 'mint-lms' ),
+				__( 'Abilities API', 'mint-lms' )
+			);
+		}
+		if ( 'app_passwords' === $requirement ) {
+			return sprintf(
+				/* translators: %s: requirement name */
+				__( 'Needs %s', 'mint-lms' ),
+				__( 'Application Passwords', 'mint-lms' )
+			);
+		}
+
+		$name = isset( $card['plugin_name'] ) ? (string) $card['plugin_name'] : '';
+		if ( '' === $name ) {
+			$name = __( 'setup', 'mint-lms' );
+		}
+
+		return sprintf(
+			/* translators: %s: plugin or requirement name */
+			__( 'Needs %s', 'mint-lms' ),
+			$name
 		);
 	}
 

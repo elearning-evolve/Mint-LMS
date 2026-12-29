@@ -412,8 +412,11 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('mouseleave', leave);
     tip.addEventListener('mouseenter', enter);
     tip.addEventListener('mouseleave', leave);
-    btn.addEventListener('focus', show);
-    btn.addEventListener('blur', hideIfIdle);
+    btn.addEventListener('focusin', () => {
+      dismissed = false;
+      show();
+    });
+    btn.addEventListener('focusout', hideIfIdle);
     btn.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') {
         return;
@@ -440,5 +443,57 @@ document.addEventListener('DOMContentLoaded', () => {
     field.addEventListener('copy', block);
     field.addEventListener('cut', block);
     field.addEventListener('selectstart', block);
+  });
+});
+
+/**
+ * AI Assistant option cards: Open steps / Hide steps disclosure.
+ */
+document.addEventListener('DOMContentLoaded', () => {
+  const toggles = document.querySelectorAll('.mint-ai-page .mint-ai-page__steps-toggle');
+
+  const storageKey = (panelId) => 'mintlmsAiSteps:' + panelId;
+
+  const readOpen = (panelId) => {
+    try {
+      return sessionStorage.getItem(storageKey(panelId)) === '1';
+    } catch (e) {
+      return false;
+    }
+  };
+
+  const writeOpen = (panelId, open) => {
+    try {
+      sessionStorage.setItem(storageKey(panelId), open ? '1' : '0');
+    } catch (e) {
+      // Storage can be blocked; the toggle still works for this page view.
+    }
+  };
+
+  const setOpen = (button, panel, open) => {
+    button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    button.textContent = open
+      ? (button.getAttribute('data-label-hide') || 'Hide steps')
+      : (button.getAttribute('data-label-open') || 'Open steps');
+    if (open) {
+      panel.removeAttribute('hidden');
+    } else {
+      panel.setAttribute('hidden', '');
+    }
+  };
+
+  toggles.forEach((button) => {
+    const panelId = button.getAttribute('aria-controls') || '';
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!panel) {
+      return;
+    }
+
+    setOpen(button, panel, readOpen(panelId));
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      setOpen(button, panel, open);
+      writeOpen(panelId, open);
+    });
   });
 });

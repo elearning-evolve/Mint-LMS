@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.171
+Stable tag: 1.1.172
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.172 =
+* AI Assistant option cards are named Option A, Option B, and Option C, and each card keeps its steps closed until Open steps.
+* A mouse click inside an AI Assistant card no longer shows a focus border.
+* Keyboard focus shows a visible ring, and a disabled Copy button shows its tooltip on focus.
 
 = 1.1.171 =
 * Disabled AI Assistant cards no longer show a card-wide hover box.

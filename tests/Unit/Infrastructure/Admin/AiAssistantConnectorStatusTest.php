@@ -157,6 +157,19 @@ final class AiAssistantConnectorStatusTest extends TestCase
 		$this->assertSame('', $cards['wpunbound_url']);
 	}
 
+	public function test_status_chip_says_ready_or_needs_the_missing_item(): void
+	{
+		$ready   = $this->cards(true, 'active', true, 'active', 'missing', true);
+		$mcp     = $this->cards(true, 'missing', true, 'active', 'missing', true);
+		$vibe    = $this->cards(true, 'active', true, 'missing', 'missing', true);
+		$ability = $this->cards(false, 'active', true, 'active', 'missing', true);
+
+		$this->assertSame('Ready', AiAssistantConnectorStatus::statusChip($ready['desktop']));
+		$this->assertSame('Needs MCP Adapter', AiAssistantConnectorStatus::statusChip($mcp['desktop']));
+		$this->assertSame('Needs WPVibe', AiAssistantConnectorStatus::statusChip($vibe['wpvibe']));
+		$this->assertSame('Needs Abilities API', AiAssistantConnectorStatus::statusChip($ability['desktop']));
+	}
+
 	public function test_copy_blocked_tip_names_the_missing_plugin(): void
 	{
 		$desktop = $this->cards(true, 'missing', true, 'active', 'missing', true);

@@ -39,6 +39,11 @@ $wpvibe_off       = empty( $wpvibe['enabled'] );
 $unbound_off      = empty( $unbound['enabled'] );
 $desktop_copy_tip = $desktop_off ? AiAssistantConnectorStatus::copyBlockedTip( $desktop ) : '';
 $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $wpvibe ) : '';
+$desktop_chip     = AiAssistantConnectorStatus::statusChip( $desktop );
+$wpvibe_chip      = AiAssistantConnectorStatus::statusChip( $wpvibe );
+$unbound_chip     = AiAssistantConnectorStatus::statusChip( $unbound );
+$open_steps       = __( 'Open steps', 'mint-lms' );
+$hide_steps       = __( 'Hide steps', 'mint-lms' );
 ?>
 <div class="mint-settings mint-ai-page">
 	<div class="mint-settings__hero mint-ai-page__hero">
@@ -177,7 +182,10 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 			<?php echo $desktop_off ? ' data-mint-ai-off="1" aria-describedby="mintlms-ai-req-desktop-text"' : ''; ?>
 		>
 			<header class="mint-settings-card__head">
-				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
+				<div class="mint-ai-page__card-top">
+					<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
+					<span class="mint-ai-page__chip <?php echo esc_attr( $desktop_off ? 'mint-ai-page__chip--needs' : 'mint-ai-page__chip--ready' ); ?>"><?php echo esc_html( $desktop_chip ); ?></span>
+				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
@@ -185,7 +193,15 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 				$card = $desktop;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
 				?>
-				<div class="mint-ai-page__off-content"<?php echo $desktop_off ? ' tabindex="0"' : ''; ?>>
+				<button
+					type="button"
+					class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
+					aria-expanded="false"
+					aria-controls="mintlms-ai-steps-desktop"
+					data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+					data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+				><?php echo esc_html( $open_steps ); ?></button>
+				<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-desktop" hidden>
 				<ol class="mint-ai-page__steps">
 					<li>
 						<strong><?php esc_html_e( 'Create an Application Password', 'mint-lms' ); ?></strong>
@@ -253,7 +269,10 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 			<?php echo $wpvibe_off ? ' data-mint-ai-off="1" aria-describedby="mintlms-ai-req-wpvibe-text"' : ''; ?>
 		>
 			<header class="mint-settings-card__head">
-				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Claude web with WPVibe', 'mint-lms' ); ?></h2>
+				<div class="mint-ai-page__card-top">
+					<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option B: WPVibe', 'mint-lms' ); ?></h2>
+					<span class="mint-ai-page__chip <?php echo esc_attr( $wpvibe_off ? 'mint-ai-page__chip--needs' : 'mint-ai-page__chip--ready' ); ?>"><?php echo esc_html( $wpvibe_chip ); ?></span>
+				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'Use Claude in the browser. WPVibe connects your site without a local config file.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
@@ -261,7 +280,15 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 				$card = $wpvibe;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
 				?>
-				<div class="mint-ai-page__off-content"<?php echo $wpvibe_off ? ' tabindex="0"' : ''; ?>>
+				<button
+					type="button"
+					class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
+					aria-expanded="false"
+					aria-controls="mintlms-ai-steps-wpvibe"
+					data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+					data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+				><?php echo esc_html( $open_steps ); ?></button>
+				<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-wpvibe" hidden>
 				<ol class="mint-ai-page__steps">
 					<li>
 						<strong><?php esc_html_e( 'Connect your site in WPVibe', 'mint-lms' ); ?></strong>
@@ -315,12 +342,30 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 		</section>
 
 		<?php if ( ! $unbound_hook_ready && $render_unbound_action ) : ?>
-			<section class="mint-settings-card" id="mintlms-ai-wpunbound">
+			<section class="mint-settings-card<?php echo $unbound_off ? ' mint-ai-page__card--off' : ''; ?>" id="mintlms-ai-wpunbound"<?php echo $unbound_off ? ' data-mint-ai-off="1"' : ''; ?>>
 				<header class="mint-settings-card__head">
-					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound is active', 'mint-lms' ); ?></h2>
+					<div class="mint-ai-page__card-top">
+						<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option C: WPUnbound', 'mint-lms' ); ?></h2>
+						<span class="mint-ai-page__chip <?php echo esc_attr( $unbound_off ? 'mint-ai-page__chip--needs' : 'mint-ai-page__chip--ready' ); ?>"><?php echo esc_html( $unbound_chip ); ?></span>
+					</div>
+					<p class="mint-settings-card__desc"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval, and changes can be undone for a day.', 'mint-lms' ); ?></p>
 				</header>
 				<div class="mint-settings-card__body">
-					<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval, and changes can be undone for a day.', 'mint-lms' ); ?></p>
+					<?php
+					$card = $unbound;
+					require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+					?>
+					<button
+						type="button"
+						class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
+						aria-expanded="false"
+						aria-controls="mintlms-ai-steps-wpunbound"
+						data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+						data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+					><?php echo esc_html( $open_steps ); ?></button>
+					<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-wpunbound" hidden>
+						<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval, and changes can be undone for a day.', 'mint-lms' ); ?></p>
+					</div>
 				</div>
 			</section>
 		<?php elseif ( ! $unbound_hook_ready ) : ?>
@@ -331,14 +376,26 @@ $wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $w
 				aria-describedby="mintlms-ai-req-wpunbound-text"
 			>
 				<header class="mint-settings-card__head">
-					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound: approvals and undo', 'mint-lms' ); ?></h2>
+					<div class="mint-ai-page__card-top">
+						<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option C: WPUnbound', 'mint-lms' ); ?></h2>
+						<span class="mint-ai-page__chip mint-ai-page__chip--needs"><?php echo esc_html( $unbound_chip ); ?></span>
+					</div>
+					<p class="mint-settings-card__desc"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval. Changes can be undone for a day.', 'mint-lms' ); ?></p>
 				</header>
 				<div class="mint-settings-card__body">
 					<?php
 					$card = $unbound;
 					require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
 					?>
-					<div class="mint-ai-page__off-content" tabindex="0">
+					<button
+						type="button"
+						class="mint-settings-btn mint-settings-btn--outline mint-ai-page__steps-toggle"
+						aria-expanded="false"
+						aria-controls="mintlms-ai-steps-wpunbound"
+						data-label-open="<?php echo esc_attr( $open_steps ); ?>"
+						data-label-hide="<?php echo esc_attr( $hide_steps ); ?>"
+					><?php echo esc_html( $open_steps ); ?></button>
+					<div class="mint-ai-page__steps-panel" id="mintlms-ai-steps-wpunbound" hidden>
 						<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval. Changes can be undone for a day.', 'mint-lms' ); ?></p>
 						<?php if ( '' !== $unbound_url ) : ?>
 							<p class="mint-ai-page__plain">
