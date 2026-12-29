@@ -7,6 +7,7 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Ai\AiQuestionNormalizer;
 use MintLMS\Application\Ai\TrueFalseDraft;
+use MintLMS\Application\Contract\AiPublishedEditGateInterface;
 use MintLMS\Application\Course\CourseService;
 use MintLMS\Application\Course\Dto\UpdateCourseDto;
 use MintLMS\Application\Exception\AiPublishedLockedException;
@@ -67,6 +68,7 @@ final class AiEditContentService {
 		private LessonService $lessons,
 		private QuizService $quizzes,
 		private ProgressRepositoryInterface $progress,
+		private AiPublishedEditGateInterface $publishedEditGate,
 	) {
 	}
 
@@ -350,7 +352,7 @@ final class AiEditContentService {
 			throw new NotFoundException( 'Course not found.' );
 		}
 
-		$allow = (bool) apply_filters( 'mintlms_ai_can_edit_published', false, 'mint-lms/update-lesson', 'course', $courseId, $userId );
+		$allow = $this->publishedEditGate->allows( 'mint-lms/update-lesson', 'course', $courseId, $userId );
 		$this->assertEditable( 'course', $course->status, $allow );
 	}
 

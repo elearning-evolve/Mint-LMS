@@ -287,26 +287,33 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const place = () => {
       pop.hidden = false;
+      const cardRect = card.getBoundingClientRect();
+      const contentRect = content.getBoundingClientRect();
+      const floor = stickyFloor();
+      const inset = 8;
+      const cardLeft = Math.max(inset, cardRect.left + inset);
+      const cardRight = Math.min(window.innerWidth - inset, cardRect.right - inset);
+      const maxWidth = Math.max(120, cardRight - cardLeft);
+      pop.style.width = Math.min(360, maxWidth) + 'px';
       const width = pop.offsetWidth;
       const height = pop.offsetHeight;
-      const contentRect = content.getBoundingClientRect();
-      const cardRect = card.getBoundingClientRect();
-      const floor = stickyFloor();
-      const maxLeft = Math.max(8, window.innerWidth - width - 8);
-      const maxTop = Math.max(floor, window.innerHeight - height - 8);
+      const maxTop = Math.max(floor, window.innerHeight - height - inset);
       const candidates = [
-        { top: contentRect.top, left: cardRect.right + 8 },
-        { top: contentRect.top, left: cardRect.left - width - 8 },
-        { top: cardRect.top - height - 8, left: cardRect.left },
-        { top: contentRect.bottom + 8, left: contentRect.left },
-        { top: contentRect.top + 8, left: contentRect.left },
+        { top: contentRect.bottom + inset, left: cardLeft },
+        { top: contentRect.top, left: cardRight - width },
+        { top: contentRect.top + inset, left: cardLeft },
+        { top: cardRect.bottom + inset, left: cardLeft },
       ];
 
       const fits = (top, left) => {
-        if (top < floor || left < 8 || left > maxLeft || top > maxTop) {
+        const right = left + width;
+        if (top < floor || left < cardLeft || right > cardRight || top > maxTop) {
           return false;
         }
-        const box = { top, left, right: left + width, bottom: top + height };
+        if (left < inset || right > window.innerWidth - inset) {
+          return false;
+        }
+        const box = { top, left, right, bottom: top + height };
         return !blockedRects().some((rect) => overlaps(box, rect));
       };
 
@@ -315,17 +322,23 @@ document.addEventListener('DOMContentLoaded', () => {
         if (chosen) {
           return;
         }
+        let left = candidate.left;
+        if (left + width > cardRight) {
+          left = cardRight - width;
+        }
+        left = Math.max(cardLeft, left);
         const top = Math.min(Math.max(candidate.top, floor), maxTop);
-        const left = Math.min(Math.max(candidate.left, 8), maxLeft);
         if (fits(top, left)) {
           chosen = { top, left };
         }
       });
 
       if (!chosen) {
+        let left = cardRight - width;
+        left = Math.max(cardLeft, left);
         chosen = {
-          top: Math.min(Math.max(contentRect.bottom + 8, floor), maxTop),
-          left: Math.min(Math.max(contentRect.left, 8), maxLeft),
+          top: Math.min(Math.max(contentRect.bottom + inset, floor), maxTop),
+          left,
         };
       }
 

@@ -47,6 +47,7 @@ final class AiBoundaryTest extends TestCase
         'src/Infrastructure/Ai/AiAbilitiesRegistrar.php:exit/die',
         'src/Infrastructure/Ai/AiStructureDraftNormalizer.php:exit/die',
         'src/Infrastructure/Ai/McpAdapterNotice.php:exit/die',
+        'src/Infrastructure/Ai/WpAiPublishedEditGate.php:exit/die',
         // McpAdapterNotice prints the Mint plugin-row admin notice. Abilities must not echo.
         'src/Infrastructure/Ai/McpAdapterNotice.php:echo/print',
     ];

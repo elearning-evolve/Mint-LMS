@@ -35,6 +35,14 @@ else
 	fi
 fi
 
+echo "=== Architecture suite ==="
+if [ ! -x vendor/bin/phpunit ] || [ ! -f phpunit.xml.dist ]; then
+	echo "FAILED: vendor/bin/phpunit or phpunit.xml.dist missing (run composer install)."
+	failed=1
+elif ! vendor/bin/phpunit -c phpunit.xml.dist --testsuite architecture; then
+	failed=1
+fi
+
 if [ "$failed" -ne 0 ]; then
 	echo
 	echo "Local checks FAILED. Fix the file/line above, then commit and push again."

@@ -166,8 +166,8 @@ final class AiAssistantConnectorStatus {
 	/**
 	 * Lets a connector plugin render its own AI Assistant card.
 	 *
-	 * Mint LMS calls this only when WPUnbound is active and a callback is
-	 * attached, so WPUnbound can use its own card and white-label name.
+	 * Mint LMS calls this after the built-in AI Assistant cards, so any
+	 * connector plugin can add a card.
 	 *
 	 * @since 1.1.168
 	 */
@@ -175,10 +175,12 @@ final class AiAssistantConnectorStatus {
 		/**
 		 * Fires on the Mint LMS AI Assistant page so a connector plugin can render its card.
 		 *
-		 * Mint LMS fires this action only when WPUnbound is active. Mint LMS does
-		 * not render its own WPUnbound card in that case.
+		 * Mint LMS fires this action on every AI Assistant page load, after the
+		 * built-in cards. When WPUnbound is active and a callback is attached,
+		 * Mint LMS does not render its own WPUnbound card.
 		 *
 		 * @since 1.1.168
+		 * @since 1.1.170 Fires on every AI Assistant page load, after the built-in cards.
 		 */
 		do_action( 'mintlms_ai_assistant_connectors' );
 	}

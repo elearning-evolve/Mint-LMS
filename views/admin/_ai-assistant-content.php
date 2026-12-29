@@ -296,9 +296,7 @@ $unbound_off = empty( $unbound['enabled'] );
 			</div>
 		</section>
 
-		<?php if ( $unbound_hook_ready ) : ?>
-			<?php AiAssistantConnectorStatus::renderConnectorCards(); ?>
-		<?php elseif ( $render_unbound_action ) : ?>
+		<?php if ( ! $unbound_hook_ready && $render_unbound_action ) : ?>
 			<section class="mint-settings-card" id="mintlms-ai-wpunbound">
 				<header class="mint-settings-card__head">
 					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound is active', 'mint-lms' ); ?></h2>
@@ -307,7 +305,7 @@ $unbound_off = empty( $unbound['enabled'] );
 					<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval, and changes can be undone for a day.', 'mint-lms' ); ?></p>
 				</div>
 			</section>
-		<?php else : ?>
+		<?php elseif ( ! $unbound_hook_ready ) : ?>
 			<section
 				class="mint-settings-card mint-ai-page__card--off"
 				id="mintlms-ai-wpunbound"
@@ -333,6 +331,8 @@ $unbound_off = empty( $unbound['enabled'] );
 				</div>
 			</section>
 		<?php endif; ?>
+
+		<?php AiAssistantConnectorStatus::renderConnectorCards(); ?>
 
 		<section class="mint-settings-card mint-ai-page__safety">
 			<header class="mint-settings-card__head">

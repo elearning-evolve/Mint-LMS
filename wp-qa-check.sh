@@ -2,6 +2,7 @@
 # Run the SAME checks as the EVOLVE pipeline (GitHub + GitLab) on your laptop, before you push.
 #   1. PHP syntax (php -l) on every PHP file
 #   2. PHPCS: WordPress standard + pipeline excludes + EvolveQA (globals, REST, AJAX)
+#   3. Architecture suite (phpunit --testsuite architecture)
 # Rules are read live from elearning-evolve/ci-workflows tag v1, so this never drifts from the pipeline.
 #
 # Usage (from the plugin repo root):
@@ -85,6 +86,15 @@ if [ ! -s "$LIST" ]; then echo "== PHPCS: no changed PHP files"; else
   if [ "${1:-}" = "--fix" ]; then echo "== phpcbf (auto-fix)"; "$PHPCBF_BIN" --standard="$RULESET" -q --file-list="$LIST" >/dev/null; fi
   echo "== PHPCS ($STANDARD + pipeline excludes + EvolveQA, rules from ci-workflows@$REF)"
   "$PHPCS_BIN" --standard="$RULESET" -q -s --report-full --runtime-set ignore_warnings_on_exit 1 --file-list="$LIST" || fail=1
+fi
+
+# --- 7. architecture suite (layer boundaries; not covered by PHPCS) ---
+echo "== Architecture suite"
+if [ -x vendor/bin/phpunit ] && [ -f phpunit.xml.dist ]; then
+  vendor/bin/phpunit -c phpunit.xml.dist --testsuite architecture || fail=1
+else
+  echo "FAIL: vendor/bin/phpunit or phpunit.xml.dist missing (run composer install)."
+  fail=1
 fi
 if [ "$fail" = 0 ]; then echo "PASS: the pipeline checks will pass."; else echo "FAIL: fix the errors above (warnings do not block)."; fi
 exit $fail

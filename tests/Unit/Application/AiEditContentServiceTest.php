@@ -6,6 +6,7 @@ namespace MintLMS\Tests\Unit\Application;
 use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\AiEdit\AiEditContentService;
+use MintLMS\Application\Contract\AiPublishedEditGateInterface;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ProgressLifecycleInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
@@ -202,7 +203,7 @@ final class AiEditContentServiceTest extends TestCase
 
         $progressRepository = $this->createMock(ProgressRepositoryInterface::class);
         $progressRepository->method('lessonHasProgress')->willReturnCallback(fn () => $this->lessonHasProgress);
-        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $progressRepository);
+        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $progressRepository, $this->publishedEditGate());
         $drafts = new AiDraftContentService($courseService, $sectionService, $lessonService, $quizService);
         $reads = new AiReadContentService(
             $courseService,
@@ -658,6 +659,15 @@ final class AiEditContentServiceTest extends TestCase
             $course->settings
         );
         $this->courseStatus = 'published';
+    }
+
+    private function publishedEditGate(): AiPublishedEditGateInterface
+    {
+        return new class() implements AiPublishedEditGateInterface {
+            public function allows(string $ability, string $objectType, int $objectId, int $userId): bool {
+                return (bool) apply_filters('mintlms_ai_can_edit_published', false, $ability, $objectType, $objectId, $userId);
+            }
+        };
     }
 
     private function stubAbilityGlobals(): void

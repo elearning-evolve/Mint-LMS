@@ -7,6 +7,7 @@ use MintLMS\Application\Ai\AiDraftContentService;
 use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\AiEdit\AiEditContentService;
 use MintLMS\Application\AiEdit\AiStatusContentService;
+use MintLMS\Application\Contract\AiPublishedEditGateInterface;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Contract\ProgressLifecycleInterface;
 use MintLMS\Application\Contract\UserLookupInterface;
@@ -417,7 +418,12 @@ final class AiStatusContentServiceTest extends TestCase
             $quizService
         );
 
-        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $this->createMock(ProgressRepositoryInterface::class));
+        $publishedEditGate = new class() implements AiPublishedEditGateInterface {
+            public function allows(string $ability, string $objectType, int $objectId, int $userId): bool {
+                return (bool) apply_filters('mintlms_ai_can_edit_published', false, $ability, $objectType, $objectId, $userId);
+            }
+        };
+        $this->edits = new AiEditContentService($courseService, $sectionService, $lessonService, $quizService, $this->createMock(ProgressRepositoryInterface::class), $publishedEditGate);
         $status = new AiStatusContentService($courseService, $lessonService, $quizService, $sectionService);
         $drafts = new AiDraftContentService($courseService, $sectionService, $lessonService, $quizService);
         $reads = new AiReadContentService(

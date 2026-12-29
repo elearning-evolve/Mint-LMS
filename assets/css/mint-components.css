@@ -9473,6 +9473,10 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__off-content a {
   color: #5C5C77;
 }
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps li::before {
+  background: #E4E1F0;
+  color: #33334A;
+}
 #mint-lms-root .mint-ai-page__notice {
   display: flex;
   flex-wrap: wrap;
@@ -9507,6 +9511,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   z-index: 30;
   box-sizing: border-box;
   width: min(360px, calc(100vw - 16px));
+  max-width: calc(100vw - 16px);
   padding: 14px;
   border: 1px solid var(--mint-choice-selected-border);
   border-radius: 16px;

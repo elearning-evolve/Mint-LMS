@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.169
+Stable tag: 1.1.170
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,7 +143,7 @@ do_action( 'mintlms_ai_content_changed', $change );
 
 = mintlms_ai_assistant_connectors =
 
-Action. Fires on the Mint LMS AI Assistant page when WPUnbound is active, so that plugin can render its own card. Mint LMS does not render its own WPUnbound card in that case. Since 1.1.168.
+Action. Fires on every Mint LMS AI Assistant page load, after the built-in cards, so any connector plugin can render its own card. When WPUnbound is active and a callback is attached, Mint LMS does not render its own WPUnbound card. Since 1.1.168. Fires on every AI Assistant page load since 1.1.170.
 
 `
 do_action( 'mintlms_ai_assistant_connectors' );
@@ -160,6 +160,12 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.170 =
+* The AI Assistant requirement hover box stays inside the disabled card and the screen.
+* Disabled-card step numbers use the same muted colours as the rest of the card.
+* The published-edit check for attaching a standalone lesson now goes through a Mint LMS service instead of a WordPress filter call in the Application layer.
+* The mintlms_ai_assistant_connectors action fires on every AI Assistant page load, after the built-in cards.
 
 = 1.1.169 =
 * Disabled AI Assistant cards now look disabled, and the missing-requirement notice sits inside the card.

@@ -37,6 +37,7 @@ use MintLMS\Http\Rest\Controller\QuizController;
 use MintLMS\Http\Rest\Controller\SectionController;
 use MintLMS\Http\Rest\Controller\UserController;
 use MintLMS\Http\Rest\RouteRegistrar;
+use MintLMS\Infrastructure\Ai\WpAiPublishedEditGate;
 use MintLMS\Infrastructure\Ai\AiAbilitiesRegistrar;
 use MintLMS\Infrastructure\Ai\AiStructureDraftNormalizer;
 use MintLMS\Infrastructure\Ai\McpAdapterNotice;
@@ -426,7 +427,8 @@ final class Bootstrap {
 			$sectionService,
 			$lessonService,
 			$quizService,
-			$progressRepo
+			$progressRepo,
+			new WpAiPublishedEditGate()
 		);
 		$aiStatus = new AiStatusContentService( $courseService, $lessonService, $quizService, $sectionService );
 		( new AiAbilitiesRegistrar( $aiDrafts, new AiStructureDraftNormalizer(), $aiReads, $aiEdits, $aiStatus ) )->register();
