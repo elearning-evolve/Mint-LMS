@@ -7780,16 +7780,29 @@ function courseBuilder(courseId, opts = {}) {
       return 'Add Question';
     },
 
-    overviewAddDisabled() {
-      if (this.overviewKind === 'sections') return this.addingSection || this.isStandalone || !this.courseId;
-      if (this.overviewKind === 'lessons') return this.addingLesson || this.isStandalone || !this.courseId;
+    overviewAddShown() {
+      if (this.overviewKind === 'sections' || this.overviewKind === 'lessons') {
+        return !this.isStandalone && !!this.courseId;
+      }
       if (this.overviewKind === 'quizzes') {
-        return this.quizNavAddDisabled() || this.addingCourseQuiz || this.quizSaving;
+        return !this.quizNavAddDisabled();
+      }
+      return true;
+    },
+
+    overviewAddDisabled() {
+      if (this.overviewKind === 'sections') return this.addingSection;
+      if (this.overviewKind === 'lessons') return this.addingLesson;
+      if (this.overviewKind === 'quizzes') {
+        return this.addingCourseQuiz || this.quizSaving;
       }
       return this.addingCourseQuiz || this.quizSaving;
     },
 
     async overviewAddNew() {
+      if (!this.overviewAddShown() || this.overviewAddDisabled()) {
+        return;
+      }
       if (this.overviewKind === 'sections') {
         await this.navAddSection();
         return;

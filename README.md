@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.162  
+**Stable tag:** 1.1.163  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.163
+
+- The Quizzes overview subtitle is clearer when the list is limited to the quiz you opened.
+- Overview Add buttons are hidden on screens where they cannot be used. They still disable while something is saving.
 
 ### 1.1.162
 

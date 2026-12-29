@@ -68,7 +68,7 @@ final class AdminI18n {
 			'searchQuestions'               => __( 'Search questions…', 'mint-lms' ),
 			'everyQuizInLibrary'            => __( 'Every quiz in your library.', 'mint-lms' ),
 			'everyQuizInCourse'             => __( 'Every quiz in this course, across all lessons.', 'mint-lms' ),
-			'thisQuizOnly'                  => __( 'This quiz only — lesson link does not change the list.', 'mint-lms' ),
+			'thisQuizOnly'                  => __( 'Showing only the quiz you opened.', 'mint-lms' ),
 			'thisQuizQuestionsOnly'         => __( 'Questions in this quiz only.', 'mint-lms' ),
 			'everyQuestionInLibrary'        => __( 'Every question in your library.', 'mint-lms' ),
 			'everyQuestionInCourse'         => __( 'Every question in this course, across all quizzes.', 'mint-lms' ),

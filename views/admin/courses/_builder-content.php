@@ -2182,6 +2182,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<button
 									type="button"
 									class="mint-builder-overview__add mint-builder-overview__add--header"
+									x-show="overviewAddShown()"
+									x-cloak
 									:disabled="overviewAddDisabled()"
 									@click="overviewAddNew()"
 								>
@@ -2357,6 +2359,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<button
 									type="button"
 									class="mint-builder-overview__add mint-builder-overview__add--header"
+									x-show="overviewAddShown()"
+									x-cloak
 									:disabled="overviewAddDisabled()"
 									@click="overviewAddNew()"
 								>
@@ -2535,6 +2539,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<button
 									type="button"
 									class="mint-builder-overview__add mint-builder-overview__add--header"
+									x-show="overviewAddShown()"
+									x-cloak
 									:disabled="overviewAddDisabled()"
 									@click="overviewAddNew()"
 								>
@@ -2711,6 +2717,8 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 								<button
 									type="button"
 									class="mint-builder-overview__add mint-builder-overview__add--header"
+									x-show="overviewAddShown()"
+									x-cloak
 									:disabled="overviewAddDisabled()"
 									@click="overviewAddNew()"
 								>
