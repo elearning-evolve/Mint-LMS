@@ -369,6 +369,29 @@ final class AiAssistantConnectorStatus {
 		);
 	}
 
+	/**
+	 * Tooltip text for a Copy button on a disabled AI Assistant card.
+	 *
+	 * @param array<string, mixed> $card Card status.
+	 */
+	public static function copyBlockedTip( array $card ): string {
+		$requirement = isset( $card['requirement'] ) ? (string) $card['requirement'] : '';
+		if ( 'abilities' === $requirement || 'app_passwords' === $requirement ) {
+			return isset( $card['missing'] ) ? (string) $card['missing'] : '';
+		}
+
+		$name = isset( $card['plugin_name'] ) ? (string) $card['plugin_name'] : '';
+		if ( '' === $name ) {
+			return isset( $card['missing'] ) ? (string) $card['missing'] : '';
+		}
+
+		return sprintf(
+			/* translators: %s: plugin name */
+			__( 'Install and activate %s first to copy this.', 'mint-lms' ),
+			$name
+		);
+	}
+
 	private static function normalizeState( string $state ): string {
 		if ( self::STATE_ACTIVE === $state || self::STATE_INACTIVE === $state ) {
 			return $state;

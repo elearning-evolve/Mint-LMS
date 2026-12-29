@@ -9506,32 +9506,36 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   line-height: 1.45;
   color: #0F0E1A;
 }
-#mint-lms-root .mint-ai-page__req-pop {
+#mint-lms-root .mint-ai-page__copy-tip {
   position: fixed;
   z-index: 30;
   box-sizing: border-box;
-  width: min(360px, calc(100vw - 16px));
-  max-width: calc(100vw - 16px);
-  padding: 14px;
-  border: 1px solid var(--mint-choice-selected-border);
-  border-radius: 16px;
-  background-color: var(--mint-bg);
-  background-image: linear-gradient(var(--mint-mint-wash), var(--mint-mint-wash));
-  box-shadow: 0 16px 40px rgba(15, 14, 26, 0.14);
-  color: var(--mint-ink);
-  font-size: 14px;
-  line-height: 1.45;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px;
+  border: 1px solid #98FBCB;
+  border-radius: 10px;
+  background: #E3FAF6;
+  color: #0F0E1A;
+  box-shadow: 0 10px 24px -12px rgba(15, 14, 26, 0.6);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 }
-#mint-lms-root .mint-ai-page__req-pop[hidden] {
+#mint-lms-root .mint-ai-page__copy-tip[hidden] {
   display: none;
 }
 #mint-lms-root .mint-ai-page__config-pre--locked {
   user-select: none;
   -webkit-user-select: none;
 }
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy:disabled {
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"],
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:hover,
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:focus {
   cursor: not-allowed;
   opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+  background: #98FBCB;
 }
 #mint-lms-root .mint-ai-page__off-content:focus {
   outline: 2px solid #3F00FF;

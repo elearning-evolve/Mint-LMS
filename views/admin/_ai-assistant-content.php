@@ -34,9 +34,11 @@ $ok_label      = __( 'OK', 'mint-lms' );
 $missing_label = __( 'Missing', 'mint-lms' );
 $vibe_mcp_url  = 'https://mcp.wpvibe.ai/mcp';
 
-$desktop_off = empty( $desktop['enabled'] );
-$wpvibe_off  = empty( $wpvibe['enabled'] );
-$unbound_off = empty( $unbound['enabled'] );
+$desktop_off      = empty( $desktop['enabled'] );
+$wpvibe_off       = empty( $wpvibe['enabled'] );
+$unbound_off      = empty( $unbound['enabled'] );
+$desktop_copy_tip = $desktop_off ? AiAssistantConnectorStatus::copyBlockedTip( $desktop ) : '';
+$wpvibe_copy_tip  = $wpvibe_off ? AiAssistantConnectorStatus::copyBlockedTip( $wpvibe ) : '';
 ?>
 <div class="mint-settings mint-ai-page">
 	<div class="mint-settings__hero mint-ai-page__hero">
@@ -211,10 +213,18 @@ $unbound_off = empty( $unbound['enabled'] );
 									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
 									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
 									data-label-copy-aria="<?php echo esc_attr__( 'Copy Claude Desktop config', 'mint-lms' ); ?>"
-									<?php echo $desktop_off ? ' disabled' : ''; ?>
+									<?php echo $desktop_off ? ' aria-disabled="true" aria-describedby="mintlms-ai-copy-tip-desktop"' : ''; ?>
 								>
 									<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
 								</button>
+								<?php if ( $desktop_off ) : ?>
+									<div
+										class="mint-ai-page__copy-tip"
+										id="mintlms-ai-copy-tip-desktop"
+										role="tooltip"
+										hidden
+									><?php echo esc_html( $desktop_copy_tip ); ?></div>
+								<?php endif; ?>
 							</div>
 							<pre
 								id="mintlms_claude_config"
@@ -271,10 +281,18 @@ $unbound_off = empty( $unbound['enabled'] );
 									data-label-copy="<?php echo esc_attr__( 'Copy', 'mint-lms' ); ?>"
 									data-label-copied="<?php echo esc_attr__( 'Copied', 'mint-lms' ); ?>"
 									data-label-copy-aria="<?php echo esc_attr__( 'Copy WPVibe connector address', 'mint-lms' ); ?>"
-									<?php echo $wpvibe_off ? ' disabled' : ''; ?>
+									<?php echo $wpvibe_off ? ' aria-disabled="true" aria-describedby="mintlms-ai-copy-tip-wpvibe"' : ''; ?>
 								>
 									<?php esc_html_e( 'Copy', 'mint-lms' ); ?>
 								</button>
+								<?php if ( $wpvibe_off ) : ?>
+									<div
+										class="mint-ai-page__copy-tip"
+										id="mintlms-ai-copy-tip-wpvibe"
+										role="tooltip"
+										hidden
+									><?php echo esc_html( $wpvibe_copy_tip ); ?></div>
+								<?php endif; ?>
 							</div>
 							<pre
 								id="mintlms_wpvibe_mcp"

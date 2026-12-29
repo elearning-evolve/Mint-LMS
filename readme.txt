@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.170
+Stable tag: 1.1.171
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,10 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.171 =
+* Disabled AI Assistant cards no longer show a card-wide hover box.
+* A disabled Copy button stays focusable and shows a short tooltip that says what to install or fix before copying.
 
 = 1.1.170 =
 * The AI Assistant requirement hover box stays inside the disabled card and the screen.

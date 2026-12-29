@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.170  
+**Stable tag:** 1.1.171  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,11 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.171
+
+- Disabled AI Assistant cards no longer show a card-wide hover box.
+- A disabled Copy button stays focusable and shows a short tooltip that says what to install or fix before copying.
 
 ### 1.1.170
 

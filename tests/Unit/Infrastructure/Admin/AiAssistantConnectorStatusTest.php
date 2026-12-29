@@ -157,6 +157,25 @@ final class AiAssistantConnectorStatusTest extends TestCase
 		$this->assertSame('', $cards['wpunbound_url']);
 	}
 
+	public function test_copy_blocked_tip_names_the_missing_plugin(): void
+	{
+		$desktop = $this->cards(true, 'missing', true, 'active', 'missing', true);
+		$wpvibe  = $this->cards(true, 'active', true, 'missing', 'missing', true);
+
+		$this->assertSame('Install and activate MCP Adapter first to copy this.', AiAssistantConnectorStatus::copyBlockedTip($desktop['desktop']));
+		$this->assertSame('Install and activate WPVibe first to copy this.', AiAssistantConnectorStatus::copyBlockedTip($wpvibe['wpvibe']));
+	}
+
+	public function test_copy_blocked_tip_uses_the_plain_abilities_or_password_reason(): void
+	{
+		$abilities = $this->cards(false, 'active', true, 'active', 'missing', true);
+		$passwords = $this->cards(true, 'active', false, 'active', 'missing', true);
+
+		$this->assertSame($abilities['desktop']['missing'], AiAssistantConnectorStatus::copyBlockedTip($abilities['desktop']));
+		$this->assertSame($passwords['desktop']['missing'], AiAssistantConnectorStatus::copyBlockedTip($passwords['desktop']));
+		$this->assertSame('First update WordPress to 6.9 or newer so the Abilities API is available.', $abilities['desktop']['missing']);
+	}
+
 	/**
 	 * @return array<string, mixed>
 	 */

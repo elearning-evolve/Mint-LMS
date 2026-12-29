@@ -18,10 +18,10 @@ $ask         = isset( $card['ask'] ) ? (string) $card['ask'] : '';
 $install     = isset( $card['install_url'] ) ? (string) $card['install_url'] : '';
 $activate    = isset( $card['activate_url'] ) ? (string) $card['activate_url'] : '';
 $plugin_name = isset( $card['plugin_name'] ) ? (string) $card['plugin_name'] : '';
-$pop_id      = 'mintlms-ai-req-' . sanitize_html_class( isset( $card['id'] ) ? (string) $card['id'] : 'card' );
+$notice_id   = 'mintlms-ai-req-' . sanitize_html_class( isset( $card['id'] ) ? (string) $card['id'] : 'card' );
 ?>
 <div class="mint-ai-page__notice" role="status">
-	<p class="mint-ai-page__missing" id="<?php echo esc_attr( $pop_id ); ?>-text"><?php echo esc_html( $missing ); ?></p>
+	<p class="mint-ai-page__missing" id="<?php echo esc_attr( $notice_id ); ?>-text"><?php echo esc_html( $missing ); ?></p>
 	<?php if ( AiAssistantConnectorStatus::REMEDY_INSTALL === $remedy && '' !== $install ) : ?>
 		<p class="mint-ai-page__gate-action">
 			<a
@@ -41,12 +41,4 @@ $pop_id      = 'mintlms-ai-req-' . sanitize_html_class( isset( $card['id'] ) ? (
 	<?php elseif ( AiAssistantConnectorStatus::REMEDY_ASK_ADMIN === $remedy && '' !== $ask ) : ?>
 		<p class="mint-ai-page__ask"><?php echo esc_html( $ask ); ?></p>
 	<?php endif; ?>
-</div>
-<div
-	class="mint-ai-page__req-pop"
-	id="<?php echo esc_attr( $pop_id ); ?>"
-	role="tooltip"
-	hidden
->
-	<?php echo esc_html( $missing ); ?>
 </div>
