@@ -155,10 +155,19 @@ final class AiAssistantConnectorStatus {
 	}
 
 	/**
+	 * Whether a plugin has attached a callback to the connectors action.
+	 *
+	 * @since 1.1.169
+	 */
+	public static function connectorHookHasCallback(): bool {
+		return function_exists( 'has_action' ) && false !== has_action( 'mintlms_ai_assistant_connectors' );
+	}
+
+	/**
 	 * Lets a connector plugin render its own AI Assistant card.
 	 *
-	 * Mint LMS calls this only when WPUnbound is active, so WPUnbound can use
-	 * its own card and white-label name.
+	 * Mint LMS calls this only when WPUnbound is active and a callback is
+	 * attached, so WPUnbound can use its own card and white-label name.
 	 *
 	 * @since 1.1.168
 	 */

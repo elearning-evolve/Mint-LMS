@@ -253,24 +253,87 @@ document.addEventListener('DOMContentLoaded', () => {
  */
 document.addEventListener('DOMContentLoaded', () => {
   const cards = document.querySelectorAll('.mint-ai-page [data-mint-ai-off="1"]');
+
+  const overlaps = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+
+  const stickyFloor = () => {
+    let floor = 8;
+    const header = document.querySelector('#mint-lms-root .mint-admin-header');
+    if (header) {
+      floor = Math.max(floor, header.getBoundingClientRect().bottom + 8);
+    }
+    if (document.body.classList.contains('admin-bar')) {
+      floor = Math.max(floor, (window.innerWidth <= 782 ? 46 : 32) + 8);
+    }
+    return floor;
+  };
+
   cards.forEach((card) => {
-    const missing = card.querySelector('.mint-ai-page__missing');
+    const content = card.querySelector('.mint-ai-page__off-content');
+    const notice = card.querySelector('.mint-ai-page__notice');
     const pop = card.querySelector('.mint-ai-page__req-pop');
-    if (!missing || !pop) {
+    if (!content || !notice || !pop) {
       return;
     }
 
     let dismissed = false;
+    let pointerIn = false;
     let hideTimer = null;
 
-    const place = () => {
-      const gate = missing.parentElement;
-      if (!gate) {
-        return;
-      }
-      pop.style.top = (missing.offsetTop + missing.offsetHeight + 8) + 'px';
-      pop.style.left = '0px';
+    const blockedRects = () => {
+      const nodes = [notice, card.querySelector('.mint-ai-page__gate-action'), card.querySelector('.mint-ai-page__missing')];
+      return nodes.filter(Boolean).map((node) => node.getBoundingClientRect());
     };
+
+    const place = () => {
+      pop.hidden = false;
+      const width = pop.offsetWidth;
+      const height = pop.offsetHeight;
+      const contentRect = content.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const floor = stickyFloor();
+      const maxLeft = Math.max(8, window.innerWidth - width - 8);
+      const maxTop = Math.max(floor, window.innerHeight - height - 8);
+      const candidates = [
+        { top: contentRect.top, left: cardRect.right + 8 },
+        { top: contentRect.top, left: cardRect.left - width - 8 },
+        { top: cardRect.top - height - 8, left: cardRect.left },
+        { top: contentRect.bottom + 8, left: contentRect.left },
+        { top: contentRect.top + 8, left: contentRect.left },
+      ];
+
+      const fits = (top, left) => {
+        if (top < floor || left < 8 || left > maxLeft || top > maxTop) {
+          return false;
+        }
+        const box = { top, left, right: left + width, bottom: top + height };
+        return !blockedRects().some((rect) => overlaps(box, rect));
+      };
+
+      let chosen = null;
+      candidates.forEach((candidate) => {
+        if (chosen) {
+          return;
+        }
+        const top = Math.min(Math.max(candidate.top, floor), maxTop);
+        const left = Math.min(Math.max(candidate.left, 8), maxLeft);
+        if (fits(top, left)) {
+          chosen = { top, left };
+        }
+      });
+
+      if (!chosen) {
+        chosen = {
+          top: Math.min(Math.max(contentRect.bottom + 8, floor), maxTop),
+          left: Math.min(Math.max(contentRect.left, 8), maxLeft),
+        };
+      }
+
+      pop.style.top = chosen.top + 'px';
+      pop.style.left = chosen.left + 'px';
+    };
+
+    const focusInContent = () => content.contains(document.activeElement) || pop.contains(document.activeElement);
 
     const show = () => {
       if (dismissed) {
@@ -278,32 +341,57 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       clearTimeout(hideTimer);
       place();
-      pop.hidden = false;
     };
 
-    const hideSoon = () => {
+    const hideIfIdle = () => {
       clearTimeout(hideTimer);
       hideTimer = setTimeout(() => {
-        if (card.matches(':hover') || card.contains(document.activeElement) || pop.matches(':hover')) {
+        if (pointerIn || focusInContent()) {
           return;
         }
         pop.hidden = true;
         dismissed = false;
-      }, 80);
+      }, 60);
     };
 
-    card.addEventListener('mouseenter', show);
-    card.addEventListener('focusin', show);
-    card.addEventListener('mouseleave', hideSoon);
-    card.addEventListener('focusout', hideSoon);
-    pop.addEventListener('mouseenter', show);
-    pop.addEventListener('mouseleave', hideSoon);
+    const enter = () => {
+      pointerIn = true;
+      show();
+    };
+
+    const leave = (event) => {
+      const next = event.relatedTarget;
+      if (next && (content.contains(next) || pop.contains(next))) {
+        return;
+      }
+      pointerIn = false;
+      hideIfIdle();
+    };
+
+    content.addEventListener('mouseenter', enter);
+    content.addEventListener('mouseleave', leave);
+    pop.addEventListener('mouseenter', enter);
+    pop.addEventListener('mouseleave', leave);
+    content.addEventListener('focusin', show);
+    content.addEventListener('focusout', hideIfIdle);
+    pop.addEventListener('focusin', show);
+    pop.addEventListener('focusout', hideIfIdle);
     card.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape') {
         return;
       }
       dismissed = true;
       pop.hidden = true;
+    });
+    window.addEventListener('scroll', () => {
+      if (!pop.hidden) {
+        place();
+      }
+    }, true);
+    window.addEventListener('resize', () => {
+      if (!pop.hidden) {
+        place();
+      }
     });
   });
 

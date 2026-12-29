@@ -65,6 +65,20 @@ if ( ! function_exists( 'add_action' ) ) {
 	}
 }
 
+if ( ! function_exists( 'has_action' ) ) {
+	/**
+	 * @param string        $hook_name Hook name.
+	 * @param callable|false $callback Optional callback.
+	 * @return int|false
+	 */
+	function has_action( $hook_name, $callback = false ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $callback );
+		$callbacks = $GLOBALS['mintlms_test_actions'][ $hook_name ] ?? array();
+
+		return empty( $callbacks ) ? false : 10;
+	}
+}
+
 if ( ! class_exists( 'WP_Error' ) ) {
 	class WP_Error { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
 		/** @var string */

@@ -130,6 +130,26 @@ final class AiAssistantConnectorStatusTest extends TestCase
 		$this->assertSame('First install and activate the MCP Adapter plugin.', $cards['wpunbound']['missing']);
 	}
 
+	public function test_connector_hook_has_no_callback_by_default(): void
+	{
+		unset($GLOBALS['mintlms_test_actions']['mintlms_ai_assistant_connectors']);
+
+		$this->assertFalse(AiAssistantConnectorStatus::connectorHookHasCallback());
+	}
+
+	public function test_connector_hook_detects_an_attached_callback(): void
+	{
+		unset($GLOBALS['mintlms_test_actions']['mintlms_ai_assistant_connectors']);
+		add_action(
+			'mintlms_ai_assistant_connectors',
+			static function (): void {
+			}
+		);
+
+		$this->assertTrue(AiAssistantConnectorStatus::connectorHookHasCallback());
+		unset($GLOBALS['mintlms_test_actions']['mintlms_ai_assistant_connectors']);
+	}
+
 	public function test_wpunbound_url_filter_defaults_to_empty(): void
 	{
 		$cards = $this->cards(true, 'active', true, 'active', 'missing', true);

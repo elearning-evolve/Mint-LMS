@@ -26,6 +26,7 @@ $wpvibe                = isset( $connectors['wpvibe'] ) && is_array( $connectors
 $unbound               = isset( $connectors['wpunbound'] ) && is_array( $connectors['wpunbound'] ) ? $connectors['wpunbound'] : array();
 $unbound_url           = isset( $connectors['wpunbound_url'] ) ? (string) $connectors['wpunbound_url'] : '';
 $render_unbound_action = ! empty( $connectors['render_unbound_action'] );
+$unbound_hook_ready    = $render_unbound_action && AiAssistantConnectorStatus::connectorHookHasCallback();
 
 $mcp_install   = self_admin_url( 'plugin-install.php?s=MCP%20Adapter&tab=search&type=term' );
 $app_passwords = admin_url( 'profile.php#application-passwords-section' );
@@ -171,17 +172,18 @@ $unbound_off = empty( $unbound['enabled'] );
 		<section
 			class="mint-settings-card mint-ai-page__mcp<?php echo $desktop_off ? ' mint-ai-page__card--off' : ''; ?>"
 			id="mintlms-ai-desktop"
-			<?php echo $desktop_off ? ' tabindex="0" data-mint-ai-off="1" aria-describedby="mintlms-ai-req-desktop-text"' : ''; ?>
+			<?php echo $desktop_off ? ' data-mint-ai-off="1" aria-describedby="mintlms-ai-req-desktop-text"' : ''; ?>
 		>
-			<?php
-			$card = $desktop;
-			require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
-			?>
 			<header class="mint-settings-card__head">
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Option A: Claude Desktop', 'mint-lms' ); ?></h2>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
+				<?php
+				$card = $desktop;
+				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+				?>
+				<div class="mint-ai-page__off-content"<?php echo $desktop_off ? ' tabindex="0"' : ''; ?>>
 				<ol class="mint-ai-page__steps">
 					<li>
 						<strong><?php esc_html_e( 'Create an Application Password', 'mint-lms' ); ?></strong>
@@ -231,23 +233,25 @@ $unbound_off = empty( $unbound['enabled'] );
 					</li>
 				</ol>
 				<p class="mint-settings-field__help"><?php esc_html_e( 'This connection requires Node.js on the computer that runs Claude Desktop.', 'mint-lms' ); ?></p>
+				</div>
 			</div>
 		</section>
 
 		<section
 			class="mint-settings-card<?php echo $wpvibe_off ? ' mint-ai-page__card--off' : ''; ?>"
 			id="mintlms-ai-wpvibe"
-			<?php echo $wpvibe_off ? ' tabindex="0" data-mint-ai-off="1" aria-describedby="mintlms-ai-req-wpvibe-text"' : ''; ?>
+			<?php echo $wpvibe_off ? ' data-mint-ai-off="1" aria-describedby="mintlms-ai-req-wpvibe-text"' : ''; ?>
 		>
-			<?php
-			$card = $wpvibe;
-			require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
-			?>
 			<header class="mint-settings-card__head">
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'Claude web with WPVibe', 'mint-lms' ); ?></h2>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'Use Claude in the browser. WPVibe connects your site without a local config file.', 'mint-lms' ); ?></p>
 			</header>
 			<div class="mint-settings-card__body">
+				<?php
+				$card = $wpvibe;
+				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+				?>
+				<div class="mint-ai-page__off-content"<?php echo $wpvibe_off ? ' tabindex="0"' : ''; ?>>
 				<ol class="mint-ai-page__steps">
 					<li>
 						<strong><?php esc_html_e( 'Connect your site in WPVibe', 'mint-lms' ); ?></strong>
@@ -288,33 +292,44 @@ $unbound_off = empty( $unbound['enabled'] );
 					<li><?php esc_html_e( 'Connect with a limited account, for example a Mint LMS instructor, not an administrator. The connector acts with that account\'s permissions.', 'mint-lms' ); ?></li>
 					<li><?php esc_html_e( 'Connector plugins can also use general WordPress tools outside Mint LMS. Mint draft-only rules apply only to Mint LMS AI actions. Through the connector\'s general tools, content may be changed or published without Mint asking for approval.', 'mint-lms' ); ?></li>
 				</ul>
+				</div>
 			</div>
 		</section>
 
-		<?php if ( $render_unbound_action ) : ?>
+		<?php if ( $unbound_hook_ready ) : ?>
 			<?php AiAssistantConnectorStatus::renderConnectorCards(); ?>
+		<?php elseif ( $render_unbound_action ) : ?>
+			<section class="mint-settings-card" id="mintlms-ai-wpunbound">
+				<header class="mint-settings-card__head">
+					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound is active', 'mint-lms' ); ?></h2>
+				</header>
+				<div class="mint-settings-card__body">
+					<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval, and changes can be undone for a day.', 'mint-lms' ); ?></p>
+				</div>
+			</section>
 		<?php else : ?>
 			<section
 				class="mint-settings-card mint-ai-page__card--off"
 				id="mintlms-ai-wpunbound"
-				tabindex="0"
 				data-mint-ai-off="1"
 				aria-describedby="mintlms-ai-req-wpunbound-text"
 			>
-				<?php
-				$card = $unbound;
-				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
-				?>
 				<header class="mint-settings-card__head">
 					<h2 class="mint-settings-card__title"><?php esc_html_e( 'WPUnbound: approvals and undo', 'mint-lms' ); ?></h2>
 				</header>
 				<div class="mint-settings-card__body">
-					<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval. Changes can be undone for a day.', 'mint-lms' ); ?></p>
-					<?php if ( '' !== $unbound_url ) : ?>
-						<p class="mint-ai-page__plain">
-							<a href="<?php echo esc_url( $unbound_url ); ?>"><?php esc_html_e( 'Learn about WPUnbound', 'mint-lms' ); ?></a>
-						</p>
-					<?php endif; ?>
+					<?php
+					$card = $unbound;
+					require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
+					?>
+					<div class="mint-ai-page__off-content" tabindex="0">
+						<p class="mint-ai-page__plain"><?php esc_html_e( 'AI changes to published content, publishing, and trashing need your approval. Changes can be undone for a day.', 'mint-lms' ); ?></p>
+						<?php if ( '' !== $unbound_url ) : ?>
+							<p class="mint-ai-page__plain">
+								<a href="<?php echo esc_url( $unbound_url ); ?>"><?php esc_html_e( 'Learn about WPUnbound', 'mint-lms' ); ?></a>
+							</p>
+						<?php endif; ?>
+					</div>
 				</div>
 			</section>
 		<?php endif; ?>

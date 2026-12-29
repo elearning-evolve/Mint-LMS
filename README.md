@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.168  
+**Stable tag:** 1.1.169  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.169
+
+- Disabled AI Assistant cards now look disabled, and the missing-requirement notice sits inside the card.
+- The requirement hover box stays off the Install and Activate buttons, and it closes when the pointer and focus leave.
+- If WPUnbound is active and nothing renders its connector card, Mint LMS shows a short WPUnbound is active card.
 
 ### 1.1.168
 
