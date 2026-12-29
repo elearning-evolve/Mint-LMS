@@ -148,6 +148,7 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 - Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
 - Option card titles and status chips stay on one line, with the description below.
 - What AI can and cannot do is shown as an Action, Allowed, and Detail table.
+- Status checks show Abilities API, MCP Adapter, and Application Passwords as tiles. The MCP endpoint stays Missing until MCP Adapter is active, and a missing MCP Adapter tile offers the same install, activate, or ask action as Option A.
 
 ### 1.1.172
 

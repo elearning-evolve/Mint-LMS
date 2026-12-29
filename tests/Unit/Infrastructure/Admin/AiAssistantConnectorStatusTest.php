@@ -179,6 +179,23 @@ final class AiAssistantConnectorStatusTest extends TestCase
 		$this->assertSame('Install and activate WPVibe first to copy this.', AiAssistantConnectorStatus::copyBlockedTip($wpvibe['wpvibe']));
 	}
 
+	public function test_mcp_adapter_tile_reuses_the_option_a_install_activate_and_ask_remedies(): void
+	{
+		$missing  = $this->cards(true, 'missing', true, 'active', 'active', true);
+		$inactive = $this->cards(true, 'inactive', true, 'active', 'active', true);
+		$ask      = $this->cards(true, 'missing', true, 'active', 'active', false);
+		$abilities_missing = $this->cards(false, 'missing', true, 'active', 'active', true);
+
+		$this->assertSame(AiAssistantConnectorStatus::REMEDY_INSTALL, $missing['mcp_adapter']['remedy']);
+		$this->assertSame($missing['desktop']['remedy'], $missing['mcp_adapter']['remedy']);
+		$this->assertSame(AiAssistantConnectorStatus::REMEDY_ACTIVATE, $inactive['mcp_adapter']['remedy']);
+		$this->assertSame($inactive['desktop']['remedy'], $inactive['mcp_adapter']['remedy']);
+		$this->assertSame(AiAssistantConnectorStatus::REMEDY_ASK_ADMIN, $ask['mcp_adapter']['remedy']);
+		$this->assertSame('Ask your site administrator to install MCP Adapter.', $ask['mcp_adapter']['ask']);
+		$this->assertSame(AiAssistantConnectorStatus::REMEDY_NONE, $abilities_missing['desktop']['remedy']);
+		$this->assertSame(AiAssistantConnectorStatus::REMEDY_INSTALL, $abilities_missing['mcp_adapter']['remedy']);
+	}
+
 	public function test_copy_blocked_tip_uses_the_plain_abilities_or_password_reason(): void
 	{
 		$abilities = $this->cards(false, 'active', true, 'active', 'missing', true);

@@ -42,16 +42,18 @@ final class AiAssistantSetupStatus {
 		$supported  = ! function_exists( 'wp_is_application_passwords_supported' ) || wp_is_application_passwords_supported();
 		$basic_auth = function_exists( 'wp_is_site_protected_by_basic_auth' ) && wp_is_site_protected_by_basic_auth();
 		$endpoint   = rest_url( 'mcp/mcp-adapter-default-server' );
+		$mcp_active = McpAdapterNotice::isMcpAdapterActive();
 
 		return self::evaluate(
 			function_exists( 'wp_register_ability' ),
-			McpAdapterNotice::isMcpAdapterActive(),
+			$mcp_active,
 			$app_ok,
 			$basic_auth,
 			is_string( $endpoint ) ? $endpoint : '',
 			current_user_can( 'activate_plugins' ),
 			current_user_can( 'manage_options' ),
-			$supported
+			$supported,
+			$mcp_active && self::mcpEndpointRouteRegistered()
 		);
 	}
 
@@ -78,7 +80,8 @@ final class AiAssistantSetupStatus {
 		string $endpoint,
 		bool $can_activate_plugins,
 		bool $can_manage_options,
-		bool $app_passwords_supported = true
+		bool $app_passwords_supported = true,
+		bool $endpoint_route_registered = true
 	): array {
 		$reason = '';
 		if ( ! $app_passwords_available ) {
@@ -99,13 +102,44 @@ final class AiAssistantSetupStatus {
 			'app_passwords'               => $app_passwords_available,
 			'app_password_reason'         => $reason,
 			'endpoint'                    => $endpoint,
-			'endpoint_ok'                 => '' !== $endpoint,
+			'endpoint_ok'                 => $mcp_active && $endpoint_route_registered && '' !== $endpoint,
 			'can_activate_plugins'        => $can_activate_plugins,
 			'can_manage_options'          => $can_manage_options,
 			'show_mcp_install_link'       => ! $mcp_active && $can_activate_plugins,
 			'ask_admin_for_mcp'           => ! $mcp_active && ! $can_activate_plugins,
 			'ask_admin_for_app_passwords' => ! $app_passwords_available && ! $can_manage_options,
 		);
+	}
+
+	/**
+	 * Whether MCP Adapter has registered the default MCP REST route.
+	 */
+	private static function mcpEndpointRouteRegistered(): bool {
+		if ( ! function_exists( 'rest_get_server' ) ) {
+			return false;
+		}
+
+		$server = rest_get_server();
+		if ( ! is_object( $server ) || ! method_exists( $server, 'get_routes' ) ) {
+			return false;
+		}
+
+		$routes = $server->get_routes();
+		if ( ! is_array( $routes ) ) {
+			return false;
+		}
+
+		$route = '/mcp/mcp-adapter-default-server';
+		foreach ( array_keys( $routes ) as $registered ) {
+			if ( ! is_string( $registered ) ) {
+				continue;
+			}
+			if ( $route === $registered || str_starts_with( $registered, $route . '/' ) || str_starts_with( $registered, $route . '(' ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static function mcpMissingText( bool $can_activate_plugins ): string {

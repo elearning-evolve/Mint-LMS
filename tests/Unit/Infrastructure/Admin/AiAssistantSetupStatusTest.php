@@ -93,6 +93,7 @@ final class AiAssistantSetupStatusTest extends TestCase
 			AiAssistantSetupStatus::appPasswordMissingText($status['app_password_reason'], false)
 		);
 		$this->assertSame('https://example.com/wp-json/mcp/mcp-adapter-default-server', $status['endpoint']);
+		$this->assertFalse($status['endpoint_ok']);
 	}
 
 	public function test_admin_status_output_keeps_plugin_install_link_and_plain_password_reason(): void
@@ -118,6 +119,44 @@ final class AiAssistantSetupStatusTest extends TestCase
 			AiAssistantSetupStatus::appPasswordMissingText($status['app_password_reason'], true)
 		);
 		$this->assertSame('https://example.com/wp-json/mcp/mcp-adapter-default-server', $status['endpoint']);
+		$this->assertFalse($status['endpoint_ok']);
+	}
+
+	public function test_missing_mcp_adapter_keeps_the_endpoint_check_missing_even_when_an_address_exists(): void
+	{
+		$status = AiAssistantSetupStatus::evaluate(
+			true,
+			false,
+			true,
+			false,
+			'https://example.com/wp-json/mcp/mcp-adapter-default-server',
+			true,
+			true,
+			true,
+			true
+		);
+
+		$this->assertFalse($status['mcp']);
+		$this->assertSame('https://example.com/wp-json/mcp/mcp-adapter-default-server', $status['endpoint']);
+		$this->assertFalse($status['endpoint_ok']);
+	}
+
+	public function test_endpoint_check_is_missing_when_the_mcp_route_is_not_registered(): void
+	{
+		$status = AiAssistantSetupStatus::evaluate(
+			true,
+			true,
+			true,
+			false,
+			'https://example.com/wp-json/mcp/mcp-adapter-default-server',
+			true,
+			true,
+			true,
+			false
+		);
+
+		$this->assertTrue($status['mcp']);
+		$this->assertFalse($status['endpoint_ok']);
 	}
 
 	public function test_missing_application_passwords_reports_https_before_other_reasons(): void

@@ -9527,29 +9527,60 @@ body.admin-bar #mint-lms-root .mint-admin-header {
     white-space: normal;
   }
 }
-#mint-lms-root .mint-ai-page__checks {
-  margin: 0;
+#mint-lms-root .mint-ai-page__check-tiles {
+  margin: 0 0 14px;
   padding: 0;
   list-style: none;
   display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px;
+  align-items: stretch;
 }
 #mint-lms-root .mint-ai-page__check {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
   padding: 14px;
   border: 1.5px solid #E4E1F0;
   border-radius: 12px;
   background: #FFFFFF;
 }
+#mint-lms-root .mint-ai-page__check-tiles .mint-ai-page__check {
+  display: flex;
+  flex-direction: column;
+  min-height: 148px;
+}
+#mint-lms-root .mint-ai-page__check--endpoint {
+  height: auto;
+}
 #mint-lms-root .mint-ai-page__check-head {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
   margin-bottom: 6px;
 }
 #mint-lms-root .mint-ai-page__check-head strong {
+  min-width: 0;
   font-size: 15px;
   color: #0F0E1A;
+  overflow-wrap: anywhere;
+}
+#mint-lms-root .mint-ai-page__check-tiles .mint-ai-page__gate-action,
+#mint-lms-root .mint-ai-page__check-tiles .mint-ai-page__ask {
+  margin-top: auto;
+  padding-top: 10px;
+}
+@media (max-width: 1024px) {
+  #mint-lms-root .mint-ai-page__check-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  #mint-lms-root .mint-ai-page__check-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 #mint-lms-root .mint-ai-page__badge {
   flex: none;
@@ -9572,6 +9603,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   font-size: 14px;
   line-height: 1.45;
   color: #33334A;
+  overflow-wrap: anywhere;
 }
 #mint-lms-root .mint-ai-page__config {
   margin-top: 12px;
@@ -9724,12 +9756,21 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 }
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"],
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:hover,
-#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:focus {
+#mint-lms-root .mint-ai-page__card--off .mint-ai-page__copy[aria-disabled="true"]:focus,
+#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"],
+#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"]:hover,
+#mint-lms-root .mint-ai-page__check--endpoint .mint-ai-page__copy[aria-disabled="true"]:focus {
   cursor: not-allowed;
   opacity: 0.55;
   transform: none;
   box-shadow: none;
   background: #98FBCB;
+}
+#mint-lms-root .mint-ai-page__endpoint-input:disabled,
+#mint-lms-root .mint-ai-page__endpoint-input[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.7;
+  background: #F7F6FA;
 }
 #mint-lms-root .mint-ai-page a:focus,
 #mint-lms-root .mint-ai-page button:focus,

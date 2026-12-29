@@ -166,6 +166,7 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
 * Option card titles and status chips stay on one line, with the description below.
 * What AI can and cannot do is shown as an Action, Allowed, and Detail table.
+* Status checks show Abilities API, MCP Adapter, and Application Passwords as tiles. The MCP endpoint stays Missing until MCP Adapter is active, and a missing MCP Adapter tile offers the same install, activate, or ask action as Option A.
 
 = 1.1.172 =
 * AI Assistant option cards are named Option A, Option B, and Option C, and each card keeps its steps closed until Open steps.

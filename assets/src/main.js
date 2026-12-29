@@ -263,7 +263,7 @@ document.addEventListener('DOMContentLoaded', () => {
  * AI Assistant disabled Copy buttons: tooltip beside the button.
  */
 document.addEventListener('DOMContentLoaded', () => {
-  const buttons = document.querySelectorAll('.mint-ai-page [data-mint-ai-off="1"] .mint-ai-page__copy[aria-disabled="true"]');
+  const buttons = document.querySelectorAll('.mint-ai-page .mint-ai-page__copy[aria-disabled="true"]');
 
   const overlaps = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
 
@@ -282,7 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
   buttons.forEach((btn) => {
     const tipId = btn.getAttribute('aria-describedby') || '';
     const tip = tipId ? document.getElementById(tipId) : null;
-    const card = btn.closest('[data-mint-ai-off="1"]');
+    const card = btn.closest('[data-mint-ai-off="1"]') || btn.closest('.mint-ai-page__check--endpoint') || btn.closest('.mint-settings-card');
     if (!tip || !card) {
       return;
     }

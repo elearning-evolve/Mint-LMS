@@ -37,6 +37,7 @@ final class AiAssistantConnectorStatus {
 	 *   desktop: array<string, mixed>,
 	 *   wpvibe: array<string, mixed>,
 	 *   wpunbound: array<string, mixed>,
+	 *   mcp_adapter: array<string, mixed>,
 	 *   wpunbound_url: string,
 	 *   render_unbound_action: bool,
 	 *   can_install_plugins: bool
@@ -54,12 +55,14 @@ final class AiAssistantConnectorStatus {
 			current_user_can( 'install_plugins' )
 		);
 
-		$cards['desktop']['install_url']    = self::installModalUrl( self::SLUG_MCP );
-		$cards['desktop']['activate_url']   = self::pluginsScreenUrl();
-		$cards['wpvibe']['install_url']     = self::installModalUrl( self::SLUG_VIBE );
-		$cards['wpvibe']['activate_url']    = self::pluginsScreenUrl();
-		$cards['wpunbound']['install_url']  = '';
-		$cards['wpunbound']['activate_url'] = self::pluginsScreenUrl();
+		$cards['desktop']['install_url']      = self::installModalUrl( self::SLUG_MCP );
+		$cards['desktop']['activate_url']     = self::pluginsScreenUrl();
+		$cards['wpvibe']['install_url']       = self::installModalUrl( self::SLUG_VIBE );
+		$cards['wpvibe']['activate_url']      = self::pluginsScreenUrl();
+		$cards['wpunbound']['install_url']    = '';
+		$cards['wpunbound']['activate_url']   = self::pluginsScreenUrl();
+		$cards['mcp_adapter']['install_url']  = self::installModalUrl( self::SLUG_MCP );
+		$cards['mcp_adapter']['activate_url'] = self::pluginsScreenUrl();
 
 		return $cards;
 	}
@@ -69,6 +72,7 @@ final class AiAssistantConnectorStatus {
 	 *   desktop: array<string, mixed>,
 	 *   wpvibe: array<string, mixed>,
 	 *   wpunbound: array<string, mixed>,
+	 *   mcp_adapter: array<string, mixed>,
 	 *   wpunbound_url: string,
 	 *   render_unbound_action: bool,
 	 *   can_install_plugins: bool
@@ -110,9 +114,39 @@ final class AiAssistantConnectorStatus {
 			'desktop'               => $desktop,
 			'wpvibe'                => $wpvibe,
 			'wpunbound'             => $unbound,
+			'mcp_adapter'           => self::mcpAdapterCard( $mcp_state, $can_install_plugins ),
 			'wpunbound_url'         => self::wpunboundUrl(),
 			'render_unbound_action' => self::STATE_ACTIVE === $unbound_state,
 			'can_install_plugins'   => $can_install_plugins,
+		);
+	}
+
+	/**
+	 * MCP Adapter gap used by the status tile and the Option A card.
+	 *
+	 * The remedy comes from the same plugin-gap rules as the option cards.
+	 *
+	 * @return array<string, mixed>
+	 */
+	public static function mcpAdapterCard( string $mcp_state, bool $can_install_plugins ): array {
+		$card      = self::emptyCard( 'mcp_adapter' );
+		$mcp_state = self::normalizeState( $mcp_state );
+
+		if ( self::STATE_ACTIVE === $mcp_state ) {
+			$card['enabled']      = true;
+			$card['plugin_state'] = $mcp_state;
+			$card['plugin_slug']  = self::SLUG_MCP;
+			$card['plugin_name']  = self::NAME_MCP;
+			return $card;
+		}
+
+		return self::applyPluginGap(
+			$card,
+			$mcp_state,
+			self::SLUG_MCP,
+			self::NAME_MCP,
+			$can_install_plugins,
+			true
 		);
 	}
 
@@ -239,14 +273,9 @@ final class AiAssistantConnectorStatus {
 		}
 
 		if ( self::STATE_ACTIVE !== $mcp_state ) {
-			return self::applyPluginGap(
-				$card,
-				$mcp_state,
-				self::SLUG_MCP,
-				self::NAME_MCP,
-				$can_install_plugins,
-				true
-			);
+			$gap       = self::mcpAdapterCard( $mcp_state, $can_install_plugins );
+			$gap['id'] = self::CARD_DESKTOP;
+			return $gap;
 		}
 
 		if ( ! $app_passwords_available ) {
