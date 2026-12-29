@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.165
+Stable tag: 1.1.166
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,10 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.166 =
+* A standalone lesson no longer shows lesson group ideas that only apply inside a course.
+* Remove dialog hints can be translated.
 
 = 1.1.165 =
 * A standalone lesson now lists every quiz on that lesson, with the real lesson name and updated date.

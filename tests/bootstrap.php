@@ -295,6 +295,36 @@ if ( ! function_exists( 'get_post' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_post_thumbnail_id' ) ) {
+	/**
+	 * @param int|\WP_Post|null $post Post ID or object.
+	 */
+	function get_post_thumbnail_id( $post = null ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $post );
+		return 0;
+	}
+}
+
+if ( ! function_exists( 'wp_get_attachment_image_url' ) ) {
+	/**
+	 * @param int          $attachment_id Attachment ID.
+	 * @param string|array $size          Image size.
+	 */
+	function wp_get_attachment_image_url( $attachment_id, $size = 'thumbnail' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $attachment_id, $size );
+		return false;
+	}
+}
+
+if ( ! function_exists( '_prime_post_caches' ) ) {
+	/**
+	 * @param list<int> $ids Post IDs.
+	 */
+	function _prime_post_caches( $ids, $update_term_cache = true, $update_meta_cache = true ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $ids, $update_term_cache, $update_meta_cache );
+	}
+}
+
 if ( ! function_exists( 'get_userdata' ) ) {
 	function get_userdata( $user_id ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
 		unset( $user_id );
@@ -461,6 +491,65 @@ if ( ! function_exists( 'wp_schedule_single_event' ) ) {
 		);
 
 		return true;
+	}
+}
+
+if ( ! class_exists( 'WP_REST_Request' ) ) {
+	/**
+	 * Minimal REST request for unit tests.
+	 */
+	class WP_REST_Request { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var array<string, mixed> */
+		private $params = array();
+
+		/**
+		 * @param string $key   Parameter name.
+		 * @param mixed  $value Parameter value.
+		 */
+		public function set_param( $key, $value ) {
+			$this->params[ (string) $key ] = $value;
+		}
+
+		/**
+		 * @param string $key Parameter name.
+		 * @return mixed
+		 */
+		public function get_param( $key ) {
+			return $this->params[ (string) $key ] ?? null;
+		}
+	}
+}
+
+if ( ! class_exists( 'WP_REST_Response' ) ) {
+	/**
+	 * Minimal REST response for unit tests.
+	 */
+	class WP_REST_Response { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		/** @var mixed */
+		private $data;
+
+		/** @var int */
+		private $status;
+
+		/**
+		 * @param mixed $data   Response body.
+		 * @param int   $status HTTP status.
+		 */
+		public function __construct( $data = null, $status = 200 ) {
+			$this->data   = $data;
+			$this->status = (int) $status;
+		}
+
+		/**
+		 * @return mixed
+		 */
+		public function get_data() {
+			return $this->data;
+		}
+
+		public function get_status(): int {
+			return $this->status;
+		}
 	}
 }
 

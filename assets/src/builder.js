@@ -6531,6 +6531,20 @@ function courseBuilder(courseId, opts = {}) {
       return this.t('lessonsStatCourseDesc', 'All lessons in this course, in a group or not');
     },
 
+    /** Lessons overview tip: course grouping, or add this standalone lesson to a course. */
+    overviewLessonsTip() {
+      if (this.isStandaloneLessonOverview()) {
+        return this.t(
+          'lessonsTipStandalone',
+          'Lessons hold the teaching content. Add this lesson to a course when it is ready.'
+        );
+      }
+      return this.t(
+        'lessonsTipCourse',
+        'Lessons hold the teaching content. Put a lesson in a lesson group, or leave it ungrouped.'
+      );
+    },
+
     /** Quizzes Overview subtitle: focused quiz vs full library vs lesson vs course. */
     overviewQuizzesCopy() {
       if (this.isLibraryQuizOverviewSurface() && this.resolveFocusedQuizId() > 0) {
@@ -7941,7 +7955,9 @@ function courseBuilder(courseId, opts = {}) {
           const sectionTitle =
             sectionId > 0
               ? section?.title || this.t('untitledLessonGroup', 'Untitled lesson group')
-              : this.t('noLessonGroup', 'No lesson group');
+              : this.isStandaloneLessonOverview()
+                ? this.t('notInCourse', 'Not in a course')
+                : this.t('noLessonGroup', 'No lesson group');
           const quizCount = this.sidebarQuizzesForLesson(lesson).length;
           const updatedAt = lesson?.updatedAt || lesson?.createdAt || '';
           return {
@@ -12516,12 +12532,12 @@ function courseBuilder(courseId, opts = {}) {
 
       const libraryHint =
         {
-          lesson: 'It stays in your Lessons library. You can add it to a course later.',
-          quiz: 'It stays in your Quizzes library. You can add it to a lesson later.',
-          question: 'It stays in your Questions library. You can add it to a quiz later.',
-          course: 'The lesson stays in your Lessons library.',
-          section: 'It stays in the course. You can attach it to another group later.',
-        }[kindKey] || 'You can attach it again later.';
+          lesson: this.t('removeHintLesson', 'It stays in your Lessons library. You can add it to a course later.'),
+          quiz: this.t('removeHintQuiz', 'It stays in your Quizzes library. You can add it to a lesson later.'),
+          question: this.t('removeHintQuestion', 'It stays in your Questions library. You can add it to a quiz later.'),
+          course: this.t('removeHintCourse', 'The lesson stays in your Lessons library.'),
+          section: this.t('removeHintSection', 'It stays in the course. You can attach it to another group later.'),
+        }[kindKey] || this.t('removeHintLater', 'You can attach it again later.');
 
       const note =
         {

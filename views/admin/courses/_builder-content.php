@@ -2377,7 +2377,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<path d="M10 9v5" stroke="#0F0E1A" stroke-width="2.1" stroke-linecap="round"/>
 											<circle cx="10" cy="6.2" r="1.15" fill="#0F0E1A"/>
 										</svg>
-										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <?php esc_html_e( 'Lessons hold the teaching content. Put a lesson in a lesson group, or leave it ungrouped.', 'mint-lms' ); ?></span>
+										<span><strong class="mint-builder-overview__tip-label"><?php esc_html_e( 'Tip:', 'mint-lms' ); ?></strong> <span x-text="overviewLessonsTip()"></span></span>
 									</div>
 
 									<div class="mint-builder-overview__toolbar">
@@ -2443,7 +2443,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													</span>
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledLesson')"></div>
-														<span class="mint-count-chip mint-builder-overview__group-chip" x-text="item.groupLabel || t('noLessonGroup')"></span>
+														<span class="mint-count-chip mint-builder-overview__group-chip" x-text="item.groupLabel || (isStandaloneLessonOverview() ? t('notInCourse', 'Not in a course') : t('noLessonGroup'))"></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Quizzes', 'mint-lms' ); ?>">
@@ -2509,7 +2509,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc" x-text="overviewLessonsStatDesc()"></div>
 									</div>
-									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
+									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail" x-show="!isStandaloneLessonOverview()" x-cloak>
 										<div class="mint-builder-overview__stat-top">
 											<div class="mint-builder-overview__stat-value" x-text="navSectionList().length"></div>
 											<span class="mint-builder-overview__stat-icon mint-builder-nav__icon mint-builder-nav__icon--section" aria-hidden="true">
