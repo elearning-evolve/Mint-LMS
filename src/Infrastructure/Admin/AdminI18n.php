@@ -52,6 +52,7 @@ final class AdminI18n {
 			'addToLessonGroup'              => __( 'Add to lesson group', 'mint-lms' ),
 			'noContentYet'                  => __( 'No content yet', 'mint-lms' ),
 			'noLessonGroup'                 => __( 'No lesson group', 'mint-lms' ),
+			'notAttachedToLesson'           => __( 'Not attached to a lesson', 'mint-lms' ),
 			'none'                          => __( 'None', 'mint-lms' ),
 			'noAttachment'                  => __( 'No attachment', 'mint-lms' ),
 			'enterATitle'                   => __( 'Enter a title', 'mint-lms' ),

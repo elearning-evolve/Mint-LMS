@@ -3803,6 +3803,16 @@
   text-overflow: ellipsis;
 }
 
+#mint-lms-root .mint-builder-overview__lesson-chip {
+  display: inline-block;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 20px;
+  vertical-align: top;
+}
+
 #mint-lms-root .mint-builder-overview__td--dash {
   font-weight: 600;
   color: #8A8799;
@@ -4023,6 +4033,10 @@
 #mint-lms-root .mint-builder-overview__chip--warn {
   color: #8A5A12;
   background: #FBF0D9;
+}
+
+#mint-lms-root .mint-builder-overview__card-body > .mint-builder-overview__badge {
+  margin-top: 6px;
 }
 
 #mint-lms-root .mint-builder-overview__badge {

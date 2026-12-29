@@ -7946,6 +7946,9 @@ function courseBuilder(courseId, opts = {}) {
             : 'Unlinked';
           const questionCount = this.sidebarQuestionsForQuiz(quiz).length;
           const updatedAt = quiz?.updatedAt || quiz?.createdAt || '';
+          const lessonChip = linked
+            ? lessonTitle
+            : this.t('notAttachedToLesson', 'Not attached to a lesson');
           return {
             id: Number(quiz.id),
             title: quiz.title || '',
@@ -7954,11 +7957,12 @@ function courseBuilder(courseId, opts = {}) {
             sectionId: Number(quiz.sectionId) || 0,
             linked,
             lessonTitle: linked ? lessonTitle : '',
+            lessonChip,
             disposableHost: !!quiz.disposableHost,
             questionCount,
             isEmpty: questionCount === 0,
             countLabel: this.quizChildCountLabel(quiz),
-            meta: `${lessonTitle} · ${this.quizChildCountLabel(quiz)}`,
+            meta: `${lessonChip} · ${this.quizChildCountLabel(quiz)}`,
             updatedAt,
             updatedLabel: this.formatOverviewDate(updatedAt),
           };

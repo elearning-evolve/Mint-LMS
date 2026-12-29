@@ -2247,7 +2247,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													</span>
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledLessonGroup')"></div>
-														<span class="mint-count-chip" x-text="item.countLabel || item.meta"></span>
+														<span class="mint-builder-overview__badge" x-show="item.isEmpty" x-cloak><?php esc_html_e( 'Empty', 'mint-lms' ); ?></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Lessons', 'mint-lms' ); ?>">
@@ -2612,7 +2612,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													</span>
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledQuiz')"></div>
-														<span class="mint-count-chip" x-text="item.countLabel || item.meta"></span>
+														<span class="mint-count-chip mint-builder-overview__lesson-chip" x-text="item.lessonChip"></span>
 														<span class="mint-builder-overview__badge" x-show="item.isEmpty" x-cloak><?php esc_html_e( 'Empty', 'mint-lms' ); ?></span>
 													</div>
 												</div>
