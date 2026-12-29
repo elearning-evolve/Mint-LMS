@@ -8050,21 +8050,22 @@ function courseBuilder(courseId, opts = {}) {
 
     ungroupedLessonsNote() {
       const count = this.ungroupedLessonCount();
-      const bag = getAdminConfig().i18n || {};
-      const forms = Array.isArray(bag.ungroupedLessonForms) ? bag.ungroupedLessonForms : [];
-      const indexes = Array.isArray(bag.ungroupedLessonPluralIndex) ? bag.ungroupedLessonPluralIndex : [];
-      let formIndex = count === 1 ? 0 : 1;
-      if (count >= 0 && count < indexes.length) {
-        formIndex = Number(indexes[count]);
-      }
-      if (!Number.isFinite(formIndex) || formIndex < 0 || formIndex >= forms.length) {
-        formIndex = count === 1 ? 0 : Math.min(1, Math.max(0, forms.length - 1));
-      }
+      const i18n = window.wp && window.wp.i18n ? window.wp.i18n : null;
       const template =
-        (typeof forms[formIndex] === 'string' && forms[formIndex]) ||
-        (count === 1
-          ? this.t('ungroupedLessonOne', '1 lesson is not in a lesson group.')
-          : this.t('ungroupedLessonMany', '%d lessons are not in a lesson group.'));
+        i18n && typeof i18n._n === 'function'
+          ? i18n._n(
+              // translators: %d: number of lessons that are not in a lesson group.
+              '%d lesson is not in a lesson group.',
+              '%d lessons are not in a lesson group.',
+              count,
+              'mint-lms'
+            )
+          : count === 1
+            ? '%d lesson is not in a lesson group.'
+            : '%d lessons are not in a lesson group.';
+      if (i18n && typeof i18n.sprintf === 'function') {
+        return i18n.sprintf(template, count);
+      }
       return String(template).replace('%d', String(count));
     },
 

@@ -151,9 +151,11 @@ final class AssetLoader {
 		wp_enqueue_script(
 			$handle,
 			MINTLMS_URL . 'assets/dist/main.js',
-			array(),
+			array( 'wp-i18n' ),
 			$version,
 			true
 		);
+
+		wp_set_script_translations( $handle, 'mint-lms', MINTLMS_PATH . 'languages' );
 	}
 }

@@ -11,11 +11,9 @@ defined( 'ABSPATH' ) || exit;
 final class AdminI18n {
 
 	/**
-	 * @return array<string, mixed>
+	 * @return array<string, string>
 	 */
 	public static function strings(): array {
-		$ungroupedPlural = self::ungroupedLessonPluralData();
-
 		return array(
 			// Common.
 			'untitledCourse'                => __( 'Untitled course', 'mint-lms' ),
@@ -27,15 +25,6 @@ final class AdminI18n {
 			'clearUngroupedFilter'          => __( 'Clear ungrouped lessons filter', 'mint-lms' ),
 			'lessonsOverviewCopy'           => __( 'Every lesson in this course, with or without a lesson group.', 'mint-lms' ),
 			'ungroupedLessonsCopy'          => __( 'Lessons that are not in a lesson group.', 'mint-lms' ),
-			'ungroupedLessonOne'            => sprintf(
-				// translators: %d: number of lessons that are not in a lesson group.
-				_n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 1, 'mint-lms' ),
-				1
-			),
-			// translators: %d: number of lessons that are not in a lesson group.
-			'ungroupedLessonMany'           => _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 2, 'mint-lms' ),
-			'ungroupedLessonForms'          => $ungroupedPlural['forms'],
-			'ungroupedLessonPluralIndex'    => $ungroupedPlural['indexes'],
 			'viewTheseLessons'              => __( 'View these lessons', 'mint-lms' ),
 			'untitledQuiz'                  => __( 'Untitled quiz', 'mint-lms' ),
 			'untitledQuestion'              => __( 'Untitled question', 'mint-lms' ),
@@ -214,63 +203,5 @@ final class AdminI18n {
 			'studentsEnrollCourseFailed'    => __( 'Could not enroll in course.', 'mint-lms' ),
 			'studentsRemoveCourseFailed'    => __( 'Could not remove from course.', 'mint-lms' ),
 		);
-	}
-
-	/**
-	 * Plural forms for the builder note. wp-i18n is not a dependency of the admin script,
-	 * so PHP selects the translated form for each count and the builder fills in %d.
-	 *
-	 * @return array{forms: list<string>, indexes: list<int>}
-	 */
-	private static function ungroupedLessonPluralData(): array {
-		$limit = 500;
-
-		$translations = null;
-		if ( function_exists( 'get_translations_for_domain' ) ) {
-			$translations = get_translations_for_domain( 'mint-lms' );
-		}
-
-		$formCount = 2;
-		if ( is_object( $translations ) && method_exists( $translations, 'get_plural_forms_count' ) ) {
-			$formCount = max( 1, (int) $translations->get_plural_forms_count() );
-		}
-
-		$forms = array();
-		for ( $index = 0; $index < $formCount; $index++ ) {
-			$sample = self::sampleCountForPluralIndex( $translations, $index, $limit );
-			// translators: %d: number of lessons that are not in a lesson group.
-			$forms[] = _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', $sample, 'mint-lms' );
-		}
-
-		$indexes = array();
-		for ( $count = 0; $count <= $limit; $count++ ) {
-			if ( is_object( $translations ) && method_exists( $translations, 'select_plural_form' ) ) {
-				$indexes[] = (int) $translations->select_plural_form( $count );
-			} else {
-				$indexes[] = 1 === $count ? 0 : 1;
-			}
-		}
-
-		return array(
-			'forms'   => $forms,
-			'indexes' => $indexes,
-		);
-	}
-
-	/**
-	 * @param object|null $translations Loaded translations, if WordPress is available.
-	 */
-	private static function sampleCountForPluralIndex( $translations, int $index, int $limit ): int {
-		for ( $count = 0; $count <= $limit; $count++ ) {
-			$selected = 1 === $count ? 0 : 1;
-			if ( is_object( $translations ) && method_exists( $translations, 'select_plural_form' ) ) {
-				$selected = (int) $translations->select_plural_form( $count );
-			}
-			if ( $selected === $index ) {
-				return $count;
-			}
-		}
-
-		return 0 === $index ? 1 : 2;
 	}
 }

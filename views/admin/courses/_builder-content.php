@@ -2439,12 +2439,11 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													</span>
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledLesson')"></div>
-														<span class="mint-count-chip" x-text="item.countLabel || item.meta"></span>
+														<span class="mint-count-chip mint-builder-overview__group-chip" x-text="item.groupLabel || t('noLessonGroup')"></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Quizzes', 'mint-lms' ); ?>">
 													<span class="mint-count-chip" x-text="item.countLabel || ((item.quizCount || 0) + ' quizzes')"></span>
-													<span class="mint-count-chip mint-builder-overview__group-chip" x-text="item.groupLabel || t('noLessonGroup', 'No lesson group')"></span>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
