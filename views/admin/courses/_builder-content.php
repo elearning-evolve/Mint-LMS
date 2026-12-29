@@ -2751,7 +2751,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<div class="mint-builder-overview__table" role="table" aria-label="<?php echo esc_attr__( 'Questions', 'mint-lms' ); ?>">
 										<div class="mint-builder-overview__table-head" role="row">
 											<div class="mint-builder-overview__th mint-builder-overview__th--title" role="columnheader"><?php esc_html_e( 'Title', 'mint-lms' ); ?></div>
-											<div class="mint-builder-overview__th mint-builder-overview__th--count" role="columnheader"><span class="mint-sr-only"><?php esc_html_e( 'Count', 'mint-lms' ); ?></span></div>
+											<div class="mint-builder-overview__th mint-builder-overview__th--count" role="columnheader"><?php esc_html_e( 'Type', 'mint-lms' ); ?></div>
 											<div class="mint-builder-overview__th mint-builder-overview__th--updated" role="columnheader"><?php esc_html_e( 'Updated', 'mint-lms' ); ?></div>
 											<div class="mint-builder-overview__th mint-builder-overview__th--actions" role="columnheader"><span class="mint-sr-only"><?php esc_html_e( 'Actions', 'mint-lms' ); ?></span></div>
 										</div>
@@ -2776,7 +2776,9 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 														<div class="mint-builder-overview__card-meta" x-text="item.meta"></div>
 													</div>
 												</div>
-												<div class="mint-builder-overview__td mint-builder-overview__td--count mint-builder-overview__td--dash" role="cell">—</div>
+												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Type', 'mint-lms' ); ?>">
+													<span class="mint-count-chip" x-text="item.typeLabel"></span>
+												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
 													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>

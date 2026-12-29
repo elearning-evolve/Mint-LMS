@@ -3442,6 +3442,8 @@ function courseBuilder(courseId, opts = {}) {
                 linked: false,
                 disposableHost: false,
                 questionShell: quizIsShell,
+                updatedAt: quiz.updatedAt || '',
+                createdAt: quiz.createdAt || '',
               },
             ];
             this.courseQuestions = (quiz.questions || []).map((q) => {
@@ -3451,6 +3453,7 @@ function courseBuilder(courseId, opts = {}) {
                 id: q.id,
                 title: displayTitle || q.prompt || q.title || 'New Question',
                 prompt: q.prompt || '',
+                type: q.type,
                 lessonId: 0,
                 lessonTitle: '',
                 quizId: quiz.id,
@@ -3460,6 +3463,8 @@ function courseBuilder(courseId, opts = {}) {
                 linked: false,
                 questionShell: quizIsShell,
                 settings,
+                updatedAt: q.updatedAt || '',
+                createdAt: q.createdAt || '',
               };
             });
             this.course = {
@@ -3562,6 +3567,8 @@ function courseBuilder(courseId, opts = {}) {
               linked: quizLinked,
               disposableHost: hostIsDisposable || !!quiz.disposableHost,
               questionShell: quizIsShell,
+              updatedAt: quiz.updatedAt || '',
+              createdAt: quiz.createdAt || '',
             },
           ];
           this.courseQuestions = (quiz.questions || []).map((q) => {
@@ -3571,6 +3578,7 @@ function courseBuilder(courseId, opts = {}) {
               id: q.id,
               title: displayTitle || q.prompt || q.title || 'New Question',
               prompt: q.prompt || '',
+              type: q.type,
               lessonId: lesson.id,
               lessonTitle: hostIsDisposable ? '' : (lesson.title || ''),
               quizId: quiz.id,
@@ -3580,6 +3588,8 @@ function courseBuilder(courseId, opts = {}) {
               linked: quizLinked,
               questionShell: quizIsShell,
               settings,
+              updatedAt: q.updatedAt || '',
+              createdAt: q.createdAt || '',
             };
           });
         }
@@ -7231,7 +7241,9 @@ function courseBuilder(courseId, opts = {}) {
               linked: lessonId > 0 && courseId > 0 && !questionShell,
               questionShell,
               status: this.normalizeMintContentStatus(question.status),
+              type: question.type || question.questionType || '',
               updatedAt: question.updatedAt || '',
+              createdAt: question.createdAt || '',
             };
           });
       } catch (err) {
@@ -7294,7 +7306,9 @@ function courseBuilder(courseId, opts = {}) {
               linked: lessonId > 0 && courseId > 0 && quizRow?.questionShell !== true,
               questionShell: !!quizRow?.questionShell || !!question.disposableHost,
               status: this.normalizeMintContentStatus(question.status),
+              type: question.type || question.questionType || '',
               updatedAt: question.updatedAt || '',
+              createdAt: question.createdAt || '',
             };
           });
       } catch (err) {
@@ -7842,6 +7856,29 @@ function courseBuilder(courseId, opts = {}) {
       return `${day} · ${time}`;
     },
 
+    overviewQuestionTypeLabel(question) {
+      const type = question?.type || question?.questionType || '';
+      if (type === 'mcq_multi') return this.t('questionTypeMultipleAnswers', 'Multiple answers');
+      if (type === 'true_false') return this.t('questionTypeTrueFalse', 'True/False');
+      if (type === 'essay') return this.t('questionTypeEssay', 'Essay');
+      return this.t('questionTypeMultipleChoice', 'Multiple choice');
+    },
+
+    stampOverviewDates(row, source) {
+      if (!row || !source) return;
+      if (source.updatedAt) row.updatedAt = source.updatedAt;
+      if (source.createdAt) row.createdAt = source.createdAt;
+    },
+
+    syncOverviewDatesFromLessonQuiz() {
+      if (!this.lessonQuiz?.id) return;
+      const quizRow = (this.courseQuizzes || []).find(
+        (item) => Number(item.id) === Number(this.lessonQuiz.id)
+      );
+      if (quizRow) this.stampOverviewDates(quizRow, this.lessonQuiz);
+      this.syncSidebarQuestionsFromLessonQuiz();
+    },
+
     overviewItems() {
       const q = (this.overviewSearch || '').trim().toLowerCase();
       let rows = [];
@@ -7945,6 +7982,7 @@ function courseBuilder(courseId, opts = {}) {
               ? question.quizTitle || this.questionParentQuizTitle(question) || ''
               : '',
             questionShell: !!quizRow?.questionShell,
+            typeLabel: this.overviewQuestionTypeLabel(question),
             meta: linked
               ? question.quizTitle || this.questionParentQuizTitle(question) || ''
               : 'Unlinked',
@@ -9352,6 +9390,8 @@ function courseBuilder(courseId, opts = {}) {
               quizTitle: quiz.title || data.title || 'Quiz',
               linked: quiz.linked === true,
               settings,
+              updatedAt: question.updatedAt || '',
+              createdAt: question.createdAt || '',
             });
           });
         } catch {
@@ -10075,6 +10115,7 @@ function courseBuilder(courseId, opts = {}) {
         });
         this.lessonQuiz = this.normalizeQuiz(quiz);
         this.syncCourseQuestionSidebarTitle();
+        this.syncOverviewDatesFromLessonQuiz();
         if (this.fromQuestions) {
           await this.loadCourseQuestions();
           this.syncCourseQuestionSidebarTitle();
@@ -10275,6 +10316,7 @@ function courseBuilder(courseId, opts = {}) {
           lessonId > 0 &&
           (Number(this.lessonQuiz.courseId) > 0 || Number(this.courseId) > 0);
         existing.disposableHost = false;
+        this.stampOverviewDates(existing, this.lessonQuiz);
         return;
       }
       this.courseQuizzes = [
@@ -10289,6 +10331,8 @@ function courseBuilder(courseId, opts = {}) {
           linked: lessonId > 0 && Number(this.courseId) > 0,
           disposableHost: false,
           questionShell: !!this.lessonQuiz.questionShell,
+          updatedAt: this.lessonQuiz.updatedAt || '',
+          createdAt: this.lessonQuiz.createdAt || '',
         },
         ...this.courseQuizzes,
       ];
@@ -13502,6 +13546,8 @@ function courseBuilder(courseId, opts = {}) {
             linked,
             questionShell: isShell,
             settings,
+            updatedAt: question.updatedAt || '',
+            createdAt: question.createdAt || '',
           };
         });
 
@@ -13530,9 +13576,12 @@ function courseBuilder(courseId, opts = {}) {
                 displayTitle ||
                 (prompt && prompt !== 'New Question' ? prompt : '') ||
                 'New Question',
+              type: question.type || '',
               lessonId: quiz.lessonId,
               quizId,
               sectionId: quiz.sectionId || null,
+              updatedAt: question.updatedAt || '',
+              createdAt: question.createdAt || '',
             };
           });
       }
@@ -13976,6 +14025,7 @@ function courseBuilder(courseId, opts = {}) {
         this.lessonQuiz = this.normalizeQuiz(quiz);
         this.saveStatus = 'saved';
         this.syncCourseQuizTitle();
+        this.syncOverviewDatesFromLessonQuiz();
         if (this.fromQuizzes) {
           await this.refreshQuizSidebar();
         }
@@ -14600,6 +14650,7 @@ function courseBuilder(courseId, opts = {}) {
             });
           }
           this.lessonQuiz = this.normalizeQuiz(quiz);
+          this.syncOverviewDatesFromLessonQuiz();
           const created = (this.lessonQuiz.questions || []).find(
             (item) =>
               item.type === 'true_false' &&
@@ -14706,6 +14757,7 @@ function courseBuilder(courseId, opts = {}) {
           });
         }
         this.lessonQuiz = this.normalizeQuiz(quiz);
+        this.syncOverviewDatesFromLessonQuiz();
         window.MintLMS.toast.success('Question saved');
         return true;
       } catch (err) {

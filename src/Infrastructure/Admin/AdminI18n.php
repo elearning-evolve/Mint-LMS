@@ -168,6 +168,10 @@ final class AdminI18n {
 			// translators: %d: answer option number.
 			'optionNeedsTextOrImageN'       => __( 'Option %d needs answer text or an image.', 'mint-lms' ),
 			'passPercentInvalid'            => __( 'Passing score must be a whole number from 0 to 100.', 'mint-lms' ),
+			'questionTypeMultipleChoice'    => __( 'Multiple choice', 'mint-lms' ),
+			'questionTypeMultipleAnswers'   => __( 'Multiple answers', 'mint-lms' ),
+			'questionTypeTrueFalse'         => __( 'True/False', 'mint-lms' ),
+			'questionTypeEssay'             => __( 'Essay', 'mint-lms' ),
 
 			// Students desk and course enrollment.
 			'studentsNotStarted'            => __( 'Not started', 'mint-lms' ),

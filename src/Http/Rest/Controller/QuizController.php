@@ -466,6 +466,7 @@ final class QuizController {
 			// Disposable host lessons (courseId 0) are not part of the course tree.
 			$linked        = $lessonId > 0 && $lessonCourseId > 0;
 			$questionShell = (bool) get_post_meta( $post->ID, PostTypes::META_QUESTION_SHELL, true );
+			$dates         = $this->postDateFields( (int) $post->ID );
 
 			$items[] = array(
 				'id'             => (int) $post->ID,
@@ -478,6 +479,8 @@ final class QuizController {
 				'linked'         => $linked,
 				'disposableHost' => PostTypes::isDisposableHostLesson( $lessonId ),
 				'questionShell'  => $questionShell,
+				'updatedAt'      => $dates['updatedAt'],
+				'createdAt'      => $dates['createdAt'],
 			);
 		}
 
@@ -1253,6 +1256,9 @@ final class QuizController {
 		$data['linked']           = $lessonId > 0 && $lessonCourseId > 0;
 		$data['disposableHost']   = PostTypes::isDisposableHostLesson( $lessonId );
 		$data['questionShell']    = (bool) get_post_meta( $quiz->id, PostTypes::META_QUESTION_SHELL, true );
+		$quizDates                = $this->postDateFields( (int) $quiz->id );
+		$data['updatedAt']        = $quizDates['updatedAt'];
+		$data['createdAt']        = $quizDates['createdAt'];
 
 		$thumbId = (int) get_post_thumbnail_id( $quiz->id );
 		if ( $thumbId > 0 ) {
@@ -1275,7 +1281,10 @@ final class QuizController {
 					$qUrl = wp_get_attachment_image_url( $qThumbId, 'large' );
 					$data['questions'][ $index ]['featuredImageUrl'] = is_string( $qUrl ) ? $qUrl : '';
 				}
-				$data['questions'][ $index ]['settings'] = $this->readQuestionSettings( $questionId );
+				$data['questions'][ $index ]['settings']  = $this->readQuestionSettings( $questionId );
+				$questionDates                            = $this->postDateFields( $questionId );
+				$data['questions'][ $index ]['updatedAt'] = $questionDates['updatedAt'];
+				$data['questions'][ $index ]['createdAt'] = $questionDates['createdAt'];
 			}
 		}
 
@@ -1380,6 +1389,53 @@ final class QuizController {
 		$value = $request->get_param( 'mint_draft_preview' );
 
 		return true === $value || 1 === $value || '1' === $value || 'true' === $value;
+	}
+
+	/**
+	 * @return array{updatedAt: string, createdAt: string}
+	 */
+	private function postDateFields( int $postId ): array {
+		$post = get_post( $postId );
+		if ( ! $post instanceof \WP_Post ) {
+			return array(
+				'updatedAt' => '',
+				'createdAt' => '',
+			);
+		}
+
+		$updated = $this->postIsoDate( $post, true );
+		$created = $this->postIsoDate( $post, false );
+		if ( '' === $updated ) {
+			$updated = $created;
+		}
+
+		return array(
+			'updatedAt' => $updated,
+			'createdAt' => $created,
+		);
+	}
+
+	private function postIsoDate( \WP_Post $post, bool $modified ): string {
+		$iso = $modified ? get_post_modified_time( 'c', true, $post ) : get_post_time( 'c', true, $post );
+		if ( is_string( $iso ) && '' !== $iso ) {
+			return $iso;
+		}
+
+		$local = $modified ? (string) $post->post_modified : (string) $post->post_date;
+		if ( '' === $local || '0000-00-00 00:00:00' === $local ) {
+			return '';
+		}
+
+		$gmt = get_gmt_from_date( $local );
+		if ( ! is_string( $gmt ) || '' === $gmt || '0000-00-00 00:00:00' === $gmt ) {
+			return '';
+		}
+
+		try {
+			return ( new \DateTimeImmutable( $gmt, new \DateTimeZone( 'UTC' ) ) )->format( 'c' );
+		} catch ( \Exception $e ) {
+			return '';
+		}
 	}
 
 	private function mintPostStatus( string $wpStatus ): string {

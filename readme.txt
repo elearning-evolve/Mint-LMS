@@ -146,6 +146,9 @@ do_action( 'mintlms_ai_content_changed', $change );
 = 1.1.160 =
 * The Lessons list shows each lesson's group under the title. The Quizzes column shows the quiz count only.
 * The ungrouped-lessons note uses WordPress plural translations.
+* Overview tables keep Updated dates clear of Edit and Remove.
+* Quizzes and questions show their Updated dates.
+* The Questions list shows each question's type.
 
 = 1.1.159 =
 * Ungrouped lessons are no longer counted as a lesson group. The player shows a lesson icon for them, and the Lessons list shows each lesson's group.

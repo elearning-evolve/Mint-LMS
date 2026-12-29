@@ -3669,14 +3669,19 @@
 #mint-lms-root .mint-builder-overview__table-head,
 #mint-lms-root .mint-builder-overview__table-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px 180px 112px;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(12.75rem, max-content) max-content;
   gap: 12px;
   align-items: center;
 }
 
 #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-head,
 #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-row {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) 150px 112px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) minmax(12.75rem, max-content) max-content;
+}
+
+#mint-lms-root .mint-builder-overview--questions .mint-builder-overview__table-head,
+#mint-lms-root .mint-builder-overview--questions .mint-builder-overview__table-row {
+  grid-template-columns: minmax(0, 1fr) minmax(9.75rem, max-content) minmax(12.75rem, max-content) max-content;
 }
 
 #mint-lms-root .mint-builder-overview__table-head {
@@ -3803,6 +3808,7 @@
   font-weight: 500;
   color: #8A8799;
   white-space: nowrap;
+  min-width: 12.75rem;
 }
 
 #mint-lms-root .mint-builder-overview__td--actions {
@@ -3810,6 +3816,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  flex: none;
+  white-space: nowrap;
 }
 
 @media (max-width: 760px) {
@@ -3817,7 +3825,8 @@
     display: none;
   }
 
-  #mint-lms-root .mint-builder-overview__table-row {
+  #mint-lms-root .mint-builder-overview__table-row,
+  #mint-lms-root .mint-builder-overview--questions .mint-builder-overview__table-row {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "title actions"
@@ -3850,6 +3859,7 @@
   #mint-lms-root .mint-builder-overview__td--updated {
     grid-area: updated;
     text-align: right;
+    min-width: 0;
   }
 }
 

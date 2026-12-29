@@ -425,10 +425,10 @@ final class ContentPostListController {
 			$lessonId = (int) $post->ID;
 		}
 
-		$modified = get_post_modified_time( 'c', true, $post );
-		if ( ! is_string( $modified ) || '' === $modified ) {
-			$created  = get_post_time( 'c', true, $post );
-			$modified = is_string( $created ) && '' !== $created ? $created : '';
+		$modified  = $this->postIsoDate( $post, true );
+		$createdAt = $this->postIsoDate( $post, false );
+		if ( '' === $modified ) {
+			$modified = $createdAt;
 		}
 
 		$title = $post->post_title;
@@ -469,6 +469,7 @@ final class ContentPostListController {
 			'status'            => $status,
 			'date'              => $this->formatListDate( $modified ),
 			'updatedAt'         => $modified,
+			'createdAt'         => is_string( $createdAt ) ? $createdAt : '',
 			'courseId'          => $courseId,
 			'sectionId'         => $sectionId,
 			'lessonId'          => $lessonId,
@@ -617,5 +618,28 @@ final class ContentPostListController {
 		}
 
 		wp_trash_post( $quizId );
+	}
+
+	private function postIsoDate( \WP_Post $post, bool $modified ): string {
+		$iso = $modified ? get_post_modified_time( 'c', true, $post ) : get_post_time( 'c', true, $post );
+		if ( is_string( $iso ) && '' !== $iso ) {
+			return $iso;
+		}
+
+		$local = $modified ? (string) $post->post_modified : (string) $post->post_date;
+		if ( '' === $local || '0000-00-00 00:00:00' === $local ) {
+			return '';
+		}
+
+		$gmt = get_gmt_from_date( $local );
+		if ( ! is_string( $gmt ) || '' === $gmt || '0000-00-00 00:00:00' === $gmt ) {
+			return '';
+		}
+
+		try {
+			return ( new \DateTimeImmutable( $gmt, new \DateTimeZone( 'UTC' ) ) )->format( 'c' );
+		} catch ( \Exception $e ) {
+			return '';
+		}
 	}
 }
