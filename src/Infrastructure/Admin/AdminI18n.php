@@ -89,6 +89,7 @@ final class AdminI18n {
 			'removeHintSection'             => __( 'It stays in the course. You can attach it to another group later.', 'mint-lms' ),
 			'removeHintLater'               => __( 'You can attach it again later.', 'mint-lms' ),
 			'notAttachedToLesson'           => __( 'Not attached to a lesson', 'mint-lms' ),
+			'notAttachedToQuiz'             => __( 'Not attached to a quiz', 'mint-lms' ),
 			'none'                          => __( 'None', 'mint-lms' ),
 			'noAttachment'                  => __( 'No attachment', 'mint-lms' ),
 			'enterATitle'                   => __( 'Enter a title', 'mint-lms' ),

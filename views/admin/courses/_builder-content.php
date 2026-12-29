@@ -2326,7 +2326,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#5B2BFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M4 10h12M4 14.5h8"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lesson Groups', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('section', navSectionList().length)"><?php esc_html_e( 'Lesson Groups', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Chapters that organize your lessons', 'mint-lms' ); ?></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
@@ -2336,7 +2336,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons total', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('lessonTotal', totalLessonCount())"><?php esc_html_e( 'Lessons total', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc" x-text="overviewLessonsStatDesc()"></div>
 									</div>
 								</aside>
@@ -2452,7 +2452,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
 													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteLesson(item.id, item.sectionId)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button
+														type="button"
+														class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove"
+														x-show="overviewLessonHasCourse(item)"
+														x-cloak
+														@click.stop="deleteLesson(item.id, item.sectionId)"
+													><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2506,7 +2512,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#1A5AA8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="12" rx="2.5"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('lesson', totalLessonCount())"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc" x-text="overviewLessonsStatDesc()"></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail" x-show="!isStandaloneLessonOverview()" x-cloak>
@@ -2516,7 +2522,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#5B2BFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h12M4 10h12M4 14.5h8"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lesson Groups', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('section', navSectionList().length)"><?php esc_html_e( 'Lesson Groups', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Chapters that organize your lessons', 'mint-lms' ); ?></div>
 									</div>
 								</aside>
@@ -2631,7 +2637,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													<button
 														type="button"
 														class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove"
-														x-show="!isLibraryQuizOverviewSurface() || Number(item.lessonId) > 0"
+														x-show="overviewQuizHasLesson(item)"
 														x-cloak
 														@click.stop="deleteOverviewQuiz(item)"
 													><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
@@ -2688,7 +2694,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('quiz', navQuizMenuList().length)"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Checks at the end of a lesson', 'mint-lms' ); ?></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
@@ -2696,7 +2702,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<div class="mint-builder-overview__stat-value" x-text="navQuestionList().length"></div>
 											<span class="mint-builder-overview__stat-icon mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Questions total', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('questionTotal', navQuestionList().length)"><?php esc_html_e( 'Questions total', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Prompts inside all quizzes', 'mint-lms' ); ?></div>
 									</div>
 								</aside>
@@ -2781,7 +2787,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 													<span class="mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 													<div class="mint-builder-overview__card-body">
 														<div class="mint-builder-overview__card-title mint-truncate" x-text="item.title || t('untitledQuestion')"></div>
-														<div class="mint-builder-overview__card-meta" x-text="item.meta"></div>
+														<span class="mint-count-chip mint-builder-overview__lesson-chip" x-text="item.meta"></span>
 													</div>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Type', 'mint-lms' ); ?>">
@@ -2790,7 +2796,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
 													<button type="button" class="mint-btn mint-btn--xs mint-btn--secondary mint-builder-overview__card-edit" @click.stop="openOverviewItem(item)"><?php esc_html_e( 'Edit', 'mint-lms' ); ?></button>
-													<button type="button" class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove" @click.stop="deleteOverviewQuestion(item)"><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
+													<button
+														type="button"
+														class="mint-btn mint-btn--xs mint-btn--danger-outline mint-builder-overview__card-remove"
+														x-show="overviewQuestionHasQuiz(item)"
+														x-cloak
+														@click.stop="deleteOverviewQuestion(item)"
+													><?php esc_html_e( 'Remove', 'mint-lms' ); ?></button>
 												</div>
 											</div>
 										</template>
@@ -2842,7 +2854,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											<div class="mint-builder-overview__stat-value" x-text="navQuestionList().length"></div>
 											<span class="mint-builder-overview__stat-icon mint-builder-nav__icon mint-builder-nav__icon--question" aria-hidden="true">?</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Questions', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('question', navQuestionList().length)"><?php esc_html_e( 'Questions', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Individual prompts inside quizzes', 'mint-lms' ); ?></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
@@ -2852,7 +2864,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												<svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 8 14 15.5 5.5"/></svg>
 											</span>
 										</div>
-										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-label" x-text="overviewStatLabel('quiz', navQuizMenuList().length)"><?php esc_html_e( 'Quizzes', 'mint-lms' ); ?></div>
 										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Containers that hold your questions', 'mint-lms' ); ?></div>
 									</div>
 								</aside>

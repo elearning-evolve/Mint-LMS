@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.166  
+**Stable tag:** 1.1.167  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,12 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.167
+
+- Overview Remove is hidden when the item has no course, lesson, or quiz to leave.
+- A question with no quiz now says it is not attached to a quiz.
+- Overview stat labels use the singular when the count is 1.
 
 ### 1.1.166
 

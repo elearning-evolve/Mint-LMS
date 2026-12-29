@@ -6523,6 +6523,72 @@ function courseBuilder(courseId, opts = {}) {
       return this.t('lessonsOverviewCopy', 'Every lesson in this course, with or without a lesson group.');
     },
 
+    /**
+     * Overview rail stat label with the right singular or plural for the count.
+     *
+     * @param {'lesson'|'lessonTotal'|'section'|'quiz'|'question'|'questionTotal'} kind
+     * @param {number} count
+     */
+    overviewStatLabel(kind, count) {
+      const n = Number(count) || 0;
+      const i18n = window.wp && window.wp.i18n ? window.wp.i18n : null;
+      const canTranslate = i18n && typeof i18n._n === 'function';
+      if (kind === 'lesson') {
+        return canTranslate ? i18n._n('Lesson', 'Lessons', n, 'mint-lms') : n === 1 ? 'Lesson' : 'Lessons';
+      }
+      if (kind === 'lessonTotal') {
+        return canTranslate
+          ? i18n._n('Lesson total', 'Lessons total', n, 'mint-lms')
+          : n === 1
+            ? 'Lesson total'
+            : 'Lessons total';
+      }
+      if (kind === 'section') {
+        return canTranslate
+          ? i18n._n('Lesson Group', 'Lesson Groups', n, 'mint-lms')
+          : n === 1
+            ? 'Lesson Group'
+            : 'Lesson Groups';
+      }
+      if (kind === 'quiz') {
+        return canTranslate ? i18n._n('Quiz', 'Quizzes', n, 'mint-lms') : n === 1 ? 'Quiz' : 'Quizzes';
+      }
+      if (kind === 'question') {
+        return canTranslate
+          ? i18n._n('Question', 'Questions', n, 'mint-lms')
+          : n === 1
+            ? 'Question'
+            : 'Questions';
+      }
+      if (kind === 'questionTotal') {
+        return canTranslate
+          ? i18n._n('Question total', 'Questions total', n, 'mint-lms')
+          : n === 1
+            ? 'Question total'
+            : 'Questions total';
+      }
+      return '';
+    },
+
+    /** True when an overview lesson still belongs to a course. */
+    overviewLessonHasCourse(item) {
+      return (
+        Number(item?.courseId) > 0 ||
+        Number(this.linkedCourseId) > 0 ||
+        Number(this.courseId) > 0
+      );
+    },
+
+    /** True when an overview quiz still belongs to a real lesson. */
+    overviewQuizHasLesson(item) {
+      return Number(item?.lessonId) > 0 && item?.disposableHost !== true;
+    },
+
+    /** True when an overview question still belongs to a real quiz. */
+    overviewQuestionHasQuiz(item) {
+      return Number(item?.quizId) > 0 && item?.questionShell !== true;
+    },
+
     /** Lessons stat description for the overview rail. */
     overviewLessonsStatDesc() {
       if (this.isStandaloneLessonOverview()) {
@@ -7965,6 +8031,11 @@ function courseBuilder(courseId, opts = {}) {
             title: lesson.title || '',
             kind: 'lesson',
             sectionId,
+            courseId:
+              Number(lesson.courseId) ||
+              Number(this.linkedCourseId) ||
+              Number(this.courseId) ||
+              0,
             quizCount,
             groupLabel: sectionTitle,
             countLabel: this.lessonChildCountLabel(lesson),
@@ -7985,7 +8056,7 @@ function courseBuilder(courseId, opts = {}) {
                   ''
                 : '') ||
               'Lesson'
-            : 'Unlinked';
+            : this.t('notAttachedToLesson', 'Not attached to a lesson');
           const questionCount = this.sidebarQuestionsForQuiz(quiz).length;
           const updatedAt = quiz?.updatedAt || quiz?.createdAt || '';
           const lessonChip = linked
@@ -8016,22 +8087,26 @@ function courseBuilder(courseId, opts = {}) {
           const quizRow = (this.courseQuizzes || []).find(
             (quiz) => Number(quiz.id) === Number(question.quizId)
           );
+          const questionShell = !!quizRow?.questionShell || !!question.questionShell;
+          const quizId = Number(question.quizId) || 0;
+          const hasQuiz = quizId > 0 && !questionShell;
+          const quizChip = hasQuiz
+            ? question.quizTitle || this.questionParentQuizTitle(question) || ''
+            : this.t('notAttachedToQuiz', 'Not attached to a quiz');
           return {
             id: Number(question.id),
             title: question.title || question.prompt || '',
             kind: 'question',
             lessonId: Number(question.lessonId) || 0,
-            quizId: Number(question.quizId) || 0,
+            quizId,
             sectionId: Number(question.sectionId) || 0,
             linked,
-            quizTitle: linked
+            quizTitle: hasQuiz
               ? question.quizTitle || this.questionParentQuizTitle(question) || ''
               : '',
-            questionShell: !!quizRow?.questionShell,
+            questionShell,
             typeLabel: this.overviewQuestionTypeLabel(question),
-            meta: linked
-              ? question.quizTitle || this.questionParentQuizTitle(question) || ''
-              : 'Unlinked',
+            meta: quizChip,
             updatedAt,
             updatedLabel: this.formatOverviewDate(updatedAt),
           };
@@ -8262,6 +8337,7 @@ function courseBuilder(courseId, opts = {}) {
     async deleteOverviewQuiz(item) {
       const quizId = Number(item?.id) || 0;
       if (!quizId) return;
+      if (!this.overviewQuizHasLesson(item)) return;
       const title =
         item?.title ||
         (this.courseQuizzes || []).find((quiz) => Number(quiz.id) === quizId)?.title ||
@@ -8348,6 +8424,7 @@ function courseBuilder(courseId, opts = {}) {
       const questionId = Number(item?.id) || 0;
       const quizId = Number(item?.quizId) || 0;
       if (!questionId) return;
+      if (!this.overviewQuestionHasQuiz(item)) return;
       const title =
         item?.title ||
         (this.courseQuestions || []).find((question) => Number(question.id) === questionId)
@@ -12676,6 +12753,7 @@ function courseBuilder(courseId, opts = {}) {
         lessonFromSection ||
         (Number(this.selectedLesson?.id) === lid ? this.selectedLesson : null);
       const title = lesson?.title || this.selectedLesson?.title || '';
+      if (!this.overviewLessonHasCourse(lesson || { courseId: 0 })) return;
       if (!(await this.confirmDetach(this.detachCopy('lesson', title, lesson, 'course')))) return;
       this.attaching = true;
       try {
