@@ -228,7 +228,7 @@ final class StudentExperienceService {
 			$lessonsTotal = count( $flat );
 			$sectionCount = 0;
 			foreach ( $structure->sections as $section ) {
-				if ( array() !== $section->lessons ) {
+				if ( (int) $section->id > 0 && array() !== $section->lessons ) {
 					++$sectionCount;
 				}
 			}
@@ -944,7 +944,7 @@ final class StudentExperienceService {
 					}
 				}
 			}
-			if ( $sectionLessons > 0 ) {
+			if ( (int) $section->id > 0 && $sectionLessons > 0 ) {
 				++$sectionCount;
 			}
 		}

@@ -11,170 +11,232 @@ defined( 'ABSPATH' ) || exit;
 final class AdminI18n {
 
 	/**
-	 * @return array<string, string>
+	 * @return array<string, mixed>
 	 */
 	public static function strings(): array {
+		$ungroupedPlural = self::ungroupedLessonPluralData();
+
 		return array(
 			// Common.
-			'untitledCourse'          => __( 'Untitled course', 'mint-lms' ),
-			'untitledCourseAlt'       => __( 'Untitled Course', 'mint-lms' ),
-			'untitledLesson'          => __( 'Untitled lesson', 'mint-lms' ),
-			'untitledLessonGroup'     => __( 'Untitled lesson group', 'mint-lms' ),
-			'ungroupedLessons'        => __( 'Ungrouped lessons', 'mint-lms' ),
-			'viewLessons'             => __( 'View lessons', 'mint-lms' ),
-			'clearUngroupedFilter'    => __( 'Clear ungrouped lessons filter', 'mint-lms' ),
-			'lessonsOverviewCopy'     => __( 'Every lesson in this course, with or without a lesson group.', 'mint-lms' ),
-			'ungroupedLessonsCopy'    => __( 'Lessons that are not in a lesson group.', 'mint-lms' ),
-			'ungroupedLessonOne'      => sprintf(
+			'untitledCourse'             => __( 'Untitled course', 'mint-lms' ),
+			'untitledCourseAlt'          => __( 'Untitled Course', 'mint-lms' ),
+			'untitledLesson'             => __( 'Untitled lesson', 'mint-lms' ),
+			'untitledLessonGroup'        => __( 'Untitled lesson group', 'mint-lms' ),
+			'ungroupedLessons'           => __( 'Ungrouped lessons', 'mint-lms' ),
+			'viewLessons'                => __( 'View lessons', 'mint-lms' ),
+			'clearUngroupedFilter'       => __( 'Clear ungrouped lessons filter', 'mint-lms' ),
+			'lessonsOverviewCopy'        => __( 'Every lesson in this course, with or without a lesson group.', 'mint-lms' ),
+			'ungroupedLessonsCopy'       => __( 'Lessons that are not in a lesson group.', 'mint-lms' ),
+			'ungroupedLessonOne'         => sprintf(
 				// translators: %d: number of lessons that are not in a lesson group.
 				_n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 1, 'mint-lms' ),
 				1
 			),
 			// translators: %d: number of lessons that are not in a lesson group.
-			'ungroupedLessonMany'     => _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 2, 'mint-lms' ),
-			'viewTheseLessons'        => __( 'View these lessons', 'mint-lms' ),
-			'untitledQuiz'            => __( 'Untitled quiz', 'mint-lms' ),
-			'untitledQuestion'        => __( 'Untitled question', 'mint-lms' ),
-			'untitled'                => __( 'Untitled', 'mint-lms' ),
-			'backToCourse'            => __( 'Back to course', 'mint-lms' ),
-			'backToCourses'           => __( 'Back to courses', 'mint-lms' ),
-			'backToQuestions'         => __( 'Back to questions', 'mint-lms' ),
-			'backToQuizzes'           => __( 'Back to quizzes', 'mint-lms' ),
-			'backToLessons'           => __( 'Back to lessons', 'mint-lms' ),
-			'contents'                => __( 'Contents', 'mint-lms' ),
-			'course'                  => __( 'Course', 'mint-lms' ),
-			'lesson'                  => __( 'Lesson', 'mint-lms' ),
-			'quiz'                    => __( 'Quiz', 'mint-lms' ),
-			'question'                => __( 'Question', 'mint-lms' ),
-			'newQuiz'                 => __( 'New Quiz', 'mint-lms' ),
-			'newQuestion'             => __( 'New Question', 'mint-lms' ),
-			'newLesson'               => __( 'New Lesson', 'mint-lms' ),
-			'newLessonGroup'          => __( 'New Lesson Group', 'mint-lms' ),
-			'save'                    => __( 'Save', 'mint-lms' ),
-			'saving'                  => __( 'Saving…', 'mint-lms' ),
-			'adding'                  => __( 'Adding…', 'mint-lms' ),
-			'addToQuiz'               => __( 'Add to quiz', 'mint-lms' ),
-			'addToLesson'             => __( 'Add to lesson', 'mint-lms' ),
-			'addToCourse'             => __( 'Add to course', 'mint-lms' ),
-			'addToLessonGroup'        => __( 'Add to lesson group', 'mint-lms' ),
-			'noContentYet'            => __( 'No content yet', 'mint-lms' ),
-			'noLessonGroup'           => __( 'No lesson group', 'mint-lms' ),
-			'none'                    => __( 'None', 'mint-lms' ),
-			'noAttachment'            => __( 'No attachment', 'mint-lms' ),
-			'enterATitle'             => __( 'Enter a title', 'mint-lms' ),
-			'questionTitle'           => __( 'Question title', 'mint-lms' ),
-			'quizTitle'               => __( 'Quiz title', 'mint-lms' ),
-			'option'                  => __( 'Option', 'mint-lms' ),
-			'writeYourQuestion'       => __( 'Write your question…', 'mint-lms' ),
-			'questionPrompt'          => __( 'Question prompt…', 'mint-lms' ),
-			'saveQuestion'            => __( 'Save question', 'mint-lms' ),
-			'searchLessonGroups'      => __( 'Search lesson groups…', 'mint-lms' ),
-			'searchLessons'           => __( 'Search lessons…', 'mint-lms' ),
-			'searchQuizzes'           => __( 'Search quizzes…', 'mint-lms' ),
-			'searchQuestions'         => __( 'Search questions…', 'mint-lms' ),
-			'everyQuizInLibrary'      => __( 'Every quiz in your library.', 'mint-lms' ),
-			'everyQuizInCourse'       => __( 'Every quiz in this course, across all lessons.', 'mint-lms' ),
-			'thisQuizOnly'            => __( 'This quiz only — lesson link does not change the list.', 'mint-lms' ),
-			'thisQuizQuestionsOnly'   => __( 'Questions in this quiz only.', 'mint-lms' ),
-			'everyQuestionInLibrary'  => __( 'Every question in your library.', 'mint-lms' ),
-			'everyQuestionInCourse'   => __( 'Every question in this course, across all quizzes.', 'mint-lms' ),
-			'selectAQuiz'             => __( 'Select a quiz…', 'mint-lms' ),
-			'selectALesson'           => __( 'Select a lesson…', 'mint-lms' ),
-			'selectALessonGroup'      => __( 'Select a lesson group…', 'mint-lms' ),
-			'selectACourse'           => __( 'Select a course…', 'mint-lms' ),
-			'outOf'                   => __( 'out of', 'mint-lms' ),
-			'questions'               => __( 'questions', 'mint-lms' ),
+			'ungroupedLessonMany'        => _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 2, 'mint-lms' ),
+			'ungroupedLessonForms'       => $ungroupedPlural['forms'],
+			'ungroupedLessonPluralIndex' => $ungroupedPlural['indexes'],
+			'viewTheseLessons'           => __( 'View these lessons', 'mint-lms' ),
+			'untitledQuiz'               => __( 'Untitled quiz', 'mint-lms' ),
+			'untitledQuestion'           => __( 'Untitled question', 'mint-lms' ),
+			'untitled'                   => __( 'Untitled', 'mint-lms' ),
+			'backToCourse'               => __( 'Back to course', 'mint-lms' ),
+			'backToCourses'              => __( 'Back to courses', 'mint-lms' ),
+			'backToQuestions'            => __( 'Back to questions', 'mint-lms' ),
+			'backToQuizzes'              => __( 'Back to quizzes', 'mint-lms' ),
+			'backToLessons'              => __( 'Back to lessons', 'mint-lms' ),
+			'contents'                   => __( 'Contents', 'mint-lms' ),
+			'course'                     => __( 'Course', 'mint-lms' ),
+			'lesson'                     => __( 'Lesson', 'mint-lms' ),
+			'quiz'                       => __( 'Quiz', 'mint-lms' ),
+			'question'                   => __( 'Question', 'mint-lms' ),
+			'newQuiz'                    => __( 'New Quiz', 'mint-lms' ),
+			'newQuestion'                => __( 'New Question', 'mint-lms' ),
+			'newLesson'                  => __( 'New Lesson', 'mint-lms' ),
+			'newLessonGroup'             => __( 'New Lesson Group', 'mint-lms' ),
+			'save'                       => __( 'Save', 'mint-lms' ),
+			'saving'                     => __( 'Saving…', 'mint-lms' ),
+			'adding'                     => __( 'Adding…', 'mint-lms' ),
+			'addToQuiz'                  => __( 'Add to quiz', 'mint-lms' ),
+			'addToLesson'                => __( 'Add to lesson', 'mint-lms' ),
+			'addToCourse'                => __( 'Add to course', 'mint-lms' ),
+			'addToLessonGroup'           => __( 'Add to lesson group', 'mint-lms' ),
+			'noContentYet'               => __( 'No content yet', 'mint-lms' ),
+			'noLessonGroup'              => __( 'No lesson group', 'mint-lms' ),
+			'none'                       => __( 'None', 'mint-lms' ),
+			'noAttachment'               => __( 'No attachment', 'mint-lms' ),
+			'enterATitle'                => __( 'Enter a title', 'mint-lms' ),
+			'questionTitle'              => __( 'Question title', 'mint-lms' ),
+			'quizTitle'                  => __( 'Quiz title', 'mint-lms' ),
+			'option'                     => __( 'Option', 'mint-lms' ),
+			'writeYourQuestion'          => __( 'Write your question…', 'mint-lms' ),
+			'questionPrompt'             => __( 'Question prompt…', 'mint-lms' ),
+			'saveQuestion'               => __( 'Save question', 'mint-lms' ),
+			'searchLessonGroups'         => __( 'Search lesson groups…', 'mint-lms' ),
+			'searchLessons'              => __( 'Search lessons…', 'mint-lms' ),
+			'searchQuizzes'              => __( 'Search quizzes…', 'mint-lms' ),
+			'searchQuestions'            => __( 'Search questions…', 'mint-lms' ),
+			'everyQuizInLibrary'         => __( 'Every quiz in your library.', 'mint-lms' ),
+			'everyQuizInCourse'          => __( 'Every quiz in this course, across all lessons.', 'mint-lms' ),
+			'thisQuizOnly'               => __( 'This quiz only — lesson link does not change the list.', 'mint-lms' ),
+			'thisQuizQuestionsOnly'      => __( 'Questions in this quiz only.', 'mint-lms' ),
+			'everyQuestionInLibrary'     => __( 'Every question in your library.', 'mint-lms' ),
+			'everyQuestionInCourse'      => __( 'Every question in this course, across all quizzes.', 'mint-lms' ),
+			'selectAQuiz'                => __( 'Select a quiz…', 'mint-lms' ),
+			'selectALesson'              => __( 'Select a lesson…', 'mint-lms' ),
+			'selectALessonGroup'         => __( 'Select a lesson group…', 'mint-lms' ),
+			'selectACourse'              => __( 'Select a course…', 'mint-lms' ),
+			'outOf'                      => __( 'out of', 'mint-lms' ),
+			'questions'                  => __( 'questions', 'mint-lms' ),
 
 			// Course settings.
-			'updateProduct'           => __( 'Update product', 'mint-lms' ),
-			'createProduct'           => __( 'Create product', 'mint-lms' ),
-			'paginationOn'            => __( 'Lesson lists are split into pages', 'mint-lms' ),
-			'paginationOff'           => __( 'Show everything on one page', 'mint-lms' ),
-			'accessEndsAfterDays'     => __( 'Access ends after a set number of days', 'mint-lms' ),
-			'accessNoTimeLimit'       => __( 'Students keep access with no time limit', 'mint-lms' ),
-			'materialsPlaceholder'    => __( 'Write notes, links or downloads students should see…', 'mint-lms' ),
-			'completionRedirectPh'    => __( 'Leave empty to stay on the course', 'mint-lms' ),
-			'bold'                    => __( 'Bold', 'mint-lms' ),
-			'italic'                  => __( 'Italic', 'mint-lms' ),
-			'bulletList'              => __( 'Bullet list', 'mint-lms' ),
-			'numberedList'            => __( 'Numbered list', 'mint-lms' ),
-			'link'                    => __( 'Link', 'mint-lms' ),
-			'noCertificate'           => __( 'No certificate', 'mint-lms' ),
-			'completionCertificate'   => __( 'Course completion certificate', 'mint-lms' ),
+			'updateProduct'              => __( 'Update product', 'mint-lms' ),
+			'createProduct'              => __( 'Create product', 'mint-lms' ),
+			'paginationOn'               => __( 'Lesson lists are split into pages', 'mint-lms' ),
+			'paginationOff'              => __( 'Show everything on one page', 'mint-lms' ),
+			'accessEndsAfterDays'        => __( 'Access ends after a set number of days', 'mint-lms' ),
+			'accessNoTimeLimit'          => __( 'Students keep access with no time limit', 'mint-lms' ),
+			'materialsPlaceholder'       => __( 'Write notes, links or downloads students should see…', 'mint-lms' ),
+			'completionRedirectPh'       => __( 'Leave empty to stay on the course', 'mint-lms' ),
+			'bold'                       => __( 'Bold', 'mint-lms' ),
+			'italic'                     => __( 'Italic', 'mint-lms' ),
+			'bulletList'                 => __( 'Bullet list', 'mint-lms' ),
+			'numberedList'               => __( 'Numbered list', 'mint-lms' ),
+			'link'                       => __( 'Link', 'mint-lms' ),
+			'noCertificate'              => __( 'No certificate', 'mint-lms' ),
+			'completionCertificate'      => __( 'Course completion certificate', 'mint-lms' ),
 
 			// Course publish drafts.
-			'publishCourseTitle'      => __( 'Publish course', 'mint-lms' ),
-			'publishCourseOnly'       => __( 'Publish course only', 'mint-lms' ),
-			'publishCourseAndDrafts'  => __( 'Publish course and all drafts', 'mint-lms' ),
-			'publishDraftIntro'       => __( 'Some content is still in draft:', 'mint-lms' ),
-			'publishOptions'          => __( 'Publish options', 'mint-lms' ),
-			'publishOnlyChoice'       => __( 'Publish the course only', 'mint-lms' ),
-			'publishOnlyHelp'         => __( 'Drafts stay hidden from students.', 'mint-lms' ),
-			'publishDraftsChoice'     => __( 'Publish the course and its drafts', 'mint-lms' ),
-			'publishDraftsHelp'       => __( 'Ready drafts go live too. Unfinished questions stay draft.', 'mint-lms' ),
-			'publishCourseAction'     => __( 'Publish course', 'mint-lms' ),
-			'publishDraftsAction'     => __( 'Publish course and drafts', 'mint-lms' ),
-			'cancel'                  => __( 'Cancel', 'mint-lms' ),
-			'draftLessonOne'          => sprintf(
+			'publishCourseTitle'         => __( 'Publish course', 'mint-lms' ),
+			'publishCourseOnly'          => __( 'Publish course only', 'mint-lms' ),
+			'publishCourseAndDrafts'     => __( 'Publish course and all drafts', 'mint-lms' ),
+			'publishDraftIntro'          => __( 'Some content is still in draft:', 'mint-lms' ),
+			'publishOptions'             => __( 'Publish options', 'mint-lms' ),
+			'publishOnlyChoice'          => __( 'Publish the course only', 'mint-lms' ),
+			'publishOnlyHelp'            => __( 'Drafts stay hidden from students.', 'mint-lms' ),
+			'publishDraftsChoice'        => __( 'Publish the course and its drafts', 'mint-lms' ),
+			'publishDraftsHelp'          => __( 'Ready drafts go live too. Unfinished questions stay draft.', 'mint-lms' ),
+			'publishCourseAction'        => __( 'Publish course', 'mint-lms' ),
+			'publishDraftsAction'        => __( 'Publish course and drafts', 'mint-lms' ),
+			'cancel'                     => __( 'Cancel', 'mint-lms' ),
+			'draftLessonOne'             => sprintf(
 				// translators: %d: number of draft lessons.
 				_n( '%d lesson', '%d lessons', 1, 'mint-lms' ),
 				1
 			),
 			// translators: %d: number of draft lessons.
-			'draftLessonMany'         => _n( '%d lesson', '%d lessons', 2, 'mint-lms' ),
-			'draftQuizOne'            => sprintf(
+			'draftLessonMany'            => _n( '%d lesson', '%d lessons', 2, 'mint-lms' ),
+			'draftQuizOne'               => sprintf(
 				// translators: %d: number of draft quizzes.
 				_n( '%d quiz', '%d quizzes', 1, 'mint-lms' ),
 				1
 			),
 			// translators: %d: number of draft quizzes.
-			'draftQuizMany'           => _n( '%d quiz', '%d quizzes', 2, 'mint-lms' ),
-			'draftQuestionOne'        => sprintf(
+			'draftQuizMany'              => _n( '%d quiz', '%d quizzes', 2, 'mint-lms' ),
+			'draftQuestionOne'           => sprintf(
 				// translators: %d: number of draft questions.
 				_n( '%d question', '%d questions', 1, 'mint-lms' ),
 				1
 			),
 			// translators: %d: number of draft questions.
-			'draftQuestionMany'       => _n( '%d question', '%d questions', 2, 'mint-lms' ),
-			'draftsStillOne'          => __( 'is still a draft. Students will not see it until it is published.', 'mint-lms' ),
-			'draftsStillMany'         => __( 'are still drafts. Students will not see them until they are published.', 'mint-lms' ),
-			'listAnd'                 => __( 'and', 'mint-lms' ),
+			'draftQuestionMany'          => _n( '%d question', '%d questions', 2, 'mint-lms' ),
+			'draftsStillOne'             => __( 'is still a draft. Students will not see it until it is published.', 'mint-lms' ),
+			'draftsStillMany'            => __( 'are still drafts. Students will not see them until they are published.', 'mint-lms' ),
+			'listAnd'                    => __( 'and', 'mint-lms' ),
 			// translators: 1: published lesson count, 2: published quiz count, 3: published question count.
-			'publishedDraftsSummary'  => __( 'Published %1$d lessons, %2$d quizzes and %3$d questions.', 'mint-lms' ),
-			'skippedPublishItems'     => __( 'Some drafts were not published:', 'mint-lms' ),
+			'publishedDraftsSummary'     => __( 'Published %1$d lessons, %2$d quizzes and %3$d questions.', 'mint-lms' ),
+			'skippedPublishItems'        => __( 'Some drafts were not published:', 'mint-lms' ),
 
 			// Confirm dialogs.
-			'resetQuizAttemptsTitle'  => __( 'Reset all attempts?', 'mint-lms' ),
-			'resetQuizAttemptsBody'   => __(
+			'resetQuizAttemptsTitle'     => __( 'Reset all attempts?', 'mint-lms' ),
+			'resetQuizAttemptsBody'      => __(
 				'This clears every student\'s attempt history for this quiz. Essay answers and grades for this quiz are removed too. This cannot be undone. Lessons already marked complete stay complete, and course progress from those lessons does not change. Students who have not finished the lesson must pass the quiz again.',
 				'mint-lms'
 			),
-			'resetQuizAttemptsAction' => __( 'Reset all attempts', 'mint-lms' ),
-			'resetQuizAttemptsDone'   => __( 'All attempts reset.', 'mint-lms' ),
-			'resetQuizAttemptsFailed' => __( 'Could not reset attempts.', 'mint-lms' ),
-			'deleteCourseTitle'       => __( 'Delete course permanently?', 'mint-lms' ),
+			'resetQuizAttemptsAction'    => __( 'Reset all attempts', 'mint-lms' ),
+			'resetQuizAttemptsDone'      => __( 'All attempts reset.', 'mint-lms' ),
+			'resetQuizAttemptsFailed'    => __( 'Could not reset attempts.', 'mint-lms' ),
+			'deleteCourseTitle'          => __( 'Delete course permanently?', 'mint-lms' ),
 			// translators: %s: course title.
-			'deleteCourseBody'        => __( '%s and its lessons, quizzes, questions, student enrollments and progress will be deleted. This cannot be undone.', 'mint-lms' ),
-			'deleteCourseAction'      => __( 'Delete permanently', 'mint-lms' ),
-			'close'                   => __( 'Close', 'mint-lms' ),
-			'enterUrlTitle'           => __( 'Add a link', 'mint-lms' ),
-			'editLinkTitle'           => __( 'Edit link', 'mint-lms' ),
-			'enterUrlLabel'           => __( 'URL', 'mint-lms' ),
-			'insertLink'              => __( 'Insert link', 'mint-lms' ),
-			'saveLink'                => __( 'Save link', 'mint-lms' ),
-			'linkActions'             => __( 'Link actions', 'mint-lms' ),
-			'openLink'                => __( 'Open link', 'mint-lms' ),
-			'copyLink'                => __( 'Copy link', 'mint-lms' ),
-			'editLink'                => __( 'Edit link', 'mint-lms' ),
-			'removeLink'              => __( 'Remove link', 'mint-lms' ),
-			'copyLinkFailed'          => __( 'Could not copy the link', 'mint-lms' ),
-			'imageOnly'               => __( 'Image only', 'mint-lms' ),
+			'deleteCourseBody'           => __( '%s and its lessons, quizzes, questions, student enrollments and progress will be deleted. This cannot be undone.', 'mint-lms' ),
+			'deleteCourseAction'         => __( 'Delete permanently', 'mint-lms' ),
+			'close'                      => __( 'Close', 'mint-lms' ),
+			'enterUrlTitle'              => __( 'Add a link', 'mint-lms' ),
+			'editLinkTitle'              => __( 'Edit link', 'mint-lms' ),
+			'enterUrlLabel'              => __( 'URL', 'mint-lms' ),
+			'insertLink'                 => __( 'Insert link', 'mint-lms' ),
+			'saveLink'                   => __( 'Save link', 'mint-lms' ),
+			'linkActions'                => __( 'Link actions', 'mint-lms' ),
+			'openLink'                   => __( 'Open link', 'mint-lms' ),
+			'copyLink'                   => __( 'Copy link', 'mint-lms' ),
+			'editLink'                   => __( 'Edit link', 'mint-lms' ),
+			'removeLink'                 => __( 'Remove link', 'mint-lms' ),
+			'copyLinkFailed'             => __( 'Could not copy the link', 'mint-lms' ),
+			'imageOnly'                  => __( 'Image only', 'mint-lms' ),
 			// translators: %d: answer option number.
-			'imageLabelN'             => __( 'Image %d', 'mint-lms' ),
-			'optionNeedsTextOrImage'  => __( 'Each answer option needs text or an image.', 'mint-lms' ),
+			'imageLabelN'                => __( 'Image %d', 'mint-lms' ),
+			'optionNeedsTextOrImage'     => __( 'Each answer option needs text or an image.', 'mint-lms' ),
 			// translators: %d: answer option number.
-			'optionNeedsTextOrImageN' => __( 'Option %d needs answer text or an image.', 'mint-lms' ),
-			'passPercentInvalid'      => __( 'Passing score must be a whole number from 0 to 100.', 'mint-lms' ),
+			'optionNeedsTextOrImageN'    => __( 'Option %d needs answer text or an image.', 'mint-lms' ),
+			'passPercentInvalid'         => __( 'Passing score must be a whole number from 0 to 100.', 'mint-lms' ),
 		);
+	}
+
+	/**
+	 * Plural forms for the builder note. wp-i18n is not a dependency of the admin script,
+	 * so PHP selects the translated form for each count and the builder fills in %d.
+	 *
+	 * @return array{forms: list<string>, indexes: list<int>}
+	 */
+	private static function ungroupedLessonPluralData(): array {
+		$limit = 500;
+
+		$translations = null;
+		if ( function_exists( 'get_translations_for_domain' ) ) {
+			$translations = get_translations_for_domain( 'mint-lms' );
+		}
+
+		$formCount = 2;
+		if ( is_object( $translations ) && method_exists( $translations, 'get_plural_forms_count' ) ) {
+			$formCount = max( 1, (int) $translations->get_plural_forms_count() );
+		}
+
+		$forms = array();
+		for ( $index = 0; $index < $formCount; $index++ ) {
+			$sample = self::sampleCountForPluralIndex( $translations, $index, $limit );
+			// translators: %d: number of lessons that are not in a lesson group.
+			$forms[] = _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', $sample, 'mint-lms' );
+		}
+
+		$indexes = array();
+		for ( $count = 0; $count <= $limit; $count++ ) {
+			if ( is_object( $translations ) && method_exists( $translations, 'select_plural_form' ) ) {
+				$indexes[] = (int) $translations->select_plural_form( $count );
+			} else {
+				$indexes[] = 1 === $count ? 0 : 1;
+			}
+		}
+
+		return array(
+			'forms'   => $forms,
+			'indexes' => $indexes,
+		);
+	}
+
+	/**
+	 * @param object|null $translations Loaded translations, if WordPress is available.
+	 */
+	private static function sampleCountForPluralIndex( $translations, int $index, int $limit ): int {
+		for ( $count = 0; $count <= $limit; $count++ ) {
+			$selected = 1 === $count ? 0 : 1;
+			if ( is_object( $translations ) && method_exists( $translations, 'select_plural_form' ) ) {
+				$selected = (int) $translations->select_plural_form( $count );
+			}
+			if ( $selected === $index ) {
+				return $count;
+			}
+		}
+
+		return 0 === $index ? 1 : 2;
 	}
 }

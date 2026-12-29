@@ -2444,6 +2444,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--count" role="cell" data-col="<?php echo esc_attr__( 'Quizzes', 'mint-lms' ); ?>">
 													<span class="mint-count-chip" x-text="item.countLabel || ((item.quizCount || 0) + ' quizzes')"></span>
+													<span class="mint-count-chip mint-builder-overview__group-chip" x-text="item.groupLabel || t('noLessonGroup', 'No lesson group')"></span>
 												</div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--updated" role="cell" x-text="item.updatedLabel"></div>
 												<div class="mint-builder-overview__td mint-builder-overview__td--actions" role="cell">
@@ -2503,7 +2504,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 											</span>
 										</div>
 										<div class="mint-builder-overview__stat-label"><?php esc_html_e( 'Lessons', 'mint-lms' ); ?></div>
-										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'Teaching content across all groups', 'mint-lms' ); ?></div>
+										<div class="mint-builder-overview__stat-desc"><?php esc_html_e( 'All lessons in this course, in a group or not', 'mint-lms' ); ?></div>
 									</div>
 									<div class="mint-builder-overview__stat mint-builder-overview__stat--rail">
 										<div class="mint-builder-overview__stat-top">

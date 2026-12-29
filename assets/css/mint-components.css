@@ -3674,6 +3674,11 @@
   align-items: center;
 }
 
+#mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-head,
+#mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table-row {
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) 150px 112px;
+}
+
 #mint-lms-root .mint-builder-overview__table-head {
   padding: 8px 14px 10px;
   border-bottom: 1px solid #EEEAF6;
@@ -3774,6 +3779,20 @@
   font-variant-numeric: tabular-nums;
 }
 
+#mint-lms-root .mint-builder-overview__td--count {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+#mint-lms-root .mint-builder-overview__group-chip {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 #mint-lms-root .mint-builder-overview__td--dash {
   font-weight: 600;
   color: #8A8799;
@@ -3818,6 +3837,7 @@
   #mint-lms-root .mint-builder-overview__td--count {
     grid-area: lessons;
     text-align: left;
+    justify-content: flex-start;
   }
 
   #mint-lms-root .mint-builder-overview__td--lessons::before,

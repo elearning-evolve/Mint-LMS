@@ -7876,7 +7876,9 @@ function courseBuilder(courseId, opts = {}) {
             ? (this.sections || []).find((s) => Number(s.id) === sectionId)
             : null;
           const sectionTitle =
-            sectionId > 0 ? section?.title || 'Lesson Group' : 'No lesson group';
+            sectionId > 0
+              ? section?.title || this.t('untitledLessonGroup', 'Untitled lesson group')
+              : this.t('noLessonGroup', 'No lesson group');
           const quizCount = this.sidebarQuizzesForLesson(lesson).length;
           const updatedAt = lesson?.updatedAt || lesson?.createdAt || '';
           return {
@@ -7885,6 +7887,7 @@ function courseBuilder(courseId, opts = {}) {
             kind: 'lesson',
             sectionId,
             quizCount,
+            groupLabel: sectionTitle,
             countLabel: this.lessonChildCountLabel(lesson),
             meta: `${sectionTitle} · ${this.lessonChildCountLabel(lesson)}`,
             updatedAt,
@@ -8047,10 +8050,22 @@ function courseBuilder(courseId, opts = {}) {
 
     ungroupedLessonsNote() {
       const count = this.ungroupedLessonCount();
-      if (count === 1) {
-        return this.t('ungroupedLessonOne', '1 lesson is not in a lesson group.');
+      const bag = getAdminConfig().i18n || {};
+      const forms = Array.isArray(bag.ungroupedLessonForms) ? bag.ungroupedLessonForms : [];
+      const indexes = Array.isArray(bag.ungroupedLessonPluralIndex) ? bag.ungroupedLessonPluralIndex : [];
+      let formIndex = count === 1 ? 0 : 1;
+      if (count >= 0 && count < indexes.length) {
+        formIndex = Number(indexes[count]);
       }
-      return this.t('ungroupedLessonMany', '%d lessons are not in a lesson group.').replace('%d', String(count));
+      if (!Number.isFinite(formIndex) || formIndex < 0 || formIndex >= forms.length) {
+        formIndex = count === 1 ? 0 : Math.min(1, Math.max(0, forms.length - 1));
+      }
+      const template =
+        (typeof forms[formIndex] === 'string' && forms[formIndex]) ||
+        (count === 1
+          ? this.t('ungroupedLessonOne', '1 lesson is not in a lesson group.')
+          : this.t('ungroupedLessonMany', '%d lessons are not in a lesson group.'));
+      return String(template).replace('%d', String(count));
     },
 
     openUngroupedLessonsOverview() {

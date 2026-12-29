@@ -50,7 +50,9 @@ $group_count      = 0;
 $lesson_count     = 0;
 $quiz_count       = 0;
 foreach ( $outline as $section ) {
-	++$group_count;
+	if ( (int) ( $section['id'] ?? 0 ) > 0 ) {
+		++$group_count;
+	}
 	foreach ( $section['lessons'] as $lesson ) {
 		++$lesson_count;
 		$lessonId                      = (int) $lesson['id'];

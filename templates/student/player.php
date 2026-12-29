@@ -70,6 +70,7 @@ $mint_quiz_param    = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['m
 $start_quiz_phase   = ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
 $next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
 $leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
+$lesson_box_svg     = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>';
 $glyphs             = array(
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
@@ -218,6 +219,8 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%" data-tip="<?php echo esc_attr( $sec_tip ); ?>">
 							<?php if ( $sec_id > 0 ) : ?>
 								<b class="lv-num"><?php echo esc_html( (string) $group_n ); ?></b>
+							<?php else : ?>
+								<span class="lv-lesson-ico"><?php echo $lesson_box_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?></span>
 							<?php endif; ?>
 							<span class="lv-glyph"><?php echo $glyph; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?></span>
 						</span>

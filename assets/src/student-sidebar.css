@@ -173,6 +173,14 @@
   font-weight: 800;
 }
 
+#mint-lms-root.mint-lms-student .lv-lesson-ico {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  line-height: 0;
+}
+
 #mint-lms-root.mint-lms-student .lv-glyph {
   display: none;
   position: relative;
@@ -432,7 +440,8 @@
   background: #FFFFFF;
 }
 
-#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-num {
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-num,
+#mint-lms-root.mint-lms-student .lv-wrap.collapsed .lv-lesson-ico {
   display: none;
 }
 
