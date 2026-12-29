@@ -3670,7 +3670,7 @@
 }
 
 #mint-lms-root .mint-builder-overview--lessons .mint-builder-overview__table {
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 280px) minmax(12.75rem, max-content) max-content;
+  grid-template-columns: minmax(0, 1fr) 88px minmax(12.75rem, max-content) max-content;
 }
 
 #mint-lms-root .mint-builder-overview--questions .mint-builder-overview__table {

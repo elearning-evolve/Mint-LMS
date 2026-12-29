@@ -70,6 +70,18 @@ final class QuizController {
 
 		register_rest_route(
 			self::NAMESPACE,
+			'/lessons/(?P<id>\d+)/quizzes',
+			array(
+				array(
+					'methods'             => \WP_REST_Server::READABLE,
+					'callback'            => array( $this, 'listByLesson' ),
+					'permission_callback' => array( $this, 'canManageCourses' ),
+				),
+			)
+		);
+
+		register_rest_route(
+			self::NAMESPACE,
 			'/lessons/(?P<id>\d+)/quiz',
 			array(
 				array(
@@ -541,6 +553,30 @@ final class QuizController {
 			);
 		} catch ( ValidationException $exception ) {
 			return ApiResponse::error( 'validation_error', $exception->getMessage(), 400, $exception->errors() );
+		} catch ( NotFoundException $exception ) {
+			return ApiResponse::error( 'not_found', $exception->getMessage(), 404 );
+		} catch ( ForbiddenException $exception ) {
+			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
+		}
+	}
+
+	/**
+	 * List every quiz on a lesson, including questions.
+	 *
+	 * Collection route is plural. GET /lessons/{id}/quiz stays the first-quiz reader.
+	 */
+	public function listByLesson( \WP_REST_Request $request ): \WP_REST_Response {
+		try {
+			$userId   = $this->authorization->getCurrentUserId();
+			$lessonId = (int) $request->get_param( 'id' );
+			$quizzes  = $this->quizService->listByLessonId( $lessonId, $userId );
+			$items    = array();
+
+			foreach ( $quizzes as $quiz ) {
+				$items[] = $this->quizPayload( $quiz );
+			}
+
+			return ApiResponse::success( array( 'items' => $items ) );
 		} catch ( NotFoundException $exception ) {
 			return ApiResponse::error( 'not_found', $exception->getMessage(), 404 );
 		} catch ( ForbiddenException $exception ) {

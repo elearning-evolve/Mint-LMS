@@ -27,6 +27,30 @@ final class AdminI18n {
 			'thisLessonOnly'                => __( 'Showing only the lesson you opened.', 'mint-lms' ),
 			'lessonsStatCourseDesc'         => __( 'All lessons in this course, in a group or not', 'mint-lms' ),
 			'lessonsStatLessonDesc'         => __( 'The lesson you opened', 'mint-lms' ),
+			'courseShellBuilder'            => __( 'Course builder', 'mint-lms' ),
+			'courseShellSettings'           => __( 'Course settings', 'mint-lms' ),
+			'courseShellHierarchy'          => __( 'Course hierarchy', 'mint-lms' ),
+			// translators: %s: course title.
+			'courseShellBuildSubtitle'      => __( 'Build lessons, quizzes and questions for %s.', 'mint-lms' ),
+			// translators: %s: course title.
+			'courseShellSettingsSubtitle'   => __( 'Set how students join, what they see and how they move through %s.', 'mint-lms' ),
+			// translators: %s: course title.
+			'courseShellHierarchySubtitle'  => __( 'Browse and reorder every lesson group, lesson, quiz and question in %s.', 'mint-lms' ),
+			'thisCourse'                    => __( 'this course', 'mint-lms' ),
+			'lessonShellBuilder'            => __( 'Lesson builder', 'mint-lms' ),
+			'lessonShellSettings'           => __( 'Lesson settings', 'mint-lms' ),
+			// translators: %s: lesson title.
+			'lessonShellBuildSubtitle'      => __( 'Build the lesson, quiz and questions for %s.', 'mint-lms' ),
+			// translators: %s: lesson title.
+			'lessonShellSettingsSubtitle'   => __( 'Control what students see and when they can open %s.', 'mint-lms' ),
+			'thisLesson'                    => __( 'this lesson', 'mint-lms' ),
+			'quizShellBuilder'              => __( 'Quiz builder', 'mint-lms' ),
+			'quizShellSettings'             => __( 'Quiz settings', 'mint-lms' ),
+			// translators: %s: quiz title.
+			'quizShellBuildSubtitle'        => __( 'Build the quiz and questions for %s.', 'mint-lms' ),
+			// translators: %s: quiz title.
+			'quizShellSettingsSubtitle'     => __( 'Set access, progression and results for %s.', 'mint-lms' ),
+			'thisQuiz'                      => __( 'this quiz', 'mint-lms' ),
 			'ungroupedLessonsCopy'          => __( 'Lessons that are not in a lesson group.', 'mint-lms' ),
 			'viewTheseLessons'              => __( 'View these lessons', 'mint-lms' ),
 			'untitledQuiz'                  => __( 'Untitled quiz', 'mint-lms' ),

@@ -3533,6 +3533,8 @@ function courseBuilder(courseId, opts = {}) {
               status: lessonStatus,
               sortOrder: 0,
               disposableHost: false,
+              createdAt: lesson.createdAt || '',
+              updatedAt: lesson.updatedAt || lesson.createdAt || '',
             },
           ],
         },
@@ -3541,61 +3543,7 @@ function courseBuilder(courseId, opts = {}) {
       this.courseQuizzes = [];
       this.courseQuestions = [];
 
-      try {
-        // Prefer quiz_id from the URL — lessons/{id}/quiz returns only the first by sort order.
-        const params = new URLSearchParams(window.location.search);
-        const preferredQuizId = parseInt(params.get('quiz_id') || '0', 10);
-        let quiz = null;
-        if (preferredQuizId > 0) {
-          quiz = await mintApi(`quizzes/${preferredQuizId}`);
-        } else {
-          quiz = await mintApi(`lessons/${lesson.id}/quiz`);
-        }
-        if (quiz?.id) {
-          const quizIsShell = !!quiz.questionShell;
-          const hostIsDisposable = this.isDisposableHostLesson(lesson);
-          const quizLinked = !quizIsShell && !hostIsDisposable;
-          this.courseQuizzes = [
-            {
-              id: quiz.id,
-              title: quiz.title,
-              lessonId: lesson.id,
-              lessonTitle: hostIsDisposable ? '' : (lesson.title || ''),
-              courseId: Number(lesson.courseId) || 0,
-              sectionId: 0,
-              questionCount: (quiz.questions || []).length,
-              linked: quizLinked,
-              disposableHost: hostIsDisposable || !!quiz.disposableHost,
-              questionShell: quizIsShell,
-              updatedAt: quiz.updatedAt || '',
-              createdAt: quiz.createdAt || '',
-            },
-          ];
-          this.courseQuestions = (quiz.questions || []).map((q) => {
-            const settings = q.settings && typeof q.settings === 'object' ? q.settings : {};
-            const displayTitle = (settings.displayTitle || '').trim();
-            return {
-              id: q.id,
-              title: displayTitle || q.prompt || q.title || 'New Question',
-              prompt: q.prompt || '',
-              type: q.type,
-              lessonId: lesson.id,
-              lessonTitle: hostIsDisposable ? '' : (lesson.title || ''),
-              quizId: quiz.id,
-              quizTitle: quiz.title || 'New Quiz',
-              sectionId: 0,
-              status: this.normalizeMintContentStatus(q.status),
-              linked: quizLinked,
-              questionShell: quizIsShell,
-              settings,
-              updatedAt: q.updatedAt || '',
-              createdAt: q.createdAt || '',
-            };
-          });
-        }
-      } catch {
-        // no quiz yet
-      }
+      await this.loadStandaloneLessonQuizzes(lesson);
 
       await this.loadAttachCourses();
       if (this.linkedCourseId > 0) {
@@ -4352,46 +4300,71 @@ function courseBuilder(courseId, opts = {}) {
     /** Design chead title — follows active shell tab. */
     courseShellTitle() {
       const tab = this.courseShellTab();
-      if (tab === 'settings') return 'Course settings';
-      if (tab === 'hierarchy') return 'Course hierarchy';
-      return 'Course builder';
+      if (tab === 'settings') return this.t('courseShellSettings', 'Course settings');
+      if (tab === 'hierarchy') return this.t('courseShellHierarchy', 'Course hierarchy');
+      return this.t('courseShellBuilder', 'Course builder');
     },
 
     /** Design chead subtitle — course name baked into the line. */
     courseShellSubtitle() {
-      const name = String(this.course?.title || '').trim() || 'this course';
+      const name = String(this.course?.title || '').trim() || this.t('thisCourse', 'this course');
       const tab = this.courseShellTab();
       if (tab === 'settings') {
-        return `Set how students join, what they see and how they move through ${name}.`;
+        return fillI18n(
+          this.t('courseShellSettingsSubtitle', 'Set how students join, what they see and how they move through %s.'),
+          name
+        );
       }
       if (tab === 'hierarchy') {
-        return `Browse and reorder every lesson group, lesson, quiz and question in ${name}.`;
+        return fillI18n(
+          this.t('courseShellHierarchySubtitle', 'Browse and reorder every lesson group, lesson, quiz and question in %s.'),
+          name
+        );
       }
-      return `Build lessons, quizzes and questions for ${name}.`;
+      return fillI18n(
+        this.t('courseShellBuildSubtitle', 'Build lessons, quizzes and questions for %s.'),
+        name
+      );
     },
 
     lessonShellTitle() {
-      return this.lessonShellTab() === 'settings' ? 'Lesson settings' : 'Lesson builder';
+      return this.lessonShellTab() === 'settings'
+        ? this.t('lessonShellSettings', 'Lesson settings')
+        : this.t('lessonShellBuilder', 'Lesson builder');
     },
 
     lessonShellSubtitle() {
-      const name = String(this.lessonIdentityName() || '').trim() || 'this lesson';
+      const name = String(this.lessonIdentityName() || '').trim() || this.t('thisLesson', 'this lesson');
       if (this.lessonShellTab() === 'settings') {
-        return `Control what students see and when they can open ${name}.`;
+        return fillI18n(
+          this.t('lessonShellSettingsSubtitle', 'Control what students see and when they can open %s.'),
+          name
+        );
       }
-      return `Build the lesson, quiz and questions for ${name}.`;
+      return fillI18n(
+        this.t('lessonShellBuildSubtitle', 'Build the lesson, quiz and questions for %s.'),
+        name
+      );
     },
 
     quizShellTitle() {
-      return this.quizShellTab() === 'settings' ? 'Quiz settings' : 'Quiz builder';
+      return this.quizShellTab() === 'settings'
+        ? this.t('quizShellSettings', 'Quiz settings')
+        : this.t('quizShellBuilder', 'Quiz builder');
     },
 
     quizShellSubtitle() {
-      const name = String(this.lessonQuiz?.title || this.t('newQuiz') || '').trim() || 'this quiz';
+      const name = String(this.lessonQuiz?.title || this.t('newQuiz') || '').trim() || this.t('thisQuiz', 'this quiz');
       if (this.quizShellTab() === 'settings') {
-        return `Set access, progression and results for ${name}.`;
+        return fillI18n(
+          this.t('quizShellSettingsSubtitle', 'Set access, progression and results for %s.'),
+          name
+        );
       }
-      return `Build the quiz and questions for ${name}.`;
+      return fillI18n(
+        this.t('quizShellBuildSubtitle', 'Build the quiz and questions for %s.'),
+        name
+      );
     },
 
     designShellTitle() {
@@ -5742,11 +5715,21 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     lessonIdentityName() {
-      return (
-        this.selectedLesson?.title ||
-        this.breadcrumbParentLessonTitle?.() ||
-        this.t('newLesson')
-      );
+      const selected = String(this.selectedLesson?.title || '').trim();
+      if (selected) return selected;
+      const crumb = String(this.breadcrumbParentLessonTitle?.() || '').trim();
+      if (crumb) return crumb;
+      const lessonId = Number(this.standaloneLessonId) || 0;
+      if (lessonId > 0) {
+        for (const section of this.sections || []) {
+          const lesson = (section.lessons || []).find((item) => Number(item.id) === lessonId);
+          const title = String(lesson?.title || '').trim();
+          if (title) return title;
+        }
+      }
+      const loaded = String(this.course?.title || '').trim();
+      if (this.isStandalone && loaded) return loaded;
+      return this.t('newLesson');
     },
 
     lessonIdentityStatus() {
@@ -10297,9 +10280,79 @@ function courseBuilder(courseId, opts = {}) {
       }
     },
 
+    /**
+     * Standalone lesson: every quiz on the lesson, with questions.
+     * GET lessons/{id}/quiz stays the first-quiz reader for other callers.
+     */
+    async loadStandaloneLessonQuizzes(lesson = null) {
+      const lessonId = Number(lesson?.id || this.standaloneLessonId) || 0;
+      if (lessonId <= 0) {
+        this.courseQuizzes = [];
+        this.courseQuestions = [];
+        return;
+      }
+      const host = lesson || this.selectedLesson || { id: lessonId, title: this.course?.title || '', courseId: 0 };
+      try {
+        const data = await mintApi(`lessons/${lessonId}/quizzes`);
+        const items = Array.isArray(data?.items) ? data.items : [];
+        const hostIsDisposable = this.isDisposableHostLesson(host);
+        const quizzes = [];
+        const questions = [];
+        for (const quiz of items) {
+          if (!quiz?.id || quiz.questionShell === true) continue;
+          const quizLinked = !hostIsDisposable;
+          quizzes.push({
+            id: quiz.id,
+            title: quiz.title,
+            lessonId,
+            lessonTitle: hostIsDisposable ? '' : (host.title || ''),
+            courseId: Number(host.courseId) || 0,
+            sectionId: 0,
+            questionCount: (quiz.questions || []).length,
+            linked: quizLinked,
+            disposableHost: hostIsDisposable || !!quiz.disposableHost,
+            questionShell: false,
+            sortOrder: Number(quiz.sortOrder) || 0,
+            updatedAt: quiz.updatedAt || '',
+            createdAt: quiz.createdAt || '',
+          });
+          for (const q of quiz.questions || []) {
+            const settings = q.settings && typeof q.settings === 'object' ? q.settings : {};
+            const displayTitle = (settings.displayTitle || '').trim();
+            questions.push({
+              id: q.id,
+              title: displayTitle || q.prompt || q.title || 'New Question',
+              prompt: q.prompt || '',
+              type: q.type,
+              lessonId,
+              lessonTitle: hostIsDisposable ? '' : (host.title || ''),
+              quizId: quiz.id,
+              quizTitle: quiz.title || 'New Quiz',
+              sectionId: 0,
+              status: this.normalizeMintContentStatus(q.status),
+              linked: quizLinked,
+              questionShell: false,
+              settings,
+              updatedAt: q.updatedAt || '',
+              createdAt: q.createdAt || '',
+            });
+          }
+        }
+        this.courseQuizzes = quizzes;
+        this.courseQuestions = questions;
+      } catch {
+        this.courseQuizzes = [];
+        this.courseQuestions = [];
+      }
+    },
+
     async loadCourseQuizzes() {
       // Standalone / library quizzes are not course-scoped — never call courses/0.
       if (!Number(this.courseId)) {
+        if (Number(this.standaloneLessonId) > 0) {
+          await this.loadStandaloneLessonQuizzes();
+          return;
+        }
         this.syncCourseQuizSidebarRow();
         return;
       }
@@ -10318,6 +10371,10 @@ function courseBuilder(courseId, opts = {}) {
      */
     async refreshQuizSidebar() {
       if (this.isStandalone || !Number(this.courseId)) {
+        if (Number(this.standaloneLessonId) > 0) {
+          await this.loadStandaloneLessonQuizzes();
+          return;
+        }
         this.syncCourseQuizSidebarRow();
         return;
       }
