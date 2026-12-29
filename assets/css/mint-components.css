@@ -9462,12 +9462,30 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-settings .mint-ai-page__card--off .mint-settings-card__desc {
   color: #33334A;
 }
+#mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__card-top) {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  cursor: default;
+}
 #mint-lms-root .mint-ai-page__card-top {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+}
+#mint-lms-root .mint-ai-page .mint-settings-card__head:has(.mint-ai-page__card-top) .mint-settings-card__desc {
+  margin: 0;
+  width: 100%;
+}
+@media (max-width: 760px) {
+  #mint-lms-root .mint-ai-page__card-top {
+    flex-wrap: wrap;
+  }
 }
 #mint-lms-root .mint-ai-page__chip {
   flex: none;

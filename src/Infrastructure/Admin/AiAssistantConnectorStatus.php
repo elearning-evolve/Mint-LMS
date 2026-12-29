@@ -183,10 +183,12 @@ final class AiAssistantConnectorStatus {
 		 * `mint-settings-card`. Wrap the title and status chip in
 		 * `div.mint-ai-page__card-top`. Put the title in
 		 * `h2.mint-settings-card__title` and the one-line description in
-		 * `p.mint-settings-card__desc`. Add a status chip with class
-		 * `mint-ai-page__chip`, plus `mint-ai-page__chip--ready` or
+		 * `p.mint-settings-card__desc`, after that wrapper so the description
+		 * sits on its own line below the title and chip. Add a status chip with
+		 * class `mint-ai-page__chip`, plus `mint-ai-page__chip--ready` or
 		 * `mint-ai-page__chip--needs`. Keep any missing-requirement notice
-		 * outside the collapsible region, using `mint-ai-page__notice`. Add a
+		 * outside any collapsible region, using `mint-ai-page__notice`. Add an
+		 * Open steps toggle only when the card has real steps. Then use a
 		 * button with `type="button"`, class `mint-ai-page__steps-toggle`,
 		 * `aria-expanded="false"`, `aria-controls` set to the id of the steps
 		 * region, and `data-label-open` / `data-label-hide` for the Open steps
@@ -197,6 +199,7 @@ final class AiAssistantConnectorStatus {
 		 * @since 1.1.168
 		 * @since 1.1.170 Fires on every AI Assistant page load, after the built-in cards.
 		 * @since 1.1.172 Documents the option-card markup and Open steps toggle.
+		 * @since 1.1.173 Documents the header order and when to omit the Open steps toggle.
 		 */
 		do_action( 'mintlms_ai_assistant_connectors' );
 	}

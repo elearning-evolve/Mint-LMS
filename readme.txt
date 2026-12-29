@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.172
+Stable tag: 1.1.173
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.173 =
+* The AI Assistant page shows what AI can and cannot do directly after Status checks.
+* Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
+* Option card titles and status chips stay on one line, with the description below.
 
 = 1.1.172 =
 * AI Assistant option cards are named Option A, Option B, and Option C, and each card keeps its steps closed until Open steps.

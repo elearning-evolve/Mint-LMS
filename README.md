@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.172  
+**Stable tag:** 1.1.173  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.173
+
+- The AI Assistant page shows what AI can and cannot do directly after Status checks.
+- Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
+- Option card titles and status chips stay on one line, with the description below.
 
 ### 1.1.172
 
