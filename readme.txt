@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.156
+Stable tag: 1.1.157
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -142,6 +142,10 @@ do_action( 'mintlms_ai_content_changed', $change );
 * `context` (array) Parent ids needed to call the matching ability again. Lessons and lesson groups include `course_id`. Quizzes include `lesson_id` and `course_id`. Questions include `quiz_id`.
 
 == Changelog ==
+
+= 1.1.157 =
+* The Lesson Groups page lists only real lesson groups. Lessons that are not in a group stay on the Lessons page.
+* Student course and lesson outlines number only real lesson groups, so ungrouped lessons do not shift the first group to 2.
 
 = 1.1.156 =
 * Open Quiz In Mint LMS Builder and Open Question In Mint LMS Builder open the builder again from the WordPress editor.

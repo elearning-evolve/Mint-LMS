@@ -7865,25 +7865,6 @@ function courseBuilder(courseId, opts = {}) {
             updatedLabel: this.formatOverviewDate(updatedAt),
           };
         });
-        const ungrouped = (this.sections || []).find((section) => Number(section.id) === 0);
-        const ungroupedLessons = ungrouped && Array.isArray(ungrouped.lessons) ? ungrouped.lessons : [];
-        if (ungroupedLessons.length > 0) {
-          const ungroupedLabel = this.t('ungroupedLessons') || 'Ungrouped lessons';
-          const countLabel =
-            ungroupedLessons.length === 1 ? '1 lesson' : `${ungroupedLessons.length} lessons`;
-          rows.unshift({
-            id: 0,
-            title: ungroupedLabel,
-            kind: 'ungrouped',
-            index: 0,
-            lessonCount: ungroupedLessons.length,
-            isEmpty: false,
-            countLabel,
-            meta: countLabel,
-            updatedAt: '',
-            updatedLabel: '',
-          });
-        }
       } else if (this.overviewKind === 'lessons') {
         const lessonSource =
           this.overviewLessonFilter === 'ungrouped'
@@ -8059,15 +8040,28 @@ function courseBuilder(courseId, opts = {}) {
       return '<span style="font-weight:700;font-size:12px;line-height:1">?</span>';
     },
 
+    ungroupedLessonCount() {
+      const ungrouped = this.navUngroupedSection();
+      return ungrouped && Array.isArray(ungrouped.lessons) ? ungrouped.lessons.length : 0;
+    },
+
+    ungroupedLessonsNote() {
+      const count = this.ungroupedLessonCount();
+      if (count === 1) {
+        return this.t('ungroupedLessonOne', '1 lesson is not in a lesson group.');
+      }
+      return this.t('ungroupedLessonMany', '%d lessons are not in a lesson group.').replace('%d', String(count));
+    },
+
+    openUngroupedLessonsOverview() {
+      this.navOpenOverview('lesson');
+      this.overviewLessonFilter = 'ungrouped';
+      this.overviewSearch = '';
+      this.overviewPage = 1;
+    },
+
     async openOverviewItem(item) {
       if (!item) return;
-      if (item.kind === 'ungrouped') {
-        this.overviewKind = 'lessons';
-        this.overviewLessonFilter = 'ungrouped';
-        this.overviewSearch = '';
-        this.overviewPage = 1;
-        return;
-      }
       this.overviewKind = null;
       if (item.kind === 'section') {
         this.selectItem('section', item.id);

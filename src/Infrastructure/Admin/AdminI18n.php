@@ -25,6 +25,14 @@ final class AdminI18n {
 			'clearUngroupedFilter'    => __( 'Clear ungrouped lessons filter', 'mint-lms' ),
 			'lessonsOverviewCopy'     => __( 'Every lesson in this course, with or without a lesson group.', 'mint-lms' ),
 			'ungroupedLessonsCopy'    => __( 'Lessons that are not in a lesson group.', 'mint-lms' ),
+			'ungroupedLessonOne'      => sprintf(
+				// translators: %d: number of lessons that are not in a lesson group.
+				_n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 1, 'mint-lms' ),
+				1
+			),
+			// translators: %d: number of lessons that are not in a lesson group.
+			'ungroupedLessonMany'     => _n( '%d lesson is not in a lesson group.', '%d lessons are not in a lesson group.', 2, 'mint-lms' ),
+			'viewTheseLessons'        => __( 'View these lessons', 'mint-lms' ),
 			'untitledQuiz'            => __( 'Untitled quiz', 'mint-lms' ),
 			'untitledQuestion'        => __( 'Untitled question', 'mint-lms' ),
 			'untitled'                => __( 'Untitled', 'mint-lms' ),

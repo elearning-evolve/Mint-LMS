@@ -310,13 +310,15 @@ $overview_alpine = array(
 				<?php
 				$gi = 0;
 				foreach ( $tableOutline as $section ) :
-					++$gi;
 					$sectionId    = (int) ( $section['id'] ?? 0 );
 					$sectionKey   = 'sec-' . $sectionId;
 					$sectionTitle = (string) ( $section['title'] ?? '' );
 					$lessons      = is_array( $section['lessons'] ?? null ) ? $section['lessons'] : array();
 					$isUngrouped  = 0 === $sectionId;
-					$sec_quizzes  = 0;
+					if ( ! $isUngrouped ) {
+						++$gi;
+					}
+					$sec_quizzes = 0;
 					foreach ( $lessons as $lesson_row ) {
 						$sec_quizzes += count( is_array( $lesson_row['quizzes'] ?? null ) ? $lesson_row['quizzes'] : array() );
 					}

@@ -3562,6 +3562,28 @@
   color: #0F0E1A;
 }
 
+#mint-lms-root .mint-builder-overview__ungrouped-note {
+  margin: 14px 0 0;
+}
+
+#mint-lms-root .mint-builder-overview__ungrouped-link {
+  margin: 0 0 0 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0F0E1A;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+#mint-lms-root .mint-builder-overview__ungrouped-link:hover,
+#mint-lms-root .mint-builder-overview__ungrouped-link:focus-visible {
+  color: #0F0E1A;
+}
+
 #mint-lms-root .mint-link-popover {
   position: fixed;
   z-index: 100050;

@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.156  
+**Stable tag:** 1.1.157  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,11 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.157
+
+- The Lesson Groups page lists only real lesson groups. Lessons that are not in a group stay on the Lessons page.
+- Student course and lesson outlines number only real lesson groups, so ungrouped lessons do not shift the first group to 2.
 
 ### 1.1.156
 

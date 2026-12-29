@@ -176,11 +176,15 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 			<div id="lvNav">
 			<?php
 			$rail_lesson_n = 0;
+			$group_n       = 0;
 			$tick_svg      = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 10.5 3.2 3.2L15 7"/></svg>';
 			$lock_svg      = '<svg width="11" height="11" viewBox="0 0 20 20" fill="none" stroke="#8E8EA6" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="5" y="9" width="10" height="7.5" rx="2"/><path d="M7.5 9V6.8a2.5 2.5 0 0 1 5 0V9"/></svg>';
 
 			foreach ( $context->structure->sections as $si => $section ) :
-				$sec_id      = (int) $section->id;
+				$sec_id = (int) $section->id;
+				if ( $sec_id > 0 ) {
+					++$group_n;
+				}
 				$sec_lessons = $section->lessons;
 				$sec_total   = count( $sec_lessons );
 				$sec_done    = 0;
@@ -212,7 +216,9 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						:aria-expanded="Number(openSectionId) === <?php echo (int) $sec_id; ?> ? 'true' : 'false'"
 					>
 						<span class="lv-sec-ico" style="--p:<?php echo esc_attr( (string) $sec_pct ); ?>%" data-tip="<?php echo esc_attr( $sec_tip ); ?>">
-							<b class="lv-num"><?php echo esc_html( (string) ( $si + 1 ) ); ?></b>
+							<?php if ( $sec_id > 0 ) : ?>
+								<b class="lv-num"><?php echo esc_html( (string) $group_n ); ?></b>
+							<?php endif; ?>
 							<span class="lv-glyph"><?php echo $glyph; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Static SVG markup. ?></span>
 						</span>
 						<span class="lv-sec-n"><?php echo esc_html( $sec_title ); ?></span>
