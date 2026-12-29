@@ -32,6 +32,11 @@ final class WpUserLookup implements UserLookupInterface {
 			);
 		}
 
+		$exact = $this->findExactEmailMatch( $query );
+		if ( null !== $exact ) {
+			return $exact;
+		}
+
 		$wpdb = mintlms_wpdb();
 		$like = null !== $wpdb
 			? '*' . $wpdb->esc_like( $query ) . '*'
@@ -40,7 +45,7 @@ final class WpUserLookup implements UserLookupInterface {
 		$queryArgs = array(
 			'number'         => $limit,
 			'search'         => $like,
-			'search_columns' => array( 'user_login', 'user_email', 'user_nicename', 'display_name' ),
+			'search_columns' => $this->searchColumns(),
 			'orderby'        => 'display_name',
 			'order'          => 'ASC',
 		);
@@ -74,6 +79,14 @@ final class WpUserLookup implements UserLookupInterface {
 			);
 		}
 
+		$exact = $this->findExactEmailMatch( $search );
+		if ( null !== $exact ) {
+			return array(
+				'users' => $exact,
+				'total' => count( $exact ),
+			);
+		}
+
 		return $this->runUserQuery( $page, $perPage, $search, $this->restrictToEnrollableRoles( array() ) );
 	}
 
@@ -84,7 +97,23 @@ final class WpUserLookup implements UserLookupInterface {
 
 		// Typed search stays inside enrollable learner roles unless the actor can list the directory.
 		if ( strlen( $search ) >= 2 || ctype_digit( $search ) ) {
+			$exact = $this->findExactEmailMatch( $search );
+			if ( null !== $exact ) {
+				return array(
+					'users' => $exact,
+					'total' => count( $exact ),
+				);
+			}
+
 			return $this->runUserQuery( $page, $perPage, $search, $this->restrictToEnrollableRoles( array() ) );
+		}
+
+		// Unsearched listing returns emails. Instructors can enroll, but listing the site directory needs list_users.
+		if ( ! current_user_can( 'list_users' ) ) {
+			return array(
+				'users' => array(),
+				'total' => 0,
+			);
 		}
 
 		// Default dual-list pool: learner-like roles only — not admins/instructors dump.
@@ -121,7 +150,7 @@ final class WpUserLookup implements UserLookupInterface {
 				: '*' . $search . '*';
 
 			$args['search']         = $like;
-			$args['search_columns'] = array( 'user_login', 'user_email', 'user_nicename', 'display_name' );
+			$args['search_columns'] = $this->searchColumns();
 		}
 
 		$query = new \WP_User_Query( $args );
@@ -189,14 +218,54 @@ final class WpUserLookup implements UserLookupInterface {
 	}
 
 	/**
+	 * Users without list_users may look up one account by a full email they already know.
+	 * Partial email search stays closed, matching WordPress core user search.
+	 *
+	 * @return list<array{id: int, email: string, display_name: string}>|null Null when this is not an exact-email lookup.
+	 */
+	private function findExactEmailMatch( string $query ): ?array {
+		if ( current_user_can( 'list_users' ) || ! is_email( $query ) ) {
+			return null;
+		}
+
+		$user = get_user_by( 'email', sanitize_email( $query ) );
+		if ( ! $user instanceof \WP_User || ! $this->canRevealUser( $user ) ) {
+			return array();
+		}
+
+		return array(
+			$this->mapUser( $user, true ),
+		);
+	}
+
+	/**
+	 * Core user search omits user_email unless the current user can list_users.
+	 *
+	 * @return list<string>
+	 */
+	private function searchColumns(): array {
+		if ( current_user_can( 'list_users' ) ) {
+			return array( 'user_login', 'user_email', 'user_nicename', 'display_name' );
+		}
+
+		return array( 'ID', 'user_login', 'user_nicename', 'display_name' );
+	}
+
+	/**
 	 * Minimal fields for enroll pickers (no user_login dump).
+	 * Email is included for list_users, or when the actor already supplied that full email.
 	 *
 	 * @return array{id: int, email: string, display_name: string}
 	 */
-	private function mapUser( \WP_User $user ): array {
+	private function mapUser( \WP_User $user, bool $includeEmail = false ): array {
+		$email = '';
+		if ( $includeEmail || current_user_can( 'list_users' ) ) {
+			$email = (string) $user->user_email;
+		}
+
 		return array(
 			'id'           => (int) $user->ID,
-			'email'        => (string) $user->user_email,
+			'email'        => $email,
 			'display_name' => (string) $user->display_name,
 		);
 	}
