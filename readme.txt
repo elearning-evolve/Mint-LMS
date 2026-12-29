@@ -165,6 +165,7 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * The AI Assistant page shows what AI can and cannot do directly after Status checks.
 * Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
 * Option card titles and status chips stay on one line, with the description below.
+* What AI can and cannot do is shown as an Action, Allowed, and Detail table.
 
 = 1.1.172 =
 * AI Assistant option cards are named Option A, Option B, and Option C, and each card keeps its steps closed until Open steps.

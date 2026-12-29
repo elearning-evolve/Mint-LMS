@@ -43,6 +43,48 @@ $wpvibe_chip      = AiAssistantConnectorStatus::statusChip( $wpvibe );
 $unbound_chip     = AiAssistantConnectorStatus::statusChip( $unbound );
 $open_steps       = __( 'Open steps', 'mint-lms' );
 $hide_steps       = __( 'Hide steps', 'mint-lms' );
+$limit_action     = __( 'Action', 'mint-lms' );
+$limit_allowed    = __( 'Allowed', 'mint-lms' );
+$limit_detail     = __( 'Detail', 'mint-lms' );
+$limit_can        = __( 'Can', 'mint-lms' );
+$limit_cannot     = __( 'Cannot', 'mint-lms' );
+$ai_limit_rows    = array(
+	array(
+		'action'  => __( 'Create courses, lessons, lesson groups, quizzes and questions', 'mint-lms' ),
+		'allowed' => true,
+		'detail'  => __( 'Courses, lessons, quizzes and questions are saved as drafts. Lesson groups are added straight away, on draft courses only by default.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Edit drafts and rename a lesson group', 'mint-lms' ),
+		'allowed' => true,
+		'detail'  => __( 'Draft content only by default. Renaming a lesson group follows its course.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Read courses, lessons and quizzes', 'mint-lms' ),
+		'allowed' => true,
+		'detail'  => __( 'Only what the connected user can view.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Act as the WordPress user who connects', 'mint-lms' ),
+		'allowed' => true,
+		'detail'  => __( 'Uses that user\'s permissions only.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Publish, unpublish, trash, restore or delete content', 'mint-lms' ),
+		'allowed' => false,
+		'detail'  => __( 'By default. A connector with Mint LMS approvals can do it after you approve each change.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Change answers, scoring or the passing score of a quiz students have taken', 'mint-lms' ),
+		'allowed' => false,
+		'detail'  => __( 'Locked once students have attempted the quiz. The question wording can still be edited.', 'mint-lms' ),
+	),
+	array(
+		'action'  => __( 'Change WordPress pages, posts, menus, media or other plugins', 'mint-lms' ),
+		'allowed' => false,
+		'detail'  => __( 'Mint LMS rules cover Mint LMS content only.', 'mint-lms' ),
+	),
+);
 ?>
 <div class="mint-settings mint-ai-page">
 	<div class="mint-settings__hero mint-ai-page__hero">
@@ -180,16 +222,43 @@ $hide_steps       = __( 'Hide steps', 'mint-lms' );
 				<h2 class="mint-settings-card__title"><?php esc_html_e( 'What AI can and cannot do in Mint LMS', 'mint-lms' ); ?></h2>
 			</header>
 			<div class="mint-settings-card__body">
-				<p class="mint-settings-card__desc"><?php esc_html_e( 'By default, AI can create drafts and edit drafts. Published content stays locked unless you approve a change through a connector plugin that supports Mint LMS approvals.', 'mint-lms' ); ?></p>
-				<ul class="mint-ai-page__bullets">
-					<li><?php esc_html_e( 'AI can create Mint LMS drafts: courses, lessons, lesson groups, quizzes, and questions.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI can edit Mint LMS drafts. AI can also rename a lesson group.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI can read existing Mint LMS courses, lessons, and quizzes that the connected user can view.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'By default, AI cannot publish, unpublish, trash, or delete content. A connector plugin that supports Mint LMS approvals can allow publishing or trashing after you approve each change.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI cannot change answers, scoring, or the passing score of a quiz that students have taken.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI works only on Mint LMS content. It does not change WordPress pages, posts, menus, media, or other plugins.', 'mint-lms' ); ?></li>
-					<li><?php esc_html_e( 'AI uses the permissions of the WordPress user who connects.', 'mint-lms' ); ?></li>
-				</ul>
+				<div class="mint-ai-page__limits-wrap">
+					<table class="mint-ai-page__limits" role="table">
+						<caption class="mint-sr-only"><?php esc_html_e( 'What AI can and cannot do in Mint LMS', 'mint-lms' ); ?></caption>
+						<thead role="rowgroup">
+							<tr role="row">
+								<th scope="col" role="columnheader"><?php echo esc_html( $limit_action ); ?></th>
+								<th scope="col" role="columnheader"><?php echo esc_html( $limit_allowed ); ?></th>
+								<th scope="col" role="columnheader"><?php echo esc_html( $limit_detail ); ?></th>
+							</tr>
+						</thead>
+						<tbody role="rowgroup">
+							<?php foreach ( $ai_limit_rows as $limit_row ) : ?>
+								<?php
+								$limit_state = ! empty( $limit_row['allowed'] ) ? $limit_can : $limit_cannot;
+								$limit_mod   = ! empty( $limit_row['allowed'] ) ? 'can' : 'cannot';
+								?>
+								<tr role="row">
+									<th scope="row" role="rowheader">
+										<span class="mint-ai-page__limits-label" aria-hidden="true"><?php echo esc_html( $limit_action ); ?></span>
+										<span class="mint-ai-page__limits-action"><?php echo esc_html( $limit_row['action'] ); ?></span>
+									</th>
+									<td role="cell">
+										<span class="mint-ai-page__limits-label" aria-hidden="true"><?php echo esc_html( $limit_allowed ); ?></span>
+										<span class="mint-ai-page__limits-state mint-ai-page__limits-state--<?php echo esc_attr( $limit_mod ); ?>">
+											<span class="mint-ai-page__limits-dot" aria-hidden="true"></span>
+											<?php echo esc_html( $limit_state ); ?>
+										</span>
+									</td>
+									<td role="cell">
+										<span class="mint-ai-page__limits-label" aria-hidden="true"><?php echo esc_html( $limit_detail ); ?></span>
+										<span class="mint-ai-page__limits-detail"><?php echo esc_html( $limit_row['detail'] ); ?></span>
+									</td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
 			</div>
 		</section>
 

@@ -9387,6 +9387,146 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   font-size: 14px;
   line-height: 1.45;
 }
+#mint-lms-root .mint-ai-page__limits-wrap {
+  max-width: 100%;
+  overflow: hidden;
+  border: 1.5px solid #98FBCB;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+#mint-lms-root .mint-ai-page__limits {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+#mint-lms-root .mint-ai-page__limits th,
+#mint-lms-root .mint-ai-page__limits td {
+  padding: 16px 14px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+#mint-lms-root .mint-ai-page__limits thead th {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: rgba(152, 251, 203, 0.18);
+  border-bottom: 1px solid #98FBCB;
+  color: #5C5C77;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+#mint-lms-root .mint-ai-page__limits thead th:nth-child(1),
+#mint-lms-root .mint-ai-page__limits tbody th {
+  width: 40%;
+}
+#mint-lms-root .mint-ai-page__limits thead th:nth-child(2),
+#mint-lms-root .mint-ai-page__limits tbody td:nth-child(2) {
+  width: 15%;
+}
+#mint-lms-root .mint-ai-page__limits thead th:nth-child(3),
+#mint-lms-root .mint-ai-page__limits tbody td:nth-child(3) {
+  width: 45%;
+}
+#mint-lms-root .mint-ai-page__limits tbody tr {
+  background: #FFFFFF;
+  border-top: 1px solid rgba(152, 251, 203, 0.85);
+}
+#mint-lms-root .mint-ai-page__limits tbody tr:nth-child(even) {
+  background: rgba(152, 251, 203, 0.08);
+}
+#mint-lms-root .mint-ai-page__limits-label {
+  display: none;
+}
+#mint-lms-root .mint-ai-page__limits-action {
+  color: #0F0E1A;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+#mint-lms-root .mint-ai-page__limits-detail {
+  color: #5C5C77;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+#mint-lms-root .mint-ai-page__limits-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+#mint-lms-root .mint-ai-page__limits-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+}
+#mint-lms-root .mint-ai-page__limits-state--can {
+  color: #0B7A57;
+}
+#mint-lms-root .mint-ai-page__limits-state--can .mint-ai-page__limits-dot {
+  background: #0B7A57;
+}
+#mint-lms-root .mint-ai-page__limits-state--cannot {
+  color: #A81E5C;
+}
+#mint-lms-root .mint-ai-page__limits-state--cannot .mint-ai-page__limits-dot {
+  background: #A81E5C;
+}
+@media (max-width: 760px) {
+  #mint-lms-root .mint-ai-page__limits,
+  #mint-lms-root .mint-ai-page__limits thead,
+  #mint-lms-root .mint-ai-page__limits tbody,
+  #mint-lms-root .mint-ai-page__limits tr,
+  #mint-lms-root .mint-ai-page__limits th,
+  #mint-lms-root .mint-ai-page__limits td {
+    display: block;
+    width: 100%;
+  }
+  #mint-lms-root .mint-ai-page__limits thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  #mint-lms-root .mint-ai-page__limits tbody tr {
+    padding: 4px 0 8px;
+  }
+  #mint-lms-root .mint-ai-page__limits thead th:nth-child(1),
+  #mint-lms-root .mint-ai-page__limits thead th:nth-child(2),
+  #mint-lms-root .mint-ai-page__limits thead th:nth-child(3),
+  #mint-lms-root .mint-ai-page__limits tbody th,
+  #mint-lms-root .mint-ai-page__limits tbody td:nth-child(2),
+  #mint-lms-root .mint-ai-page__limits tbody td:nth-child(3),
+  #mint-lms-root .mint-ai-page__limits th,
+  #mint-lms-root .mint-ai-page__limits td {
+    width: 100%;
+    padding: 8px 14px 4px;
+  }
+  #mint-lms-root .mint-ai-page__limits-label {
+    display: block;
+    margin-bottom: 4px;
+    color: #5C5C77;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  #mint-lms-root .mint-ai-page__limits-state {
+    white-space: normal;
+  }
+}
 #mint-lms-root .mint-ai-page__checks {
   margin: 0;
   padding: 0;

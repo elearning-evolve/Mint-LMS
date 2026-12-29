@@ -147,6 +147,7 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 - The AI Assistant page shows what AI can and cannot do directly after Status checks.
 - Option C no longer shows Open steps when Mint LMS has no WPUnbound steps to display.
 - Option card titles and status chips stay on one line, with the description below.
+- What AI can and cannot do is shown as an Action, Allowed, and Detail table.
 
 ### 1.1.172
 
