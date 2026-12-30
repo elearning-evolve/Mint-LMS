@@ -9680,6 +9680,30 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   color: #33334A;
   overflow-wrap: anywhere;
 }
+#mint-lms-root .mint-settings.mint-ai-page,
+#mint-lms-root .mint-ai-page__primary,
+#mint-lms-root .mint-ai-page .mint-settings-card,
+#mint-lms-root .mint-ai-page .mint-settings-card__head,
+#mint-lms-root .mint-ai-page .mint-settings-card__body,
+#mint-lms-root .mint-ai-page__steps-panel,
+#mint-lms-root .mint-ai-page__steps,
+#mint-lms-root .mint-ai-page__steps li,
+#mint-lms-root .mint-ai-page__steps span,
+#mint-lms-root .mint-ai-page__config,
+#mint-lms-root .mint-ai-page__config .mint-ai-page__endpoint-row,
+#mint-lms-root .mint-ai-page__endpoint,
+#mint-lms-root .mint-ai-page__endpoint-row,
+#mint-lms-root .mint-ai-page__notice,
+#mint-lms-root .mint-ai-page__limits-wrap {
+  min-width: 0;
+  max-width: 100%;
+}
+#mint-lms-root .mint-ai-page__steps span,
+#mint-lms-root .mint-ai-page__bullets,
+#mint-lms-root .mint-ai-page__notice,
+#mint-lms-root .mint-ai-page__missing {
+  overflow-wrap: anywhere;
+}
 #mint-lms-root .mint-ai-page__config {
   margin-top: 12px;
 }
@@ -9691,10 +9715,17 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   flex: 1 1 auto;
   min-width: 0;
 }
+#mint-lms-root .mint-ai-page__config-pre,
+#mint-lms-root .mint-ai-page pre,
+#mint-lms-root .mint-ai-page code {
+  box-sizing: border-box;
+  max-width: 100%;
+}
 #mint-lms-root .mint-ai-page__config-pre {
   margin: 10px 0 0;
   padding: 12px 14px;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: auto;
   border-radius: 12px;
   border: 1.5px solid #E4E1F0;
   background: #FFFFFF;
@@ -9703,6 +9734,10 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   line-height: 1.45;
   color: #0F0E1A;
   white-space: pre;
+}
+#mint-lms-root .mint-ai-page__endpoint-input {
+  max-width: 100%;
+  overflow-x: auto;
 }
 #mint-lms-root .mint-settings.mint-ai-page .mint-settings-card.mint-ai-page__card--off {
   background: #F7F6FA;
@@ -9891,6 +9926,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-ai-page__missing {
   margin: 0;
   flex: 1 1 220px;
+  min-width: 0;
   font-size: 14px;
   font-weight: 700;
   line-height: 1.45;
@@ -9984,7 +10020,7 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 }
 @media (max-width: 980px) {
   #mint-lms-root .mint-ai-page__grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   #mint-lms-root .mint-ai-page__endpoint-copy {
     width: 100%;
