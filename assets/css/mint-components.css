@@ -9853,6 +9853,14 @@ body.admin-bar #mint-lms-root .mint-admin-header {
 #mint-lms-root .mint-ai-page__steps-panel[hidden] {
   display: none;
 }
+#mint-lms-root .mint-ai-page .mint-settings-card__body.mint-ai-page__card-body--collapsed,
+#mint-lms-root .mint-ai-page .mint-settings-card__body:has(> .mint-ai-page__steps-panel[hidden]):not(:has(.mint-ai-page__notice)) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0;
+  min-height: 0;
+}
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel,
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__steps strong,
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-panel .mint-ai-page__steps span,

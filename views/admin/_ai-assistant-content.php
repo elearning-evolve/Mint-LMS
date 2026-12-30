@@ -291,7 +291,7 @@ $ai_limit_rows    = array(
 				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'For technical users who can edit a local config file. Requires Node.js on your computer.', 'mint-lms' ); ?></p>
 			</header>
-			<div class="mint-settings-card__body">
+			<div class="mint-settings-card__body<?php echo $desktop_off ? '' : ' mint-ai-page__card-body--collapsed'; ?>">
 				<?php
 				$card = $desktop;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';
@@ -385,7 +385,7 @@ $ai_limit_rows    = array(
 				</div>
 				<p class="mint-settings-card__desc"><?php esc_html_e( 'Use Claude in the browser. WPVibe connects your site without a local config file.', 'mint-lms' ); ?></p>
 			</header>
-			<div class="mint-settings-card__body">
+			<div class="mint-settings-card__body<?php echo $wpvibe_off ? '' : ' mint-ai-page__card-body--collapsed'; ?>">
 				<?php
 				$card = $wpvibe;
 				require MINTLMS_PATH . 'views/admin/_ai-assistant-card-gate.php';

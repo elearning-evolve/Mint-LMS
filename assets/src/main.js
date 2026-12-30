@@ -514,6 +514,11 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       panel.setAttribute('hidden', '');
     }
+    const body = panel.closest('.mint-settings-card__body');
+    if (body) {
+      const hasNotice = Boolean(body.querySelector('.mint-ai-page__notice'));
+      body.classList.toggle('mint-ai-page__card-body--collapsed', !open && !hasNotice);
+    }
   };
 
   toggles.forEach((button) => {
