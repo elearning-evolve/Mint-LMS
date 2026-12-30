@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.176
+Stable tag: 1.1.177
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.177 =
+* Connector cards on the AI Assistant page can put one action in the header, where Open steps sits.
 
 = 1.1.176 =
 * Config and connector blocks on the AI Assistant page scroll inside their box, so small screens no longer get page-wide horizontal scroll.

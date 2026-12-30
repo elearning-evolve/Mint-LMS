@@ -237,6 +237,10 @@ final class AiAssistantConnectorStatus {
 		 * toggle on the page. While the steps are closed, a card body with no
 		 * `mint-ai-page__notice` takes no space. Mint LMS adds
 		 * `mint-ai-page__card-body--collapsed` for that state.
+		 * A card with no steps may put one action link in
+		 * `div.mint-ai-page__card-top` after the chip, with class
+		 * `mint-ai-page__card-action` plus Mint's button classes. It sits
+		 * where the Open steps toggle sits.
 		 *
 		 * @since 1.1.168
 		 * @since 1.1.170 Fires on every AI Assistant page load, after the built-in cards.
@@ -244,6 +248,7 @@ final class AiAssistantConnectorStatus {
 		 * @since 1.1.173 Documents the header order and when to omit the Open steps toggle.
 		 * @since 1.1.174 Documents the header Open steps toggle and chevron.
 		 * @since 1.1.175 Documents the collapsed body when closed steps have no notice.
+		 * @since 1.1.177 Documents the header action slot for a card with no steps.
 		 */
 		do_action( 'mintlms_ai_assistant_connectors' );
 	}
