@@ -114,7 +114,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 									<button
 										type="button"
 										class="mint-cs-btn-mint"
-										:disabled="creatingProduct || !wcPrice || !woocommerceAvailable"
+										:disabled="creatingProduct || !wcPrice || !woocommerceAvailable || !canManageWooCommerceProduct"
 										@click="createWooProduct()"
 									>
 										<span x-text="commerce.productId ? t('updateProduct') : t('createProduct')"></span>
@@ -125,6 +125,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 								</div>
 							</div>
 							<p x-show="!woocommerceAvailable" x-cloak class="mint-cs-error"><?php esc_html_e( 'WooCommerce is not active.', 'mint-lms' ); ?></p>
+							<p x-show="woocommerceAvailable && !canManageWooCommerceProduct" x-cloak class="mint-cs-error"><?php esc_html_e( 'You need permission to create or edit WooCommerce products.', 'mint-lms' ); ?></p>
 							<p x-show="commerce.productId" x-cloak class="mint-cs-hint">
 								<span><?php esc_html_e( 'Linked product #', 'mint-lms' ); ?></span><span x-text="commerce.productId"></span>
 							</p>

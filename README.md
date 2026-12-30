@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.83  
+**Stable tag:** 1.1.84  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -111,6 +111,10 @@ Core Mint LMS handles learning. Paid checkout can be connected via WooCommerce i
 ---
 
 ## Changelog
+
+### 1.1.84
+
+- WordPress.org review: creating or updating a course product now requires WooCommerce product permissions. Quiz publish and trash also check permission on linked questions, and onboarding no longer writes site options without manage_options.
 
 ### 1.1.83
 

@@ -35,8 +35,12 @@ final class FirstRunState {
 	}
 
 	public static function markOnboardingComplete(): void {
-		update_option( self::OPTION_FIRST_RUN_COMPLETE, true, false );
-		update_option( self::OPTION_GUIDED_COURSE_COMPLETE, true, false );
+		// Site options need manage_options. Instructors still dismiss their own welcome.
+		if ( current_user_can( 'manage_options' ) ) {
+			update_option( self::OPTION_FIRST_RUN_COMPLETE, true, false );
+			update_option( self::OPTION_GUIDED_COURSE_COMPLETE, true, false );
+		}
+
 		self::dismissWelcomeForUser( get_current_user_id() );
 	}
 

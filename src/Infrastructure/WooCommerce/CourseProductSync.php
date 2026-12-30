@@ -5,6 +5,7 @@ namespace MintLMS\Infrastructure\WooCommerce;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
 use MintLMS\Domain\Course\Course;
@@ -69,6 +70,24 @@ final class CourseProductSync {
 	}
 
 	/**
+	 * Product writes need WooCommerce product caps, not only Mint course caps.
+	 *
+	 * A new course product is published, so create requires edit_products and publish_products.
+	 * An existing linked product requires edit_product for that product.
+	 */
+	public function actorCanWriteCourseProduct( int $actorUserId, int $productId = 0 ): bool {
+		if ( $actorUserId <= 0 ) {
+			return false;
+		}
+
+		if ( $productId > 0 ) {
+			return user_can( $actorUserId, 'edit_product', $productId );
+		}
+
+		return user_can( $actorUserId, 'edit_products' ) && user_can( $actorUserId, 'publish_products' );
+	}
+
+	/**
 	 * Create or update a WooCommerce "Mint LMS Course" product for this course.
 	 *
 	 * @return array{productId:int,productUrl:string,editUrl:string,price:string}
@@ -82,6 +101,10 @@ final class CourseProductSync {
 
 		$price      = $this->normalizePrice( $price );
 		$existingId = $this->findProductIdForCourse( $courseId );
+
+		if ( ! $this->actorCanWriteCourseProduct( $actorUserId, $existingId ) ) {
+			throw new ForbiddenException( 'You cannot create or change WooCommerce products.' );
+		}
 
 		if ( $existingId > 0 ) {
 			$product = wc_get_product( $existingId );
@@ -132,8 +155,6 @@ final class CourseProductSync {
 				)
 			);
 		}
-
-		unset( $actorUserId );
 
 		return array(
 			'productId'  => $productId,
