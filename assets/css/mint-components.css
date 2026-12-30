@@ -9834,9 +9834,17 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   color: #A81E5C;
 }
 #mint-lms-root .mint-ai-page__card-top .mint-ai-page__card-action {
+  display: inline-flex;
+  align-items: center;
   flex: none;
+  height: 40px;
   margin-left: auto;
   align-self: center;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
 }
 #mint-lms-root .mint-ai-page__steps-toggle,
 #mint-lms-root .mint-ai-page__card--off .mint-ai-page__steps-toggle,
