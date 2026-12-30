@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.178  
+**Stable tag:** 1.1.179  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -53,7 +53,7 @@ Authors work in **Mint’s custom builders** (Course, Lesson, Quiz, Question). C
 ### Requirements
 
 - WordPress 6.2 or later
-- PHP 8.1 or later
+- PHP 8.2 or later
 
 ---
 
