@@ -103,7 +103,7 @@ final class CourseController {
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
 				'callback'            => array( $this, 'createWooCommerceProduct' ),
-				'permission_callback' => array( $this, 'canManageCourses' ),
+				'permission_callback' => array( $this, 'canManageWooCommerceProduct' ),
 				'args'                => array(
 					'price' => array(
 						'type'              => 'string',
@@ -151,6 +151,30 @@ final class CourseController {
 		$userId = $this->authorization->getCurrentUserId();
 
 		return $userId > 0 && $this->authorization->canCreateCourse( $userId );
+	}
+
+	/**
+	 * Creating or updating a course product requires course access and WooCommerce product caps.
+	 */
+	public function canManageWooCommerceProduct( \WP_REST_Request $request ): bool {
+		if ( ! $this->canManageCourses() ) {
+			return false;
+		}
+
+		if ( ! WooCommerceIntegration::isAvailable() ) {
+			return true;
+		}
+
+		$integration = WooCommerceIntegration::instance();
+		if ( null === $integration ) {
+			return true;
+		}
+
+		$userId    = $this->authorization->getCurrentUserId();
+		$courseId  = (int) $request->get_param( 'id' );
+		$productId = $courseId > 0 ? $integration->productSync()->findProductIdForCourse( $courseId ) : 0;
+
+		return $integration->productSync()->actorCanWriteCourseProduct( $userId, $productId );
 	}
 
 	public function list( \WP_REST_Request $request ): \WP_REST_Response {
@@ -370,6 +394,11 @@ final class CourseController {
 			// Ensure the actor can manage this course before creating a product.
 			$this->courseService->get( $id, $userId );
 
+			$productId = $integration->productSync()->findProductIdForCourse( $id );
+			if ( ! $integration->productSync()->actorCanWriteCourseProduct( $userId, $productId ) ) {
+				throw new ForbiddenException( 'You cannot create or change WooCommerce products.' );
+			}
+
 			$result = $integration->productSync()->createOrUpdateForCourse(
 				$id,
 				(string) $request->get_param( 'price' ),
@@ -512,20 +541,25 @@ final class CourseController {
 	 * @return array<string, mixed>
 	 */
 	private function withCommerce( array $course ): array {
-		$course['woocommerceAvailable'] = WooCommerceIntegration::isAvailable() && null !== WooCommerceIntegration::instance();
-		$course['productId']            = 0;
-		$course['productUrl']           = '';
-		$course['editUrl']              = '';
-		$course['productPrice']         = '';
-		$course['purchaseUrl']          = '';
+		$course['woocommerceAvailable']        = WooCommerceIntegration::isAvailable() && null !== WooCommerceIntegration::instance();
+		$course['canManageWooCommerceProduct'] = false;
+		$course['productId']                   = 0;
+		$course['productUrl']                  = '';
+		$course['editUrl']                     = '';
+		$course['productPrice']                = '';
+		$course['purchaseUrl']                 = '';
 
 		if ( ! $course['woocommerceAvailable'] || ! isset( $course['id'] ) ) {
 			return $course;
 		}
 
-		$sync      = WooCommerceIntegration::instance()->productSync();
-		$courseId  = (int) $course['id'];
-		$productId = $sync->findProductIdForCourse( $courseId );
+		$sync                                  = WooCommerceIntegration::instance()->productSync();
+		$courseId                              = (int) $course['id'];
+		$productId                             = $sync->findProductIdForCourse( $courseId );
+		$course['canManageWooCommerceProduct'] = $sync->actorCanWriteCourseProduct(
+			$this->authorization->getCurrentUserId(),
+			$productId
+		);
 
 		if ( $productId <= 0 ) {
 			return $course;

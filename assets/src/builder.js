@@ -13198,6 +13198,7 @@ function courseEdit(courseId) {
     featuredImageUrl: '',
     lessonCount: 0,
     woocommerceAvailable: false,
+    canManageWooCommerceProduct: false,
     creatingProduct: false,
     wcPrice: '',
     visibilityOpen: false,
@@ -13458,6 +13459,7 @@ function courseEdit(courseId) {
 
     applyCommerce(course) {
       this.woocommerceAvailable = !!course.woocommerceAvailable;
+      this.canManageWooCommerceProduct = !!course.canManageWooCommerceProduct;
       this.commerce = {
         productId: Number(course.productId) || 0,
         productUrl: course.productUrl || '',
@@ -13998,6 +14000,10 @@ function courseEdit(courseId) {
     },
 
     async createWooProduct() {
+      if (!this.canManageWooCommerceProduct) {
+        window.MintLMS.toast.error('You cannot create or change WooCommerce products');
+        return;
+      }
       if (!this.wcPrice) {
         window.MintLMS.toast.error('Enter a price');
         return;

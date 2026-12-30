@@ -330,6 +330,12 @@ final class ContentPostListController {
 
 		// Typed draft questions go live with the quiz.
 		foreach ( $readyDrafts as $questionId ) {
+			if ( ! current_user_can( 'edit_post', $questionId ) ) {
+				return ApiResponse::error( 'forbidden', __( 'Forbidden.', 'mint-lms' ), 403 );
+			}
+		}
+
+		foreach ( $readyDrafts as $questionId ) {
 			wp_update_post(
 				array(
 					'ID'          => $questionId,
@@ -352,9 +358,13 @@ final class ContentPostListController {
 
 		$type = (string) $request['type'];
 		if ( 'lessons' === $type ) {
-			$this->trashLessonCascade( (int) $post->ID );
+			if ( ! $this->trashLessonCascade( (int) $post->ID ) ) {
+				return ApiResponse::error( 'forbidden', __( 'Forbidden.', 'mint-lms' ), 403 );
+			}
 		} elseif ( 'quizzes' === $type ) {
-			$this->trashQuizCascade( (int) $post->ID );
+			if ( ! $this->trashQuizCascade( (int) $post->ID ) ) {
+				return ApiResponse::error( 'forbidden', __( 'Forbidden.', 'mint-lms' ), 403 );
+			}
 		} else {
 			$result = wp_trash_post( $post->ID );
 			if ( ! $result ) {
@@ -635,7 +645,7 @@ final class ContentPostListController {
 	/**
 	 * Trash a lesson and nested quizzes/questions (junction rows kept for restore).
 	 */
-	private function trashLessonCascade( int $lessonId ): void {
+	private function trashLessonCascade( int $lessonId ): bool {
 		$query = new \WP_Query(
 			array(
 				'post_type'              => PostTypes::QUIZ,
@@ -657,16 +667,65 @@ final class ContentPostListController {
 		);
 
 		foreach ( $query->posts as $quizId ) {
-			$this->trashQuizCascade( (int) $quizId );
+			if ( ! $this->canTrashQuizCascade( (int) $quizId ) ) {
+				return false;
+			}
+		}
+
+		foreach ( $query->posts as $quizId ) {
+			if ( ! $this->trashQuizCascade( (int) $quizId ) ) {
+				return false;
+			}
 		}
 
 		wp_trash_post( $lessonId );
+
+		return true;
 	}
 
 	/**
 	 * Trash a quiz and its questions without removing junction links.
 	 */
-	private function trashQuizCascade( int $quizId ): void {
+	private function trashQuizCascade( int $quizId ): bool {
+		if ( ! $this->canTrashQuizCascade( $quizId ) ) {
+			return false;
+		}
+
+		foreach ( $this->questionIdsForQuiz( $quizId ) as $questionId ) {
+			$post = get_post( $questionId );
+			if ( $post instanceof \WP_Post && PostTypes::QUESTION === $post->post_type && 'trash' !== $post->post_status ) {
+				wp_trash_post( $questionId );
+			}
+		}
+
+		wp_trash_post( $quizId );
+
+		return true;
+	}
+
+	private function canTrashQuizCascade( int $quizId ): bool {
+		if ( $quizId <= 0 || ! current_user_can( 'delete_post', $quizId ) ) {
+			return false;
+		}
+
+		foreach ( $this->questionIdsForQuiz( $quizId ) as $questionId ) {
+			$post = get_post( $questionId );
+			if ( ! $post instanceof \WP_Post || PostTypes::QUESTION !== $post->post_type || 'trash' === $post->post_status ) {
+				continue;
+			}
+
+			if ( ! current_user_can( 'delete_post', $questionId ) ) {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * @return list<int>
+	 */
+	private function questionIdsForQuiz( int $quizId ): array {
 		global $wpdb;
 
 		$junction = Schema::validateTable( Schema::quizQuestionsTable( $wpdb->prefix ), $wpdb->prefix );
@@ -680,16 +739,10 @@ final class ContentPostListController {
 			)
 		);
 
-		if ( is_array( $questionIds ) ) {
-			foreach ( $questionIds as $questionId ) {
-				$qid  = (int) $questionId;
-				$post = get_post( $qid );
-				if ( $post instanceof \WP_Post && PostTypes::QUESTION === $post->post_type && 'trash' !== $post->post_status ) {
-					wp_trash_post( $qid );
-				}
-			}
+		if ( ! is_array( $questionIds ) ) {
+			return array();
 		}
 
-		wp_trash_post( $quizId );
+		return array_map( 'intval', $questionIds );
 	}
 }
