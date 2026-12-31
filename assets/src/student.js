@@ -542,6 +542,7 @@ document.addEventListener('alpine:init', () => {
     previewMode: !!config.previewMode,
     draftPreview: !!config.draftPreview,
     canUploadEssay: !!config.canUploadEssay,
+    isEnrolled: !!config.isEnrolled,
     attemptsUsed: Math.max(0, Number(config.attemptsUsed || 0)),
     submitted: false,
     submitting: false,

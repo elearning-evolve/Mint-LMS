@@ -67,7 +67,8 @@ if ( null !== $context->previousLessonId ) {
 $mint_focus = isset( $_GET['mint_focus'] ) ? sanitize_key( wp_unslash( (string) $_GET['mint_focus'] ) ) : '';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only quiz deep-link.
 $mint_quiz_param    = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
-$start_quiz_phase   = ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
+$is_logged_in       = is_user_logged_in();
+$start_quiz_phase   = $is_logged_in && ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
 $next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
 $leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
 $lesson_box_svg     = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>';
@@ -421,7 +422,23 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 
 				<?php
 				$isReviewMode = ! empty( $context->isReviewMode );
-				if ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl && empty( $context->isStudentPreview ) ) :
+				if ( ! $is_logged_in && ! empty( $context->currentLesson->isPreview ) && null !== $context->quiz && $context->quizRequired ) :
+					$guest_lesson_url = $lessonUrl( (int) $lesson->id );
+					$guest_login_url  = wp_login_url( $guest_lesson_url );
+					?>
+					<div class="lv-action">
+						<div class="lv-act-row">
+							<div class="lv-hint"><?php echo esc_html( $context->quiz->title ); ?></div>
+							<a href="<?php echo esc_url( $guest_login_url ); ?>" class="lv-cta mint-no-underline"><?php esc_html_e( 'Log in to take this quiz', 'mint-lms' ); ?></a>
+						</div>
+						<?php if ( get_option( 'users_can_register' ) ) : ?>
+							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77">
+								<a href="<?php echo esc_url( wp_registration_url() ); ?>" class="lv-ghost mint-no-underline"><?php esc_html_e( 'Create an account', 'mint-lms' ); ?></a>
+							</p>
+						<?php endif; ?>
+					</div>
+					<?php
+				elseif ( $isReviewMode && null !== $context->quiz && '' !== $quizPreviewUrl && empty( $context->isStudentPreview ) ) :
 					?>
 					<div class="lv-action">
 						<div class="lv-act-row">
@@ -430,7 +447,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						</div>
 					</div>
 					<?php
-				elseif ( ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
+				elseif ( $is_logged_in && ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
 					$quiz_panel_open = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
 					?>
 					<div
@@ -459,7 +476,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 
 				$can_act           = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
 				$auto_path         = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
-				$can_open_quiz     = $can_act || $auto_path || ! empty( $context->currentLesson->isPreview );
+				$can_open_quiz     = $is_logged_in && ( $can_act || $auto_path || ! empty( $context->currentLesson->isPreview ) );
 				$show_start_quiz   = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
 				$show_mark         = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
 				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;

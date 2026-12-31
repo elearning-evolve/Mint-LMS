@@ -75,6 +75,7 @@ $quizBoot = wp_json_encode(
 		'previewMode'     => (bool) $isReviewMode,
 		'draftPreview'    => ! empty( $isDraftPreview ),
 		'canUploadEssay'  => (bool) $isEnrolled && ( current_user_can( \MintLMS\Infrastructure\Capability\Roles::CAP_UPLOAD_ESSAY ) || current_user_can( 'upload_files' ) ),
+		'isEnrolled'      => (bool) $isEnrolled,
 		'attemptsUsed'    => $attemptsUsed,
 		'focusQuestionId' => (int) ( $focusQuestionId ?? 0 ),
 		'settings'        => array(
@@ -198,7 +199,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				<b x-text="mintLmsStudent.i18n.quizPassed || 'Quiz passed.'"></b>
 			</div>
 			<div class="mint-lv-quiz__result-actions">
-				<button type="button" class="lv-cta" @click="continueAfterPass()">
+				<button type="button" class="lv-cta" x-show="isEnrolled" @click="continueAfterPass()">
 					<span x-text="passContinueLabel()"><?php esc_html_e( 'Continue', 'mint-lms' ); ?></span>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</button>
@@ -222,8 +223,8 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				<b x-text="resultTitle()"></b>
 				<span x-show="resultHighlight()" x-text="resultHighlight()"></span>
 			</div>
-			<div class="mint-lv-quiz__result-actions" x-show="canRestart() || (canViewQuestions() && review.length) || (hasPassed && !previewMode)">
-				<button type="button" class="lv-cta" x-show="hasPassed && !previewMode" @click="continueAfterPass()">
+			<div class="mint-lv-quiz__result-actions" x-show="canRestart() || (canViewQuestions() && review.length) || (hasPassed && !previewMode && isEnrolled)">
+				<button type="button" class="lv-cta" x-show="hasPassed && !previewMode && isEnrolled" @click="continueAfterPass()">
 					<span x-text="passContinueLabel()"><?php esc_html_e( 'Continue', 'mint-lms' ); ?></span>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</button>
@@ -307,6 +308,9 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 					</template>
 				</div>
 			</template>
+			<?php if ( ! $isEnrolled && ! $isReviewMode ) : ?>
+				<p style="margin:8px 0 0;font-size:13px;color:#5C5C77"><?php echo esc_html__( 'Enrol in this course to save your progress.', 'mint-lms' ); ?></p>
+			<?php endif; ?>
 		</div>
 	</template>
 

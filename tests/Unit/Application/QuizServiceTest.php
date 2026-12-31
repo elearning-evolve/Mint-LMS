@@ -606,6 +606,60 @@ final class QuizServiceTest extends TestCase
         $this->service->assertCanUploadEssay(5, 9, 7);
     }
 
+    public function test_unenrolled_user_can_start_quiz_on_preview_lesson(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+
+        $this->assertNull($this->service->startTimedAttempt(5, 8, []));
+    }
+
+    public function test_unenrolled_user_can_submit_quiz_on_preview_lesson(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $questions = [$this->mcqQuestion(1, 'A')];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                102,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+            ));
+
+        $result = $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
+
+        $this->assertTrue($result->passed);
+    }
+
+    public function test_unenrolled_user_cannot_start_quiz_on_non_preview_lesson(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('You must be enrolled to start this quiz.');
+        $this->service->startTimedAttempt(5, 8, []);
+    }
+
     public function test_draft_preview_flag_is_ignored_for_non_editors(): void
     {
         $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);

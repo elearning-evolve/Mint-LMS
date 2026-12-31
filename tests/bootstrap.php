@@ -346,6 +346,25 @@ if ( ! function_exists( 'get_userdata' ) ) {
 	}
 }
 
+if ( ! function_exists( 'current_user_can' ) ) {
+	/**
+	 * @param string $capability Capability name.
+	 */
+	function current_user_can( $capability ): bool { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return ! empty( $GLOBALS['mintlms_test_caps'][ (string) $capability ] );
+	}
+}
+
+if ( ! class_exists( 'WP_User' ) ) {
+	class WP_User { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound
+		public int $ID            = 0;
+		public string $user_email = '';
+		public string $display_name = '';
+		/** @var list<string> */
+		public array $roles = array();
+	}
+}
+
 if ( ! function_exists( 'home_url' ) ) {
 	/**
 	 * @param string $path Optional path relative to home.

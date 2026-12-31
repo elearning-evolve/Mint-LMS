@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.181
+Stable tag: 1.1.182
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.182 =
+* Free preview lesson quizzes work as a sample: logged-out visitors are asked to log in, and logged-in visitors who are not enrolled can take the quiz without saving course progress.
 
 = 1.1.181 =
 * Free preview lessons are view-only for essay uploads. Learners must enrol before uploading a file. The Plugin URI is now distinct from the Author URI.

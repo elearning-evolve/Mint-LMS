@@ -2,15 +2,6 @@
 declare(strict_types=1);
 
 namespace {
-	if ( ! function_exists( 'current_user_can' ) ) {
-		/**
-		 * @param string $capability Capability name.
-		 */
-		function current_user_can( $capability ): bool {
-			return ! empty( $GLOBALS['mintlms_test_caps'][ (string) $capability ] );
-		}
-	}
-
 	if ( ! function_exists( 'get_role' ) ) {
 		/**
 		 * @param string $role Role slug.
@@ -50,16 +41,6 @@ namespace {
 		function get_user_by( $field, $value ) {
 			unset( $field, $value );
 			return $GLOBALS['mintlms_test_user_by_email'] ?? false;
-		}
-	}
-
-	if ( ! class_exists( 'WP_User' ) ) {
-		class WP_User {
-			public int $ID = 0;
-			public string $user_email = '';
-			public string $display_name = '';
-			/** @var list<string> */
-			public array $roles = array();
 		}
 	}
 

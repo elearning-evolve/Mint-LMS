@@ -35,6 +35,13 @@ interface QuizStudentQueryInterface {
 		bool $editorReview = false
 	): array;
 
+	/**
+	 * Published quizzes on a free preview lesson, including for logged-out visitors.
+	 *
+	 * @return list<QuizDto>
+	 */
+	public function listPublishedPreviewLessonQuizzes( int $lessonId ): array;
+
 	public function hasPassed( int $userId, int $quizId ): bool;
 
 	/**

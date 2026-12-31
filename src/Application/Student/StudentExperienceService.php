@@ -1310,6 +1310,20 @@ final class StudentExperienceService {
 					$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
 				}
 			}
+		} elseif ( null !== $this->quizService && $userId <= 0 && $current->isPreview ) {
+			$quizDtos      = $this->quizService->listPublishedPreviewLessonQuizzes( $lessonId );
+			$withQuestions = array();
+			foreach ( $quizDtos as $quizDto ) {
+				if ( array() !== $quizDto->questions ) {
+					$withQuestions[] = $quizDto;
+				}
+			}
+
+			if ( array() !== $withQuestions ) {
+				$quiz          = $withQuestions[0];
+				$quizRequired  = true;
+				$hasPassedQuiz = false;
+			}
 		}
 
 		return new StudentPlayerContextDto(

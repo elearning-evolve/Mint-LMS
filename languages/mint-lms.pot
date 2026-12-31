@@ -683,6 +683,18 @@ msgstr ""
 msgid "Enrol in this course to upload your essay."
 msgstr ""
 
+#: templates/student/player.php
+msgid "Log in to take this quiz"
+msgstr ""
+
+#: templates/student/player.php
+msgid "Create an account"
+msgstr ""
+
+#: templates/student/quiz.php
+msgid "Enrol in this course to save your progress."
+msgstr ""
+
 #: src/Frontend/StudentCopy.php:24
 msgid "Enroll in this course to access this lesson."
 msgstr ""

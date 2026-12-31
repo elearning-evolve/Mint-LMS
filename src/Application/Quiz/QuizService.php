@@ -103,6 +103,30 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		return $out;
 	}
 
+	/**
+	 * Published quizzes on a free preview lesson. Guests may see the quiz card.
+	 *
+	 * @return list<QuizDto>
+	 */
+	public function listPublishedPreviewLessonQuizzes( int $lessonId ): array {
+		$lesson = $this->findLessonOrFail( $lessonId );
+		if ( ! $lesson->isPreview || $lesson->courseId <= 0 ) {
+			return array();
+		}
+
+		if ( 'published' !== $this->lessonRepository->publicationState( $lessonId ) ) {
+			return array();
+		}
+
+		$out = array();
+		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, true ) as $quiz ) {
+			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
+			$out[]     = QuizDto::fromQuiz( $quiz, $questions, false );
+		}
+
+		return $out;
+	}
+
 	public function get( int $quizId, int $userId, bool $forStudent = false ): QuizDto {
 		$quiz         = $this->findQuizOrFail( $quizId );
 		$editorReview = false;
