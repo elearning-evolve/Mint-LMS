@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.183
+Stable tag: 1.1.184
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.184 =
+* Student catalog, course lists, locked lessons, sign-in, errors, and certificates use the same mint card and button styles as the course player. Mint buttons keep their text colour under theme link styles.
+* Reloaded quiz results show the time spent on that attempt. Unenrolled preview scores ignore essay questions that were not collected.
+* Course builder waits for lesson, quiz, and question data before showing titles, and long titles wrap. Essay submit method and other question settings save.
 
 = 1.1.183 =
 * Preview quiz results stay visible after reload for logged-in learners who are not enrolled, with the course enroll button. Preview essay answers are not sent for grading until the learner enrolls.

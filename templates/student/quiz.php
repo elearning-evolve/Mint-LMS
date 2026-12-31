@@ -313,7 +313,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				</div>
 			</template>
 			<?php if ( ! $isEnrolled && ! $isReviewMode ) : ?>
-				<div class="mint-lv-quiz__result-actions" style="margin-top:8px">
+				<div class="mint-lv-quiz__result-actions mint-lv-quiz__enroll-save" style="margin-top:8px">
 					<p style="margin:0;font-size:13px;color:#5C5C77"><?php echo esc_html__( 'Enroll in this course to save your progress.', 'mint-lms' ); ?></p>
 					<?php if ( '' !== $enrollCtaUrl && '' !== $enrollCtaLabel ) : ?>
 						<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $enrollCtaUrl ); ?>"><?php echo esc_html( $enrollCtaLabel ); ?></a>

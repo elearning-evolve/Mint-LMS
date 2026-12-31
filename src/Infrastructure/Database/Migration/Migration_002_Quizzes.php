@@ -58,6 +58,7 @@ final class Migration_002_Quizzes implements MigrationInterface {
                 score_percent decimal(5,2) NOT NULL DEFAULT 0.00,
                 passed tinyint(1) NOT NULL DEFAULT 0,
                 answers_json longtext NOT NULL,
+                time_spent_seconds int(10) unsigned NOT NULL DEFAULT 0,
                 completed_at datetime NOT NULL,
                 PRIMARY KEY  (id),
                 KEY user_quiz (user_id, quiz_id),

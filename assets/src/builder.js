@@ -1099,6 +1099,16 @@ function courseBuilder(courseId, opts = {}) {
       return this.selected?.type === 'quiz';
     },
 
+    get quizSettings() {
+      if (this.lessonQuiz?.settings) {
+        return this.lessonQuiz.settings;
+      }
+      if (!this._quizSettingsPlaceholder) {
+        this._quizSettingsPlaceholder = this.emptyQuizSettings();
+      }
+      return this._quizSettingsPlaceholder;
+    },
+
     async openQuizSettings() {
       // Overview / shell clears lessonQuiz — resolve existing quiz id and load it.
       // Do not block Settings behind Save/Publish; draft is enough.
@@ -5644,14 +5654,15 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     courseStatusChipClass() {
-      const status = String(this.course?.status || 'draft');
+      const status = String(this.course?.status || '');
       if (status === 'published') return 'mint-status-chip--published';
       if (status === 'archived') return 'mint-status-chip--archived';
       return 'mint-status-chip--draft';
     },
 
     courseIdentityTitle() {
-      const name = this.course?.title || 'Untitled course';
+      if (this.loading) return this.t('loadingCourse');
+      const name = this.course?.title || this.t('untitledCourse');
       const status = this.statusLabel(this.course?.status);
       return `${name} · ${status}`;
     },
@@ -5715,6 +5726,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     lessonIdentityName() {
+      if (this.loading || !this.selectedLesson) return this.t('loadingLesson');
       const selected = String(this.selectedLesson?.title || '').trim();
       if (selected) return selected;
       const crumb = String(this.breadcrumbParentLessonTitle?.() || '').trim();
@@ -5733,6 +5745,7 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     lessonIdentityStatus() {
+      if (this.loading || !this.selectedLesson) return '';
       return this.selectedLesson?.status || 'draft';
     },
 
@@ -5870,10 +5883,12 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     quizIdentityName() {
+      if (this.loading || this.quizLoading || !this.lessonQuiz) return this.t('loadingQuiz');
       return this.lessonQuiz?.title || this.breadcrumbQuizLabel?.() || this.t('newQuiz');
     },
 
     quizIdentityStatus() {
+      if (this.loading || this.quizLoading || !this.lessonQuiz) return '';
       return this.lessonQuiz?.status || 'draft';
     },
 
@@ -5921,10 +5936,12 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     questionIdentityName() {
+      if (this.loading || this.quizLoading || !this.activeQuestion) return this.t('loadingQuestion');
       return this.activeQuestion?.title || this.t('newQuestion');
     },
 
     questionIdentityStatus() {
+      if (this.loading || this.quizLoading || !this.activeQuestion) return '';
       return this.activeQuestion?.status || 'draft';
     },
 
@@ -9394,7 +9411,8 @@ function courseBuilder(courseId, opts = {}) {
       merged.tfFlags = tfFlags.slice(0, Math.max(optionCount, tfFlags.length));
       merged.freePreview = !!merged.freePreview;
       merged.attachmentId = Number(merged.attachmentId) || 0;
-      merged.points = Math.max(0, Number(merged.points) || 1);
+      const pointsValue = Number(merged.points);
+      merged.points = Number.isFinite(pointsValue) ? Math.max(0, pointsValue) : 1;
       if (merged.submitMethod !== 'Upload') merged.submitMethod = 'Text Box';
       merged.extraTf = this.normalizeExtraTfList(merged.extraTf);
       merged.displayTitle = String(merged.displayTitle || '').trim();
@@ -11396,8 +11414,9 @@ function courseBuilder(courseId, opts = {}) {
 
     breadcrumbCourseTitle() {
       if (this.isStandalone || !Number(this.courseId)) return '';
+      if (this.loading) return this.t('loadingCourse');
       const title = String(this.course?.title || '').trim();
-      return title || 'Untitled course';
+      return title || this.t('untitledCourse');
     },
 
     parentCourseEditorUrl() {
@@ -14922,7 +14941,9 @@ function courseBuilder(courseId, opts = {}) {
       }
 
       const settings = this.normalizeQuestionSettings(question.settings, (question.options || []).length);
-      settings.optionImageOnly = prepared.optionImageOnly;
+      if (prepared) {
+        settings.optionImageOnly = prepared.optionImageOnly;
+      }
       settings.displayTitle =
         (question.title || '').trim() || settings.displayTitle || (question.prompt || '').trim();
       if (type === 'true_false') {

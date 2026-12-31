@@ -1020,6 +1020,9 @@ document.addEventListener('alpine:init', () => {
           row.optionRows = this.buildReviewOptionRows(row);
           return row;
         });
+      if (data && Object.prototype.hasOwnProperty.call(data, 'timeSpentSeconds')) {
+        this.timeSpentSeconds = Math.max(0, Number(data.timeSpentSeconds) || 0);
+      }
       this.submitted = true;
       this.showReview = false;
       this.hasPassed = !!data?.passed;
@@ -1185,6 +1188,9 @@ document.addEventListener('alpine:init', () => {
 
     essayStatusTitle(item) {
       const i18n = mintLmsStudent.i18n || {};
+      if (!this.isEnrolled && this.isEssayReview(item) && Number(item.pointsPossible) === 0) {
+        return i18n.essayPreviewUnscored || 'Essay answers are not scored until you enroll.';
+      }
       if (item.pending) {
         return i18n.essayAwaiting || 'Awaiting instructor review';
       }
@@ -1195,6 +1201,9 @@ document.addEventListener('alpine:init', () => {
 
     essayStatusHint(item) {
       const i18n = mintLmsStudent.i18n || {};
+      if (!this.isEnrolled && this.isEssayReview(item) && Number(item.pointsPossible) === 0) {
+        return i18n.essayPreviewUnscoredHint || 'Enroll in this course to submit essay answers for review.';
+      }
       if (item.pending) {
         return i18n.essayAwaitingHint || 'This written answer is not auto-scored. An instructor will read it and mark it.';
       }
@@ -1394,6 +1403,7 @@ document.addEventListener('alpine:init', () => {
           body: JSON.stringify({
             answers: this.buildSubmitAnswers(),
             mint_draft_preview: this.draftPreview ? 1 : 0,
+            timeSpentSeconds: Math.max(0, Math.round((Date.now() - this.startedAt) / 1000)),
           }),
         });
 
@@ -1406,6 +1416,9 @@ document.addEventListener('alpine:init', () => {
         const data = payload.data || {};
         this.timeSpentSeconds = Math.max(0, Math.round((Date.now() - this.startedAt) / 1000));
         const grade = data.review && Array.isArray(data.review.questions) ? data.review : data;
+        if (grade && grade.timeSpentSeconds == null && data.timeSpentSeconds != null) {
+          grade.timeSpentSeconds = data.timeSpentSeconds;
+        }
         this.applyGrade(grade);
 
         if (!this.previewMode) {

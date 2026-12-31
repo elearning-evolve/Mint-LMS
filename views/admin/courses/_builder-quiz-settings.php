@@ -33,7 +33,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 	<nav class="mint-cs-crumb" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="!showQuizShellSwitcher()" x-cloak>
 		<a href="#" @click.prevent="closeQuizSettings()"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></a>
 		<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#5C5C77" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4.5 5.5 5.5L8 15.5"/></svg>
-		<span x-text="lessonQuiz.title || t('newQuiz')"></span>
+		<span x-text="lessonQuiz?.title || t('loadingQuiz')"></span>
 	</nav>
 
 	<h1 class="mint-cs-title"><?php esc_html_e( 'Quiz settings', 'mint-lms' ); ?></h1>
@@ -88,24 +88,24 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row mint-settings-row--top">
 				<div class="mint-settings-row__label mint-settings-row__label--pad"><?php esc_html_e( 'When students get it', 'mint-lms' ); ?></div>
 				<div class="mint-settings-choices">
-					<button type="button" class="mint-settings-choice" :class="lessonQuiz.settings.releaseSchedule === 'immediately' ? 'is-selected' : ''" @click="lessonQuiz.settings.releaseSchedule = 'immediately'">
+					<button type="button" class="mint-settings-choice" :class="quizSettings.releaseSchedule === 'immediately' ? 'is-selected' : ''" @click="quizSettings.releaseSchedule = 'immediately'">
 						<span class="mint-settings-choice__dot" aria-hidden="true"><span class="mint-settings-choice__dot-inner"></span></span>
 						<span><span class="mint-settings-choice__title"><?php esc_html_e( 'Right away', 'mint-lms' ); ?></span><span class="mint-settings-choice__copy"><?php esc_html_e( 'Available as soon as a student enrolls.', 'mint-lms' ); ?></span></span>
 					</button>
-					<button type="button" class="mint-settings-choice" :class="lessonQuiz.settings.releaseSchedule === 'enrollment' ? 'is-selected' : ''" @click="lessonQuiz.settings.releaseSchedule = 'enrollment'">
+					<button type="button" class="mint-settings-choice" :class="quizSettings.releaseSchedule === 'enrollment' ? 'is-selected' : ''" @click="quizSettings.releaseSchedule = 'enrollment'">
 						<span class="mint-settings-choice__dot" aria-hidden="true"><span class="mint-settings-choice__dot-inner"></span></span>
 						<span><span class="mint-settings-choice__title"><?php esc_html_e( 'Days after enrolling', 'mint-lms' ); ?></span><span class="mint-settings-choice__copy"><?php esc_html_e( 'Opens a set number of days after a student enrolls.', 'mint-lms' ); ?></span></span>
 					</button>
-					<div class="mint-settings-nested--indent" x-show="lessonQuiz.settings.releaseSchedule === 'enrollment'" x-cloak style="display:flex;align-items:center;gap:10px">
-						<input type="number" min="0" class="mint-settings-input mint-settings-input--days" x-model.number="lessonQuiz.settings.releaseDaysAfterEnrollment" placeholder="7" />
+					<div class="mint-settings-nested--indent" x-show="quizSettings.releaseSchedule === 'enrollment'" x-cloak style="display:flex;align-items:center;gap:10px">
+						<input type="number" min="0" class="mint-settings-input mint-settings-input--days" x-model.number="quizSettings.releaseDaysAfterEnrollment" placeholder="7" />
 						<span class="mint-settings-hint-text"><?php esc_html_e( 'days after enrolling', 'mint-lms' ); ?></span>
 					</div>
-					<button type="button" class="mint-settings-choice" :class="lessonQuiz.settings.releaseSchedule === 'specific_date' ? 'is-selected' : ''" @click="lessonQuiz.settings.releaseSchedule = 'specific_date'">
+					<button type="button" class="mint-settings-choice" :class="quizSettings.releaseSchedule === 'specific_date' ? 'is-selected' : ''" @click="quizSettings.releaseSchedule = 'specific_date'">
 						<span class="mint-settings-choice__dot" aria-hidden="true"><span class="mint-settings-choice__dot-inner"></span></span>
 						<span><span class="mint-settings-choice__title"><?php esc_html_e( 'On a specific date', 'mint-lms' ); ?></span><span class="mint-settings-choice__copy"><?php esc_html_e( 'Opens for everyone on the date you choose.', 'mint-lms' ); ?></span></span>
 					</button>
-					<div class="mint-settings-nested--indent" x-show="lessonQuiz.settings.releaseSchedule === 'specific_date'" x-cloak>
-						<input type="text" class="mint-settings-input mint-settings-input--date" x-model="lessonQuiz.settings.releaseDate" placeholder="<?php echo esc_attr__( 'DD / MM / YYYY', 'mint-lms' ); ?>" />
+					<div class="mint-settings-nested--indent" x-show="quizSettings.releaseSchedule === 'specific_date'" x-cloak>
+						<input type="text" class="mint-settings-input mint-settings-input--date" x-model="quizSettings.releaseDate" placeholder="<?php echo esc_attr__( 'DD / MM / YYYY', 'mint-lms' ); ?>" />
 					</div>
 				</div>
 			</div>
@@ -114,8 +114,8 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'External quiz', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Quiz happens outside this course', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.externalQuiz ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.externalQuiz ? 'true' : 'false'" @click="lessonQuiz.settings.externalQuiz = !lessonQuiz.settings.externalQuiz"><span class="mint-lesson-preview-toggle__knob"></span></button>
-					<span class="mint-settings-hint-text" x-show="lessonQuiz.settings.externalQuiz" x-cloak><?php esc_html_e( 'Taken outside Mint LMS, for example on another site', 'mint-lms' ); ?></span>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.externalQuiz ? 'is-on' : ''" :aria-pressed="quizSettings.externalQuiz ? 'true' : 'false'" @click="quizSettings.externalQuiz = !quizSettings.externalQuiz"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<span class="mint-settings-hint-text" x-show="quizSettings.externalQuiz" x-cloak><?php esc_html_e( 'Taken outside Mint LMS, for example on another site', 'mint-lms' ); ?></span>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
@@ -129,9 +129,9 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 							<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 						</button>
 						<div class="mint-settings-select__menu" x-show="settingsDropdowns.prereq" x-cloak>
-							<button type="button" class="mint-settings-select__option" :class="!lessonQuiz.settings.prerequisiteQuizId ? 'is-active' : ''" @click="lessonQuiz.settings.prerequisiteQuizId = 0; settingsDropdowns.prereq = false"><?php esc_html_e( 'No prerequisite', 'mint-lms' ); ?></button>
+							<button type="button" class="mint-settings-select__option" :class="!quizSettings.prerequisiteQuizId ? 'is-active' : ''" @click="quizSettings.prerequisiteQuizId = 0; settingsDropdowns.prereq = false"><?php esc_html_e( 'No prerequisite', 'mint-lms' ); ?></button>
 							<template x-for="q in quizPrerequisiteOptions()" :key="'prereq-' + q.id">
-								<button type="button" class="mint-settings-select__option" :class="Number(lessonQuiz.settings.prerequisiteQuizId) === Number(q.id) ? 'is-active' : ''" @click="lessonQuiz.settings.prerequisiteQuizId = Number(q.id); settingsDropdowns.prereq = false" x-text="q.title"></button>
+								<button type="button" class="mint-settings-select__option" :class="Number(quizSettings.prerequisiteQuizId) === Number(q.id) ? 'is-active' : ''" @click="quizSettings.prerequisiteQuizId = Number(q.id); settingsDropdowns.prereq = false" x-text="q.title"></button>
 							</template>
 						</div>
 					</div>
@@ -142,9 +142,9 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Allowed users', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Hide the quiz from visitors who aren’t logged in', 'mint-lms' ); ?>">?</span>
-					<button type="button" class="mint-settings-check" @click="lessonQuiz.settings.allowedRegisteredOnly = !lessonQuiz.settings.allowedRegisteredOnly">
-						<span class="mint-settings-check__box" :class="lessonQuiz.settings.allowedRegisteredOnly ? 'is-checked' : ''" aria-hidden="true">
-							<svg x-show="lessonQuiz.settings.allowedRegisteredOnly" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+					<button type="button" class="mint-settings-check" @click="quizSettings.allowedRegisteredOnly = !quizSettings.allowedRegisteredOnly">
+						<span class="mint-settings-check__box" :class="quizSettings.allowedRegisteredOnly ? 'is-checked' : ''" aria-hidden="true">
+							<svg x-show="quizSettings.allowedRegisteredOnly" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
 						</span>
 						<span class="mint-settings-check__label"><?php esc_html_e( 'Only registered users can take this quiz', 'mint-lms' ); ?></span>
 					</button>
@@ -176,10 +176,10 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 						max="100"
 						step="1"
 						class="mint-settings-input mint-settings-input--sm"
-						x-model.number="lessonQuiz.passPercent"
+						:value="lessonQuiz ? lessonQuiz.passPercent : ''"
 						:aria-invalid="passPercentError ? 'true' : 'false'"
 						:aria-describedby="passPercentError ? 'mint-builder-pass-percent-error' : null"
-						@input="clearPassPercentError()"
+						@input="if (lessonQuiz) { lessonQuiz.passPercent = Number($event.target.value); clearPassPercentError(); }"
 					/>
 					<span class="mint-settings-hint-text"><?php esc_html_e( '%', 'mint-lms' ); ?></span>
 				</div>
@@ -204,8 +204,8 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 							<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 						</button>
 						<div class="mint-settings-select__menu" x-show="settingsDropdowns.cert" x-cloak>
-							<button type="button" class="mint-settings-select__option" :class="lessonQuiz.settings.certificate === 'none' ? 'is-active' : ''" @click="lessonQuiz.settings.certificate = 'none'; settingsDropdowns.cert = false"><?php esc_html_e( 'No certificate', 'mint-lms' ); ?></button>
-							<button type="button" class="mint-settings-select__option" :class="lessonQuiz.settings.certificate === 'default' ? 'is-active' : ''" @click="lessonQuiz.settings.certificate = 'default'; settingsDropdowns.cert = false"><?php esc_html_e( 'Default certificate', 'mint-lms' ); ?></button>
+							<button type="button" class="mint-settings-select__option" :class="quizSettings.certificate === 'none' ? 'is-active' : ''" @click="quizSettings.certificate = 'none'; settingsDropdowns.cert = false"><?php esc_html_e( 'No certificate', 'mint-lms' ); ?></button>
+							<button type="button" class="mint-settings-select__option" :class="quizSettings.certificate === 'default' ? 'is-active' : ''" @click="quizSettings.certificate = 'default'; settingsDropdowns.cert = false"><?php esc_html_e( 'Default certificate', 'mint-lms' ); ?></button>
 						</div>
 					</div>
 				</div>
@@ -215,18 +215,18 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Enable quiz saving', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.quizSavingEnabled" x-cloak><?php esc_html_e( 'Progress is kept in this browser tab only', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.quizSavingEnabled" x-cloak><?php esc_html_e( 'Progress is kept in this browser tab only', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Answers are kept in this browser tab only (not on the server). Clearing the tab or switching devices loses progress.', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.quizSavingEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.quizSavingEnabled ? 'true' : 'false'" @click="lessonQuiz.settings.quizSavingEnabled = !lessonQuiz.settings.quizSavingEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.quizSavingEnabled ? 'is-on' : ''" :aria-pressed="quizSettings.quizSavingEnabled ? 'true' : 'false'" @click="quizSettings.quizSavingEnabled = !quizSettings.quizSavingEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.quizSavingEnabled" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.quizSavingEnabled" x-cloak>
 				<div class="mint-settings-subrow">
 					<div class="mint-settings-subrow__label"><?php esc_html_e( 'Save progress every', 'mint-lms' ); ?></div>
 					<div class="mint-settings-row__control">
-						<input type="number" min="5" class="mint-settings-input mint-settings-input--sm" x-model.number="lessonQuiz.settings.quizSavingIntervalSeconds" />
+						<input type="number" min="5" class="mint-settings-input mint-settings-input--sm" x-model.number="quizSettings.quizSavingIntervalSeconds" />
 						<span class="mint-settings-hint-text"><?php esc_html_e( 'seconds', 'mint-lms' ); ?></span>
 					</div>
 				</div>
@@ -235,19 +235,19 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Restrict quiz retakes', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.restrictRetakes" x-cloak><?php esc_html_e( 'Limit how many times students can retry', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.restrictRetakes" x-cloak><?php esc_html_e( 'Limit how many times students can retry', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.restrictRetakes ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.restrictRetakes ? 'true' : 'false'" @click="lessonQuiz.settings.restrictRetakes = !lessonQuiz.settings.restrictRetakes"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.restrictRetakes ? 'is-on' : ''" :aria-pressed="quizSettings.restrictRetakes ? 'true' : 'false'" @click="quizSettings.restrictRetakes = !quizSettings.restrictRetakes"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.restrictRetakes" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.restrictRetakes" x-cloak>
 				<div class="mint-settings-subrow">
 					<div class="mint-settings-subrow__label"><?php esc_html_e( 'Retries allowed', 'mint-lms' ); ?></div>
 					<div class="mint-settings-row__control">
 						<span class="mint-settings-hint" title="<?php echo esc_attr__( 'How many extra attempts students get', 'mint-lms' ); ?>">?</span>
-						<input type="number" min="0" class="mint-settings-input mint-settings-input--sm" x-model.number="lessonQuiz.settings.retriesAllowed" />
+						<input type="number" min="0" class="mint-settings-input mint-settings-input--sm" x-model.number="quizSettings.retriesAllowed" />
 					</div>
 				</div>
 				<div class="mint-settings-subrow">
@@ -259,7 +259,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 								<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 							</button>
 							<div class="mint-settings-select__menu" x-show="settingsDropdowns.apply" x-cloak>
-								<button type="button" class="mint-settings-select__option" :class="lessonQuiz.settings.retriesApplicableTo === 'all' ? 'is-active' : ''" @click="lessonQuiz.settings.retriesApplicableTo = 'all'; settingsDropdowns.apply = false"><?php esc_html_e( 'All users', 'mint-lms' ); ?></button>
+								<button type="button" class="mint-settings-select__option" :class="quizSettings.retriesApplicableTo === 'all' ? 'is-active' : ''" @click="quizSettings.retriesApplicableTo = 'all'; settingsDropdowns.apply = false"><?php esc_html_e( 'All users', 'mint-lms' ); ?></button>
 							</div>
 						</div>
 					</div>
@@ -280,9 +280,9 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Question completion', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" class="mint-settings-check" @click="lessonQuiz.settings.questionCompletion = !lessonQuiz.settings.questionCompletion">
-						<span class="mint-settings-check__box" :class="lessonQuiz.settings.questionCompletion ? 'is-checked' : ''" aria-hidden="true">
-							<svg x-show="lessonQuiz.settings.questionCompletion" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+					<button type="button" class="mint-settings-check" @click="quizSettings.questionCompletion = !quizSettings.questionCompletion">
+						<span class="mint-settings-check__box" :class="quizSettings.questionCompletion ? 'is-checked' : ''" aria-hidden="true">
+							<svg x-show="quizSettings.questionCompletion" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
 						</span>
 						<span class="mint-settings-check__label"><?php esc_html_e( 'All questions required to complete', 'mint-lms' ); ?></span>
 					</button>
@@ -292,22 +292,22 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Time limit', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.timeLimitEnabled" x-cloak><?php esc_html_e( 'Quiz submits itself when time is up', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.timeLimitEnabled" x-cloak><?php esc_html_e( 'Quiz submits itself when time is up', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.timeLimitEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.timeLimitEnabled ? 'true' : 'false'" @click="lessonQuiz.settings.timeLimitEnabled = !lessonQuiz.settings.timeLimitEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.timeLimitEnabled ? 'is-on' : ''" :aria-pressed="quizSettings.timeLimitEnabled ? 'true' : 'false'" @click="quizSettings.timeLimitEnabled = !quizSettings.timeLimitEnabled"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.timeLimitEnabled" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.timeLimitEnabled" x-cloak>
 				<div class="mint-settings-subrow">
 					<div class="mint-settings-subrow__label"><?php esc_html_e( 'Submit automatically after', 'mint-lms' ); ?></div>
 					<div class="mint-settings-time">
-						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="HH" x-model="lessonQuiz.settings.timeLimitHours" @blur="lessonQuiz.settings.timeLimitHours = clampTimePart(lessonQuiz.settings.timeLimitHours)" />
+						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="HH" x-model="quizSettings.timeLimitHours" @blur="quizSettings.timeLimitHours = clampTimePart(quizSettings.timeLimitHours)" />
 						<span class="mint-settings-time__sep">:</span>
-						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="MM" x-model="lessonQuiz.settings.timeLimitMinutes" @blur="lessonQuiz.settings.timeLimitMinutes = clampTimePart(lessonQuiz.settings.timeLimitMinutes)" />
+						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="MM" x-model="quizSettings.timeLimitMinutes" @blur="quizSettings.timeLimitMinutes = clampTimePart(quizSettings.timeLimitMinutes)" />
 						<span class="mint-settings-time__sep">:</span>
-						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="SS" x-model="lessonQuiz.settings.timeLimitSeconds" @blur="lessonQuiz.settings.timeLimitSeconds = clampTimePart(lessonQuiz.settings.timeLimitSeconds)" />
+						<input type="text" class="mint-settings-input mint-settings-input--time" maxlength="2" placeholder="SS" x-model="quizSettings.timeLimitSeconds" @blur="quizSettings.timeLimitSeconds = clampTimePart(quizSettings.timeLimitSeconds)" />
 					</div>
 				</div>
 			</div>
@@ -329,7 +329,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz materials', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.materialsEnabled" x-cloak><?php esc_html_e( 'Any content added below is displayed on the quiz page', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.materialsEnabled" x-cloak><?php esc_html_e( 'Any content added below is displayed on the quiz page', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Notes or downloads shown before the quiz', 'mint-lms' ); ?>">?</span>
@@ -337,13 +337,13 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 						type="button"
 						role="switch"
 						class="mint-lesson-preview-toggle"
-						:class="lessonQuiz.settings.materialsEnabled ? 'is-on' : ''"
-						:aria-pressed="lessonQuiz.settings.materialsEnabled ? 'true' : 'false'"
+						:class="quizSettings.materialsEnabled ? 'is-on' : ''"
+						:aria-pressed="quizSettings.materialsEnabled ? 'true' : 'false'"
 						@click="toggleQuizMaterialsEnabled()"
 					><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.materialsEnabled" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.materialsEnabled" x-cloak>
 				<div class="mint-cs-materials mint-cs-materials--settings">
 					<div class="mint-cs-materials__actions">
 						<button type="button" class="mint-cs-materials__add-media" @click="addMediaToQuizMaterials()">
@@ -443,9 +443,9 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Autostart', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" class="mint-settings-check" @click="lessonQuiz.settings.autostart = !lessonQuiz.settings.autostart">
-						<span class="mint-settings-check__box" :class="lessonQuiz.settings.autostart ? 'is-checked' : ''" aria-hidden="true">
-							<svg x-show="lessonQuiz.settings.autostart" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+					<button type="button" class="mint-settings-check" @click="quizSettings.autostart = !quizSettings.autostart">
+						<span class="mint-settings-check__box" :class="quizSettings.autostart ? 'is-checked' : ''" aria-hidden="true">
+							<svg x-show="quizSettings.autostart" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
 						</span>
 						<span class="mint-settings-check__label"><?php esc_html_e( 'Start automatically, without the “Start Quiz” button', 'mint-lms' ); ?></span>
 					</button>
@@ -462,23 +462,23 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 							<svg class="mint-settings-select__chevron" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
 						</button>
 						<div class="mint-settings-select__menu" x-show="settingsDropdowns.disp" x-cloak>
-							<button type="button" class="mint-settings-select__option" :class="lessonQuiz.settings.questionDisplay === 'one' ? 'is-active' : ''" @click="lessonQuiz.settings.questionDisplay = 'one'; settingsDropdowns.disp = false"><?php esc_html_e( 'One question at a time', 'mint-lms' ); ?></button>
-							<button type="button" class="mint-settings-select__option" :class="lessonQuiz.settings.questionDisplay === 'all' ? 'is-active' : ''" @click="lessonQuiz.settings.questionDisplay = 'all'; settingsDropdowns.disp = false"><?php esc_html_e( 'All questions at once', 'mint-lms' ); ?></button>
+							<button type="button" class="mint-settings-select__option" :class="quizSettings.questionDisplay === 'one' ? 'is-active' : ''" @click="quizSettings.questionDisplay = 'one'; settingsDropdowns.disp = false"><?php esc_html_e( 'One question at a time', 'mint-lms' ); ?></button>
+							<button type="button" class="mint-settings-select__option" :class="quizSettings.questionDisplay === 'all' ? 'is-active' : ''" @click="quizSettings.questionDisplay = 'all'; settingsDropdowns.disp = false"><?php esc_html_e( 'All questions at once', 'mint-lms' ); ?></button>
 						</div>
 					</div>
-					<button type="button" class="mint-settings-radio-inline" :class="lessonQuiz.settings.resultsMode === 'end' ? 'is-selected' : ''" @click="lessonQuiz.settings.resultsMode = 'end'">
+					<button type="button" class="mint-settings-radio-inline" :class="quizSettings.resultsMode === 'end' ? 'is-selected' : ''" @click="quizSettings.resultsMode = 'end'">
 						<span class="mint-settings-radio-inline__dot" aria-hidden="true"><span class="mint-settings-radio-inline__dot-inner"></span></span>
 						<span class="mint-settings-radio-inline__label"><?php esc_html_e( 'Display results at the end only', 'mint-lms' ); ?></span>
 					</button>
-					<div class="mint-settings-nested--indent" x-show="lessonQuiz.settings.resultsMode === 'end'" x-cloak>
-						<button type="button" class="mint-settings-check" @click="lessonQuiz.settings.displayBackButton = !lessonQuiz.settings.displayBackButton">
-							<span class="mint-settings-check__box" :class="lessonQuiz.settings.displayBackButton ? 'is-checked' : ''" aria-hidden="true">
-								<svg x-show="lessonQuiz.settings.displayBackButton" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
+					<div class="mint-settings-nested--indent" x-show="quizSettings.resultsMode === 'end'" x-cloak>
+						<button type="button" class="mint-settings-check" @click="quizSettings.displayBackButton = !quizSettings.displayBackButton">
+							<span class="mint-settings-check__box" :class="quizSettings.displayBackButton ? 'is-checked' : ''" aria-hidden="true">
+								<svg x-show="quizSettings.displayBackButton" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10.5 8.5 14 15 6.5"/></svg>
 							</span>
 							<span class="mint-settings-check__label"><?php esc_html_e( 'Display Back button', 'mint-lms' ); ?></span>
 						</button>
 					</div>
-					<button type="button" class="mint-settings-radio-inline" :class="lessonQuiz.settings.resultsMode === 'each' ? 'is-selected' : ''" @click="lessonQuiz.settings.resultsMode = 'each'">
+					<button type="button" class="mint-settings-radio-inline" :class="quizSettings.resultsMode === 'each' ? 'is-selected' : ''" @click="quizSettings.resultsMode = 'each'">
 						<span class="mint-settings-radio-inline__dot" aria-hidden="true"><span class="mint-settings-radio-inline__dot-inner"></span></span>
 						<span class="mint-settings-radio-inline__label"><?php esc_html_e( 'Display results after each submitted answer', 'mint-lms' ); ?></span>
 					</button>
@@ -489,7 +489,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Skip question', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Students can skip a question and come back', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.skipQuestion ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.skipQuestion ? 'true' : 'false'" @click="lessonQuiz.settings.skipQuestion = !lessonQuiz.settings.skipQuestion"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.skipQuestion ? 'is-on' : ''" :aria-pressed="quizSettings.skipQuestion ? 'true' : 'false'" @click="quizSettings.skipQuestion = !quizSettings.skipQuestion"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
@@ -497,7 +497,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Randomize order', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Shuffle question order for each student', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.randomizeOrder ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.randomizeOrder ? 'true' : 'false'" @click="lessonQuiz.settings.randomizeOrder = !lessonQuiz.settings.randomizeOrder"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.randomizeOrder ? 'is-on' : ''" :aria-pressed="quizSettings.randomizeOrder ? 'true' : 'false'" @click="quizSettings.randomizeOrder = !quizSettings.randomizeOrder"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
@@ -505,18 +505,18 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Randomize answers', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Shuffle the answer choices for each student', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.randomizeAnswers ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.randomizeAnswers ? 'true' : 'false'" @click="lessonQuiz.settings.randomizeAnswers = !lessonQuiz.settings.randomizeAnswers"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.randomizeAnswers ? 'is-on' : ''" :aria-pressed="quizSettings.randomizeAnswers ? 'true' : 'false'" @click="quizSettings.randomizeAnswers = !quizSettings.randomizeAnswers"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Quiz title', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.showQuizTitle" x-cloak><?php esc_html_e( 'The quiz title is shown on the quiz page as well. Best for quizzes added with a shortcode', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.showQuizTitle" x-cloak><?php esc_html_e( 'The quiz title is shown on the quiz page as well. Best for quizzes added with a shortcode', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Show the quiz title on the quiz page', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.showQuizTitle ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.showQuizTitle ? 'true' : 'false'" @click="lessonQuiz.settings.showQuizTitle = !lessonQuiz.settings.showQuizTitle"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.showQuizTitle ? 'is-on' : ''" :aria-pressed="quizSettings.showQuizTitle ? 'true' : 'false'" @click="quizSettings.showQuizTitle = !quizSettings.showQuizTitle"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
 
@@ -538,15 +538,15 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Result message(s)', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.resultMessagesEnabled" x-cloak><?php esc_html_e( 'The message below is shown on the quiz results page', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.resultMessagesEnabled" x-cloak><?php esc_html_e( 'The message below is shown on the quiz results page', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Custom messages shown after the quiz', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.resultMessagesEnabled ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.resultMessagesEnabled ? 'true' : 'false'" @click="toggleQuizResultMessages()"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.resultMessagesEnabled ? 'is-on' : ''" :aria-pressed="quizSettings.resultMessagesEnabled ? 'true' : 'false'" @click="toggleQuizResultMessages()"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested mint-settings-nested--stack" x-show="lessonQuiz.settings.resultMessagesEnabled" x-cloak>
-				<template x-for="(rb, ri) in lessonQuiz.settings.resultMessages" :key="'rm-' + ri">
+			<div class="mint-settings-nested mint-settings-nested--stack" x-show="quizSettings.resultMessagesEnabled" x-cloak>
+				<template x-for="(rb, ri) in quizSettings.resultMessages" :key="'rm-' + ri">
 					<div class="mint-settings-grad" :class="rb.open === false ? 'is-collapsed' : ''">
 						<div
 							class="mint-settings-grad__head"
@@ -572,7 +572,7 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 								<button
 									type="button"
 									class="mint-settings-delete-grad"
-									x-show="lessonQuiz.settings.resultMessages.length > 1"
+									x-show="quizSettings.resultMessages.length > 1"
 									@click.stop="removeQuizResultMessage(ri)"
 								>
 									<svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="#C22B2B"/><path d="m7 7 6 6M13 7l-6 6" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/></svg>
@@ -685,28 +685,28 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Restart quiz button', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.restartButton ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.restartButton ? 'true' : 'false'" @click="lessonQuiz.settings.restartButton = !lessonQuiz.settings.restartButton"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.restartButton ? 'is-on' : ''" :aria-pressed="quizSettings.restartButton ? 'true' : 'false'" @click="quizSettings.restartButton = !quizSettings.restartButton"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
 			<div class="mint-settings-divider"></div>
 			<div class="mint-settings-row">
 				<div class="mint-settings-row__main">
 					<div class="mint-settings-row__label"><?php esc_html_e( 'Custom results display', 'mint-lms' ); ?></div>
-					<p class="mint-settings-row__hint" x-show="lessonQuiz.settings.customResults" x-cloak><?php esc_html_e( 'Choose what to show on the results page', 'mint-lms' ); ?></p>
+					<p class="mint-settings-row__hint" x-show="quizSettings.customResults" x-cloak><?php esc_html_e( 'Choose what to show on the results page', 'mint-lms' ); ?></p>
 				</div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.customResults ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.customResults ? 'true' : 'false'" @click="lessonQuiz.settings.customResults = !lessonQuiz.settings.customResults"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.customResults ? 'is-on' : ''" :aria-pressed="quizSettings.customResults ? 'true' : 'false'" @click="quizSettings.customResults = !quizSettings.customResults"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.customResults" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.customResults" x-cloak>
 				<template x-for="el in quizCustomResultsToggles()" :key="'cr-' + el.key">
 					<div class="mint-settings-subrow">
 						<div class="mint-settings-subrow__label" x-text="el.label"></div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint" x-show="el.hint" :title="el.hint || ''">?</span>
 							<span class="mint-settings-hint mint-settings-hint--spacer" x-show="!el.hint" aria-hidden="true">?</span>
-							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings[el.key] ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings[el.key] ? 'true' : 'false'" @click="lessonQuiz.settings[el.key] = !lessonQuiz.settings[el.key]"><span class="mint-lesson-preview-toggle__knob"></span></button>
+							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings[el.key] ? 'is-on' : ''" :aria-pressed="quizSettings[el.key] ? 'true' : 'false'" @click="quizSettings[el.key] = !quizSettings[el.key]"><span class="mint-lesson-preview-toggle__knob"></span></button>
 						</div>
 					</div>
 				</template>
@@ -716,16 +716,16 @@ $quiz_section_num    = $quiz_access_enabled ? 1 : 0;
 				<div class="mint-settings-row__label"><?php esc_html_e( 'Custom answer feedback', 'mint-lms' ); ?></div>
 				<div class="mint-settings-row__control">
 					<span class="mint-settings-hint" title="<?php echo esc_attr__( 'Choose what feedback students get on each answer', 'mint-lms' ); ?>">?</span>
-					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings.customAnswerFeedback ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings.customAnswerFeedback ? 'true' : 'false'" @click="lessonQuiz.settings.customAnswerFeedback = !lessonQuiz.settings.customAnswerFeedback"><span class="mint-lesson-preview-toggle__knob"></span></button>
+					<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings.customAnswerFeedback ? 'is-on' : ''" :aria-pressed="quizSettings.customAnswerFeedback ? 'true' : 'false'" @click="quizSettings.customAnswerFeedback = !quizSettings.customAnswerFeedback"><span class="mint-lesson-preview-toggle__knob"></span></button>
 				</div>
 			</div>
-			<div class="mint-settings-nested" x-show="lessonQuiz.settings.customAnswerFeedback" x-cloak>
+			<div class="mint-settings-nested" x-show="quizSettings.customAnswerFeedback" x-cloak>
 				<template x-for="el in quizAnswerFeedbackToggles()" :key="'caf-' + el.key">
 					<div class="mint-settings-subrow">
 						<div class="mint-settings-subrow__label" x-text="el.label"></div>
 						<div class="mint-settings-row__control">
 							<span class="mint-settings-hint mint-settings-hint--spacer" aria-hidden="true">?</span>
-							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="lessonQuiz.settings[el.key] ? 'is-on' : ''" :aria-pressed="lessonQuiz.settings[el.key] ? 'true' : 'false'" @click="lessonQuiz.settings[el.key] = !lessonQuiz.settings[el.key]"><span class="mint-lesson-preview-toggle__knob"></span></button>
+							<button type="button" role="switch" class="mint-lesson-preview-toggle" :class="quizSettings[el.key] ? 'is-on' : ''" :aria-pressed="quizSettings[el.key] ? 'true' : 'false'" @click="quizSettings[el.key] = !quizSettings[el.key]"><span class="mint-lesson-preview-toggle__knob"></span></button>
 						</div>
 					</div>
 				</template>

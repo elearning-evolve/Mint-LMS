@@ -9,10 +9,9 @@ defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Infrastructure\Admin\SettingsSurface;
 ?>
+<template x-if="lessonSettingsView && selectedLesson && selectedLesson.settings">
 <div
 	class="mint-cs-page mint-ls-page"
-	x-show="lessonSettingsView && selectedLesson && selectedLesson.settings"
-	x-cloak
 >
 	<button
 		type="button"
@@ -423,3 +422,4 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 		</div>
 	</div>
 </div>
+</template>

@@ -357,7 +357,7 @@ final class AiDraftContentService {
 	 */
 	public static function cleanTitle( string $title, string $field = 'title' ): string {
 		$without_blocks = preg_replace( '@<(script|style)[^>]*?>.*?</\\1>@si', '', $title );
-		$title          = strip_tags( is_string( $without_blocks ) ? $without_blocks : '' );
+		$title          = wp_strip_all_tags( is_string( $without_blocks ) ? $without_blocks : '' );
 		$collapsed      = preg_replace( '/\s+/u', ' ', $title );
 		$title          = trim( is_string( $collapsed ) ? $collapsed : '' );
 

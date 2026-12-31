@@ -154,7 +154,8 @@
   #mint-lms-root.mint-lms-student .hero-by b{ color: var(--ink); font-weight: 600; }
   #mint-lms-root.mint-lms-student .chips{ margin-top: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
   #mint-lms-root.mint-lms-student .chipx{ display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--ink-2); }
-  #mint-lms-root.mint-lms-student .hero .cta{ margin-top: 24px; }
+  #mint-lms-root.mint-lms-student .hero .cta,
+  #mint-lms-root.mint-lms-student .hero .lv-cta{ margin-top: 24px; }
   #mint-lms-root.mint-lms-student .ringbox{ width: 150px; text-align: center; }
   #mint-lms-root.mint-lms-student .ring{ position: relative; width: 150px; height: 150px; }
   #mint-lms-root.mint-lms-student .ring svg{ width: 150px; height: 150px; transform: rotate(-90deg); }
@@ -184,7 +185,8 @@
     #mint-lms-root.mint-lms-student .top-in{ padding: 0 16px; }
     #mint-lms-root.mint-lms-student h1{ font-size: 26px; line-height: 32px; }
     #mint-lms-root.mint-lms-student .head{ flex-direction: column; }
-    #mint-lms-root.mint-lms-student .cta{ width: 100%; justify-content: center; }
+    #mint-lms-root.mint-lms-student .cta,
+    #mint-lms-root.mint-lms-student .hero .lv-cta{ width: 100%; justify-content: center; }
     #mint-lms-root.mint-lms-student .lgo{ display: none; }
   }
   @media (prefers-reduced-motion: reduce) { #mint-lms-root.mint-lms-student, #mint-lms-root.mint-lms-student *{ animation: none !important; transition: none !important; } }

@@ -711,9 +711,16 @@
 
 #mint-lms-root.mint-lms-student .mint-lv-quiz__result-actions {
   display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
   width: 100%;
+}
+
+#mint-lms-root.mint-lms-student .mint-lv-quiz__enroll-save p {
+  display: flex;
+  align-items: center;
+  min-height: 50px;
 }
 
 #mint-lms-root.mint-lms-student .mint-lv-quiz__review {

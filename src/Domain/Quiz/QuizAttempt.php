@@ -18,6 +18,7 @@ final readonly class QuizAttempt {
 		public bool $passed,
 		public array $answers,
 		public \DateTimeImmutable $completedAt,
+		public int $timeSpentSeconds = 0,
 	) {
 	}
 }

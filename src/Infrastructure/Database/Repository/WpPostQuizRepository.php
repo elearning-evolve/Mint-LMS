@@ -585,14 +585,15 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		$inserted = $wpdb->insert(
 			$table,
 			array(
-				'user_id'       => $attempt->userId,
-				'quiz_id'       => $attempt->quizId,
-				'score_percent' => $attempt->scorePercent,
-				'passed'        => $attempt->passed ? 1 : 0,
-				'answers_json'  => $answersJson,
-				'completed_at'  => $attempt->completedAt->format( 'Y-m-d H:i:s' ),
+				'user_id'            => $attempt->userId,
+				'quiz_id'            => $attempt->quizId,
+				'score_percent'      => $attempt->scorePercent,
+				'passed'             => $attempt->passed ? 1 : 0,
+				'answers_json'       => $answersJson,
+				'time_spent_seconds' => max( 0, $attempt->timeSpentSeconds ),
+				'completed_at'       => $attempt->completedAt->format( 'Y-m-d H:i:s' ),
 			),
-			array( '%d', '%d', '%f', '%d', '%s', '%s' )
+			array( '%d', '%d', '%f', '%d', '%s', '%d', '%s' )
 		);
 
 		if ( false === $inserted ) {
@@ -607,6 +608,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			$attempt->passed,
 			$attempt->answers,
 			$attempt->completedAt,
+			$attempt->timeSpentSeconds,
 		);
 	}
 
@@ -617,7 +619,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, completed_at
+				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, time_spent_seconds, completed_at
 				FROM %i
 				WHERE id = %d
 				LIMIT 1',
@@ -694,7 +696,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, completed_at
+				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, time_spent_seconds, completed_at
 				FROM %i
 				WHERE quiz_id = %d
 				ORDER BY completed_at DESC',
@@ -721,7 +723,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, completed_at
+				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, time_spent_seconds, completed_at
 				FROM %i
 				WHERE user_id = %d AND quiz_id = %d AND passed = 1
 				ORDER BY score_percent DESC, completed_at DESC
@@ -1608,6 +1610,7 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 			(bool) (int) $row->passed,
 			$answers,
 			new \DateTimeImmutable( (string) $row->completed_at ),
+			max( 0, (int) ( $row->time_spent_seconds ?? 0 ) ),
 		);
 	}
 }

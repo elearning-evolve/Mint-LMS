@@ -1762,3 +1762,73 @@
   line-height: 1.4;
   color: #33334A;
 }
+
+/*
+ * Theme link styles (Avada and others) must not recolour Mint controls.
+ * Scoped under the student root, with explicit colours for every link state.
+ * Contrast of #0F0E1A on #98FBCB is 15.48:1; #0F0E1A on #FFFFFF is 19.12:1.
+ */
+#mint-lms-root.mint-lms-student a.lv-cta:link,
+#mint-lms-root.mint-lms-student a.lv-cta:visited,
+#mint-lms-root.mint-lms-student a.lv-cta:hover,
+#mint-lms-root.mint-lms-student a.lv-cta:focus,
+#mint-lms-root.mint-lms-student a.lv-cta:active,
+#mint-lms-root.mint-lms-student button.lv-cta,
+#mint-lms-root.mint-lms-student a.cta:link,
+#mint-lms-root.mint-lms-student a.cta:visited,
+#mint-lms-root.mint-lms-student a.cta:hover,
+#mint-lms-root.mint-lms-student a.cta:focus,
+#mint-lms-root.mint-lms-student a.cta:active,
+#mint-lms-root.mint-lms-student a.mint-sd__btn:link,
+#mint-lms-root.mint-lms-student a.mint-sd__btn:visited,
+#mint-lms-root.mint-lms-student a.mint-sd__btn:hover,
+#mint-lms-root.mint-lms-student a.mint-sd__btn:focus,
+#mint-lms-root.mint-lms-student a.mint-sd__btn:active,
+#mint-lms-root.mint-lms-student a.mint-cc__btn:link,
+#mint-lms-root.mint-lms-student a.mint-cc__btn:visited,
+#mint-lms-root.mint-lms-student a.mint-cc__btn:hover,
+#mint-lms-root.mint-lms-student a.mint-cc__btn:focus,
+#mint-lms-root.mint-lms-student a.mint-cc__btn:active,
+#mint-lms-root.mint-lms-student a.q-chip:link,
+#mint-lms-root.mint-lms-student a.q-chip:visited,
+#mint-lms-root.mint-lms-student a.q-chip:hover,
+#mint-lms-root.mint-lms-student a.q-chip:focus,
+#mint-lms-root.mint-lms-student a.q-chip:active {
+  color: #0F0E1A !important;
+}
+
+#mint-lms-root.mint-lms-student a.lv-cta.ghost:link,
+#mint-lms-root.mint-lms-student a.lv-cta.ghost:visited,
+#mint-lms-root.mint-lms-student a.lv-cta.ghost:hover,
+#mint-lms-root.mint-lms-student a.lv-cta.ghost:focus,
+#mint-lms-root.mint-lms-student a.lv-cta.ghost:active,
+#mint-lms-root.mint-lms-student a.lv-ghost:link,
+#mint-lms-root.mint-lms-student a.lv-ghost:visited,
+#mint-lms-root.mint-lms-student a.lv-ghost:hover,
+#mint-lms-root.mint-lms-student a.lv-ghost:focus,
+#mint-lms-root.mint-lms-student a.lv-ghost:active {
+  color: #0F0E1A !important;
+}
+
+#mint-lms-root.mint-lms-student a.q-chip.is-active:link,
+#mint-lms-root.mint-lms-student a.q-chip.is-active:visited,
+#mint-lms-root.mint-lms-student a.q-chip.is-active:hover,
+#mint-lms-root.mint-lms-student a.q-chip.is-active:focus {
+  background: #98FBCB;
+  border-color: #98FBCB;
+  color: #0F0E1A !important;
+}
+
+#mint-lms-root.mint-lms-student .lv-cta:disabled {
+  color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .lv-card .lv-bar {
+  width: auto;
+  margin-top: 16px;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__hero .lv-cta,
+#mint-lms-root.mint-lms-student .mint-sd__all .lv-cta {
+  margin-top: 24px;
+}

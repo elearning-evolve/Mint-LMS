@@ -174,7 +174,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 							<span class="mint-sd__fact"><?php esc_html_e( 'Quiz after this lesson', 'mint-lms' ); ?></span>
 						<?php endif; ?>
 					</div>
-					<a class="mint-sd__btn mint-sd__btn--mint" href="<?php echo esc_url( $continue->continueUrl ); ?>">
+					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $continue->continueUrl ); ?>">
 						<?php esc_html_e( 'Continue lesson', 'mint-lms' ); ?>
 						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
 					</a>
@@ -212,7 +212,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Start learning', 'mint-lms' ); ?></span>
 					<h2><?php esc_html_e( 'No course in progress yet', 'mint-lms' ); ?></h2>
 					<p class="mint-sd__nx"><?php esc_html_e( 'Browse the catalogue and enroll to see your progress here.', 'mint-lms' ); ?></p>
-					<a class="mint-sd__btn mint-sd__btn--mint" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
+					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
 						<?php esc_html_e( 'Find a course', 'mint-lms' ); ?>
 						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
 					</a>
@@ -335,7 +335,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 										<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
 										<div class="mint-sd__go">
 											<a
-												class="mint-sd__course-btn<?php echo $course->isPrimaryContinue && ! $course->isComplete ? ' mint-sd__course-btn--mint' : ''; ?>"
+												class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
 												href="<?php echo esc_url( $course->continueUrl ); ?>"
 											>
 												<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
@@ -347,11 +347,11 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 						</div>
 						<?php if ( null !== $dashboard->myCoursesUrl && '' !== $dashboard->myCoursesUrl ) : ?>
 							<div class="mint-sd__all">
-								<a class="mint-sd__btn mint-sd__btn--line" href="<?php echo esc_url( $dashboard->myCoursesUrl ); ?>"><?php esc_html_e( 'View all my courses', 'mint-lms' ); ?></a>
+								<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->myCoursesUrl ); ?>"><?php esc_html_e( 'View all my courses', 'mint-lms' ); ?></a>
 							</div>
 						<?php elseif ( '' !== $dashboard->catalogUrl ) : ?>
 							<div class="mint-sd__all">
-								<a class="mint-sd__btn mint-sd__btn--line" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></a>
+								<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></a>
 							</div>
 						<?php endif; ?>
 					<?php endif; ?>

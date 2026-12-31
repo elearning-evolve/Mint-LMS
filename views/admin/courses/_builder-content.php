@@ -93,7 +93,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							@click="rememberOriginTab()"
 						><?php esc_html_e( 'Courses', 'mint-lms' ); ?></a>
 						<span class="mint-cshell-crumbs__sl" aria-hidden="true">/</span>
-						<strong x-text="course.title || t('untitledCourse')"></strong>
+						<strong x-text="course.title || t('loadingCourse')"></strong>
 					</nav>
 					<nav class="mint-cshell-crumbs" aria-label="<?php echo esc_attr__( 'Breadcrumb', 'mint-lms' ); ?>" x-show="showLessonShellSwitcher()" x-cloak>
 						<a
@@ -119,13 +119,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 					></span>
 					<span
 						class="mint-cshell-live"
-						x-show="showLessonShellSwitcher()"
+						x-show="showLessonShellSwitcher() && lessonIdentityStatus()"
 						x-cloak
 						x-text="statusLabel(lessonIdentityStatus())"
 					></span>
 					<span
 						class="mint-cshell-live"
-						x-show="showQuizShellSwitcher()"
+						x-show="showQuizShellSwitcher() && quizIdentityStatus()"
 						x-cloak
 						x-text="statusLabel(quizIdentityStatus())"
 					></span>
@@ -372,7 +372,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<path d="M16 5.5c0-.8-.7-1.5-1.5-1.5H10v12h4.5a1.5 1.5 0 0 0 1.5-1.5v-9Z"/>
 						</svg>
 					</span>
-					<span class="mint-truncate" x-text="course.title || t('untitledCourse')"></span>
+					<span class="mint-truncate" x-text="course.title || t('loadingCourse')"></span>
 				</div>
 				<div class="mint-builder-nav__divider" aria-hidden="true"></div>
 				<button type="button" class="mint-builder-nav__open-full" @click="navOpenTreePage()">
@@ -411,6 +411,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<span class="mint-builder-identity__kicker"><?php esc_html_e( 'Question', 'mint-lms' ); ?></span>
 							<span
 								class="mint-status-chip"
+								x-show="questionIdentityStatus()"
 								:class="questionStatusChipClass()"
 								x-text="statusLabel(questionIdentityStatus())"
 							></span>
@@ -440,6 +441,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<span class="mint-builder-identity__kicker"><?php esc_html_e( 'Quiz', 'mint-lms' ); ?></span>
 							<span
 								class="mint-status-chip"
+								x-show="quizIdentityStatus()"
 								:class="quizStatusChipClass()"
 								x-text="statusLabel(quizIdentityStatus())"
 							></span>
@@ -469,6 +471,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<span class="mint-builder-identity__kicker"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 							<span
 								class="mint-status-chip"
+								x-show="lessonIdentityStatus()"
 								:class="lessonStatusChipClass()"
 								x-text="statusLabel(lessonIdentityStatus())"
 							></span>
@@ -509,7 +512,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							:href="courseHomeUrl()"
 							@click.prevent="goToCourseHome($event)"
 							:title="courseIdentityTitle()"
-							x-text="course.title || t('untitledCourse')"
+							x-text="course.title || t('loadingCourse')"
 						></a>
 					</div>
 				</div>
@@ -620,6 +623,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		x-show="!loading && !error && isLessonSettingsShell()"
 		x-cloak
 	>
+		<div x-show="!selectedLesson || !selectedLesson.settings" class="mint-text-[15px] mint-text-ink-3 mint-p-8"><?php esc_html_e( 'Loading lesson…', 'mint-lms' ); ?></div>
 		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-lesson-settings.php'; ?>
 	</div>
 
@@ -628,6 +632,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		x-show="!loading && !error && isQuizSettingsShell()"
 		x-cloak
 	>
+		<div x-show="quizLoading || !lessonQuiz" class="mint-text-[15px] mint-text-ink-3 mint-p-8"><?php esc_html_e( 'Loading quiz…', 'mint-lms' ); ?></div>
 		<?php require MINTLMS_PATH . 'views/admin/courses/_builder-quiz-settings.php'; ?>
 	</div>
 
@@ -3125,13 +3130,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									<span class="mint-breadcrumb__current" x-text="lessonQuiz?.title || breadcrumbQuizLabel()"></span>
 								</nav>
 
-								<input
-									type="text"
+								<textarea
+									rows="1"
 									class="mint-lesson-title-input mint-mt-3.5"
 									x-model="lessonQuiz.title"
 									@input="syncCourseQuizTitle()"
 									:placeholder="t('newQuiz')"
-								/>
+								></textarea>
 								<div class="mint-mt-2 mint-text-[15px] mint-text-ink-2"><?php esc_html_e( 'Click the title to rename it.', 'mint-lms' ); ?></div>
 
 								<div class="mint-quiz-type-chip mint-mt-8">
@@ -3472,13 +3477,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 									></span>
 								</nav>
 
-								<input
-									type="text"
+								<textarea
+									rows="1"
 									class="mint-lesson-title-input mint-mt-3.5"
 									x-model="activeQuestion.title"
 									@input="syncActiveQuestionTitle()"
 									:placeholder="t('newQuestion')"
-								/>
+								></textarea>
 								<div class="mint-mt-2 mint-text-[15px] mint-text-ink-2"><?php esc_html_e( 'Click the title to rename it.', 'mint-lms' ); ?></div>
 
 								<div class="mint-quiz-type-chip mint-mt-8">
@@ -3882,7 +3887,9 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 			>
 				<div class="mint-min-h-0 mint-flex-1 mint-overflow-y-auto">
 					<div class="mint-builder-editor__canvas">
-						<div class="mint-quiz-editor-layout" x-show="selectedLesson" x-cloak>
+						<div x-show="!selectedLesson || !selectedLesson.settings" class="mint-text-[15px] mint-text-ink-3"><?php esc_html_e( 'Loading lesson…', 'mint-lms' ); ?></div>
+						<template x-if="selectedLesson && selectedLesson.settings">
+						<div class="mint-quiz-editor-layout">
 							<div class="mint-quiz-editor-layout__main">
 							<div>
 						<nav
@@ -3924,13 +3931,13 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							<span class="mint-breadcrumb__current" x-text="selectedLesson?.title || breadcrumbLessonLabel()"></span>
 						</nav>
 
-						<input
-							type="text"
+						<textarea
+							rows="1"
 							class="mint-lesson-title-input mint-mt-3.5"
 							x-model="selectedLesson.title"
 							@input="debouncedSaveLesson(selectedLesson)"
 							:placeholder="t('newLesson')"
-						/>
+						></textarea>
 						<div class="mint-mt-2 mint-text-[15px] mint-text-ink-2"><?php esc_html_e( 'Click the title to rename it.', 'mint-lms' ); ?></div>
 
 						<div class="mint-quiz-type-chip mint-mt-8">
@@ -4316,6 +4323,7 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 							</aside>
 							</div><!-- /.mint-editor-rail -->
 						</div><!-- /.mint-quiz-editor-layout -->
+						</template>
 					</div>
 				</div>
 			</div>

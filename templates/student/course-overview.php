@@ -160,7 +160,7 @@ $overview_alpine = array(
 				<p class="hero-by"><?php esc_html_e( 'by', 'mint-lms' ); ?> <b><?php echo esc_html( $overview->authorName ); ?></b></p>
 			<?php endif; ?>
 			<div class="chips">
-				<span class="chipx">
+				<span class="q-chip">
 					<?php
 					echo esc_html(
 						sprintf(
@@ -171,7 +171,7 @@ $overview_alpine = array(
 					);
 					?>
 				</span>
-				<span class="chipx">
+				<span class="q-chip">
 					<?php
 					if ( $showEditorDrafts ) {
 						echo esc_html(
@@ -192,7 +192,7 @@ $overview_alpine = array(
 					}
 					?>
 				</span>
-				<span class="chipx">
+				<span class="q-chip">
 					<?php
 					if ( $showEditorDrafts ) {
 						echo esc_html(
@@ -216,19 +216,19 @@ $overview_alpine = array(
 			</div>
 			<?php if ( $showCta ) : ?>
 				<?php if ( ( $overview->isEnrolled || $overview->isEditorPreview ) && ! $noPublishedLesson ) : ?>
-					<a href="<?php echo esc_url( $continueUrl ); ?>" class="cta mint-no-underline">
+					<a href="<?php echo esc_url( $continueUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php echo esc_html( $cta_label ); ?>
 						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
 					</a>
 				<?php elseif ( $overview->canEditCourse && $noPublishedLesson && '' !== $previewDraftsUrl ) : ?>
-					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="cta mint-no-underline">
+					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php esc_html_e( 'Preview drafts', 'mint-lms' ); ?>
 						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
 					</a>
 				<?php elseif ( $overview->canEnroll ) : ?>
-					<a href="<?php echo esc_url( $enrollUrl ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Enroll for free', 'mint-lms' ); ?></a>
+					<a href="<?php echo esc_url( $enrollUrl ); ?>" class="lv-cta mint-no-underline"><?php esc_html_e( 'Enroll for free', 'mint-lms' ); ?></a>
 				<?php elseif ( 'paid' === $overview->enrollmentType && '' !== $purchaseUrl ) : ?>
-					<a href="<?php echo esc_url( $purchaseUrl ); ?>" class="cta mint-no-underline">
+					<a href="<?php echo esc_url( $purchaseUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php
 						echo '' !== $productPrice
 							? esc_html(
@@ -242,7 +242,7 @@ $overview_alpine = array(
 						?>
 					</a>
 				<?php elseif ( ! $overview->isLoggedIn ) : ?>
-					<a href="<?php echo esc_url( wp_login_url( get_permalink() ? get_permalink() : home_url( '/' ) ) ); ?>" class="cta mint-no-underline"><?php esc_html_e( 'Log in to enroll', 'mint-lms' ); ?></a>
+					<a href="<?php echo esc_url( wp_login_url( get_permalink() ? get_permalink() : home_url( '/' ) ) ); ?>" class="lv-cta mint-no-underline"><?php esc_html_e( 'Log in to enroll', 'mint-lms' ); ?></a>
 				<?php endif; ?>
 			<?php endif; ?>
 		</div>

@@ -81,6 +81,7 @@ final class LayerBoundaryTest extends TestCase
         'tests/Architecture/../../src/Application/Admin/SampleCourseSeeder.php uses __() translation',
         'tests/Architecture/../../src/Application/Admin/SampleCourseSeeder.php uses esc_html__()',
         'tests/Architecture/../../src/Application/Admin/CreatorDashboardService.php uses __() translation',
+        'tests/Architecture/../../src/Application/Ai/AiDraftContentService.php uses wp_* function',
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses wp_* function',
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses WP_* class',
         'tests/Architecture/../../src/Application/Student/StudentExperienceService.php uses __() translation',

@@ -946,7 +946,10 @@ final class QuizController {
 		try {
 			$userId  = $this->authorization->getCurrentUserId();
 			$id      = (int) $request->get_param( 'id' );
-			$dto     = new SubmitQuizAttemptDto( $this->answersFromRequest( $request ) );
+			$dto     = new SubmitQuizAttemptDto(
+				$this->answersFromRequest( $request ),
+				max( 0, min( 86400, absint( $request->get_param( 'timeSpentSeconds' ) ) ) )
+			);
 			$attempt = $this->quizService->submitAttempt( $id, $dto, $userId, $this->readQuizSettings( $id ), $this->wantsDraftPreview( $request ) );
 
 			if ( $attempt->passed && null !== $this->progressService ) {

@@ -1009,7 +1009,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		// Never ship answer keys to students in the submit payload (UI may show right/wrong only).
-		$grade = $this->evaluateAttempt( $questions, $dto->answers, $quiz->passPercent, true, false );
+		$grade = $this->evaluateAttempt( $questions, $dto->answers, $quiz->passPercent, true, false, $enrolled );
 
 		$attempt = $this->quizRepository->saveAttempt(
 			new QuizAttempt(
@@ -1020,6 +1020,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$grade->passed,
 				$dto->answers,
 				$this->clock->now(),
+				max( 0, min( 86400, $dto->timeSpentSeconds ) ),
 			)
 		);
 
@@ -1034,6 +1035,19 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		if ( null !== $this->quizTimer ) {
 			$this->quizTimer->clear( $userId, $quizId );
 		}
+
+		$grade = new QuizGradeDto(
+			$grade->scorePercent,
+			$grade->passed,
+			$grade->pendingEssay,
+			$grade->gradedCount,
+			$grade->correctCount,
+			$grade->questions,
+			$grade->persisted,
+			$grade->pointsEarned,
+			$grade->pointsPossible,
+			$attempt->timeSpentSeconds,
+		);
 
 		return QuizAttemptDto::fromAttempt( $attempt, null, $grade );
 	}
@@ -1154,7 +1168,27 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return null;
 		}
 
-		return $this->evaluateAttempt( $questions, $attempt->answers, $quiz->passPercent, true, false );
+		$grade = $this->evaluateAttempt(
+			$questions,
+			$attempt->answers,
+			$quiz->passPercent,
+			true,
+			false,
+			$quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId )
+		);
+
+		return new QuizGradeDto(
+			$grade->scorePercent,
+			$grade->passed,
+			$grade->pendingEssay,
+			$grade->gradedCount,
+			$grade->correctCount,
+			$grade->questions,
+			$grade->persisted,
+			$grade->pointsEarned,
+			$grade->pointsPossible,
+			$attempt->timeSpentSeconds,
+		);
 	}
 
 	public function syncQuestionPoints( int $questionId, int $points ): void {
@@ -1331,6 +1365,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		int $passPercent,
 		bool $persisted,
 		bool $revealCorrectAnswers = false,
+		bool $scoreEssays = true,
 	): QuizGradeDto {
 		$items          = array();
 		$correctCount   = 0;
@@ -1344,8 +1379,24 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			if ( is_array( $submitted ) ) {
 				$submitted = QuestionAnswerCodec::encodeMulti( array_map( 'strval', $submitted ) );
 			}
-			$given           = (string) $submitted;
-			$points          = (float) $question->pointsPossible();
+			$given  = (string) $submitted;
+			$points = (float) $question->pointsPossible();
+
+			if ( QuizQuestion::TYPE_ESSAY === $question->type && ! $scoreEssays ) {
+				$items[] = array(
+					'id'             => $question->id,
+					'type'           => $question->type,
+					'pending'        => false,
+					'correct'        => null,
+					'given'          => $given,
+					'correctAnswer'  => null,
+					'pointsPossible' => 0.0,
+					'pointsEarned'   => 0.0,
+					'gradingMode'    => EssayGradingMode::normalize( $question->gradingMode ),
+				);
+				continue;
+			}
+
 			$pointsPossible += $points;
 
 			if ( QuizQuestion::TYPE_ESSAY === $question->type ) {
@@ -1415,6 +1466,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$persisted,
 			$pointsEarned,
 			$pointsPossible,
+			0,
 		);
 	}
 

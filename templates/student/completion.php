@@ -93,15 +93,15 @@ if ( ! is_string( $quizBoot ) ) {
 				?>
 			</p>
 			<div class="mint-cc__actions">
-				<a class="mint-cc__btn mint-cc__btn--primary mint-no-underline" href="<?php echo esc_url( $dashboardUrl ); ?>">
+				<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboardUrl ); ?>">
 					<?php esc_html_e( 'Back to my courses', 'mint-lms' ); ?>
 					<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
 				</a>
-				<a class="mint-cc__btn mint-cc__btn--ghost mint-no-underline" href="<?php echo esc_url( $overviewUrl ); ?>">
+				<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $overviewUrl ); ?>">
 					<?php esc_html_e( 'Review lessons', 'mint-lms' ); ?>
 				</a>
 				<?php if ( is_string( $certificateUrl ) && '' !== $certificateUrl ) : ?>
-					<a class="mint-cc__btn mint-cc__btn--ghost mint-no-underline" href="<?php echo esc_url( $certificateUrl ); ?>" target="_blank" rel="noopener noreferrer">
+					<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $certificateUrl ); ?>" target="_blank" rel="noopener noreferrer">
 						<?php esc_html_e( 'Download certificate', 'mint-lms' ); ?>
 					</a>
 				<?php endif; ?>
@@ -256,7 +256,7 @@ if ( ! is_string( $quizBoot ) ) {
 					<p class="mint-cc__review-error" hidden x-bind:hidden="!error" x-text="error"></p>
 					<button
 						type="button"
-						class="mint-cc__btn mint-cc__btn--primary"
+						class="lv-cta"
 						:disabled="saving"
 						:data-tip="rating < 1 ? (mintLmsStudent.i18n.reviewStarsRequired || '') : ''"
 						@click="submitReview($event)"

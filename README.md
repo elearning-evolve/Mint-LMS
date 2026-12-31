@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.183  
+**Stable tag:** 1.1.184  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.184
+
+- Student catalog, course lists, locked lessons, sign-in, errors, and certificates use the same mint card and button styles as the course player. Mint buttons keep their text colour under theme link styles.
+- Reloaded quiz results show the time spent on that attempt. Unenrolled preview scores ignore essay questions that were not collected.
+- Course builder waits for lesson, quiz, and question data before showing titles, and long titles wrap. Essay submit method and other question settings save.
 
 ### 1.1.183
 

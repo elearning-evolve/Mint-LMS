@@ -22,6 +22,7 @@ final readonly class QuizAttemptDto {
 		public string $completedAt,
 		public ?string $userDisplayName = null,
 		public ?QuizGradeDto $grade = null,
+		public int $timeSpentSeconds = 0,
 	) {
 	}
 
@@ -36,6 +37,7 @@ final readonly class QuizAttemptDto {
 			$attempt->completedAt->format( 'c' ),
 			$userDisplayName,
 			$grade,
+			$attempt->timeSpentSeconds,
 		);
 	}
 
@@ -44,13 +46,14 @@ final readonly class QuizAttemptDto {
 	 */
 	public function toArray(): array {
 		$data = array(
-			'id'           => $this->id,
-			'userId'       => $this->userId,
-			'quizId'       => $this->quizId,
-			'scorePercent' => $this->scorePercent,
-			'passed'       => $this->passed,
-			'answers'      => $this->answers,
-			'completedAt'  => $this->completedAt,
+			'id'               => $this->id,
+			'userId'           => $this->userId,
+			'quizId'           => $this->quizId,
+			'scorePercent'     => $this->scorePercent,
+			'passed'           => $this->passed,
+			'answers'          => $this->answers,
+			'completedAt'      => $this->completedAt,
+			'timeSpentSeconds' => $this->timeSpentSeconds,
 		);
 
 		if ( null !== $this->userDisplayName ) {

@@ -80,6 +80,7 @@ use MintLMS\Infrastructure\Database\Migration\Migration_010_LdEnrollmentDefaultF
 use MintLMS\Infrastructure\Database\Migration\Migration_011_EssaySubmissions;
 use MintLMS\Infrastructure\Database\Migration\Migration_012_RemoveLegacyByokOptions;
 use MintLMS\Infrastructure\Database\Migration\Migration_013_QuestionOptionMedia;
+use MintLMS\Infrastructure\Database\Migration\Migration_014_QuizAttemptTimeSpent;
 use MintLMS\Infrastructure\Media\WpImageAttachmentAccess;
 use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 use MintLMS\Infrastructure\Database\Repository\WpdbEssaySubmissionRepository;
@@ -457,6 +458,7 @@ final class Bootstrap {
 				new Migration_011_EssaySubmissions(),
 				new Migration_012_RemoveLegacyByokOptions(),
 				new Migration_013_QuestionOptionMedia(),
+				new Migration_014_QuizAttemptTimeSpent(),
 			)
 		);
 

@@ -727,6 +727,52 @@ final class QuizServiceTest extends TestCase
         $this->assertSame(104, $result->id);
     }
 
+    public function test_unenrolled_preview_scores_only_auto_graded_questions(): void
+    {
+        $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);
+        $service = $this->serviceWithEssayRepository($essays);
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $questions = [
+            $this->mcqQuestion(1, 'A'),
+            new QuizQuestion(2, 5, QuizQuestion::TYPE_ESSAY, 'Explain A', [], '', 1, 1),
+            new QuizQuestion(3, 5, QuizQuestion::TYPE_ESSAY, 'Explain B', [], '', 2, 1),
+        ];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                105,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+                $attempt->timeSpentSeconds,
+            ));
+        $essays->expects($this->never())->method('save');
+
+        $result = $service->submitAttempt(
+            5,
+            new SubmitQuizAttemptDto([1 => 'A'], 42),
+            8,
+            ['questionCompletion' => true]
+        );
+
+        $this->assertSame(100.0, $result->scorePercent);
+        $this->assertTrue($result->passed);
+        $this->assertNotNull($result->grade);
+        $this->assertFalse($result->grade->pendingEssay);
+        $this->assertSame(1.0, $result->grade->pointsPossible);
+        $this->assertSame(42, $result->timeSpentSeconds);
+    }
+
     public function test_unenrolled_user_cannot_start_quiz_on_non_preview_lesson(): void
     {
         $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
