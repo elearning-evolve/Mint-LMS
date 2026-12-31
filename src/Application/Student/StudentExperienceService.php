@@ -1290,6 +1290,7 @@ final class StudentExperienceService {
 		$quizRequired     = false;
 		$hasPassedQuiz    = true;
 		$quizAttemptsUsed = 0;
+		$lastQuizResult   = array();
 
 		if ( null !== $this->quizService && $userId > 0 ) {
 			// Same published quizzes as a student. Draft preview includes drafts.
@@ -1308,6 +1309,13 @@ final class StudentExperienceService {
 				if ( ! $draftPreview ) {
 					$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
 					$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
+					// Unenrolled preview learners keep the attempt, so reload must restore the result card.
+					if ( $hasPassedQuiz && ! $enrolled ) {
+						$grade = $this->quizService->getBestPassedGrade( $userId, $selected->id );
+						if ( null !== $grade ) {
+							$lastQuizResult = $grade->toArray();
+						}
+					}
 				}
 			}
 		} elseif ( null !== $this->quizService && $userId <= 0 && $current->isPreview ) {
@@ -1348,6 +1356,7 @@ final class StudentExperienceService {
 			$draftPreview,
 			$draftLessonIds,
 			$draftQuizIds,
+			$lastQuizResult,
 		);
 	}
 

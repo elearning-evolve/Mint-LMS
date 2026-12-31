@@ -993,7 +993,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		if ( ! empty( $runtimeSettings['questionCompletion'] ) ) {
-			$this->assertAnswersComplete( $questions, $dto->answers );
+			$this->assertAnswersComplete( $questions, $dto->answers, $enrolled );
 		}
 
 		if ( ! empty( $runtimeSettings['restrictRetakes'] ) ) {
@@ -1023,7 +1023,9 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			)
 		);
 
-		$this->persistEssaySubmissions( $attempt, $questions, $dto->answers, $grade );
+		if ( $enrolled ) {
+			$this->persistEssaySubmissions( $attempt, $questions, $dto->answers, $grade );
+		}
 
 		if ( $quiz->courseId > 0 ) {
 			$this->progressRepository->forgetCachedSummary( $userId, $quiz->courseId );
@@ -1130,6 +1132,29 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$attempt = $this->quizRepository->findBestPassedAttempt( $userId, $quizId );
 
 		return null === $attempt ? null : (float) $attempt->scorePercent;
+	}
+
+	public function getBestPassedGrade( int $userId, int $quizId ): ?QuizGradeDto {
+		if ( $userId <= 0 || $quizId <= 0 ) {
+			return null;
+		}
+
+		$attempt = $this->quizRepository->findBestPassedAttempt( $userId, $quizId );
+		if ( null === $attempt ) {
+			return null;
+		}
+
+		$quiz = $this->quizRepository->findById( $quizId );
+		if ( null === $quiz ) {
+			return null;
+		}
+
+		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId, true );
+		if ( array() === $questions ) {
+			return null;
+		}
+
+		return $this->evaluateAttempt( $questions, $attempt->answers, $quiz->passPercent, true, false );
 	}
 
 	public function syncQuestionPoints( int $questionId, int $points ): void {
@@ -1992,7 +2017,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @param list<QuizQuestion> $questions
 	 * @param array<int, string> $answers
 	 */
-	private function assertAnswersComplete( array $questions, array $answers ): void {
+	private function assertAnswersComplete( array $questions, array $answers, bool $enrolled ): void {
 		foreach ( $questions as $question ) {
 			$submitted = $answers[ $question->id ] ?? '';
 			if ( is_array( $submitted ) ) {
@@ -2003,7 +2028,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			}
 			$raw = (string) $submitted;
 			if ( QuizQuestion::TYPE_ESSAY === $question->type ) {
-				if ( ! EssayAnswerCodec::hasContent( $raw ) ) {
+				// Preview quizzes do not collect essay answers until the learner enrolls.
+				if ( $enrolled && ! EssayAnswerCodec::hasContent( $raw ) ) {
 					throw new ValidationException( 'Validation failed.', array( 'answers' => 'Answer every question before submitting.' ) );
 				}
 				continue;
@@ -2080,7 +2106,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			if ( $this->isCourseEditor( $userId, $quiz ) ) {
 				throw new ForbiddenException( 'Student preview does not save quiz attempts.' );
 			}
-			throw new ForbiddenException( __( 'Enrol in this course to upload your essay.', 'mint-lms' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST returns this as a plain-text error message.
+			throw new ForbiddenException( __( 'Enroll in this course to upload your essay.', 'mint-lms' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST returns this as a plain-text error message.
 		}
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lesson->id );

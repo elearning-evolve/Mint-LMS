@@ -51,7 +51,7 @@ $primaryLabel = $needsEnrollment
 		<h1 class="mint-text-h2 mint-font-semibold mint-text-ink mint-tracking-tight"><?php esc_html_e( 'This lesson is locked', 'mint-lms' ); ?></h1>
 		<p class="mint-mt-3 mint-text-sm mint-leading-relaxed mint-text-ink-2" role="alert"><?php echo esc_html( $message ); ?></p>
 		<div class="mint-mt-6 mint-flex mint-flex-col mint-items-center mint-justify-center mint-gap-3 sm:mint-flex-row">
-			<a href="<?php echo esc_url( $primaryUrl ); ?>" class="mint-inline-flex mint-w-full sm:mint-w-auto mint-items-center mint-justify-center mint-h-control-md mint-px-5 mint-text-sm mint-font-medium mint-rounded-md mint-bg-accent mint-text-neutral-50 hover:mint-bg-accent-hover mint-transition-colors mint-duration-hover mint-no-underline">
+			<a href="<?php echo esc_url( $primaryUrl ); ?>" class="lv-cta mint-no-underline">
 				<?php echo esc_html( $primaryLabel ); ?>
 			</a>
 			<?php if ( $needsEnrollment && ! $isLoggedIn ) : ?>

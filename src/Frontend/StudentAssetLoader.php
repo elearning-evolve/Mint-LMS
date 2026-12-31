@@ -113,7 +113,7 @@ final class StudentAssetLoader {
 					'chooseFile'             => __( 'Choose file', 'mint-lms' ),
 					'uploading'              => __( 'Uploading…', 'mint-lms' ),
 					'uploadError'            => __( 'Could not upload file.', 'mint-lms' ),
-					'essayEnrolRequired'     => __( 'Enrol in this course to upload your essay.', 'mint-lms' ),
+					'essayEnrolRequired'     => __( 'Enroll in this course to upload your essay.', 'mint-lms' ),
 					'trueLabel'              => __( 'True', 'mint-lms' ),
 					'falseLabel'             => __( 'False', 'mint-lms' ),
 					// translators: 1: answered count, 2: question count.

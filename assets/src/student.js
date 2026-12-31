@@ -559,6 +559,7 @@ document.addEventListener('alpine:init', () => {
     timeSpentSeconds: 0,
     showReview: false,
     focusQuestionId: Number(config.focusQuestionId || 0),
+    lastResult: config.lastResult && typeof config.lastResult === 'object' ? config.lastResult : null,
     uploadingQuestionId: 0,
     essayUploads: {},
     /** Bumped on every answer change so Next/Submit :disabled re-evaluates reliably. */
@@ -584,6 +585,9 @@ document.addEventListener('alpine:init', () => {
       });
       this.startTimer();
       this.startAutosave();
+      if (this.hasPassed && !this.previewMode && this.lastResult) {
+        this.applyGrade(this.lastResult);
+      }
       this.emitProgress();
     },
 
@@ -795,6 +799,7 @@ document.addEventListener('alpine:init', () => {
         return (question.options || []).every((option) => map[option] === 'true' || map[option] === 'false');
       }
       if (question.type === 'essay') {
+        if (!this.isEnrolled) return true;
         return this.essayHasContent(value);
       }
       return String(value ?? '').trim() !== '';
@@ -835,7 +840,7 @@ document.addEventListener('alpine:init', () => {
         return;
       }
       if (!this.canUploadEssay) {
-        this.error = mintLmsStudent.i18n.essayEnrolRequired || 'Enrol in this course to upload your essay.';
+        this.error = mintLmsStudent.i18n.essayEnrolRequired || 'Enroll in this course to upload your essay.';
         return;
       }
       const file = event?.target?.files?.[0];

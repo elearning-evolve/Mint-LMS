@@ -905,6 +905,12 @@ final class ShortcodeRegistrar {
 			? $this->draftPreviewPlayerUrl( $courseId, $id )
 			: $this->lessonUrl( $courseId, $id );
 		$lessonSettings = $this->lessonPlayerSettings( (int) $context->currentLesson->id );
+		$enrollCta      = ( ! $context->isEnrolled && empty( $context->isStudentPreview ) )
+			? $this->unenrolledCourseCta( $courseId, $userId, (string) $atts['overview_page'] )
+			: array(
+				'url'   => '',
+				'label' => '',
+			);
 
 		return $this->wrap(
 			$this->templateLoader->render(
@@ -918,6 +924,8 @@ final class ShortcodeRegistrar {
 					'videoEmbed'     => $this->videoEmbed( $this->lessonVideoUrl( $context->currentLesson->videoUrl, $lessonSettings ), $lessonSettings ),
 					'lessonSettings' => $lessonSettings,
 					'leaveUrl'       => $this->overviewUrl( $courseId, (string) $atts['overview_page'] ),
+					'enrollCtaUrl'   => $enrollCta['url'],
+					'enrollCtaLabel' => $enrollCta['label'],
 				)
 			)
 		);
@@ -1026,6 +1034,8 @@ final class ShortcodeRegistrar {
 	): string {
 		$overviewUrl = $this->overviewUrl( $courseId, $overviewPage );
 		$reason      = $exception->reason();
+		$enrollCta   = $this->unenrolledCourseCta( $courseId, $userId, $overviewPage );
+		$enrollUrl   = '' !== $enrollCta['url'] ? $enrollCta['url'] : $overviewUrl;
 
 		return $this->templateLoader->render(
 			'student/gated-lesson.php',
@@ -1033,10 +1043,74 @@ final class ShortcodeRegistrar {
 				'message'     => $this->localizeLockMessage( $reason, $exception->getMessage() ),
 				'reason'      => $reason,
 				'overviewUrl' => $overviewUrl,
-				'enrollUrl'   => $overviewUrl,
+				'enrollUrl'   => $enrollUrl,
 				'isLoggedIn'  => $userId > 0,
 				'loginUrl'    => wp_login_url( $this->currentPageUrl() ),
 			)
+		);
+	}
+
+	/**
+	 * Course-page enroll / buy CTA for a learner who is not enrolled.
+	 *
+	 * @return array{url: string, label: string}
+	 */
+	private function unenrolledCourseCta( int $courseId, int $userId, string $overviewPage ): array {
+		try {
+			$overview = $this->studentExperience->getCourseOverview( $courseId, $userId );
+		} catch ( NotFoundException $exception ) {
+			unset( $exception );
+			return array(
+				'url'   => '',
+				'label' => '',
+			);
+		}
+
+		$purchaseUrl  = '';
+		$productPrice = '';
+		$wc           = WooCommerceIntegration::instance();
+		if ( null !== $wc && 'paid' === $overview->enrollmentType ) {
+			$purchaseUrl  = $wc->productSync()->getPurchaseUrl( $courseId );
+			$productId    = $wc->productSync()->findProductIdForCourse( $courseId );
+			$productPrice = $productId > 0 ? $wc->productSync()->getProductPrice( $productId ) : '';
+		}
+
+		$overviewUrl = $this->overviewUrl( $courseId, $overviewPage );
+		// Course overview builds the free-enroll URL from the current catalog page permalink.
+		$enrollBase = '' !== $overviewPage ? $overviewUrl : $this->settings()->getCatalogUrl();
+
+		if ( $overview->canEnroll ) {
+			return array(
+				'url'   => $this->enrollActionUrl( $courseId, $enrollBase ),
+				'label' => __( 'Enroll for free', 'mint-lms' ),
+			);
+		}
+
+		if ( 'paid' === $overview->enrollmentType && '' !== $purchaseUrl ) {
+			$label = '' !== $productPrice
+				? sprintf(
+					/* translators: %s: formatted product price */
+					__( 'Buy course: %s', 'mint-lms' ),
+					function_exists( 'wc_price' ) ? wp_strip_all_tags( wc_price( (float) $productPrice ) ) : $productPrice
+				)
+				: __( 'Buy course', 'mint-lms' );
+
+			return array(
+				'url'   => $purchaseUrl,
+				'label' => $label,
+			);
+		}
+
+		if ( ! $overview->isLoggedIn ) {
+			return array(
+				'url'   => wp_login_url( $overviewUrl ),
+				'label' => __( 'Log in to enroll', 'mint-lms' ),
+			);
+		}
+
+		return array(
+			'url'   => '',
+			'label' => '',
 		);
 	}
 
@@ -1272,14 +1346,16 @@ final class ShortcodeRegistrar {
 		return add_query_arg( $args, $this->settings()->resolvePlayerUrl( '' ) );
 	}
 
-	private function enrollActionUrl( int $courseId ): string {
+	private function enrollActionUrl( int $courseId, string $baseUrl = '' ): string {
+		$base = '' !== $baseUrl ? $baseUrl : $this->currentPageUrl();
+
 		return wp_nonce_url(
 			add_query_arg(
 				array(
 					'mint_lms_enroll' => '1',
 					'course_id'       => (string) $courseId,
 				),
-				$this->currentPageUrl()
+				$base
 			),
 			'mint_lms_enroll_' . $courseId
 		);

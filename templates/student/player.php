@@ -71,6 +71,8 @@ $is_logged_in       = is_user_logged_in();
 $start_quiz_phase   = $is_logged_in && ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
 $next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
 $leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
+$enrollCtaUrl       = is_string( $enrollCtaUrl ?? null ) ? $enrollCtaUrl : '';
+$enrollCtaLabel     = is_string( $enrollCtaLabel ?? null ) ? $enrollCtaLabel : '';
 $lesson_box_svg     = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>';
 $glyphs             = array(
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
@@ -468,6 +470,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						$quizHeading     = false;
 						$quizIsDraft     = ! empty( $context->isDraftPreview ) && in_array( (int) $quiz->id, $draft_quiz_ids, true );
 						$isDraftPreview  = ! empty( $context->isDraftPreview );
+						$lastQuizResult  = is_array( $context->lastQuizResult ) ? $context->lastQuizResult : array();
 						require MINTLMS_PATH . 'templates/student/quiz.php';
 						?>
 					</div>

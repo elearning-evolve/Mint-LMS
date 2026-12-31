@@ -677,10 +677,10 @@ msgstr ""
 msgid "Could not upload file."
 msgstr ""
 
-#: src/Application/Quiz/QuizService.php:2059
+#: src/Application/Quiz/QuizService.php:2084
 #: src/Frontend/StudentAssetLoader.php:116
-#: templates/student/quiz.php:475
-msgid "Enrol in this course to upload your essay."
+#: templates/student/quiz.php:491
+msgid "Enroll in this course to upload your essay."
 msgstr ""
 
 #: templates/student/player.php
@@ -692,7 +692,11 @@ msgid "Create an account"
 msgstr ""
 
 #: templates/student/quiz.php
-msgid "Enrol in this course to save your progress."
+msgid "Enroll in this course to save your progress."
+msgstr ""
+
+#: templates/student/quiz.php
+msgid "Enroll in this course to answer this question."
 msgstr ""
 
 #: src/Frontend/StudentCopy.php:24

@@ -6,6 +6,7 @@ namespace MintLMS\Application\Contract;
 defined( 'ABSPATH' ) || exit;
 
 use MintLMS\Application\Quiz\Dto\QuizDto;
+use MintLMS\Application\Quiz\Dto\QuizGradeDto;
 
 /**
  * Student / player read surface for quizzes.
@@ -65,4 +66,11 @@ interface QuizStudentQueryInterface {
 	 * Best passed attempt score for a learner, or null if never passed.
 	 */
 	public function getBestPassedScorePercent( int $userId, int $quizId ): ?float;
+
+	/**
+	 * Re-grade the learner's best passed attempt for the result card, or null.
+	 *
+	 * Correct answers stay hidden, matching a student submit payload.
+	 */
+	public function getBestPassedGrade( int $userId, int $quizId ): ?QuizGradeDto;
 }

@@ -15,6 +15,8 @@ use MintLMS\Domain\Course\CourseRepositoryInterface;
 use MintLMS\Domain\Lesson\Lesson;
 use MintLMS\Domain\Lesson\LessonRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
+use MintLMS\Domain\Quiz\EssaySubmission;
+use MintLMS\Domain\Quiz\EssaySubmissionRepositoryInterface;
 use MintLMS\Domain\Quiz\Quiz;
 use MintLMS\Domain\Quiz\QuizAttempt;
 use MintLMS\Domain\Quiz\QuizQuestion;
@@ -585,7 +587,7 @@ final class QuizServiceTest extends TestCase
         $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
 
         $this->expectException(ForbiddenException::class);
-        $this->expectExceptionMessage('Enrol in this course to upload your essay.');
+        $this->expectExceptionMessage('Enroll in this course to upload your essay.');
         $this->service->assertCanUploadEssay(5, 9, 8);
     }
 
@@ -644,6 +646,85 @@ final class QuizServiceTest extends TestCase
         $result = $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8);
 
         $this->assertTrue($result->passed);
+    }
+
+    public function test_unenrolled_preview_submit_saves_attempt_without_essay_submission(): void
+    {
+        $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);
+        $service = $this->serviceWithEssayRepository($essays);
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $questions = [
+            $this->mcqQuestion(1, 'A'),
+            new QuizQuestion(2, 5, QuizQuestion::TYPE_ESSAY, 'Explain', [], '', 1, 1),
+        ];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                103,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+            ));
+        $essays->expects($this->never())->method('save');
+
+        $result = $service->submitAttempt(
+            5,
+            new SubmitQuizAttemptDto([1 => 'A', 2 => 'A preview essay']),
+            8,
+            ['questionCompletion' => true]
+        );
+
+        $this->assertSame(103, $result->id);
+    }
+
+    public function test_enrolled_submit_creates_essay_submission(): void
+    {
+        $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);
+        $service = $this->serviceWithEssayRepository($essays);
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $questions = [
+            $this->mcqQuestion(1, 'A'),
+            new QuizQuestion(2, 5, QuizQuestion::TYPE_ESSAY, 'Explain', [], '', 1, 1),
+        ];
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn($questions);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $this->quizRepository
+            ->expects($this->once())
+            ->method('saveAttempt')
+            ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
+                104,
+                $attempt->userId,
+                $attempt->quizId,
+                $attempt->scorePercent,
+                $attempt->passed,
+                $attempt->answers,
+                $attempt->completedAt,
+            ));
+        $essays
+            ->expects($this->once())
+            ->method('save')
+            ->willReturnCallback(static fn (EssaySubmission $submission): EssaySubmission => $submission);
+
+        $result = $service->submitAttempt(
+            5,
+            new SubmitQuizAttemptDto([1 => 'A', 2 => 'An enrolled essay']),
+            7,
+            ['questionCompletion' => true]
+        );
+
+        $this->assertSame(104, $result->id);
     }
 
     public function test_unenrolled_user_cannot_start_quiz_on_non_preview_lesson(): void
@@ -1333,6 +1414,21 @@ final class QuizServiceTest extends TestCase
         $this->expectException(\MintLMS\Application\Exception\NotFoundException::class);
         $this->expectExceptionMessage('Quiz not found.');
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8, [], true);
+    }
+
+    private function serviceWithEssayRepository(EssaySubmissionRepositoryInterface $essays): QuizService
+    {
+        return new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            $essays,
+        );
     }
 
     private function sampleLesson(int $id, bool $isPreview): Lesson

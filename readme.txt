@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.182
+Stable tag: 1.1.183
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -161,11 +161,14 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 
 == Changelog ==
 
+= 1.1.183 =
+* Preview quiz results stay visible after reload for logged-in learners who are not enrolled, with the course enroll button. Preview essay answers are not sent for grading until the learner enrolls.
+
 = 1.1.182 =
 * Free preview lesson quizzes work as a sample: logged-out visitors are asked to log in, and logged-in visitors who are not enrolled can take the quiz without saving course progress.
 
 = 1.1.181 =
-* Free preview lessons are view-only for essay uploads. Learners must enrol before uploading a file. The Plugin URI is now distinct from the Author URI.
+* Free preview lessons are view-only for essay uploads. Learners must enroll before uploading a file. The Plugin URI is now distinct from the Author URI.
 
 = 1.1.180 =
 * Essay uploads require an essay-upload capability, enroll responses hide another user's email without list_users, and the Plugin URI is the plugin author site.

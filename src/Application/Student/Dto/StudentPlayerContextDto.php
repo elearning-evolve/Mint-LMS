@@ -38,6 +38,8 @@ final readonly class StudentPlayerContextDto {
 		public array $draftLessonIds = array(),
 		/** @var list<int> */
 		public array $draftQuizIds = array(),
+		/** @var array<string, mixed> Re-graded best passed attempt for a non-enrolled preview result card. */
+		public array $lastQuizResult = array(),
 	) {
 	}
 
@@ -67,6 +69,7 @@ final readonly class StudentPlayerContextDto {
 			'isDraftPreview'          => $this->isDraftPreview,
 			'draftLessonIds'          => $this->draftLessonIds,
 			'draftQuizIds'            => $this->draftQuizIds,
+			'lastQuizResult'          => $this->lastQuizResult,
 		);
 	}
 }

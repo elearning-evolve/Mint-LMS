@@ -24,6 +24,9 @@ $isPreviewLesson = ! empty( $isPreviewLesson );
 $quizHeading     = ! isset( $quizHeading ) || (bool) $quizHeading;
 $quizIsDraft     = ! empty( $quizIsDraft );
 $isDraftPreview  = ! empty( $isDraftPreview );
+$enrollCtaUrl    = is_string( $enrollCtaUrl ?? null ) ? $enrollCtaUrl : '';
+$enrollCtaLabel  = is_string( $enrollCtaLabel ?? null ) ? $enrollCtaLabel : '';
+$lastQuizResult  = is_array( $lastQuizResult ?? null ) ? $lastQuizResult : array();
 
 if ( null === $quiz || ( ! $isEnrolled && ! $isReviewMode && ! $isPreviewLesson ) ) {
 	return;
@@ -78,6 +81,7 @@ $quizBoot = wp_json_encode(
 		'isEnrolled'      => (bool) $isEnrolled,
 		'attemptsUsed'    => $attemptsUsed,
 		'focusQuestionId' => (int) ( $focusQuestionId ?? 0 ),
+		'lastResult'      => ( ! $isEnrolled && $hasPassedQuiz && array() !== $lastQuizResult ) ? $lastQuizResult : null,
 		'settings'        => array(
 			'timeLimitEnabled'          => ! empty( $storedSettings['timeLimitEnabled'] ),
 			'timeLimitHours'            => (string) ( $storedSettings['timeLimitHours'] ?? '00' ),
@@ -309,7 +313,12 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				</div>
 			</template>
 			<?php if ( ! $isEnrolled && ! $isReviewMode ) : ?>
-				<p style="margin:8px 0 0;font-size:13px;color:#5C5C77"><?php echo esc_html__( 'Enrol in this course to save your progress.', 'mint-lms' ); ?></p>
+				<div class="mint-lv-quiz__result-actions" style="margin-top:8px">
+					<p style="margin:0;font-size:13px;color:#5C5C77"><?php echo esc_html__( 'Enroll in this course to save your progress.', 'mint-lms' ); ?></p>
+					<?php if ( '' !== $enrollCtaUrl && '' !== $enrollCtaLabel ) : ?>
+						<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $enrollCtaUrl ); ?>"><?php echo esc_html( $enrollCtaLabel ); ?></a>
+					<?php endif; ?>
+				</div>
 			<?php endif; ?>
 		</div>
 	</template>
@@ -450,7 +459,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 						</div>
 					</template>
 
-					<template x-if="question.type === 'essay' && question.submitMethod !== 'Upload'">
+					<template x-if="question.type === 'essay' && question.submitMethod !== 'Upload' && isEnrolled">
 						<textarea
 							class="mint-lv-quiz__essay"
 							rows="5"
@@ -458,6 +467,9 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 							@input="touchAnswers()"
 							placeholder="<?php echo esc_attr__( 'Write your answer…', 'mint-lms' ); ?>"
 						></textarea>
+					</template>
+					<template x-if="question.type === 'essay' && question.submitMethod !== 'Upload' && !isEnrolled">
+						<p style="margin:8px 0 0;font-size:13px;color:#5C5C77"><?php echo esc_html__( 'Enroll in this course to answer this question.', 'mint-lms' ); ?></p>
 					</template>
 
 					<template x-if="question.type === 'essay' && question.submitMethod === 'Upload'">
@@ -476,7 +488,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 									<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="essayUploadLabel(question.id)" x-text="essayUploadLabel(question.id)" x-cloak></p>
 								</div>
 							</template>
-							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="!canUploadEssay" x-cloak><?php echo esc_html__( 'Enrol in this course to upload your essay.', 'mint-lms' ); ?></p>
+							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="!canUploadEssay" x-cloak><?php echo esc_html__( 'Enroll in this course to upload your essay.', 'mint-lms' ); ?></p>
 						</div>
 					</template>
 				</div>
