@@ -1464,6 +1464,103 @@ final class QuizServiceTest extends TestCase
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 8, [], true);
     }
 
+    public function test_latest_attempt_grade_restores_failed_pending_and_passed(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 80, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+
+        $failed = new QuizAttempt(11, 7, 5, 0.0, false, [1 => 'B'], new \DateTimeImmutable('2026-01-02 00:00:00'), 12);
+        $this->quizRepository->method('findLatestAttempt')->with(7, 5)->willReturn($failed);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn([$this->mcqQuestion(1, 'A')]);
+        $failedGrade = $this->service->getLatestAttemptGrade(7, 5);
+        $this->assertNotNull($failedGrade);
+        $this->assertFalse($failedGrade->passed);
+        $this->assertFalse($failedGrade->pendingEssay);
+        $this->assertSame(12, $failedGrade->timeSpentSeconds);
+
+        $pendingQuizRepo = $this->createMock(QuizRepositoryInterface::class);
+        $pendingService = new QuizService(
+            $pendingQuizRepo,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+        );
+        $pendingAttempt = new QuizAttempt(12, 7, 5, 0.0, false, [1 => 'A', 2 => 'Essay'], new \DateTimeImmutable('2026-01-03 00:00:00'), 20);
+        $pendingQuizRepo->method('findLatestAttempt')->with(7, 5)->willReturn($pendingAttempt);
+        $pendingQuizRepo->method('findById')->with(5)->willReturn($quiz);
+        $pendingQuizRepo->method('findQuestionsByQuizId')->with(5, true)->willReturn([
+            $this->mcqQuestion(1, 'A'),
+            new QuizQuestion(2, 5, QuizQuestion::TYPE_ESSAY, 'Explain', [], '', 1, 1),
+        ]);
+        $pendingQuizRepo->method('quizPublicationState')->willReturn('published');
+        $pendingQuizRepo->method('questionPublicationState')->willReturn('published');
+        $pendingGrade = $pendingService->getLatestAttemptGrade(7, 5);
+        $this->assertNotNull($pendingGrade);
+        $this->assertTrue($pendingGrade->pendingEssay);
+        $this->assertFalse($pendingGrade->passed);
+
+        $passedRepo = $this->createMock(QuizRepositoryInterface::class);
+        $passedService = new QuizService(
+            $passedRepo,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+        );
+        $passedAttempt = new QuizAttempt(13, 7, 5, 100.0, true, [1 => 'A'], new \DateTimeImmutable('2026-01-04 00:00:00'), 9);
+        $passedRepo->method('findLatestAttempt')->with(7, 5)->willReturn($passedAttempt);
+        $passedRepo->method('findById')->with(5)->willReturn($quiz);
+        $passedRepo->method('findQuestionsByQuizId')->with(5, true)->willReturn([$this->mcqQuestion(1, 'A')]);
+        $passedGrade = $passedService->getLatestAttemptGrade(7, 5);
+        $this->assertNotNull($passedGrade);
+        $this->assertTrue($passedGrade->passed);
+        $this->assertSame(100.0, $passedGrade->scorePercent);
+    }
+
+    public function test_essay_points_out_of_range_are_rejected(): void
+    {
+        $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);
+        $service = $this->serviceWithEssayRepository($essays);
+        $submission = new EssaySubmission(
+            4,
+            11,
+            2,
+            7,
+            5,
+            EssaySubmission::STATUS_PENDING,
+            5,
+            0.0,
+            'Answer',
+            null,
+            null,
+            null,
+            new \DateTimeImmutable('2026-01-02 00:00:00'),
+        );
+        $essays->method('findById')->with(4)->willReturn($submission);
+        $this->quizRepository->method('findById')->with(5)->willReturn(new Quiz(5, 10, 1, 'Quiz', 70, 0));
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->courseRepository->method('findById')->willReturn($this->sampleCourse(10, 7));
+        $this->authorization->method('canEditCourse')->with(9, 7)->willReturn(true);
+        $essays->expects($this->never())->method('updateGrade');
+
+        try {
+            $service->gradeEssaySubmission(4, 6.0, 9);
+            $this->fail('Points above the question maximum must be rejected.');
+        } catch (ValidationException $exception) {
+            $this->assertSame('Enter a score from 0 to 5.', $exception->getMessage());
+        }
+
+        $this->expectException(ValidationException::class);
+        $this->expectExceptionMessage('Enter a score from 0 to 5.');
+        $service->gradeEssaySubmission(4, -1.0, 9);
+    }
+
     private function serviceWithEssayRepository(EssaySubmissionRepositoryInterface $essays): QuizService
     {
         return new QuizService(

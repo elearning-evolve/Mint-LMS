@@ -38,7 +38,7 @@ final readonly class StudentPlayerContextDto {
 		public array $draftLessonIds = array(),
 		/** @var list<int> */
 		public array $draftQuizIds = array(),
-		/** @var array<string, mixed> Re-graded best passed attempt for a non-enrolled preview result card. */
+		/** @var array<string, mixed> Re-graded latest attempt for the quiz result card. */
 		public array $lastQuizResult = array(),
 	) {
 	}

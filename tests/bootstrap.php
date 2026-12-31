@@ -360,8 +360,30 @@ if ( ! class_exists( 'WP_User' ) ) {
 		public int $ID            = 0;
 		public string $user_email = '';
 		public string $display_name = '';
+		public string $user_login = '';
+		public string $first_name = '';
 		/** @var list<string> */
 		public array $roles = array();
+	}
+}
+
+if ( ! function_exists( 'wp_get_current_user' ) ) {
+	function wp_get_current_user() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$user               = new WP_User();
+		$user->display_name = 'Student';
+		$user->user_login   = 'student';
+		$user->first_name   = 'Student';
+
+		return $user;
+	}
+}
+
+if ( ! function_exists( 'wp_date' ) ) {
+	/**
+	 * @param string $format Date format.
+	 */
+	function wp_date( $format ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return gmdate( (string) $format );
 	}
 }
 

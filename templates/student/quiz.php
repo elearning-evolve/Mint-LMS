@@ -99,7 +99,7 @@ $quizBoot = wp_json_encode(
 		'isEnrolled'      => (bool) $isEnrolled,
 		'attemptsUsed'    => $attemptsUsed,
 		'focusQuestionId' => (int) ( $focusQuestionId ?? 0 ),
-		'lastResult'      => ( ! $isEnrolled && $hasPassedQuiz && array() !== $lastQuizResult ) ? $lastQuizResult : null,
+		'lastResult'      => array() !== $lastQuizResult ? $lastQuizResult : null,
 		'settings'        => array(
 			'timeLimitEnabled'          => ! empty( $storedSettings['timeLimitEnabled'] ),
 			'timeLimitHours'            => (string) ( $storedSettings['timeLimitHours'] ?? '00' ),
@@ -370,6 +370,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			<template x-for="(question, qIndex) in questions" :key="question.id">
 				<div class="mint-lv-quiz__q" x-show="settings.questionDisplay === 'all' || qIndex === currentIndex" x-cloak>
 					<h3 class="q-q mint-rich-text" x-html="question.prompt"></h3>
+					<p class="lv-hint" x-show="question.type === 'mcq_multi'"><?php esc_html_e( 'Select all that apply.', 'mint-lms' ); ?></p>
 
 					<template x-if="question.type === 'mcq'">
 						<div class="q-opts" :class="{ 'q-opts--cards': questionHasOptionImages(question) }">

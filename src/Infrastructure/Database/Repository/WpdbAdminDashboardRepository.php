@@ -1276,7 +1276,7 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 					$days
 				),
 				'days'             => $days,
-				'chartNote'        => __( 'New enrolments per day across your courses', 'mint-lms' ),
+				'chartNote'        => __( 'New enrollments per day across your courses', 'mint-lms' ),
 				'bars'             => $bars,
 				'studentsDelta'    => (int) $currDeltas['students'],
 				'enrolDelta'       => (int) $currDeltas['enrollments'],
@@ -1480,8 +1480,8 @@ final class WpdbAdminDashboardRepository implements AdminDashboardRepositoryInte
 				'id'         => (int) $row->course_id,
 				'title'      => '' !== $title ? $title : __( 'Untitled course', 'mint-lms' ),
 				'subtitle'   => sprintf(
-					/* translators: %d: enrolment count */
-					_n( '%d enrolment', '%d enrolments', $enrol, 'mint-lms' ),
+					/* translators: %d: enrollment count */
+					_n( '%d enrollment', '%d enrollments', $enrol, 'mint-lms' ),
 					$enrol
 				),
 				'enrolments' => $enrol,

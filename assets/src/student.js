@@ -54,6 +54,7 @@ document.addEventListener('alpine:init', () => {
     draftPreview: !!config.draftPreview,
     quizRequired: config.quizRequired || false,
     hasPassedQuiz: config.hasPassedQuiz || false,
+    hasQuizResult: config.hasQuizResult || false,
     /** Content-first: quiz UI opens after Start Quiz (or mint_focus=quiz / mint_quiz). */
     quizPhase: !!config.quizPhase,
     videoProgression: !!config.videoProgression,
@@ -94,7 +95,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     showStartQuizCta() {
-      return this.quizRequired && !this.hasPassedQuiz && !this.quizPhase && !this.isComplete;
+      return this.quizRequired && !this.hasPassedQuiz && !this.hasQuizResult && !this.quizPhase && !this.isComplete;
     },
 
     showMarkCompleteCta() {
@@ -112,14 +113,14 @@ document.addEventListener('alpine:init', () => {
 
     showNextLessonCta() {
       // Quiz panel owns continue while open (attempt or already-passed).
-      if (this.quizPhase || (this.quizRequired && this.hasPassedQuiz)) {
+      if (this.quizPhase || (this.quizRequired && (this.hasPassedQuiz || this.hasQuizResult))) {
         return false;
       }
       return this.isComplete && !!this.nextLessonUrl;
     },
 
     showFinishCourseCta() {
-      if (this.quizPhase || (this.quizRequired && this.hasPassedQuiz)) {
+      if (this.quizPhase || (this.quizRequired && (this.hasPassedQuiz || this.hasQuizResult))) {
         return false;
       }
       return this.isComplete && !this.nextLessonUrl;
@@ -564,6 +565,7 @@ document.addEventListener('alpine:init', () => {
     lastResult: config.lastResult && typeof config.lastResult === 'object' ? config.lastResult : null,
     uploadingQuestionId: 0,
     essayUploads: {},
+    skipRestore: false,
     /** Bumped on every answer change so Next/Submit :disabled re-evaluates reliably. */
     answerVersion: 0,
 
@@ -587,7 +589,7 @@ document.addEventListener('alpine:init', () => {
       });
       this.startTimer();
       this.startAutosave();
-      if (this.hasPassed && !this.previewMode && this.lastResult) {
+      if (!this.previewMode && this.lastResult) {
         this.applyGrade(this.lastResult);
       }
       this.emitProgress();
@@ -695,7 +697,7 @@ document.addEventListener('alpine:init', () => {
     },
 
     restoreProgress() {
-      if (!this.settings.quizSavingEnabled || this.hasPassed) return;
+      if (this.skipRestore || !this.settings.quizSavingEnabled || this.hasPassed) return;
       try {
         const raw = window.sessionStorage.getItem(this.storageKey());
         if (!raw) return;
@@ -1133,7 +1135,11 @@ document.addEventListener('alpine:init', () => {
         return i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
       }
       if (this.pendingEssay) {
-        return i18n.quizEssayPending || 'Auto-graded score. Essays are pending review.';
+        return i18n.quizEssayPending || 'Your essays are waiting for your instructor. You can continue once they are graded.';
+      }
+      if (!this.hasPassed) {
+        const mark = String(Number(this.passPercent || 0));
+        return String(i18n.quizNeedPass || 'You need %d% to pass.').replace('%d', mark).replace('%%', '%');
       }
       return '';
     },
@@ -1227,7 +1233,7 @@ document.addEventListener('alpine:init', () => {
     answerTypeLabel(item) {
       const type = item.type || this.questionById(item.id)?.type || '';
       const i18n = mintLmsStudent.i18n || {};
-      if (type === 'mcq_multi') return i18n.selectAll || 'Select all that apply';
+      if (type === 'mcq_multi') return i18n.selectAll || 'Select all that apply.';
       if (type === 'true_false') return i18n.trueFalse || 'True / False';
       if (type === 'essay') return i18n.essay || 'Essay';
       return i18n.multipleChoice || 'Multiple choice';
@@ -1469,10 +1475,20 @@ document.addEventListener('alpine:init', () => {
       this.pendingEssay = false;
       this.review = [];
       this.answers = {};
+      this.essayUploads = {};
+      this.uploadingQuestionId = 0;
       this.error = '';
       this.currentIndex = 0;
       this.hasPassed = false;
+      this.lastResult = null;
+      this.skipRestore = true;
+      try {
+        window.sessionStorage.removeItem(this.storageKey());
+      } catch {
+        /* ignore */
+      }
       this.init();
+      this.skipRestore = false;
       this.emitProgress();
     },
   }));

@@ -91,6 +91,11 @@ interface QuizRepositoryInterface {
 
 	public function findBestPassedAttempt( int $userId, int $quizId ): ?QuizAttempt;
 
+	/**
+	 * Most recent attempt for this learner and quiz, or null.
+	 */
+	public function findLatestAttempt( int $userId, int $quizId ): ?QuizAttempt;
+
 	public function hasPassed( int $userId, int $quizId ): bool;
 
 	/**

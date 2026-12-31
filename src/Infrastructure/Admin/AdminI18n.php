@@ -250,6 +250,14 @@ final class AdminI18n {
 			'studentsUnassignFailed'        => __( 'Could not remove user.', 'mint-lms' ),
 			'studentsEnrollCourseFailed'    => __( 'Could not enroll in course.', 'mint-lms' ),
 			'studentsRemoveCourseFailed'    => __( 'Could not remove from course.', 'mint-lms' ),
+			// translators: %d: quiz attempt ID.
+			'essayAttempt'                  => __( 'Attempt %d', 'mint-lms' ),
+			'essayAttemptFallback'          => __( 'Attempt', 'mint-lms' ),
+			// translators: %s: maximum points for this question.
+			'essayPointsRange'              => __( 'Enter a score from 0 to %s.', 'mint-lms' ),
+			'essayGraded'                   => __( 'Essay graded', 'mint-lms' ),
+			'essayGradeFailed'              => __( 'Could not grade essay.', 'mint-lms' ),
+			'essayLoadFailed'               => __( 'Could not load essays.', 'mint-lms' ),
 		);
 	}
 }

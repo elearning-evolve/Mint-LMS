@@ -391,7 +391,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<div class="mint-cs-row">
 						<div class="mint-cs-row__label"><?php esc_html_e( 'Who can see the lesson list', 'mint-lms' ); ?></div>
 						<div class="mint-cs-row__right">
-							<span class="mint-cs-tip" title="<?php echo esc_attr__( 'Control whether people can see what is inside before they enrol', 'mint-lms' ); ?>">?</span>
+							<span class="mint-cs-tip" title="<?php echo esc_attr__( 'Control whether people can see what is inside before they enroll', 'mint-lms' ); ?>">?</span>
 							<div class="mint-cs-choices">
 								<button type="button" class="mint-cs-choice" :class="display.lessonListVisibility === 'everyone' ? 'is-selected' : ''" @click="display.lessonListVisibility = 'everyone'">
 									<span class="mint-cs-choice__radio" aria-hidden="true"><span></span></span>
@@ -404,7 +404,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 									<span class="mint-cs-choice__radio" aria-hidden="true"><span></span></span>
 									<span class="mint-cs-choice__copy">
 										<span class="mint-cs-choice__label"><?php esc_html_e( 'Only students who enrolled', 'mint-lms' ); ?></span>
-										<span class="mint-cs-choice__desc"><?php esc_html_e( 'The lesson list stays hidden until a student enrols.', 'mint-lms' ); ?></span>
+										<span class="mint-cs-choice__desc"><?php esc_html_e( 'The lesson list stays hidden until a student enrolls.', 'mint-lms' ); ?></span>
 									</span>
 								</button>
 							</div>

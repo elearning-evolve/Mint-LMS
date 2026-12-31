@@ -741,6 +741,31 @@ final class WpPostQuizRepository implements QuizRepositoryInterface {
 		return $this->mapRowToAttempt( $row );
 	}
 
+	public function findLatestAttempt( int $userId, int $quizId ): ?QuizAttempt {
+		$wpdb  = $this->wpdb;
+		$table = Schema::validateTable( Schema::quizAttemptsTable( $wpdb->prefix ), $wpdb->prefix );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Custom LMS table; request-scoped.
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT id, user_id, quiz_id, score_percent, passed, answers_json, time_spent_seconds, completed_at
+				FROM %i
+				WHERE user_id = %d AND quiz_id = %d
+				ORDER BY completed_at DESC, id DESC
+				LIMIT 1',
+				$table,
+				$userId,
+				$quizId
+			)
+		);
+
+		if ( null === $row ) {
+			return null;
+		}
+
+		return $this->mapRowToAttempt( $row );
+	}
+
 	public function hasPassed( int $userId, int $quizId ): bool {
 		return null !== $this->findBestPassedAttempt( $userId, $quizId );
 	}

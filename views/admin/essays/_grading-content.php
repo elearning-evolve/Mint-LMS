@@ -31,9 +31,9 @@ $initialStatus = $initialStatus ?? 'pending';
 		<?php esc_html_e( 'No essay submissions in this filter.', 'mint-lms' ); ?>
 	</p>
 
-	<div class="mint-flex mint-flex-col mint-gap-4" x-show="!loading && items.length" x-cloak>
+	<div class="mint-flex mint-flex-col mint-gap-2" x-show="!loading && items.length" x-cloak>
 		<template x-for="item in items" :key="item.id">
-			<article class="mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-5">
+			<article class="mint-rounded-xl mint-border mint-border-rule mint-bg-bg mint-p-4">
 				<div class="mint-mb-3 mint-flex mint-flex-wrap mint-items-start mint-justify-between mint-gap-3">
 					<div>
 						<div class="mint-text-xs mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink-3" x-text="item.quizTitle || ('Quiz #' + item.quizId)"></div>
@@ -41,7 +41,15 @@ $initialStatus = $initialStatus ?? 'pending';
 						<p class="mint-mt-1 mint-mb-0 mint-text-sm mint-text-ink-2">
 							<span x-text="item.userName || ('User #' + item.userId)"></span>
 							<span class="mint-text-ink-3"> · </span>
+							<span x-text="attemptLabel(item)"></span>
+							<span class="mint-text-ink-3"> · </span>
 							<span x-text="item.status === 'graded' ? '<?php echo esc_js( __( 'Graded', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Pending', 'mint-lms' ) ); ?>'"></span>
+							<template x-if="item.earlierAttempt">
+								<span>
+									<span class="mint-text-ink-3"> · </span>
+									<span><?php esc_html_e( 'Earlier attempt', 'mint-lms' ); ?></span>
+								</span>
+							</template>
 						</p>
 					</div>
 					<div class="mint-text-sm mint-text-ink-2">
@@ -52,24 +60,33 @@ $initialStatus = $initialStatus ?? 'pending';
 					</div>
 				</div>
 
-				<div class="mint-mb-4 mint-rounded-lg mint-border mint-border-rule mint-bg-white mint-p-4 mint-text-sm mint-text-ink mint-whitespace-pre-wrap" x-text="item.answerText || '—'"></div>
-				<p class="mint-mb-4 mint-mt-0" x-show="item.attachmentUrl">
+				<div class="mint-mb-3 mint-rounded-lg mint-border mint-border-rule mint-bg-white mint-p-4 mint-text-sm mint-text-ink mint-whitespace-pre-wrap" x-text="item.answerText || '—'"></div>
+				<p class="mint-mb-3 mint-mt-0" x-show="item.attachmentUrl">
 					<a class="mint-text-sm mint-font-medium mint-text-ink mint-underline" :href="item.attachmentUrl" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Download uploaded file', 'mint-lms' ); ?></a>
 				</p>
 
-				<div class="mint-flex mint-flex-wrap mint-items-end mint-gap-3" x-show="item.status === 'pending' || status === 'graded' || status === 'all'">
-					<label class="mint-flex mint-flex-col mint-gap-1">
+				<div class="mint-flex mint-flex-wrap mint-items-center mint-gap-2" x-show="item.status === 'pending' || status === 'graded' || status === 'all'">
+					<label class="mint-flex mint-items-center mint-gap-2">
 						<span class="mint-text-xs mint-font-semibold mint-uppercase mint-tracking-widest mint-text-ink-3"><?php esc_html_e( 'Points', 'mint-lms' ); ?></span>
-						<input type="number" min="0" :max="item.pointsPossible" step="0.5" class="mint-h-10 mint-w-28 mint-rounded-lg mint-border mint-border-rule mint-px-3 mint-text-sm" x-model.number="item._points" />
+						<input
+							type="number"
+							min="0"
+							:max="item.pointsPossible"
+							step="0.5"
+							class="mint-cs-input mint-cs-input--xs"
+							x-model.number="item._points"
+							@input="item._pointsError = ''"
+						/>
 					</label>
 					<button
 						type="button"
-						class="mint-cta-lime mint-inline-flex mint-h-10 mint-items-center mint-justify-center mint-rounded-lg mint-border-0 mint-px-4 mint-text-sm mint-font-semibold"
+						class="mint-cs-btn-mint"
 						:disabled="item._saving"
 						@click="grade(item)"
 					>
 						<span x-text="item._saving ? '<?php echo esc_js( __( 'Saving…', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Approve grade', 'mint-lms' ) ); ?>'"></span>
 					</button>
+					<p class="mint-m-0 mint-text-sm mint-text-danger" x-show="item._pointsError" x-text="item._pointsError" x-cloak></p>
 				</div>
 			</article>
 		</template>

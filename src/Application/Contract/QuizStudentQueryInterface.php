@@ -73,4 +73,11 @@ interface QuizStudentQueryInterface {
 	 * Correct answers stay hidden, matching a student submit payload.
 	 */
 	public function getBestPassedGrade( int $userId, int $quizId ): ?QuizGradeDto;
+
+	/**
+	 * Re-grade the learner's latest attempt for the result card, or null.
+	 *
+	 * Includes failed and pending-essay attempts. Correct answers stay hidden.
+	 */
+	public function getLatestAttemptGrade( int $userId, int $quizId ): ?QuizGradeDto;
 }

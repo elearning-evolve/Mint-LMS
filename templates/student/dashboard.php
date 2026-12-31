@@ -94,7 +94,7 @@ if ( null !== $dashboard->averageQuizScore && null !== $dashboard->passMarkPerce
 		)
 		: sprintf(
 			/* translators: %d: pass percent */
-			__( 'Pass mark is %d%%. Keep practising.', 'mint-lms' ),
+			__( 'Pass mark is %d%%. Keep practicing.', 'mint-lms' ),
 			$dashboard->passMarkPercent
 		);
 } elseif ( null !== $dashboard->averageQuizScore ) {
@@ -103,12 +103,13 @@ if ( null !== $dashboard->averageQuizScore && null !== $dashboard->passMarkPerce
 	$avgSub = __( 'Pass a quiz to see your average score.', 'mint-lms' );
 }
 
-$coursesSub = 1 === $dashboard->coursesInProgress
-	? __( 'Started and not finished yet.', 'mint-lms' )
+$coursesTaking = count( $dashboard->courses );
+$coursesSub    = 0 === $coursesTaking
+	? __( 'Enroll to start a course.', 'mint-lms' )
 	: (
-		$dashboard->coursesInProgress > 1
+		$dashboard->coursesInProgress > 0
 			? __( 'Started and not finished yet.', 'mint-lms' )
-			: __( 'Enroll to start a course.', 'mint-lms' )
+			: __( 'Including courses you have finished.', 'mint-lms' )
 	);
 
 $lessonsSub = $dashboard->coursesInProgress > 1
@@ -176,7 +177,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					</div>
 					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $continue->continueUrl ); ?>">
 						<?php esc_html_e( 'Continue lesson', 'mint-lms' ); ?>
-						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 					</a>
 				</div>
 				<div class="mint-sd__ring" aria-label="<?php echo esc_attr( sprintf( /* translators: %d: percent */ __( '%d percent of this course is done', 'mint-lms' ), $ringPct ) ); ?>">
@@ -206,6 +207,18 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					</div>
 				</div>
 			</section>
+		<?php elseif ( array() !== $dashboard->courses ) : ?>
+			<section class="mint-sd__hero mint-sd__hero--empty">
+				<div>
+					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Courses complete', 'mint-lms' ); ?></span>
+					<h2><?php esc_html_e( 'All your courses are complete', 'mint-lms' ); ?></h2>
+					<p class="mint-sd__nx"><?php esc_html_e( 'Find more courses in the catalog when you are ready.', 'mint-lms' ); ?></p>
+					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
+						<?php esc_html_e( 'Find more courses', 'mint-lms' ); ?>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+					</a>
+				</div>
+			</section>
 		<?php else : ?>
 			<section class="mint-sd__hero mint-sd__hero--empty">
 				<div>
@@ -214,7 +227,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					<p class="mint-sd__nx"><?php esc_html_e( 'Browse the catalog and enroll to see your progress here.', 'mint-lms' ); ?></p>
 					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
 						<?php esc_html_e( 'Browse courses', 'mint-lms' ); ?>
-						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 					</a>
 				</div>
 			</section>
@@ -224,7 +237,7 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 			<div class="mint-sd__stat">
 				<div class="mint-sd__ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#0F0E1A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div>
 				<div class="mint-sd__t"><?php esc_html_e( 'Courses I am taking', 'mint-lms' ); ?></div>
-				<div class="mint-sd__n"><?php echo esc_html( (string) $dashboard->coursesInProgress ); ?></div>
+				<div class="mint-sd__n"><?php echo esc_html( (string) $coursesTaking ); ?></div>
 				<div class="mint-sd__d"><?php echo esc_html( $coursesSub ); ?></div>
 			</div>
 			<div class="mint-sd__stat">
@@ -306,18 +319,24 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 										<h3><?php echo esc_html( $course->title ); ?></h3>
 										<div class="mint-sd__by">
 											<?php
-											if ( '' !== $course->authorName ) {
+											if ( $course->sectionCount > 0 && '' !== $course->authorName ) {
 												printf(
 													/* translators: 1: author name, 2: group count */
-													esc_html( _n( 'by %1$s · %2$d group', 'by %1$s · %2$d groups', max( 0, $course->sectionCount ), 'mint-lms' ) ),
+													esc_html( _n( 'by %1$s · %2$d group', 'by %1$s · %2$d groups', $course->sectionCount, 'mint-lms' ) ),
 													esc_html( $course->authorName ),
 													(int) $course->sectionCount
 												);
-											} else {
+											} elseif ( $course->sectionCount > 0 ) {
 												printf(
 													/* translators: %d: group count */
-													esc_html( _n( '%d group', '%d groups', max( 0, $course->sectionCount ), 'mint-lms' ) ),
+													esc_html( _n( '%d group', '%d groups', $course->sectionCount, 'mint-lms' ) ),
 													(int) $course->sectionCount
+												);
+											} elseif ( '' !== $course->authorName ) {
+												printf(
+													/* translators: %s: author name */
+													esc_html__( 'by %s', 'mint-lms' ),
+													esc_html( $course->authorName )
 												);
 											}
 											?>

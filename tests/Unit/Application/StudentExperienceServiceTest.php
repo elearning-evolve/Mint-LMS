@@ -7,6 +7,7 @@ use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Contract\QuizStudentQueryInterface;
 use MintLMS\Application\Quiz\Dto\QuizDto;
+use MintLMS\Application\Quiz\Dto\QuizGradeDto;
 use MintLMS\Application\Quiz\Dto\QuizQuestionDto;
 use MintLMS\Application\Student\StudentExperienceService;
 use MintLMS\Domain\Course\Course;
@@ -104,6 +105,82 @@ final class StudentExperienceServiceTest extends TestCase
         $this->assertCount(1, $courses);
         $this->assertSame(10, $courses[0]->courseId);
         $this->assertSame(101, $courses[0]->lastLessonId);
+    }
+
+    public function test_enrolled_reload_restores_latest_quiz_result(): void
+    {
+        $userId = 7;
+        $course = $this->sampleCourse(10, 'Sample Course');
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+
+        $quizQuery = $this->createMock(QuizStudentQueryInterface::class);
+        $quizDto = new QuizDto(
+            55,
+            100,
+            10,
+            'Lesson quiz',
+            80,
+            0,
+            [new QuizQuestionDto(1, 'mcq', 'Pick one', ['A', 'B'], null, 0)],
+        );
+        $quizQuery->method('listByLessonId')->with(100, $userId, true, false)->willReturn([$quizDto]);
+        $quizQuery->method('hasPassedLessonQuiz')->with($userId, 100)->willReturn(false);
+        $quizQuery->method('countUserAttempts')->with(55, $userId)->willReturn(1);
+        $quizQuery->method('getLatestAttemptGrade')->with($userId, 55)->willReturn(
+            new QuizGradeDto(40.0, false, true, 1, 0, [], true, 0.0, 2.0, 15)
+        );
+
+        $service = new StudentExperienceService(
+            $this->courseRepository,
+            $this->sectionRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            $quizQuery,
+        );
+
+        $context = $service->getPlayerContext(10, 100, $userId);
+
+        $this->assertFalse($context->hasPassedQuiz);
+        $this->assertSame(1, $context->quizAttemptsUsed);
+        $this->assertTrue($context->lastQuizResult['pendingEssay']);
+        $this->assertFalse($context->lastQuizResult['passed']);
+        $this->assertSame(15, $context->lastQuizResult['timeSpentSeconds']);
+    }
+
+    public function test_dashboard_counts_completed_enrollments(): void
+    {
+        $userId = 7;
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00');
+        $this->enrollmentRepository
+            ->method('listByUser')
+            ->with($userId, 1, 100, null)
+            ->willReturn([
+                'enrollments' => [
+                    new Enrollment(2, $userId, 20, EnrollmentStatus::Completed, $now, null, $now),
+                ],
+                'total' => 1,
+            ]);
+        $this->courseRepository->method('findById')->with(20)->willReturn($this->sampleCourse(20, 'Done Course'));
+        $this->progressRepository
+            ->method('getSummariesForUser')
+            ->willReturn([
+                20 => new ProgressSummary(UserId::fromInt($userId), 20, 2, 2, 100.0, 101, $now),
+            ]);
+        $this->progressRepository->method('countLessonCompletionsByDay')->willReturn([]);
+        $this->sectionRepository->method('loadStructureRows')->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([100, 101]);
+
+        $dashboard = $this->service->getStudentDashboard($userId, '/player', '/catalog');
+
+        $this->assertCount(1, $dashboard->courses);
+        $this->assertTrue($dashboard->courses[0]->isComplete);
+        $this->assertSame(0, $dashboard->coursesInProgress);
+        $this->assertNull($dashboard->continue);
     }
 
     public function test_my_courses_completed_filter(): void

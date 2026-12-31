@@ -154,7 +154,7 @@ $overview_alpine = array(
 <main class="wrap" x-data="mintCourseOverview(<?php echo esc_attr( wp_json_encode( $overview_alpine ) ); ?>)">
 	<section class="hero">
 		<div>
-			<span class="eyebrow"><i></i><?php esc_html_e( 'Course preview', 'mint-lms' ); ?></span>
+			<span class="eyebrow"><i></i><?php echo $overview->isEnrolled ? esc_html__( 'Your course', 'mint-lms' ) : esc_html__( 'Course preview', 'mint-lms' ); ?></span>
 			<h1><?php echo esc_html( $overview->title ); ?></h1>
 			<?php if ( '' !== $overview->authorName ) : ?>
 				<p class="hero-by"><?php esc_html_e( 'by', 'mint-lms' ); ?> <b><?php echo esc_html( $overview->authorName ); ?></b></p>
@@ -226,12 +226,12 @@ $overview_alpine = array(
 				<?php if ( ( $overview->isEnrolled || $overview->isEditorPreview ) && ! $noPublishedLesson ) : ?>
 					<a href="<?php echo esc_url( $continueUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php echo esc_html( $cta_label ); ?>
-						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 					</a>
 				<?php elseif ( $overview->canEditCourse && $noPublishedLesson && '' !== $previewDraftsUrl ) : ?>
 					<a href="<?php echo esc_url( $previewDraftsUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php esc_html_e( 'Preview drafts', 'mint-lms' ); ?>
-						<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="#33334A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" /></svg>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 					</a>
 				<?php elseif ( $overview->canEnroll ) : ?>
 					<a href="<?php echo esc_url( $enrollUrl ); ?>" class="lv-cta mint-no-underline"><?php esc_html_e( 'Enroll for free', 'mint-lms' ); ?></a>

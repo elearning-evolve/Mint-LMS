@@ -27,12 +27,14 @@ if ( $stats->lessonsTotal <= 0 ) {
 		$stats->lessonsCompleted,
 		$stats->lessonsTotal
 	);
-} else {
+} elseif ( $stats->sectionCount > 0 ) {
 	$lessonsSub = sprintf(
 		/* translators: %d: lesson group count */
-		_n( 'All lessons in %d group', 'All lessons in %d groups', max( 0, $stats->sectionCount ), 'mint-lms' ),
-		max( 0, $stats->sectionCount )
+		_n( 'All lessons in %d group', 'All lessons in %d groups', $stats->sectionCount, 'mint-lms' ),
+		$stats->sectionCount
 	);
+} else {
+	$lessonsSub = __( 'All lessons finished', 'mint-lms' );
 }
 
 if ( null !== $stats->passMarkPercent ) {
@@ -95,7 +97,7 @@ if ( ! is_string( $quizBoot ) ) {
 			<div class="mint-cc__actions">
 				<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboardUrl ); ?>">
 					<?php esc_html_e( 'Back to my courses', 'mint-lms' ); ?>
-					<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</a>
 				<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $overviewUrl ); ?>">
 					<?php esc_html_e( 'Review lessons', 'mint-lms' ); ?>

@@ -207,7 +207,7 @@ function mintAdminDashboard(config = {}) {
   const titles = {
     dashboard: i18n.overview || 'Overview',
     students: i18n.students || 'Students',
-    enrolments: i18n.enrolments || 'Enrolments',
+    enrolments: i18n.enrolments || 'Enrollments',
     sales: i18n.sales || 'Sales',
   };
 
@@ -233,7 +233,7 @@ function mintAdminDashboard(config = {}) {
         { id: 'dashboard', label: i18n.tabDashboard || 'Dashboard', href: null },
         { id: 'courses', label: i18n.courses || 'Courses', href: this.links.courses || null },
         { id: 'students', label: i18n.students || 'Students', href: null },
-        { id: 'enrolments', label: i18n.enrolments || 'Enrolments', href: null },
+        { id: 'enrolments', label: i18n.enrolments || 'Enrollments', href: null },
         { id: 'sales', label: i18n.sales || 'Sales', href: null },
       ];
     },
@@ -403,7 +403,7 @@ function mintAdminDashboard(config = {}) {
       const weekBars = this.visibleEnrolBars;
       const labels = weekBars.map((b) => formatWeekDayLabel(b));
       const values = weekBars.map((b) => Number(b.value) || 0);
-      const tipSuffix = i18n.enrolmentsWord || 'enrolments';
+      const tipSuffix = i18n.enrolmentsWord || 'enrollments';
 
       store.enrol = new Chart(canvas.getContext('2d'), {
         type: 'bar',

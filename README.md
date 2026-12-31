@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.185  
+**Stable tag:** 1.1.186  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,13 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.186
+
+- Student buttons with icons keep the label on one line and use the player icon size. Reloading a lesson quiz restores the latest failed, pending, or passed result. Dashboard counts completed enrollments and shows a finished state when every course is complete.
+- Failed quiz results show the pass mark. Multiple-answer questions say "Select all that apply." Restart Quiz clears saved answers and upload labels. Result buttons keep the mint button text color.
+- Essay grading uses the standard admin button and number field. Points outside 0 to the question maximum are rejected. Older submissions are marked Earlier attempt.
+- Zero lesson-group counts stay hidden. Remaining British spellings such as catalogue and enrolments now use American spelling.
 
 ### 1.1.185
 

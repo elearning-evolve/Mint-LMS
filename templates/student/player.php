@@ -80,6 +80,7 @@ if ( null !== $context->quiz && array() !== $context->quiz->questions ) {
 }
 $block_essay_quiz   = $quiz_essay_only && $is_logged_in && ! $context->isEnrolled && empty( $context->isStudentPreview );
 $start_quiz_phase   = $is_logged_in && ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired ) && ! $block_essay_quiz;
+$has_quiz_result    = array() !== ( is_array( $context->lastQuizResult ) ? $context->lastQuizResult : array() );
 $next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
 $leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
 $enrollCtaUrl       = is_string( $enrollCtaUrl ?? null ) ? $enrollCtaUrl : '';
@@ -102,7 +103,8 @@ $player_config      = array(
 	'draftPreview'     => ! empty( $context->isDraftPreview ),
 	'quizRequired'     => (bool) $context->quizRequired,
 	'hasPassedQuiz'    => (bool) $context->hasPassedQuiz,
-	'quizPhase'        => (bool) $start_quiz_phase,
+	'hasQuizResult'    => (bool) $has_quiz_result,
+	'quizPhase'        => (bool) ( $start_quiz_phase || $has_quiz_result ),
 	'videoProgression' => (bool) $videoProgression,
 	'watchNonce'       => $videoProgression ? wp_create_nonce( VideoWatchNonce::action( (int) $lesson->id ) ) : null,
 	'autoComplete'     => (bool) ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ),
@@ -472,14 +474,14 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 					</div>
 					<?php
 				elseif ( $is_logged_in && ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
-					$quiz_panel_open = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
+					$quiz_panel_open = $start_quiz_phase || ! empty( $context->hasPassedQuiz ) || $has_quiz_result;
 					?>
 					<div
 						id="mint-player-quiz"
 						class="lv-action mint-player-quiz-panel"
 						x-ref="quizPanel"
 						<?php echo $quiz_panel_open ? '' : 'hidden'; ?>
-						x-bind:hidden="!(quizPhase || hasPassedQuiz)"
+						x-bind:hidden="!(quizPhase || hasPassedQuiz || hasQuizResult)"
 					>
 						<?php
 						$quiz            = $context->quiz;
@@ -507,10 +509,10 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;
 				$show_complete_ok  = $context->isCurrentLessonComplete && '' === $next_lesson_url;
 				// Hide lesson CTAs while quiz panel is open (attempt or already-passed).
-				$action_hidden = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
+				$action_hidden = $start_quiz_phase || ! empty( $context->hasPassedQuiz ) || $has_quiz_result;
 				?>
 
-				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase || (quizRequired && hasPassedQuiz)">
+				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase || (quizRequired && (hasPassedQuiz || hasQuizResult))">
 					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" hidden x-bind:hidden="!error" x-text="error"></p>
 
 					<?php if ( $can_open_quiz || $show_next_primary || $show_complete_ok ) : ?>

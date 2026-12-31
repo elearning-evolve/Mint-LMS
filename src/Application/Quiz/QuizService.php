@@ -1163,7 +1163,32 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return null;
 		}
 
-		$questions = $this->quizRepository->findQuestionsByQuizId( $quizId, true );
+		return $this->gradeStoredAttempt( $attempt, $quiz, $userId );
+	}
+
+	public function getLatestAttemptGrade( int $userId, int $quizId ): ?QuizGradeDto {
+		if ( $userId <= 0 || $quizId <= 0 ) {
+			return null;
+		}
+
+		$attempt = $this->quizRepository->findLatestAttempt( $userId, $quizId );
+		if ( null === $attempt ) {
+			return null;
+		}
+
+		$quiz = $this->quizRepository->findById( $quizId );
+		if ( null === $quiz ) {
+			return null;
+		}
+
+		return $this->gradeStoredAttempt( $attempt, $quiz, $userId );
+	}
+
+	/**
+	 * Re-grade a stored attempt for the student result card.
+	 */
+	private function gradeStoredAttempt( QuizAttempt $attempt, Quiz $quiz, int $userId ): ?QuizGradeDto {
+		$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
 		if ( array() === $questions ) {
 			return null;
 		}
@@ -1176,6 +1201,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			false,
 			$quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId )
 		);
+		$grade = $this->applyEssayGradesToResult( $attempt, $questions, $grade, $quiz->passPercent );
 
 		return new QuizGradeDto(
 			$grade->scorePercent,
@@ -1188,6 +1214,94 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$grade->pointsEarned,
 			$grade->pointsPossible,
 			$attempt->timeSpentSeconds,
+		);
+	}
+
+	/**
+	 * Overlay instructor essay grades onto a re-graded stored attempt.
+	 *
+	 * @param list<QuizQuestion> $questions Published questions.
+	 */
+	private function applyEssayGradesToResult( QuizAttempt $attempt, array $questions, QuizGradeDto $grade, int $passPercent ): QuizGradeDto {
+		if ( null === $this->essaySubmissionRepository || $attempt->id <= 0 ) {
+			return $grade;
+		}
+
+		$essays = $this->essaySubmissionRepository->findByAttemptId( $attempt->id );
+		if ( array() === $essays ) {
+			return $grade;
+		}
+
+		$byQuestion = array();
+		foreach ( $essays as $essay ) {
+			$byQuestion[ $essay->questionId ] = $essay;
+		}
+
+		$items          = array();
+		$pendingEssay   = false;
+		$pointsPossible = 0.0;
+		$pointsEarned   = 0.0;
+		$byId           = array();
+		foreach ( $grade->questions as $item ) {
+			$byId[ (int) ( $item['id'] ?? 0 ) ] = $item;
+		}
+
+		foreach ( $questions as $question ) {
+			$item   = $byId[ $question->id ] ?? null;
+			$points = (float) $question->pointsPossible();
+
+			if ( QuizQuestion::TYPE_ESSAY === $question->type ) {
+				$essay = $byQuestion[ $question->id ] ?? null;
+				$mode  = EssayGradingMode::normalize( $question->gradingMode );
+				if ( null !== $essay && EssaySubmission::STATUS_GRADED === $essay->status ) {
+					$earned                 = (float) $essay->pointsAwarded;
+					$item                   = is_array( $item ) ? $item : array();
+					$item['pending']        = false;
+					$item['pointsEarned']   = $earned;
+					$item['pointsPossible'] = $points;
+					$item['correct']        = $points > 0.0 && $earned + 0.0001 >= $points;
+					$pointsPossible        += $points;
+					$pointsEarned          += $earned;
+				} elseif ( null !== $essay || EssayGradingMode::requiresManualGrade( $mode ) ) {
+					$item                   = is_array( $item ) ? $item : array();
+					$item['pending']        = true;
+					$item['pointsEarned']   = 0.0;
+					$item['pointsPossible'] = $points;
+					$pendingEssay           = true;
+					$pointsPossible        += $points;
+				} elseif ( is_array( $item ) ) {
+					$pointsPossible += (float) ( $item['pointsPossible'] ?? $points );
+					$pointsEarned   += (float) ( $item['pointsEarned'] ?? 0.0 );
+				}
+				if ( is_array( $item ) ) {
+					$items[] = $item;
+				}
+				continue;
+			}
+
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			$pointsPossible += (float) ( $item['pointsPossible'] ?? $points );
+			$pointsEarned   += (float) ( $item['pointsEarned'] ?? 0.0 );
+			$items[]         = $item;
+		}
+
+		$score  = $pointsPossible > 0.0 ? round( ( $pointsEarned / $pointsPossible ) * 100, 2 ) : 0.0;
+		$passed = ! $pendingEssay && $pointsPossible > 0.0 && ( $score + 0.0001 ) >= $passPercent;
+
+		return new QuizGradeDto(
+			$score,
+			$passed,
+			$pendingEssay,
+			$grade->gradedCount,
+			$grade->correctCount,
+			$items,
+			$grade->persisted,
+			$pointsEarned,
+			$pointsPossible,
+			$grade->timeSpentSeconds,
 		);
 	}
 
@@ -2244,10 +2358,39 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$authorId = $this->authorization->canViewAllContent( $userId ) ? null : $userId;
 		$rows     = $this->essaySubmissionRepository->listForGrading( $status, $quizId, $authorId );
 
-		$out = array();
+		$latestAttempt = array();
+		$out           = array();
 		foreach ( $rows as $row ) {
-			$out[] = $this->serializeEssaySubmission( $row );
+			$key = $row->userId . ':' . $row->quizId;
+			if ( ! array_key_exists( $key, $latestAttempt ) ) {
+				$latest                = $this->quizRepository->findLatestAttempt( $row->userId, $row->quizId );
+				$latestAttempt[ $key ] = null !== $latest ? $latest->id : $row->attemptId;
+			}
+
+			$item                   = $this->serializeEssaySubmission( $row );
+			$item['earlierAttempt'] = $row->attemptId !== (int) $latestAttempt[ $key ];
+			$out[]                  = $item;
 		}
+
+		usort(
+			$out,
+			static function ( array $left, array $right ): int {
+				$quiz = ( (int) $left['quizId'] ) <=> ( (int) $right['quizId'] );
+				if ( 0 !== $quiz ) {
+					return $quiz;
+				}
+				$user = ( (int) $left['userId'] ) <=> ( (int) $right['userId'] );
+				if ( 0 !== $user ) {
+					return $user;
+				}
+				$attempt = ( (int) $right['attemptId'] ) <=> ( (int) $left['attemptId'] );
+				if ( 0 !== $attempt ) {
+					return $attempt;
+				}
+
+				return ( (int) $right['id'] ) <=> ( (int) $left['id'] );
+			}
+		);
 
 		return $out;
 	}
@@ -2268,8 +2411,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$quiz = $this->findQuizOrFail( $submission->quizId );
 		$this->assertCanManageQuiz( $graderId, $quiz );
 
-		$pointsAwarded = max( 0.0, min( (float) $submission->pointsPossible, $pointsAwarded ) );
-		$updated       = $this->essaySubmissionRepository->updateGrade(
+		$maxPoints = (float) $submission->pointsPossible;
+		if ( $pointsAwarded < 0.0 || $pointsAwarded > $maxPoints ) {
+			$message = sprintf(
+				/* translators: %s: maximum points for this question */
+				__( 'Enter a score from 0 to %s.', 'mint-lms' ),
+				(string) $submission->pointsPossible
+			);
+			throw new ValidationException( $message, array( 'points' => $message ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST returns this as a plain-text error message.
+		}
+
+		$updated = $this->essaySubmissionRepository->updateGrade(
 			$submissionId,
 			EssaySubmission::STATUS_GRADED,
 			$pointsAwarded,

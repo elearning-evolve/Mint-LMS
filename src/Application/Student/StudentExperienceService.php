@@ -1309,9 +1309,9 @@ final class StudentExperienceService {
 				if ( ! $draftPreview ) {
 					$hasPassedQuiz    = $this->quizService->hasPassedLessonQuiz( $userId, $lessonId );
 					$quizAttemptsUsed = $this->quizService->countUserAttempts( $selected->id, $userId );
-					// Unenrolled preview learners keep the attempt, so reload must restore the result card.
-					if ( $hasPassedQuiz && ! $enrolled ) {
-						$grade = $this->quizService->getBestPassedGrade( $userId, $selected->id );
+					// Reload restores the latest stored result (passed, failed, or pending essays).
+					if ( $quizAttemptsUsed > 0 ) {
+						$grade = $this->quizService->getLatestAttemptGrade( $userId, $selected->id );
 						if ( null !== $grade ) {
 							$lastQuizResult = $grade->toArray();
 						}

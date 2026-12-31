@@ -281,6 +281,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  white-space: nowrap;
   box-shadow: 0 8px 18px -10px rgba(60, 200, 150, .9);
   transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
   text-decoration: none;
@@ -297,6 +298,12 @@
   color: #8E8EA6;
   box-shadow: none;
   cursor: not-allowed;
+}
+
+#mint-lms-root.mint-lms-student .lv-cta svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
 }
 
 #mint-lms-root.mint-lms-student .lv-ok {
@@ -707,6 +714,18 @@
 #mint-lms-root.mint-lms-student .res-txt span {
   font-size: 14px;
   color: #5C5C77;
+}
+
+#mint-lms-root.mint-lms-student .lv-result .lv-cta,
+#mint-lms-root.mint-lms-student .lv-result .lv-cta span,
+#mint-lms-root.mint-lms-student .lv-result button.lv-cta,
+#mint-lms-root.mint-lms-student .lv-result .lv-cta svg {
+  color: #0F0E1A;
+}
+
+#mint-lms-root.mint-lms-student .lv-result .lv-cta span {
+  font-size: 15px;
+  font-weight: 700;
 }
 
 #mint-lms-root.mint-lms-student .mint-lv-quiz__result-actions {
