@@ -406,6 +406,80 @@ final class QuizServiceTest extends TestCase
         $this->service->submitAttempt(5, new SubmitQuizAttemptDto([1 => 'A']), 7);
     }
 
+    public function test_preview_lesson_upload_requires_enrollment(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Upload', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn(
+            new \MintLMS\Domain\Course\Course(
+                1,
+                'Course',
+                'course',
+                '',
+                null,
+                \MintLMS\Domain\Course\CourseStatus::Published,
+                \MintLMS\Domain\Course\EnrollmentType::Free,
+                99,
+                new \DateTimeImmutable('2026-01-01 00:00:00'),
+                new \DateTimeImmutable('2026-01-01 00:00:00'),
+            )
+        );
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Enrol in this course to upload your essay.');
+        $this->service->assertCanUploadEssay(5, 9, 8);
+    }
+
+    public function test_preview_lesson_upload_keeps_editor_preview_message(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Upload', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn(
+            new \MintLMS\Domain\Course\Course(
+                1,
+                'Course',
+                'course',
+                '',
+                null,
+                \MintLMS\Domain\Course\CourseStatus::Published,
+                \MintLMS\Domain\Course\EnrollmentType::Free,
+                7,
+                new \DateTimeImmutable('2026-01-01 00:00:00'),
+                new \DateTimeImmutable('2026-01-01 00:00:00'),
+            )
+        );
+        $this->authorization->method('canEditCourse')->with(7, 7)->willReturn(true);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Student preview does not save quiz attempts.');
+        $this->service->assertCanUploadEssay(5, 9, 7);
+    }
+
+    public function test_enrolled_learner_can_upload_essay_on_preview_lesson(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Upload', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(true);
+
+        $this->service->assertCanUploadEssay(5, 9, 8);
+        $this->assertTrue(true);
+    }
+
     private function mcqQuestion(int $id, string $correct): QuizQuestion
     {
         return new QuizQuestion(

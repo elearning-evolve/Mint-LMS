@@ -33,7 +33,7 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #: mint-lms.php
-msgid "https://elearningevolve.com/"
+msgid "https://elearningevolve.com/mint-lms/"
 msgstr ""
 
 #. Description of the plugin
