@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.180  
+**Stable tag:** 1.1.181  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -142,9 +142,17 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 
 ## Changelog
 
+### 1.1.181
+
+- Free preview lessons are view-only for essay uploads. Learners must enrol before uploading a file. The Plugin URI is now distinct from the Author URI.
+
 ### 1.1.180
 
 - Essay uploads require an essay-upload capability, enroll responses hide another user's email without list_users, and the Plugin URI is the plugin author site.
+
+### 1.1.179
+
+- README: PHP requirement matches the plugin header (8.2).
 
 ### 1.1.178
 

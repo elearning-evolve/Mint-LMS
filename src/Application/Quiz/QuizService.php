@@ -2052,11 +2052,11 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		$lesson   = $this->findLessonOrFail( $quiz->lessonId );
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
-		if ( ! $enrolled && ! $lesson->isPreview ) {
+		if ( ! $enrolled ) {
 			if ( $this->isCourseEditor( $userId, $quiz ) ) {
 				throw new ForbiddenException( 'Student preview does not save quiz attempts.' );
 			}
-			throw new ForbiddenException( 'You must be enrolled to upload.' );
+			throw new ForbiddenException( __( 'Enrol in this course to upload your essay.', 'mint-lms' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- REST returns this as a plain-text error message.
 		}
 		if ( null !== $this->lessonAccessService ) {
 			$this->lessonAccessService->assertCanAccessLesson( $userId, $lesson->id );

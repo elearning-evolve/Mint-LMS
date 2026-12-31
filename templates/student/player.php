@@ -441,15 +441,16 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						x-bind:hidden="!(quizPhase || hasPassedQuiz)"
 					>
 						<?php
-						$quiz           = $context->quiz;
-						$quizRequired   = true;
-						$hasPassedQuiz  = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
-						$isEnrolled     = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
-						$isReviewMode   = ! empty( $context->isStudentPreview );
-						$attemptsUsed   = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
-						$quizHeading    = false;
-						$quizIsDraft    = ! empty( $context->isDraftPreview ) && in_array( (int) $quiz->id, $draft_quiz_ids, true );
-						$isDraftPreview = ! empty( $context->isDraftPreview );
+						$quiz            = $context->quiz;
+						$quizRequired    = true;
+						$hasPassedQuiz   = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
+						$isEnrolled      = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
+						$isPreviewLesson = ! empty( $context->currentLesson->isPreview );
+						$isReviewMode    = ! empty( $context->isStudentPreview );
+						$attemptsUsed    = ! empty( $context->isStudentPreview ) ? 0 : $context->quizAttemptsUsed;
+						$quizHeading     = false;
+						$quizIsDraft     = ! empty( $context->isDraftPreview ) && in_array( (int) $quiz->id, $draft_quiz_ids, true );
+						$isDraftPreview  = ! empty( $context->isDraftPreview );
 						require MINTLMS_PATH . 'templates/student/quiz.php';
 						?>
 					</div>
@@ -458,6 +459,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 
 				$can_act           = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
 				$auto_path         = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
+				$can_open_quiz     = $can_act || $auto_path || ! empty( $context->currentLesson->isPreview );
 				$show_start_quiz   = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
 				$show_mark         = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
 				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;
@@ -469,7 +471,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 				<div class="lv-action"<?php echo $action_hidden ? ' hidden' : ''; ?> x-bind:hidden="quizPhase || (quizRequired && hasPassedQuiz)">
 					<p class="mint-m-0 mint-text-sm" style="color:#c0392b;width:100%" hidden x-bind:hidden="!error" x-text="error"></p>
 
-					<?php if ( $can_act || $auto_path || $show_next_primary || $show_complete_ok ) : ?>
+					<?php if ( $can_open_quiz || $show_next_primary || $show_complete_ok ) : ?>
 						<?php if ( $context->quizRequired ) : ?>
 							<div class="lv-act-row"<?php echo $show_start_quiz ? '' : ' hidden'; ?> x-bind:hidden="!showStartQuizCta()">
 								<div class="lv-hint"><?php esc_html_e( 'Read the lesson, then start the quiz.', 'mint-lms' ); ?></div>

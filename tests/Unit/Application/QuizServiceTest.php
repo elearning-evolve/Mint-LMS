@@ -572,6 +572,40 @@ final class QuizServiceTest extends TestCase
         $this->service->assertCanUploadEssay(5, 9, 7, true);
     }
 
+    public function test_preview_lesson_upload_requires_enrollment(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Upload', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(8, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 99));
+        $this->authorization->method('canEditCourse')->with(8, 99)->willReturn(false);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Enrol in this course to upload your essay.');
+        $this->service->assertCanUploadEssay(5, 9, 8);
+    }
+
+    public function test_preview_lesson_upload_keeps_editor_preview_message(): void
+    {
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionById')->with(9)->willReturn(
+            new QuizQuestion(9, 5, QuizQuestion::TYPE_ESSAY, 'Upload', [], '', 0, 1, 'Not Graded, No Points Awarded', 'Upload')
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, true));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(false);
+        $this->courseRepository->method('findById')->with(1)->willReturn($this->sampleCourse(1, 7));
+        $this->authorization->method('canEditCourse')->with(7, 7)->willReturn(true);
+
+        $this->expectException(ForbiddenException::class);
+        $this->expectExceptionMessage('Student preview does not save quiz attempts.');
+        $this->service->assertCanUploadEssay(5, 9, 7);
+    }
+
     public function test_draft_preview_flag_is_ignored_for_non_editors(): void
     {
         $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);

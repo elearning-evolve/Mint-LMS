@@ -541,6 +541,7 @@ document.addEventListener('alpine:init', () => {
     hasPassed: config.hasPassed || false,
     previewMode: !!config.previewMode,
     draftPreview: !!config.draftPreview,
+    canUploadEssay: !!config.canUploadEssay,
     attemptsUsed: Math.max(0, Number(config.attemptsUsed || 0)),
     submitted: false,
     submitting: false,
@@ -830,6 +831,10 @@ document.addEventListener('alpine:init', () => {
     async uploadEssayFile(question, event) {
       if (this.previewMode) {
         this.error = mintLmsStudent.i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
+        return;
+      }
+      if (!this.canUploadEssay) {
+        this.error = mintLmsStudent.i18n.essayEnrolRequired || 'Enrol in this course to upload your essay.';
         return;
       }
       const file = event?.target?.files?.[0];

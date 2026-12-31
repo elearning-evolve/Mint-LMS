@@ -13,17 +13,19 @@ use MintLMS\Infrastructure\PostType\PostTypes;
 /** @var bool $hasPassedQuiz */
 /** @var bool $isEnrolled */
 /** @var bool $isReviewMode */
+/** @var bool $isPreviewLesson */
 /** @var bool $quizHeading */
-$quiz           = $quiz ?? null;
-$quizRequired   = $quizRequired ?? false;
-$hasPassedQuiz  = $hasPassedQuiz ?? false;
-$isEnrolled     = $isEnrolled ?? false;
-$isReviewMode   = ! empty( $isReviewMode );
-$quizHeading    = ! isset( $quizHeading ) || (bool) $quizHeading;
-$quizIsDraft    = ! empty( $quizIsDraft );
-$isDraftPreview = ! empty( $isDraftPreview );
+$quiz            = $quiz ?? null;
+$quizRequired    = $quizRequired ?? false;
+$hasPassedQuiz   = $hasPassedQuiz ?? false;
+$isEnrolled      = $isEnrolled ?? false;
+$isReviewMode    = ! empty( $isReviewMode );
+$isPreviewLesson = ! empty( $isPreviewLesson );
+$quizHeading     = ! isset( $quizHeading ) || (bool) $quizHeading;
+$quizIsDraft     = ! empty( $quizIsDraft );
+$isDraftPreview  = ! empty( $isDraftPreview );
 
-if ( null === $quiz || ( ! $isEnrolled && ! $isReviewMode ) ) {
+if ( null === $quiz || ( ! $isEnrolled && ! $isReviewMode && ! $isPreviewLesson ) ) {
 	return;
 }
 
@@ -72,6 +74,7 @@ $quizBoot = wp_json_encode(
 		'hasPassed'       => (bool) $hasPassedQuiz,
 		'previewMode'     => (bool) $isReviewMode,
 		'draftPreview'    => ! empty( $isDraftPreview ),
+		'canUploadEssay'  => (bool) $isEnrolled && ( current_user_can( \MintLMS\Infrastructure\Capability\Roles::CAP_UPLOAD_ESSAY ) || current_user_can( 'upload_files' ) ),
 		'attemptsUsed'    => $attemptsUsed,
 		'focusQuestionId' => (int) ( $focusQuestionId ?? 0 ),
 		'settings'        => array(
@@ -455,16 +458,21 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 
 					<template x-if="question.type === 'essay' && question.submitMethod === 'Upload'">
 						<div>
-							<label class="rd-btn" style="cursor:pointer">
-								<input
-									type="file"
-									class="mint-sr-only"
-									:disabled="uploadingQuestionId === question.id"
-									@change="uploadEssayFile(question, $event)"
-								/>
-								<span x-text="uploadingQuestionId === question.id ? (mintLmsStudent.i18n.uploading || 'Uploading…') : (mintLmsStudent.i18n.chooseFile || 'Choose file')"></span>
-							</label>
-							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="essayUploadLabel(question.id)" x-text="essayUploadLabel(question.id)" x-cloak></p>
+							<template x-if="canUploadEssay">
+								<div>
+									<label class="rd-btn" style="cursor:pointer">
+										<input
+											type="file"
+											class="mint-sr-only"
+											:disabled="uploadingQuestionId === question.id"
+											@change="uploadEssayFile(question, $event)"
+										/>
+										<span x-text="uploadingQuestionId === question.id ? (mintLmsStudent.i18n.uploading || 'Uploading…') : (mintLmsStudent.i18n.chooseFile || 'Choose file')"></span>
+									</label>
+									<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="essayUploadLabel(question.id)" x-text="essayUploadLabel(question.id)" x-cloak></p>
+								</div>
+							</template>
+							<p style="margin:8px 0 0;font-size:13px;color:#5C5C77" x-show="!canUploadEssay" x-cloak><?php echo esc_html__( 'Enrol in this course to upload your essay.', 'mint-lms' ); ?></p>
 						</div>
 					</template>
 				</div>
