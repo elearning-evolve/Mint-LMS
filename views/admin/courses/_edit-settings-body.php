@@ -155,7 +155,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 				? __( 'Search by name or email…', 'mint-lms' )
 				: __( 'Search by name, or type a full email…', 'mint-lms' );
 			?>
-			<section id="mint-cs-students" class="mint-cs-card" data-mint-cs-section="students" x-data="mintCourseSettingsEnroll(<?php echo esc_attr( $mint_cs_enroll_json ); ?>)" x-init="init()">
+			<section id="mint-cs-students" class="mint-cs-card" data-mint-cs-section="students" x-data="mintCourseSettingsEnroll(<?php echo esc_attr( $mint_cs_enroll_json ); ?>)">
 				<header class="mint-cs-card__head">
 					<span class="mint-cs-card__num" aria-hidden="true">2</span>
 					<div class="mint-cs-card__head-text">

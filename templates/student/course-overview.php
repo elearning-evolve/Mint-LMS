@@ -159,7 +159,9 @@ $overview_alpine = array(
 			<?php if ( '' !== $overview->authorName ) : ?>
 				<p class="hero-by"><?php esc_html_e( 'by', 'mint-lms' ); ?> <b><?php echo esc_html( $overview->authorName ); ?></b></p>
 			<?php endif; ?>
+			<?php if ( $group_count > 0 || $lesson_count > 0 || $quiz_count > 0 ) : ?>
 			<div class="chips">
+				<?php if ( $group_count > 0 ) : ?>
 				<span class="q-chip">
 					<?php
 					echo esc_html(
@@ -171,6 +173,8 @@ $overview_alpine = array(
 					);
 					?>
 				</span>
+				<?php endif; ?>
+				<?php if ( $lesson_count > 0 ) : ?>
 				<span class="q-chip">
 					<?php
 					if ( $showEditorDrafts ) {
@@ -192,6 +196,8 @@ $overview_alpine = array(
 					}
 					?>
 				</span>
+				<?php endif; ?>
+				<?php if ( $quiz_count > 0 ) : ?>
 				<span class="q-chip">
 					<?php
 					if ( $showEditorDrafts ) {
@@ -213,7 +219,9 @@ $overview_alpine = array(
 					}
 					?>
 				</span>
+				<?php endif; ?>
 			</div>
+			<?php endif; ?>
 			<?php if ( $showCta ) : ?>
 				<?php if ( ( $overview->isEnrolled || $overview->isEditorPreview ) && ! $noPublishedLesson ) : ?>
 					<a href="<?php echo esc_url( $continueUrl ); ?>" class="lv-cta mint-no-underline">
@@ -410,6 +418,7 @@ $overview_alpine = array(
 									);
 								}
 								$mintContentLessonDraft       = $lessonDraft;
+								$mintContentLessonPreview     = ! empty( $lesson['isPreview'] );
 								$mintContentLessonCanExpand   = array() !== $quizzes;
 								$mintContentLessonOpen        = $expandAll;
 								$mintContentLessonLocked      = ! $accessible;

@@ -2840,11 +2840,20 @@ function courseBuilder(courseId, opts = {}) {
       // "Add a lesson" flashes for a moment after refresh.
       this.loading = true;
       try {
-        await this.loadStructure({ keepLoading: true });
-        // Always load course quizzes + questions so Contents can nest Quiz → Question under Lesson.
-        if (Number(this.courseId) > 0) {
-          await this.loadCourseQuizzes();
-          await this.loadCourseQuestions();
+        // Alpine already calls init(); keep boot requests independent and concurrent.
+        if (this.isStandalone) {
+          await this.loadStructure({ keepLoading: true });
+        } else {
+          const boot = [this.loadStructure({ keepLoading: true, deferAttachCourses: true })];
+          boot.push(this.loadAttachCourses());
+          if (Number(this.courseId) > 0) {
+            boot.push(this.loadCourseQuizzes());
+          }
+          await Promise.all(boot);
+          // Always load course questions so Contents can nest Quiz → Question under Lesson.
+          if (Number(this.courseId) > 0) {
+            await this.loadCourseQuestions();
+          }
         }
         const bootView = String(params.get('view') || '').trim();
         // Settings / Hierarchy overlays keep content query args for return — do not
@@ -3379,7 +3388,9 @@ function courseBuilder(courseId, opts = {}) {
 
         // Sections stay collapsed until the user opens them (or we expand the active path).
 
-        await this.loadAttachCourses();
+        if (!options.deferAttachCourses) {
+          await this.loadAttachCourses();
+        }
 
         this.$nextTick(() => {
           this.initSortables();
@@ -9511,34 +9522,42 @@ function courseBuilder(courseId, opts = {}) {
       if (!this.courseQuizzes.length) {
         await this.loadCourseQuizzes();
       }
+      const loaded = await Promise.all(
+        this.courseQuizzes.map(async (quiz) => {
+          try {
+            const data = await mintApi(`quizzes/${quiz.id}`);
+            return { quiz, data };
+          } catch {
+            // Skip quizzes that fail to load.
+            return null;
+          }
+        })
+      );
       const rows = [];
-      for (const quiz of this.courseQuizzes) {
-        try {
-          const data = await mintApi(`quizzes/${quiz.id}`);
-          const questions = Array.isArray(data?.questions) ? data.questions : [];
-          questions.forEach((question, index) => {
-            const settings = question.settings && typeof question.settings === 'object' ? question.settings : {};
-            const displayTitle = (settings.displayTitle || '').trim();
-            rows.push({
-              id: Number(question.id) || question.id,
-              title: displayTitle || question.prompt || question.title || `Question ${index + 1}`,
-              prompt: question.prompt || '',
-              type: question.type,
-              quizId: data.id || quiz.id,
-              lessonId: quiz.lessonId,
-              lessonTitle: quiz.lessonTitle || this.quizParentLessonTitle(quiz) || '',
-              sectionId: quiz.sectionId || null,
-              quizTitle: quiz.title || data.title || 'Quiz',
-              linked: quiz.linked === true,
-              settings,
-              updatedAt: question.updatedAt || '',
-              createdAt: question.createdAt || '',
-            });
+      loaded.forEach((item) => {
+        if (!item) return;
+        const { quiz, data } = item;
+        const questions = Array.isArray(data?.questions) ? data.questions : [];
+        questions.forEach((question, index) => {
+          const settings = question.settings && typeof question.settings === 'object' ? question.settings : {};
+          const displayTitle = (settings.displayTitle || '').trim();
+          rows.push({
+            id: Number(question.id) || question.id,
+            title: displayTitle || question.prompt || question.title || `Question ${index + 1}`,
+            prompt: question.prompt || '',
+            type: question.type,
+            quizId: data.id || quiz.id,
+            lessonId: quiz.lessonId,
+            lessonTitle: quiz.lessonTitle || this.quizParentLessonTitle(quiz) || '',
+            sectionId: quiz.sectionId || null,
+            quizTitle: quiz.title || data.title || 'Quiz',
+            linked: quiz.linked === true,
+            settings,
+            updatedAt: question.updatedAt || '',
+            createdAt: question.createdAt || '',
           });
-        } catch {
-          // Skip quizzes that fail to load.
-        }
-      }
+        });
+      });
       this.courseQuestions = rows;
     },
 
@@ -13517,6 +13536,10 @@ function courseBuilder(courseId, opts = {}) {
         return;
       }
       this.syncSettingsViewUrl();
+      // Question save already shows “Question saved”.
+      if (this.selected?.type === 'question') {
+        return;
+      }
       mintToastSaved('Changes saved');
     },
 

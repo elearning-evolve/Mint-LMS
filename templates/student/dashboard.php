@@ -211,9 +211,9 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 				<div>
 					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Start learning', 'mint-lms' ); ?></span>
 					<h2><?php esc_html_e( 'No course in progress yet', 'mint-lms' ); ?></h2>
-					<p class="mint-sd__nx"><?php esc_html_e( 'Browse the catalogue and enroll to see your progress here.', 'mint-lms' ); ?></p>
+					<p class="mint-sd__nx"><?php esc_html_e( 'Browse the catalog and enroll to see your progress here.', 'mint-lms' ); ?></p>
 					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
-						<?php esc_html_e( 'Find a course', 'mint-lms' ); ?>
+						<?php esc_html_e( 'Browse courses', 'mint-lms' ); ?>
 						<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
 					</a>
 				</div>
@@ -291,6 +291,9 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					</div>
 					<?php if ( array() === $dashboard->courses ) : ?>
 						<p class="mint-sd__empty"><?php esc_html_e( 'No courses yet. Enroll to see them here.', 'mint-lms' ); ?></p>
+						<?php if ( '' !== $dashboard->catalogUrl ) : ?>
+							<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Browse courses', 'mint-lms' ); ?></a>
+						<?php endif; ?>
 					<?php else : ?>
 						<div class="mint-sd__courses">
 							<?php foreach ( $dashboard->courses as $course ) : ?>

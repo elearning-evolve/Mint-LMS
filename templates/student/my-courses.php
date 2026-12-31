@@ -9,10 +9,11 @@ use MintLMS\Application\Student\Dto\StudentCourseItemDto;
 use MintLMS\Infrastructure\Ui\MintUi;
 
 /** @var list<StudentCourseItemDto> $courses */
-$courses   = $courses ?? array();
-$filter    = $filter ?? 'all';
-$pageUrl   = $pageUrl ?? home_url( '/' );
-$playerUrl = $playerUrl ?? home_url( '/' );
+$courses    = $courses ?? array();
+$filter     = $filter ?? 'all';
+$pageUrl    = $pageUrl ?? home_url( '/' );
+$playerUrl  = $playerUrl ?? home_url( '/' );
+$catalogUrl = is_string( $catalogUrl ?? null ) ? $catalogUrl : '';
 
 $totalCount    = count( $courses );
 $finishedCount = 0;
@@ -71,6 +72,11 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 			<div class="lv-body">
 				<p><?php esc_html_e( 'No courses found. Enroll in a course to get started.', 'mint-lms' ); ?></p>
 			</div>
+			<?php if ( '' !== $catalogUrl ) : ?>
+				<div class="lv-action">
+					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $catalogUrl ); ?>"><?php esc_html_e( 'Browse courses', 'mint-lms' ); ?></a>
+				</div>
+			<?php endif; ?>
 		</div>
 	<?php else : ?>
 		<div class="mint-grid mint-grid-cols-1 sm:mint-grid-cols-2 lg:mint-grid-cols-3 mint-gap-5">

@@ -770,6 +770,8 @@ final class QuizServiceTest extends TestCase
         $this->assertNotNull($result->grade);
         $this->assertFalse($result->grade->pendingEssay);
         $this->assertSame(1.0, $result->grade->pointsPossible);
+        $this->assertSame(1, $result->grade->gradedCount);
+        $this->assertSame(1, $result->grade->correctCount);
         $this->assertSame(42, $result->timeSpentSeconds);
     }
 

@@ -38,7 +38,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 	class="mint-builder-shell"
 	:class="showDesignShell() ? 'mint-builder-shell--page-scroll' : ''"
 	x-data="courseBuilder(<?php echo (int) $courseId; ?>, { lessonId: <?php echo (int) $lessonId; ?> })"
-	x-init="init()"
 >
 	<div class="mint-cshell" x-show="showDesignShell()" x-cloak>
 		<header class="mint-cshell-topbar">
@@ -606,7 +605,6 @@ $labelClass    = 'mint-mb-1.5 mint-block mint-text-[13px] mint-font-bold mint-up
 		<div
 			class="mint-cs-page"
 			x-data="courseEdit(<?php echo (int) $courseId; ?>)"
-			x-init="init()"
 		>
 			<?php
 			$inputClass = 'mint-cs-input';

@@ -69,6 +69,24 @@ foreach ( $quiz->questions as $question ) {
 if ( array() !== $questionIds ) {
 	_prime_post_caches( $questionIds, false, true );
 }
+$quizEssayOnly = array() !== $quiz->questions;
+foreach ( $quiz->questions as $quizQuestion ) {
+	if ( 'essay' !== $quizQuestion->type ) {
+		$quizEssayOnly = false;
+		break;
+	}
+}
+if ( ! $isEnrolled && ! $isReviewMode && $quizEssayOnly ) {
+	?>
+	<div class="lv-act-row">
+		<p class="lv-hint"><?php echo esc_html__( 'Enroll in this course to take this quiz.', 'mint-lms' ); ?></p>
+		<?php if ( '' !== $enrollCtaUrl && '' !== $enrollCtaLabel ) : ?>
+			<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $enrollCtaUrl ); ?>"><?php echo esc_html( $enrollCtaLabel ); ?></a>
+		<?php endif; ?>
+	</div>
+	<?php
+	return;
+}
 $quizBoot = wp_json_encode(
 	array(
 		'quizId'          => (int) $quiz->id,

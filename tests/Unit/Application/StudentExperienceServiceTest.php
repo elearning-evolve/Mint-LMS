@@ -186,6 +186,8 @@ final class StudentExperienceServiceTest extends TestCase
         $this->assertTrue($overview->curriculumVisible);
         $this->assertNotSame([], $overview->contentOutline);
         $this->assertFalse($overview->contentOutline[0]['lessons'][0]['accessible']);
+        $this->assertFalse($overview->contentOutline[0]['lessons'][0]['isPreview']);
+        $this->assertTrue($overview->contentOutline[0]['lessons'][1]['isPreview']);
         $this->assertSame('', $overview->structure->sections[0]->lessons[0]->content);
     }
 

@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.184  
+**Stable tag:** 1.1.185  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.185
+
+- Catalog cards use the player lesson icon, equal-height rows, and a View course button with no inner box. Course pages hide zero counts and mark preview lessons. Empty course lists link to the catalog.
+- Locked lessons and the player share the same enroll button labels. Preview quizzes with only essay questions ask unenrolled learners to enroll. Score counts match the questions that were scored.
+- Saving a question shows one notice. The course builder loads its first requests together and no longer asks for the course structure twice.
 
 ### 1.1.184
 

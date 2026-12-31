@@ -96,13 +96,13 @@ $boot = array(
 		'statusPublished'  => __( 'Published', 'mint-lms' ),
 		'statusDraft'      => __( 'Draft', 'mint-lms' ),
 		'statusArchived'   => __( 'Archived', 'mint-lms' ),
-		'statusPubHint'    => __( 'Live in the catalogue. Students can find and enrol.', 'mint-lms' ),
+		'statusPubHint'    => __( 'Live in the catalog. Students can find and enroll.', 'mint-lms' ),
 		'statusDraftHint'  => __( 'Being prepared. Students cannot see these yet.', 'mint-lms' ),
-		'statusArchHint'   => __( 'Hidden from the catalogue. Kept for your records.', 'mint-lms' ),
+		'statusArchHint'   => __( 'Hidden from the catalog. Kept for your records.', 'mint-lms' ),
 		'ofCourses'        => __( '% of courses', 'mint-lms' ),
-		'draftNoteOne'     => __( '1 draft is not visible to students yet. Publish it to grow your catalogue.', 'mint-lms' ),
+		'draftNoteOne'     => __( '1 draft is not visible to students yet. Publish it to grow your catalog.', 'mint-lms' ),
 		/* translators: %d: number of draft courses */
-		'draftNoteMany'    => __( '%d drafts are not visible to students yet. Publish them to grow your catalogue.', 'mint-lms' ),
+		'draftNoteMany'    => __( '%d drafts are not visible to students yet. Publish them to grow your catalog.', 'mint-lms' ),
 		'draftNoteNone'    => __( 'All courses are published or archived. Nothing is waiting to go live.', 'mint-lms' ),
 		/* translators: 1: number of courses shown, 2: total courses */
 		'showingOf'        => __( 'Showing %1$d of %2$d courses', 'mint-lms' ),

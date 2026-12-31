@@ -463,10 +463,11 @@ final class ShortcodeRegistrar {
 			$this->templateLoader->render(
 				'student/my-courses.php',
 				array(
-					'courses'   => $courses,
-					'filter'    => $filter,
-					'playerUrl' => $this->settings()->resolvePlayerUrl( $atts['player_page'] ),
-					'pageUrl'   => $this->currentPageUrl(),
+					'courses'    => $courses,
+					'filter'     => $filter,
+					'playerUrl'  => $this->settings()->resolvePlayerUrl( $atts['player_page'] ),
+					'pageUrl'    => $this->currentPageUrl(),
+					'catalogUrl' => $this->settings()->getCatalogUrl(),
 				)
 			)
 		);
@@ -1044,6 +1045,7 @@ final class ShortcodeRegistrar {
 				'reason'      => $reason,
 				'overviewUrl' => $overviewUrl,
 				'enrollUrl'   => $enrollUrl,
+				'enrollLabel' => $enrollCta['label'],
 				'isLoggedIn'  => $userId > 0,
 				'loginUrl'    => wp_login_url( $this->currentPageUrl() ),
 			)

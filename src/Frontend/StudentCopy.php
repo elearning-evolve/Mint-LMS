@@ -142,6 +142,9 @@ final class StudentCopy {
 				if ( array_key_exists( 'isDraft', $lesson ) ) {
 					$lessonRow['isDraft'] = ! empty( $lesson['isDraft'] );
 				}
+				if ( array_key_exists( 'isPreview', $lesson ) ) {
+					$lessonRow['isPreview'] = ! empty( $lesson['isPreview'] );
+				}
 				$lessons[] = $lessonRow;
 			}
 

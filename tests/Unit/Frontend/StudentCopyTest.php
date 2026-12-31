@@ -93,6 +93,29 @@ final class StudentCopyTest extends TestCase
         $this->assertTrue($localized[0]['lessons'][0]['quizzes'][0]['isDraft']);
     }
 
+    public function test_localize_content_outline_keeps_preview_flag(): void
+    {
+        $outline = array(
+            array(
+                'id' => 1,
+                'title' => 'Section',
+                'lessons' => array(
+                    array(
+                        'id' => 10,
+                        'title' => 'Preview lesson',
+                        'accessible' => true,
+                        'isPreview' => true,
+                        'quizzes' => array(),
+                    ),
+                ),
+            ),
+        );
+
+        $localized = StudentCopy::localizeContentOutline($outline);
+
+        $this->assertTrue($localized[0]['lessons'][0]['isPreview']);
+    }
+
     public function test_localize_content_outline_uses_question_count_without_bodies(): void
     {
         $outline = array(

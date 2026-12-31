@@ -548,6 +548,8 @@ document.addEventListener('alpine:init', () => {
     submitting: false,
     scorePercent: 0,
     pendingEssay: false,
+    gradedCount: null,
+    correctCount: null,
     review: [],
     error: '',
     currentIndex: 0,
@@ -1007,6 +1009,8 @@ document.addEventListener('alpine:init', () => {
     applyGrade(data) {
       this.scorePercent = Number(data?.scorePercent ?? 0);
       this.pendingEssay = !!data?.pendingEssay;
+      this.gradedCount = Number.isFinite(Number(data?.gradedCount)) ? Number(data.gradedCount) : null;
+      this.correctCount = Number.isFinite(Number(data?.correctCount)) ? Number(data.correctCount) : null;
       const rows = Array.isArray(data?.questions) ? data.questions : [];
       // Only show review rows for questions the student actually took (ignore stray drafts).
       this.review = rows
@@ -1103,9 +1107,19 @@ document.addEventListener('alpine:init', () => {
         parts.push(`${Math.round(this.scorePercent)}%`);
       }
       if (this.settings.showCorrectCount) {
-        const graded = (this.review || []).filter((item) => !item.pending);
-        const correct = graded.filter((item) => item.correct).length;
-        parts.push(`${correct}/${graded.length || (this.questions || []).length}`);
+        let scoredTotal;
+        let scoredCorrect;
+        if (this.gradedCount !== null) {
+          scoredTotal = this.gradedCount;
+          scoredCorrect = this.correctCount || 0;
+        } else {
+          const scored = (this.review || []).filter(
+            (item) => !item.pending && (item.correct === true || item.correct === false)
+          );
+          scoredTotal = scored.length;
+          scoredCorrect = scored.filter((item) => item.correct).length;
+        }
+        parts.push(`${scoredCorrect}/${scoredTotal}`);
       }
       if (this.settings.showTimeSpent) {
         parts.push(this.formatElapsed(this.timeSpentSeconds));

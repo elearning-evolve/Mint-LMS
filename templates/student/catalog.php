@@ -43,7 +43,7 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 				}
 				?>
 				<article class="lv-card">
-					<span class="lv-kicker mint-text-display"><?php echo esc_html( $initial ); ?></span>
+					<span class="lv-node mint-text-display"><?php echo esc_html( $initial ); ?></span>
 					<h2>
 						<a href="<?php echo esc_url( $overviewUrl ); ?>" class="mint-no-underline"><?php echo esc_html( $course->title ); ?></a>
 					</h2>
@@ -53,11 +53,9 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 						</div>
 					<?php endif; ?>
 					<span class="q-chip"><?php echo esc_html( ucfirst( $course->enrollmentType ) ); ?></span>
-					<div class="lv-action">
-						<a href="<?php echo esc_url( $overviewUrl ); ?>" class="lv-cta mint-no-underline">
-							<?php esc_html_e( 'View course', 'mint-lms' ); ?>
-						</a>
-					</div>
+					<a href="<?php echo esc_url( $overviewUrl ); ?>" class="lv-cta mint-no-underline">
+						<?php esc_html_e( 'View course', 'mint-lms' ); ?>
+					</a>
 				</article>
 			<?php endforeach; ?>
 		</div>

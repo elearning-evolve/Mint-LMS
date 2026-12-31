@@ -1910,6 +1910,7 @@ final class StudentExperienceService {
 					'title'      => $lesson->title,
 					'meta'       => '',
 					'accessible' => $accessible,
+					'isPreview'  => $lesson->isPreview,
 					'quizzes'    => $quizzes,
 				);
 			}
@@ -1955,6 +1956,7 @@ final class StudentExperienceService {
 					'title'      => $lesson->title,
 					'meta'       => array() === $metaParts ? 'No quiz yet' : implode( ' · ', $metaParts ),
 					'accessible' => $accessible,
+					'isPreview'  => $lesson->isPreview,
 					'quizzes'    => $quizzes,
 				);
 			}
@@ -2032,6 +2034,7 @@ final class StudentExperienceService {
 					'meta'       => '',
 					'accessible' => true,
 					'isDraft'    => 'draft' === $lessonState,
+					'isPreview'  => $lesson->isPreview,
 					'quizzes'    => $quizzes,
 				);
 			}
@@ -2434,14 +2437,14 @@ final class StudentExperienceService {
 			if ( array() !== $courseCards ) {
 				return array(
 					'headline' => __( 'Nice work — your courses are complete', 'mint-lms' ),
-					'sub'      => __( 'Browse the catalogue when you are ready for the next one.', 'mint-lms' ),
+					'sub'      => __( 'Browse the catalog when you are ready for the next one.', 'mint-lms' ),
 					'steps'    => array(),
 				);
 			}
 
 			return array(
 				'headline' => __( 'Enroll in a course to start', 'mint-lms' ),
-				'sub'      => __( 'Browse the catalogue and open your first lesson.', 'mint-lms' ),
+				'sub'      => __( 'Browse the catalog and open your first lesson.', 'mint-lms' ),
 				'steps'    => array(),
 			);
 		}

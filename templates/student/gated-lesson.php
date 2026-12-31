@@ -12,6 +12,7 @@ $overviewUrl = $overviewUrl ?? home_url( '/' );
 $isLoggedIn  = ! empty( $isLoggedIn );
 $loginUrl    = $loginUrl ?? wp_login_url();
 $enrollUrl   = $enrollUrl ?? $overviewUrl;
+$enrollLabel = is_string( $enrollLabel ?? null ) ? $enrollLabel : '';
 $reason      = is_string( $reason ?? null ) && '' !== $reason
 	? $reason
 	: ForbiddenException::REASON_ENROLLMENT;
@@ -38,10 +39,11 @@ if ( '' === $message ) {
 	}
 }
 
-$primaryUrl   = $needsEnrollment ? $enrollUrl : $overviewUrl;
-$primaryLabel = $needsEnrollment
-	? __( 'Enroll', 'mint-lms' )
+$primaryUrl     = $needsEnrollment ? $enrollUrl : $overviewUrl;
+$primaryLabel   = $needsEnrollment
+	? ( '' !== $enrollLabel ? $enrollLabel : __( 'Enroll for free', 'mint-lms' ) )
 	: __( 'Back to course', 'mint-lms' );
+$loginIsPrimary = $needsEnrollment && ! $isLoggedIn && __( 'Log in to enroll', 'mint-lms' ) === $primaryLabel;
 ?>
 <div class="mint-flex mint-min-h-[50vh] mint-items-center mint-justify-center mint-px-4 mint-py-16">
 	<div class="lv-card">
@@ -54,7 +56,7 @@ $primaryLabel = $needsEnrollment
 			<a href="<?php echo esc_url( $primaryUrl ); ?>" class="lv-cta mint-no-underline">
 				<?php echo esc_html( $primaryLabel ); ?>
 			</a>
-			<?php if ( $needsEnrollment && ! $isLoggedIn ) : ?>
+			<?php if ( $needsEnrollment && ! $isLoggedIn && ! $loginIsPrimary ) : ?>
 				<a href="<?php echo esc_url( $loginUrl ); ?>" class="lv-cta ghost mint-no-underline">
 					<?php esc_html_e( 'Sign in', 'mint-lms' ); ?>
 				</a>

@@ -193,7 +193,7 @@ if ( ! is_string( $quizBoot ) ) {
 				</div>
 				<div>
 					<b><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></b>
-					<span><?php esc_html_e( 'Browse the catalogue for your next course.', 'mint-lms' ); ?></span>
+					<span><?php esc_html_e( 'Browse the catalog for your next course.', 'mint-lms' ); ?></span>
 				</div>
 				<svg class="mint-cc__go" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
 			</a>

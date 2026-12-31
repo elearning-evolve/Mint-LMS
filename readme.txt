@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.184
+Stable tag: 1.1.185
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.185 =
+* Catalog cards use the player lesson icon, equal-height rows, and a View course button with no inner box. Course pages hide zero counts and mark preview lessons. Empty course lists link to the catalog.
+* Locked lessons and the player share the same enroll button labels. Preview quizzes with only essay questions ask unenrolled learners to enroll. Score counts match the questions that were scored.
+* Saving a question shows one notice. The course builder loads its first requests together and no longer asks for the course structure twice.
 
 = 1.1.184 =
 * Student catalog, course lists, locked lessons, sign-in, errors, and certificates use the same mint card and button styles as the course player. Mint buttons keep their text colour under theme link styles.

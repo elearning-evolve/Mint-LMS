@@ -66,9 +66,20 @@ if ( null !== $context->previousLessonId ) {
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only focus flag for student player UX.
 $mint_focus = isset( $_GET['mint_focus'] ) ? sanitize_key( wp_unslash( (string) $_GET['mint_focus'] ) ) : '';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only quiz deep-link.
-$mint_quiz_param    = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
-$is_logged_in       = is_user_logged_in();
-$start_quiz_phase   = $is_logged_in && ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired );
+$mint_quiz_param = isset( $_GET['mint_quiz'] ) ? absint( wp_unslash( $_GET['mint_quiz'] ) ) : 0;
+$is_logged_in    = is_user_logged_in();
+$quiz_essay_only = false;
+if ( null !== $context->quiz && array() !== $context->quiz->questions ) {
+	$quiz_essay_only = true;
+	foreach ( $context->quiz->questions as $quiz_question ) {
+		if ( 'essay' !== $quiz_question->type ) {
+			$quiz_essay_only = false;
+			break;
+		}
+	}
+}
+$block_essay_quiz   = $quiz_essay_only && $is_logged_in && ! $context->isEnrolled && empty( $context->isStudentPreview );
+$start_quiz_phase   = $is_logged_in && ( 'quiz' === $mint_focus || $mint_quiz_param > 0 ) && ! empty( $context->quizRequired ) && ! $block_essay_quiz;
 $next_lesson_url    = null !== $context->nextLessonId ? $lessonUrl( (int) $context->nextLessonId ) : '';
 $leave_url          = is_string( $leaveUrl ?? null ) ? (string) $leaveUrl : $dashboardUrl;
 $enrollCtaUrl       = is_string( $enrollCtaUrl ?? null ) ? $enrollCtaUrl : '';
@@ -449,6 +460,17 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						</div>
 					</div>
 					<?php
+				elseif ( $block_essay_quiz && null !== $context->quiz && $context->quizRequired ) :
+					?>
+					<div class="lv-action">
+						<div class="lv-act-row">
+							<div class="lv-hint"><?php esc_html_e( 'Enroll in this course to take this quiz.', 'mint-lms' ); ?></div>
+							<?php if ( '' !== $enrollCtaUrl && '' !== $enrollCtaLabel ) : ?>
+								<a href="<?php echo esc_url( $enrollCtaUrl ); ?>" class="lv-cta mint-no-underline"><?php echo esc_html( $enrollCtaLabel ); ?></a>
+							<?php endif; ?>
+						</div>
+					</div>
+					<?php
 				elseif ( $is_logged_in && ( ! empty( $context->isStudentPreview ) || ! $isReviewMode ) && null !== $context->quiz && $context->quizRequired ) :
 					$quiz_panel_open = $start_quiz_phase || ! empty( $context->hasPassedQuiz );
 					?>
@@ -480,7 +502,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 				$can_act           = ( $context->isEnrolled && $context->canMarkComplete ) || ! empty( $context->isStudentPreview );
 				$auto_path         = $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode );
 				$can_open_quiz     = $is_logged_in && ( $can_act || $auto_path || ! empty( $context->currentLesson->isPreview ) );
-				$show_start_quiz   = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete;
+				$show_start_quiz   = $context->quizRequired && ! $context->hasPassedQuiz && ! $start_quiz_phase && ! $context->isCurrentLessonComplete && empty( $block_essay_quiz );
 				$show_mark         = ! $context->isCurrentLessonComplete && ! $show_start_quiz && ( ! $context->quizRequired || $context->hasPassedQuiz );
 				$show_next_primary = $context->isCurrentLessonComplete && '' !== $next_lesson_url;
 				$show_complete_ok  = $context->isCurrentLessonComplete && '' === $next_lesson_url;

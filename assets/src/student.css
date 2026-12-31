@@ -1828,6 +1828,22 @@
   margin-top: 16px;
 }
 
+#mint-lms-root.mint-lms-student .mint-grid > .lv-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+#mint-lms-root.mint-lms-student .mint-grid > .lv-card > .lv-node {
+  margin-top: 22px;
+}
+
+#mint-lms-root.mint-lms-student .mint-grid > .lv-card > .lv-cta {
+  margin-top: auto;
+  margin-bottom: 34px;
+  align-self: flex-start;
+}
+
 #mint-lms-root.mint-lms-student .mint-sd__hero .lv-cta,
 #mint-lms-root.mint-lms-student .mint-sd__all .lv-cta {
   margin-top: 24px;
