@@ -21,6 +21,7 @@ use MintLMS\Application\Progress\ProgressService;
 use MintLMS\Application\Quiz\QuizService;
 use MintLMS\Domain\Quiz\QuizQuestion;
 use MintLMS\Http\Rest\Response\ApiResponse;
+use MintLMS\Infrastructure\Capability\Roles;
 use MintLMS\Infrastructure\Http\RestContentSanitizer;
 use MintLMS\Infrastructure\PostType\PostTypes;
 
@@ -295,7 +296,7 @@ final class QuizController {
 				array(
 					'methods'             => \WP_REST_Server::CREATABLE,
 					'callback'            => array( $this, 'uploadEssay' ),
-					'permission_callback' => array( $this, 'canWritePublishedQuiz' ),
+					'permission_callback' => array( $this, 'canUploadEssay' ),
 				),
 			)
 		);
@@ -373,6 +374,18 @@ final class QuizController {
 		}
 
 		return 'publish' === get_post_status( $quizId );
+	}
+
+	/**
+	 * Essay file upload needs a learner or media capability, not only quiz access.
+	 * Students receive upload_mintlms_essays. They do not receive upload_files.
+	 */
+	public function canUploadEssay( \WP_REST_Request $request ): bool {
+		if ( ! $this->canWritePublishedQuiz( $request ) ) {
+			return false;
+		}
+
+		return current_user_can( Roles::CAP_UPLOAD_ESSAY ) || current_user_can( 'upload_files' );
 	}
 
 	/**
@@ -919,6 +932,10 @@ final class QuizController {
 			$file       = is_array( $files['file'] ?? null ) ? $files['file'] : array();
 			if ( array() === $file ) {
 				return ApiResponse::error( 'validation_error', __( 'Choose a file to upload.', 'mint-lms' ), 400 );
+			}
+
+			if ( ! current_user_can( Roles::CAP_UPLOAD_ESSAY ) && ! current_user_can( 'upload_files' ) ) {
+				return ApiResponse::error( 'forbidden', __( 'You are not allowed to upload files.', 'mint-lms' ), 403 );
 			}
 
 			$this->quizService->assertCanUploadEssay( $quizId, $questionId, $userId );

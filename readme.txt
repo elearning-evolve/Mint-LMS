@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.84
+Stable tag: 1.1.85
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -73,6 +73,9 @@ Optional AI Assistance uses your own connection from **Claude Desktop** (or anot
 Suggested privacy-policy text is also offered under **Settings → Privacy** when the plugin is active.
 
 == Changelog ==
+
+= 1.1.85 =
+* WordPress.org review: essay uploads require an essay-upload capability, enroll responses no longer return another user's email without list_users, and the Plugin URI is the plugin author site.
 
 = 1.1.84 =
 * WordPress.org review: creating or updating a course product now requires WooCommerce product permissions. Quiz publish and trash also check permission on linked questions, and onboarding no longer writes site options without manage_options.

@@ -126,7 +126,7 @@ final class EnrollmentController {
 
 			if ( $user instanceof \WP_User ) {
 				$payload['displayName'] = (string) $user->display_name;
-				$payload['email']       = (string) $user->user_email;
+				$payload['email']       = $this->enrollResponseEmail( $actorUserId, $userId, $user );
 			} else {
 				$payload['displayName'] = sprintf(
 					/* translators: %d: user ID */
@@ -188,6 +188,17 @@ final class EnrollmentController {
 		} catch ( ForbiddenException $exception ) {
 			return ApiResponse::error( 'forbidden', $exception->getMessage(), 403 );
 		}
+	}
+
+	/**
+	 * Return another user's email only to the account owner or a user lister.
+	 */
+	private function enrollResponseEmail( int $actorUserId, int $targetUserId, \WP_User $user ): string {
+		if ( $actorUserId === $targetUserId || current_user_can( 'list_users' ) ) {
+			return (string) $user->user_email;
+		}
+
+		return '';
 	}
 
 	/**
