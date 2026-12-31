@@ -149,11 +149,12 @@ foreach ( $context->structure->sections as $section ) {
 				</div>
 				<?php
 			elseif ( ! $isReviewMode ) :
-				$quiz          = $context->quiz;
-				$quizRequired  = $context->quizRequired;
-				$hasPassedQuiz = $context->hasPassedQuiz;
-				$isEnrolled    = $context->isEnrolled;
-				$attemptsUsed  = $context->quizAttemptsUsed;
+				$quiz            = $context->quiz;
+				$quizRequired    = $context->quizRequired;
+				$hasPassedQuiz   = $context->hasPassedQuiz;
+				$isEnrolled      = $context->isEnrolled;
+				$isPreviewLesson = ! empty( $context->currentLesson->isPreview );
+				$attemptsUsed    = $context->quizAttemptsUsed;
 				require MINTLMS_PATH . 'templates/student/quiz.php';
 			endif;
 			?>
