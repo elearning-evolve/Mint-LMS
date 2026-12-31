@@ -740,6 +740,7 @@ function mintCourseSettingsEnroll(config = {}) {
         },
       ];
       this.selectedLeft = this.selectedLeft.filter((id) => id !== Number(user.id));
+      await this.loadAssigned();
     },
 
     async persistUnassign(user) {

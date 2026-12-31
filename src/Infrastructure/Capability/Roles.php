@@ -15,12 +15,13 @@ final class Roles {
 	public const INSTRUCTOR    = 'mintlms_instructor';
 	public const STUDENT       = 'mintlms_student';
 
-	public const CAP_MANAGE      = 'manage_mintlms';
-	public const CAP_EDIT        = 'edit_mintlms_courses';
-	public const CAP_EDIT_OTHERS = 'edit_others_mintlms_courses';
-	public const CAP_ENROLL      = 'enroll_mintlms_students';
-	public const CAP_REPORTS     = 'view_mintlms_reports';
-	public const CAP_TAKE        = 'take_mintlms_courses';
+	public const CAP_MANAGE       = 'manage_mintlms';
+	public const CAP_EDIT         = 'edit_mintlms_courses';
+	public const CAP_EDIT_OTHERS  = 'edit_others_mintlms_courses';
+	public const CAP_ENROLL       = 'enroll_mintlms_students';
+	public const CAP_REPORTS      = 'view_mintlms_reports';
+	public const CAP_TAKE         = 'take_mintlms_courses';
+	public const CAP_UPLOAD_ESSAY = 'upload_mintlms_essays';
 
 	/**
 	 * @return list<string>
@@ -53,6 +54,7 @@ final class Roles {
 			self::CAP_ENROLL,
 			self::CAP_REPORTS,
 			self::CAP_TAKE,
+			self::CAP_UPLOAD_ESSAY,
 		);
 	}
 
@@ -68,15 +70,16 @@ final class Roles {
 	 */
 	public static function managerCaps(): array {
 		return array(
-			'read'                => true,
-			'upload_files'        => true,
-			'list_users'          => true,
-			self::CAP_MANAGE      => true,
-			self::CAP_EDIT        => true,
-			self::CAP_EDIT_OTHERS => true,
-			self::CAP_ENROLL      => true,
-			self::CAP_REPORTS     => true,
-			self::CAP_TAKE        => true,
+			'read'                 => true,
+			'upload_files'         => true,
+			'list_users'           => true,
+			self::CAP_MANAGE       => true,
+			self::CAP_EDIT         => true,
+			self::CAP_EDIT_OTHERS  => true,
+			self::CAP_ENROLL       => true,
+			self::CAP_REPORTS      => true,
+			self::CAP_TAKE         => true,
+			self::CAP_UPLOAD_ESSAY => true,
 		);
 	}
 
@@ -85,12 +88,13 @@ final class Roles {
 	 */
 	public static function instructorCaps(): array {
 		return array(
-			'read'            => true,
-			'upload_files'    => true,
-			self::CAP_EDIT    => true,
-			self::CAP_ENROLL  => true,
-			self::CAP_REPORTS => true,
-			self::CAP_TAKE    => true,
+			'read'                 => true,
+			'upload_files'         => true,
+			self::CAP_EDIT         => true,
+			self::CAP_ENROLL       => true,
+			self::CAP_REPORTS      => true,
+			self::CAP_TAKE         => true,
+			self::CAP_UPLOAD_ESSAY => true,
 		);
 	}
 
@@ -102,8 +106,9 @@ final class Roles {
 	 */
 	public static function studentCaps(): array {
 		return array(
-			'read'         => true,
-			self::CAP_TAKE => true,
+			'read'                 => true,
+			self::CAP_TAKE         => true,
+			self::CAP_UPLOAD_ESSAY => true,
 		);
 	}
 }

@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.179
+Stable tag: 1.1.180
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.180 =
+* Essay uploads require an essay-upload capability, enroll responses hide another user's email without list_users, and the Plugin URI is the plugin author site.
 
 = 1.1.179 =
 * README: PHP requirement matches the plugin header (8.2).
