@@ -441,6 +441,7 @@ $overview_alpine = array(
 								$mintContentLessonOpen        = $expandAll;
 								$mintContentLessonLocked      = ! $accessible;
 								$mintContentLessonTip         = $accessible ? '' : $locked_tip;
+								$mintContentLessonShowTip     = ! $courseClosed;
 								$mintContentLessonTitleButton = $canNavigate ? '' : ( $accessible ? 'showStartTip()' : 'showLockedTip()' );
 								$mintContentLessonQuizzes     = $quizCards;
 								$mintContentLessonTitle       = $lessonTitle;

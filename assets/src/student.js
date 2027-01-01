@@ -1173,7 +1173,11 @@ document.addEventListener('alpine:init', () => {
       if (this.previewMode && this.hasPassed) {
         return i18n.quizPreviewPassed || 'Preview passed. This attempt was not saved.';
       }
-      if (this.hasPassed) return i18n.quizPassed || 'Quiz passed.';
+      if (this.hasPassed) {
+        return this.lessonComplete
+          ? (i18n.quizPassedOnly || 'Quiz passed.')
+          : (i18n.quizPassed || 'Quiz passed.');
+      }
       return i18n.quizFailed || 'Quiz not passed.';
     },
 

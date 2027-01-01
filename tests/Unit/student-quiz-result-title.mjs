@@ -27,6 +27,7 @@ const mintLmsStudent = {
   i18n: {
     quizPending: 'Submitted. Essay answers need grading.',
     quizPassed: 'Quiz passed! You can now mark this lesson complete.',
+    quizPassedOnly: 'Quiz passed.',
     quizFailed: 'Quiz not passed.',
     quizPreviewPassed: 'Preview passed. This attempt was not saved.',
   },
@@ -44,6 +45,12 @@ assert.equal(mixed.resultTitle(), 'Submitted. Essay answers need grading.');
 
 const failed = { ...mixed, pendingEssay: false, review: [{ pending: false }] };
 assert.equal(failed.resultTitle(), 'Quiz not passed.');
+
+const passedOpen = { ...failed, hasPassed: true, lessonComplete: false };
+assert.equal(passedOpen.resultTitle(), 'Quiz passed! You can now mark this lesson complete.');
+
+const passedDone = { ...failed, hasPassed: true, lessonComplete: true };
+assert.equal(passedDone.resultTitle(), 'Quiz passed.');
 
 assert.match(template, /lessonComplete \? \(mintLmsStudent\.i18n\.quizPassedOnly/);
 console.log('student quiz result title checks passed');
