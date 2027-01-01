@@ -15,6 +15,9 @@
 # wp.org Git deploy). Plugin Check requires them when /vendor is present.
 /package.json
 /package-lock.json
+/playwright.config.js
+/test-results
+/playwright-report
 /tailwind.config.js
 /postcss.config.js
 /dev
@@ -26,8 +29,11 @@
 # Unminified JS/CSS source must ship: assets/dist is minified (guideline 4).
 /node_modules
 
-# Tests
+# Tests, including Playwright E2E, auth state, and failure artifacts.
 /tests
+/tests/e2e
+/tests/e2e/.auth
+/tests/e2e/artifacts
 
 # Working-tree vendor is replaced by `composer install --no-dev` in the release build.
 # Do not ship a partial/dev vendor via .distignore surgery.

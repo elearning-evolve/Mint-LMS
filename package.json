@@ -8,7 +8,9 @@
     "build:js:student": "esbuild assets/src/student.js --bundle --minify --outfile=assets/dist/student.js",
     "build": "npm run build:css && npm run build:css:student && npm run build:js && npm run build:js:student",
     "watch:css": "postcss ./assets/css/mint.css -o ./assets/dist/main.css --watch",
-    "watch:js": "esbuild assets/src/main.js --bundle --outfile=assets/dist/main.js --watch"
+    "watch:js": "esbuild assets/src/main.js --bundle --outfile=assets/dist/main.js --watch",
+    "test:e2e": "node tests/e2e/run.js",
+    "test:e2e:headed": "node tests/e2e/run.js --headed"
   },
   "dependencies": {
     "alpinejs": "^3.14.9",
@@ -16,6 +18,8 @@
     "sortablejs": "^1.15.6"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@wordpress/e2e-test-utils-playwright": "^1.54.0",
     "autoprefixer": "^10.4.21",
     "cssnano": "^7.1.0",
     "esbuild": "^0.25.0",
