@@ -104,8 +104,8 @@ if ( ! is_string( $quizBoot ) ) {
 					<?php esc_html_e( 'Review lessons', 'mint-lms' ); ?>
 				</a>
 				<?php if ( is_string( $certificateUrl ) && '' !== $certificateUrl ) : ?>
-					<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $certificateUrl ); ?>" target="_blank" rel="noopener noreferrer">
-						<?php esc_html_e( 'Download certificate', 'mint-lms' ); ?>
+					<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $certificateUrl ); ?>">
+						<?php esc_html_e( 'Download certificate (PDF)', 'mint-lms' ); ?>
 					</a>
 				<?php endif; ?>
 			</div>

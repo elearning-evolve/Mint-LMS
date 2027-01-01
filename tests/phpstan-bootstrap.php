@@ -8,6 +8,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/../vendor/autoload.php';
+$mintlms_phpstan_prefixed = __DIR__ . '/../vendor-prefixed/autoload.php';
+if ( is_readable( $mintlms_phpstan_prefixed ) ) {
+	require_once $mintlms_phpstan_prefixed;
+}
 
 define( 'MINTLMS_VERSION', '0.1.0' );
 define( 'MINTLMS_FILE', __DIR__ . '/../mint-lms.php' );

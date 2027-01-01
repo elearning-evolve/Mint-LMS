@@ -27,6 +27,7 @@ use MintLMS\Application\Ai\AiReadContentService;
 use MintLMS\Application\AiEdit\AiEditContentService;
 use MintLMS\Application\AiEdit\AiStatusContentService;
 use MintLMS\Http\Rest\Controller\AdminSearchController;
+use MintLMS\Http\Rest\Controller\CertificateController;
 use MintLMS\Http\Rest\Controller\ContentPostListController;
 use MintLMS\Http\Rest\Controller\CourseController;
 use MintLMS\Http\Rest\Controller\EnrollmentController;
@@ -81,6 +82,7 @@ use MintLMS\Infrastructure\Database\Migration\Migration_011_EssaySubmissions;
 use MintLMS\Infrastructure\Database\Migration\Migration_012_RemoveLegacyByokOptions;
 use MintLMS\Infrastructure\Database\Migration\Migration_013_QuestionOptionMedia;
 use MintLMS\Infrastructure\Database\Migration\Migration_014_QuizAttemptTimeSpent;
+use MintLMS\Infrastructure\Database\Migration\Migration_015_CertificateDesigner;
 use MintLMS\Infrastructure\Media\WpImageAttachmentAccess;
 use MintLMS\Infrastructure\Quiz\WpOptionTextSanitizer;
 use MintLMS\Infrastructure\Database\Repository\WpdbEssaySubmissionRepository;
@@ -224,6 +226,8 @@ final class Bootstrap {
 			Plugin::authorization(),
 			new WpPostCourseRepository()
 		) )->register();
+
+		( new \MintLMS\Infrastructure\Certificate\CertificateIssueListener( $service ) )->register();
 	}
 
 	private static function createCertificateService( \wpdb $wpdb, SystemClock $clock ): CertificateService {
@@ -233,10 +237,13 @@ final class Bootstrap {
 			new WpPostCourseRepository(),
 			new WpdbProgressRepository( $wpdb ),
 			$clock,
-			new WpCertificateTemplateProvider(),
+			new \MintLMS\Infrastructure\Certificate\WpCertificateSettings(),
 			new WpCertificateUrlBuilder(),
 			$userLookup,
-			new WpHtmlEscaper(),
+			new \MintLMS\Infrastructure\Database\Repository\WpdbIssuedCertificateRepository( $wpdb ),
+			new \MintLMS\Infrastructure\Certificate\CertificateRenderer( MINTLMS_PATH ),
+			new \MintLMS\Infrastructure\Certificate\DompdfCertificatePdf( MINTLMS_PATH ),
+			new \MintLMS\Infrastructure\Database\Repository\WpdbEnrollmentRepository( $wpdb ),
 		);
 	}
 
@@ -289,6 +296,7 @@ final class Bootstrap {
 			$authorization,
 			$lessonRepo,
 			$quizRepo,
+			$certificateService,
 		);
 
 		$shortcodes = new ShortcodeRegistrar(
@@ -406,6 +414,10 @@ final class Bootstrap {
 			$userController,
 			new ContentPostListController( $publishReadiness, $authorization ),
 			new AdminSearchController(),
+			new CertificateController(
+				self::createCertificateService( $wpdb, $clock ),
+				new \MintLMS\Infrastructure\Certificate\WpCertificateSettings()
+			),
 		);
 
 		$routeRegistrar->register();
@@ -459,6 +471,7 @@ final class Bootstrap {
 				new Migration_012_RemoveLegacyByokOptions(),
 				new Migration_013_QuestionOptionMedia(),
 				new Migration_014_QuizAttemptTimeSpent(),
+				new Migration_015_CertificateDesigner(),
 			)
 		);
 

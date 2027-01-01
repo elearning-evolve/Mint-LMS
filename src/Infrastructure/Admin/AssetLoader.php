@@ -31,7 +31,7 @@ final class AssetLoader {
 		$this->enqueueStyles( 'mint-lms-admin' );
 		$this->enqueueScripts( 'mint-lms-admin' );
 
-		if ( str_contains( $hookSuffix, 'mint-lms-builder' ) || str_contains( $hookSuffix, 'mint-lms-course-edit' ) || str_contains( $hookSuffix, 'mint-lms-lesson-edit' ) ) {
+		if ( str_contains( $hookSuffix, 'mint-lms-builder' ) || str_contains( $hookSuffix, 'mint-lms-course-edit' ) || str_contains( $hookSuffix, 'mint-lms-lesson-edit' ) || str_contains( $hookSuffix, 'mint-lms-settings' ) ) {
 			wp_enqueue_media();
 		}
 

@@ -69,6 +69,7 @@ final class StudentExperienceService {
 		private ?AuthorizationInterface $authorization = null,
 		private ?LessonRepositoryInterface $lessonRepository = null,
 		private ?QuizRepositoryInterface $quizRepository = null,
+		private ?\MintLMS\Application\Certificate\CertificateService $certificateService = null,
 	) {
 	}
 
@@ -249,6 +250,10 @@ final class StudentExperienceService {
 			$continueId     = null !== $continueLesson ? (int) $continueLesson->id : $firstLessonId;
 			$continueUrl    = $this->buildPlayerLessonUrl( $playerUrl, $course->id, $continueId > 0 ? $continueId : null );
 			$isClosed       = CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() );
+			$certificateUrl = '';
+			if ( $isComplete && null !== $this->certificateService && $this->certificateService->isEligible( $userId, $course->id ) ) {
+				$certificateUrl = $this->certificateService->getCertificateUrl( $userId, $course->id );
+			}
 
 			$courseCards[] = new StudentDashboardCourseCardDto(
 				$course->id,
@@ -264,6 +269,7 @@ final class StudentExperienceService {
 				$continueUrl,
 				false,
 				$isClosed,
+				$certificateUrl,
 			);
 
 			$pack       = array(
@@ -369,6 +375,7 @@ final class StudentExperienceService {
 					$card->continueUrl,
 					true,
 					$card->isClosed,
+					$card->certificateUrl,
 				);
 				break;
 			}

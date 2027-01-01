@@ -3,7 +3,7 @@
  * Plugin Name:       Mint LMS by Evolve
  * Plugin URI:        https://elearningevolve.com/mint-lms/
  * Description:       A clean, fast WordPress LMS for teachers and students.
- * Version:           1.1.194
+ * Version:           1.1.195
  * Requires at least: 6.2
  * Requires PHP:      8.2
  * Author:            Evolve
@@ -21,7 +21,7 @@ if ( defined( 'MINTLMS_VERSION' ) ) {
 	return;
 }
 
-define( 'MINTLMS_VERSION', '1.1.194' );
+define( 'MINTLMS_VERSION', '1.1.195' );
 define( 'MINTLMS_FILE', __FILE__ );
 define( 'MINTLMS_PATH', plugin_dir_path( __FILE__ ) );
 define( 'MINTLMS_URL', plugin_dir_url( __FILE__ ) );
@@ -45,5 +45,10 @@ if ( ! is_readable( $mintlms_autoload ) ) {
 	return;
 }
 require_once $mintlms_autoload;
+
+$mintlms_prefixed = MINTLMS_PATH . 'vendor-prefixed/autoload.php';
+if ( is_readable( $mintlms_prefixed ) ) {
+	require_once $mintlms_prefixed;
+}
 
 MintLMS\Bootstrap::init();

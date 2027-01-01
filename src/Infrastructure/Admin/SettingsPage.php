@@ -159,6 +159,6 @@ final class SettingsPage {
 	public function sanitizeCertificateTemplate( mixed $value ): string {
 		$value = (string) $value;
 
-		return wp_kses_post( $value );
+		return \MintLMS\Infrastructure\Certificate\CertificateHtmlSanitizer::sanitize( $value );
 	}
 }

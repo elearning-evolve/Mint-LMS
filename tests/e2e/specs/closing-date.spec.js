@@ -31,8 +31,8 @@ test.describe( 'Course closing date', () => {
 			const donePage = await done.newPage();
 			const completeJoin = data.playerUrl.includes( '?' ) ? '&' : '?';
 			await donePage.goto( data.playerUrl + completeJoin + 'mint_course=' + data.courseId + '&mint_complete=1' );
-			await expect( donePage.getByRole( 'link', { name: 'Download certificate' } ) ).toBeVisible();
-			const download = donePage.getByRole( 'link', { name: 'Download certificate' } );
+			await expect( donePage.getByRole( 'link', { name: 'Download certificate (PDF)' } ) ).toBeVisible();
+			const download = donePage.getByRole( 'link', { name: 'Download certificate (PDF)' } );
 			const href = await download.getAttribute( 'href' );
 			const response = await donePage.request.get( href );
 			expect( response.ok() ).toBeTruthy();

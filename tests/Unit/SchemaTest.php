@@ -25,18 +25,20 @@ final class SchemaTest extends TestCase
         $this->assertSame('wp_mintlms_lessons', Schema::lessonsTable($prefix));
         $this->assertSame('wp_mintlms_quizzes', Schema::quizzesTable($prefix));
         $this->assertSame('wp_mintlms_quiz_questions_legacy', Schema::quizQuestionsLegacyTable($prefix));
+        $this->assertSame('wp_mintlms_certificates', Schema::certificatesTable($prefix));
     }
 
     public function test_all_tables_includes_active_and_legacy(): void
     {
         $tables = Schema::allTables('wp_');
 
-        $this->assertCount(13, $tables);
+        $this->assertCount(14, $tables);
         $this->assertContains('wp_mintlms_sections', $tables);
         $this->assertContains('wp_mintlms_question_data', $tables);
         $this->assertContains('wp_mintlms_essay_submissions', $tables);
         $this->assertContains('wp_mintlms_quiz_questions', $tables);
         $this->assertContains('wp_mintlms_courses', $tables);
         $this->assertContains('wp_mintlms_quiz_questions_legacy', $tables);
+        $this->assertContains('wp_mintlms_certificates', $tables);
     }
 }

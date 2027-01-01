@@ -67,7 +67,15 @@ if ( array() !== $quiz_ids || array() !== $question_ids ) {
 	$attachment_ids = array_map( 'intval', is_array( $attachment_ids ) ? $attachment_ids : array() );
 }
 
-$deletes = array(
+$deletes = array();
+// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- E2E cleanup checks whether the certificates table exists.
+$certificates_table = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $prefix . 'mintlms_certificates' ) );
+if ( $prefix . 'mintlms_certificates' === $certificates_table ) {
+	$deletes[] = "DELETE FROM {$prefix}mintlms_certificates WHERE course_id IN ({$course_in})";
+}
+$deletes = array_merge(
+	$deletes,
+	array(
 	"DELETE FROM {$prefix}mintlms_essay_submissions WHERE quiz_id IN ({$quiz_in}) OR question_id IN ({$question_in})",
 	"DELETE FROM {$prefix}mintlms_quiz_attempts WHERE quiz_id IN ({$quiz_in})",
 	"DELETE FROM {$prefix}mintlms_quiz_questions WHERE quiz_id IN ({$quiz_in}) OR question_id IN ({$question_in})",
@@ -79,6 +87,7 @@ $deletes = array(
 	"DELETE FROM {$prefix}mintlms_lessons WHERE course_id IN ({$course_in}) OR id IN ({$lesson_in})",
 	"DELETE FROM {$prefix}mintlms_quizzes WHERE id IN ({$quiz_in}) OR course_id IN ({$course_in})",
 	"DELETE FROM {$prefix}mintlms_courses WHERE id IN ({$course_in})",
+	)
 );
 
 foreach ( $deletes as $sql ) {

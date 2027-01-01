@@ -431,6 +431,11 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 											<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
 										</a>
 									<?php endif; ?>
+									<?php if ( ! empty( $course->certificateUrl ) ) : ?>
+										<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $course->certificateUrl ); ?>">
+											<?php esc_html_e( 'Download certificate (PDF)', 'mint-lms' ); ?>
+										</a>
+									<?php endif; ?>
 								</div>
 							</div>
 						</article>

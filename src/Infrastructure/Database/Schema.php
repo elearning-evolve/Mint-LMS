@@ -59,6 +59,10 @@ final class Schema {
 		return $prefix . 'mintlms_quiz_questions_legacy';
 	}
 
+	public static function certificatesTable( string $prefix ): string {
+		return $prefix . 'mintlms_certificates';
+	}
+
 	/**
 	 * Validate a table name against the plugin schema whitelist.
 	 */
@@ -85,6 +89,7 @@ final class Schema {
 			self::quizAttemptsTable( $prefix ),
 			self::questionDataTable( $prefix ),
 			self::essaySubmissionsTable( $prefix ),
+			self::certificatesTable( $prefix ),
 			self::idMapTable( $prefix ),
 			// Legacy content tables kept during/after migration for uninstall cleanup.
 			self::coursesTable( $prefix ),

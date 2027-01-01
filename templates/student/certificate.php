@@ -12,7 +12,7 @@ $downloadUrl     = $downloadUrl ?? '';
 	<div class="mint-mb-6 mint-flex mint-flex-wrap mint-gap-3 print:mint-hidden">
 		<?php if ( '' !== $downloadUrl ) : ?>
 			<a href="<?php echo esc_url( $downloadUrl ); ?>" class="lv-cta mint-no-underline" target="_blank" rel="noopener noreferrer">
-				<?php esc_html_e( 'Open printable certificate', 'mint-lms' ); ?>
+				<?php esc_html_e( 'Download certificate (PDF)', 'mint-lms' ); ?>
 			</a>
 		<?php endif; ?>
 		<button type="button" class="lv-cta ghost" onclick="window.print()">

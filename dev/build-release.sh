@@ -77,6 +77,31 @@ echo "== composer install --no-dev (stage)"
 	COMPOSER_ALLOW_SUPERUSER="${COMPOSER_ALLOW_SUPERUSER:-0}" \
 		composer install --no-dev --optimize-autoloader --prefer-dist --no-interaction --no-progress
 	# Keep composer.json (+ lock) in the zip: Plugin Check requires it when /vendor exists.
+	# Prefix Dompdf so its classes cannot clash with another plugin.
+	STRAUSS_PHAR="${STRAUSS_PHAR:-/tmp/strauss.phar}"
+	if [[ ! -f "$STRAUSS_PHAR" ]]; then
+		echo "ERROR: Strauss phar missing at $STRAUSS_PHAR" >&2
+		exit 1
+	fi
+	php "$STRAUSS_PHAR"
+	# Strauss misses this dynamic FontLib class string.
+	php -r '
+		$file = "vendor-prefixed/dompdf/php-font-lib/src/FontLib/TrueType/File.php";
+		$src = file_get_contents( $file );
+		$src = str_replace( "FontLib\\\\\$type\\\\TableDirectoryEntry", "MintLMS\\\\Vendor\\\\FontLib\\\\\$type\\\\TableDirectoryEntry", $src );
+		$src = str_replace( "return \$class_parts[1];", "return \$class_parts[count(\$class_parts) - 2];", $src );
+		file_put_contents( $file, $src );
+	'
+	rm -rf vendor/dompdf vendor/masterminds vendor/sabberworm
+	composer dump-autoload --no-dev --optimize --no-interaction
+	if grep -F "Dompdf" vendor/composer/autoload_psr4.php >/dev/null 2>&1; then
+		echo "ERROR: unprefixed Dompdf is still registered in the release autoload." >&2
+		exit 1
+	fi
+	if [[ ! -f vendor-prefixed/autoload.php ]]; then
+		echo "ERROR: vendor-prefixed/autoload.php missing after Strauss." >&2
+		exit 1
+	fi
 )
 
 AUTOLOAD_FILES="$STAGE/vendor/composer/autoload_files.php"

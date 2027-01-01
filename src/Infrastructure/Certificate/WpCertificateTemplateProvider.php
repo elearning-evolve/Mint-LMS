@@ -14,10 +14,7 @@ final class WpCertificateTemplateProvider implements CertificateTemplateProvider
 	}
 
 	public function getDefaultTemplate(): string {
-		return '<div class="mint-certificate"><h1>' . esc_html__( 'Certificate of Completion', 'mint-lms' ) . '</h1><p>' .
-			esc_html__( 'This certifies that', 'mint-lms' ) . ' {{student_name}} ' .
-			esc_html__( 'has successfully completed', 'mint-lms' ) . ' {{course_name}} ' .
-			esc_html__( 'on', 'mint-lms' ) . ' {{completion_date}}.</p></div>';
+		return \MintLMS\Application\Certificate\CertificateDefaults::providerDefaultTemplate();
 	}
 
 	public function getDateFormat(): string {

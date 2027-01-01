@@ -5,6 +5,7 @@ namespace MintLMS\Infrastructure\Certificate;
 
 defined( 'ABSPATH' ) || exit;
 
+use MintLMS\Application\Certificate\CertificateDownloadAccess;
 use MintLMS\Application\Certificate\CertificateService;
 use MintLMS\Application\Contract\AuthorizationInterface;
 use MintLMS\Application\Exception\ForbiddenException;
@@ -19,10 +20,12 @@ final class CertificateDownloadHandler {
 		private ?AuthorizationInterface $authorization = null,
 		private ?CourseRepositoryInterface $courseRepository = null,
 	) {
+		unset( $this->templateLoader );
 	}
 
 	public function register(): void {
 		add_action( 'wp_ajax_mintlms_certificate', array( $this, 'handle' ) );
+		add_action( 'wp_ajax_nopriv_mintlms_certificate', array( $this, 'handle' ) );
 	}
 
 	public function handle(): void {
@@ -38,39 +41,35 @@ final class CertificateDownloadHandler {
 		}
 
 		$currentUserId = get_current_user_id();
+		$isAdmin       = $currentUserId > 0 && ( current_user_can( 'manage_options' ) || current_user_can( 'manage_mintlms' ) );
+		$isInstructor  = $this->isCourseInstructor( $currentUserId, $courseId );
 
-		if ( $currentUserId !== $userId && ! $this->canViewOthersCertificate( $currentUserId, $courseId ) ) {
+		if ( ! CertificateDownloadAccess::canDownload( $currentUserId, $userId, $isAdmin, $isInstructor ) ) {
 			wp_die( esc_html__( 'You are not allowed to view this certificate.', 'mint-lms' ), '', array( 'response' => 403 ) );
 		}
 
 		try {
-			$html = $this->certificateService->generateCertificate( $userId, $courseId );
+			$pdf = $this->certificateService->generatePdf( $userId, $courseId );
 		} catch ( ForbiddenException $exception ) {
 			wp_die( esc_html( $exception->getMessage() ), '', array( 'response' => 403 ) );
 		}
 
-		$output = $this->templateLoader->render(
-			'student/certificate.php',
-			array(
-				'certificateHtml' => $html,
-			)
-		);
+		$filename = sanitize_file_name( $pdf['filename'] );
+		if ( '' === $filename ) {
+			$filename = 'certificate-course.pdf';
+		}
 
-		// certificate.php allowlists certificateHtml; outer chrome is plugin-owned markup.
-		echo $output; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped in student/certificate.php via OutputKses.
+		nocache_headers();
+		header( 'Content-Type: application/pdf' );
+		header( 'Content-Disposition: attachment; filename="' . $filename . '"' );
+		header( 'Content-Length: ' . (string) strlen( $pdf['bytes'] ) );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Binary PDF download.
+		echo $pdf['bytes'];
 		exit;
 	}
 
-	private function canViewOthersCertificate( int $actorUserId, int $courseId ): bool {
-		if ( $actorUserId <= 0 ) {
-			return false;
-		}
-
-		if ( current_user_can( 'manage_options' ) || current_user_can( 'manage_mintlms' ) ) {
-			return true;
-		}
-
-		if ( null === $this->authorization || null === $this->courseRepository ) {
+	private function isCourseInstructor( int $actorUserId, int $courseId ): bool {
+		if ( $actorUserId <= 0 || null === $this->authorization || null === $this->courseRepository ) {
 			return false;
 		}
 

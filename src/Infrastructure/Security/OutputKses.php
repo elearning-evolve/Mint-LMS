@@ -45,7 +45,7 @@ final class OutputKses {
 			return '';
 		}
 
-		return wp_kses_post( $html );
+		return \MintLMS\Infrastructure\Certificate\CertificateHtmlSanitizer::sanitize( $html );
 	}
 
 	/**

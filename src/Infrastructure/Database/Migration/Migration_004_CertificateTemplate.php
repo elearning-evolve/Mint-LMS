@@ -18,14 +18,6 @@ final class Migration_004_CertificateTemplate implements MigrationInterface {
 			return;
 		}
 
-		$template = '<div class="mint-certificate">
-	<h1 class="mint-certificate__title">' . esc_html__( 'Certificate of Completion', 'mint-lms' ) . '</h1>
-	<p class="mint-certificate__body">' .
-			esc_html__( 'This certifies that', 'mint-lms' ) . ' <strong>{{student_name}}</strong> ' .
-			esc_html__( 'has successfully completed', 'mint-lms' ) . ' <strong>{{course_name}}</strong> ' .
-			esc_html__( 'on', 'mint-lms' ) . ' <strong>{{completion_date}}</strong>.</p>
-</div>';
-
-		add_option( 'mintlms_certificate_template', $template, '', false );
+		add_option( 'mintlms_certificate_template', \MintLMS\Application\Certificate\CertificateDefaults::migrationDefaultTemplate(), '', false );
 	}
 }

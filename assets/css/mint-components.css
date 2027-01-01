@@ -18151,3 +18151,190 @@ body.wp-admin .mint-lms-admin-wrap:has(.mint-adash),
     justify-content: center;
   }
 }
+
+#mint-lms-root .mint-cert-designer {
+  margin-top: 24px;
+  min-width: 0;
+}
+#mint-lms-root .mint-cert-designer__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+#mint-lms-root .mint-cert-designer__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#mint-lms-root .mint-cert-designer__status {
+  margin: 0 0 12px;
+  color: #33334A;
+  font-size: 14px;
+}
+#mint-lms-root .mint-cert-designer__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 420px);
+  gap: 24px;
+  align-items: start;
+}
+#mint-lms-root .mint-cert-designer__settings,
+#mint-lms-root .mint-cert-designer__preview {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+#mint-lms-root .mint-cert-designer__preview {
+  position: sticky;
+  top: 46px;
+}
+#mint-lms-root .mint-cert-designs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+#mint-lms-root .mint-cert-design {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border: 1.5px solid #E7E4F3;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #0F0E1A;
+  cursor: pointer;
+  text-align: left;
+}
+#mint-lms-root .mint-cert-design.is-selected {
+  border-color: #0F0E1A;
+  box-shadow: 0 0 0 1px #0F0E1A;
+}
+#mint-lms-root .mint-cert-design__thumb {
+  display: block;
+  height: 72px;
+  border-radius: 8px;
+  border: 1px solid #CFEFE6;
+  background: #FFFFFF;
+}
+#mint-lms-root .mint-cert-design__thumb--classic { box-shadow: inset 0 0 0 6px #5FE6AE; }
+#mint-lms-root .mint-cert-design__thumb--modern { box-shadow: inset 8px 0 0 #3F00FF; }
+#mint-lms-root .mint-cert-design__thumb--minimal { background: linear-gradient(#FFFFFF, #FFFFFF) padding-box, #FFFFFF; border-color: #E7E4F3; }
+#mint-lms-root .mint-cert-design__thumb--bold { background: #0F0E1A; border-color: #0F0E1A; box-shadow: inset 0 18px 0 #C98A1B; }
+#mint-lms-root .mint-cert-design__name {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0F0E1A;
+}
+#mint-lms-root .mint-cert-media {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+}
+#mint-lms-root .mint-cert-media__preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 64px;
+  margin: 8px 0;
+}
+#mint-lms-root .mint-cert-media__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#mint-lms-root .mint-cert-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+#mint-lms-root .mint-cert-swatch {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 2px solid #E7E4F3;
+  padding: 0;
+  cursor: pointer;
+}
+#mint-lms-root .mint-cert-swatch.is-selected {
+  border-color: #0F0E1A;
+  box-shadow: 0 0 0 2px #0F0E1A;
+}
+#mint-lms-root .mint-cert-swatch--custom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+#mint-lms-root .mint-cert-swatch--custom input {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+#mint-lms-root .mint-cert-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+#mint-lms-root .mint-cert-pill {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1.5px solid #CFEFE6;
+  background: #FFFFFF;
+  color: #0F0E1A;
+  font-weight: 700;
+  cursor: pointer;
+}
+#mint-lms-root .mint-cert-pill.is-selected {
+  background: #98FBCB;
+  border-color: #98FBCB;
+}
+#mint-lms-root .mint-cert-advanced summary {
+  cursor: pointer;
+  list-style: none;
+}
+#mint-lms-root .mint-cert-preview {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid #E7E4F3;
+  border-radius: 12px;
+}
+#mint-lms-root .mint-cert-preview__frame {
+  border: 0;
+  transform-origin: top left;
+  pointer-events: none;
+}
+#mint-lms-root .mint-cert-designer .mint-settings-field {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+@media (max-width: 980px) {
+  #mint-lms-root .mint-cert-designer__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #mint-lms-root .mint-cert-designer__preview {
+    position: static;
+  }
+  #mint-lms-root .mint-cert-designer__bar {
+    flex-direction: column;
+  }
+}
+@media (max-width: 390px) {
+  #mint-lms-root .mint-cert-designs,
+  #mint-lms-root .mint-cert-media {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

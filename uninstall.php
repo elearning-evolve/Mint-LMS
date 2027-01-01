@@ -126,6 +126,7 @@ function mintlms_uninstall_delete_options(): void {
 		FirstRunState::OPTION_FIRST_RUN_COMPLETE,
 		FirstRunState::OPTION_GUIDED_COURSE_COMPLETE,
 		'mintlms_certificate_template',
+		'mintlms_certificate_settings',
 		'mintlms_ai_enabled',
 		'mintlms_ai_provider',
 		'mintlms_ai_model',

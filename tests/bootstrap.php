@@ -14,6 +14,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/../vendor/autoload.php';
+$mintlms_test_prefixed = __DIR__ . '/../vendor-prefixed/autoload.php';
+if ( is_readable( $mintlms_test_prefixed ) ) {
+	require_once $mintlms_test_prefixed;
+}
 
 if ( ! function_exists( 'apply_filters' ) ) {
 	/**

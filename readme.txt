@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.194
+Stable tag: 1.1.195
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -62,7 +62,15 @@ When quiz saving is enabled, answers are kept in the student’s browser tab (se
 
 = What third-party fonts are included? =
 
-Mint LMS self-hosts the [Inter](https://github.com/rsms/inter) typeface (SIL Open Font License 1.1). The license text ships at `assets/fonts/inter/OFL.txt`. No font CDN is used at runtime.
+Mint LMS self-hosts the [Inter](https://github.com/rsms/inter) typeface (SIL Open Font License 1.1). The license text ships at `assets/fonts/inter/OFL.txt`. Certificate PDFs also embed Source Serif 4, Source Sans 3, and Great Vibes (SIL Open Font License 1.1). License texts ship in `assets/fonts/certificate/`. No font CDN is used at runtime.
+
+= Do certificate PDFs support right-to-left text? =
+
+No. Dompdf does not support right-to-left layout, so certificate PDFs are left-to-right.
+
+= Third-party libraries =
+
+* Dompdf 3.1 (LGPL-2.1), with php-font-lib (LGPL-2.1), php-svg-lib (LGPL-3.0), Masterminds HTML5 (MIT), and Sabberworm PHP CSS Parser (MIT). Classes are prefixed with Strauss so they do not clash with another plugin.
 
 == Privacy ==
 
@@ -160,6 +168,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.195 =
+* Settings has a certificate designer: pick Classic, Modern, Minimal, or Bold, add a logo and signature, choose a colour, edit the wording, and preview it. Students download a PDF. Certificates already earned keep the design they were issued with.
 
 = 1.1.194 =
 * Local Playwright end-to-end tests cover the quiz timer, retries, drip, closing date, quiz results, and builder settings against an existing site. The suite stays out of the WordPress.org zip.

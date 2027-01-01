@@ -13,7 +13,8 @@ use MintLMS\Infrastructure\Setup\PageSettings;
 $dashboardId           = $pageSettings->getDashboardPageId();
 $catalogId             = $pageSettings->getCatalogPageId();
 $playerId              = $pageSettings->getPlayerPageId();
-$certTemplate          = (string) get_option( 'mintlms_certificate_template', '' );
+$certSettings          = ( new \MintLMS\Infrastructure\Certificate\WpCertificateSettings() )->designerPayload();
+$certTemplate          = (string) ( $certSettings['custom_html'] ?? '' );
 $deleteDataOnUninstall = (bool) get_option( PageSettings::OPTION_DELETE_DATA_ON_UNINSTALL, false );
 $doneCount             = count( array_filter( $checklist, static fn( array $item ): bool => $item['done'] ) );
 $totalCount            = count( $checklist );
@@ -41,7 +42,7 @@ if ( is_array( $wp_pages ) ) {
 }
 
 if ( '' === trim( $certTemplate ) ) {
-	$certTemplate = "<div class=\"mint-certificate\">\n  <h1>Certificate of Completion</h1>\n  <p>This certifies that <strong>{{student_name}}</strong> has completed <strong>{{course_name}}</strong> on <strong>{{completion_date}}</strong>.</p>\n</div>";
+	$certTemplate = \MintLMS\Application\Certificate\CertificateDefaults::settingsFallbackTemplate();
 }
 
 $enrollment_modes = array(
@@ -79,6 +80,7 @@ $boot = array(
 	'catalogId'             => $catalogId,
 	'playerId'              => $playerId,
 	'certTemplate'          => $certTemplate,
+	'certificate'           => $certSettings,
 	'i18n'                  => array(
 		'selectPage' => __( '— Select —', 'mint-lms' ),
 	),
@@ -256,32 +258,6 @@ $checklist_subtitle = $doneCount === $totalCount && $totalCount > 0
 					</div>
 				</section>
 
-				<section class="mint-settings-card mint-settings-card--grow">
-					<header class="mint-settings-card__head">
-						<h2 class="mint-settings-card__title"><?php esc_html_e( 'Certificate template', 'mint-lms' ); ?></h2>
-						<p class="mint-settings-card__desc"><?php esc_html_e( 'What students get when they finish a course. Use the tags below to fill in their details.', 'mint-lms' ); ?></p>
-					</header>
-					<div class="mint-settings-card__body mint-settings-card__body--grow">
-						<div class="mint-settings-tags">
-							<span class="mint-settings-tags__label"><?php esc_html_e( 'Insert:', 'mint-lms' ); ?></span>
-							<?php foreach ( $cert_tags as $tag ) : ?>
-								<button
-									type="button"
-									class="mint-settings-tag"
-									@click="insertCertTag(<?php echo esc_attr( wp_json_encode( $tag ) ); ?>)"
-								>{<?php echo esc_html( $tag ); ?>}</button>
-							<?php endforeach; ?>
-						</div>
-						<textarea
-							id="mintlms_certificate_template"
-							name="mintlms_certificate_template"
-							class="mint-settings-textarea"
-							rows="10"
-							x-ref="certTextarea"
-							x-model="certTemplate"
-						></textarea>
-					</div>
-				</section>
 			</div>
 
 			<div class="mint-settings__col mint-settings__col--side">
@@ -381,4 +357,6 @@ $checklist_subtitle = $doneCount === $totalCount && $totalCount > 0
 			</div>
 		</div>
 	</form>
+
+	<?php require MINTLMS_PATH . 'views/admin/_certificate-designer.php'; ?>
 </div>
