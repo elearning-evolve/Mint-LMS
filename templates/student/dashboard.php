@@ -294,93 +294,6 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 						<span x-show="bestLabel"<?php echo $dashboard->thisWeekBestDayLabel ? '' : ' style="display:none"'; ?>><?php esc_html_e( 'Best day', 'mint-lms' ); ?>: <b x-text="bestLabel"><?php echo esc_html( (string) ( $dashboard->thisWeekBestDayLabel ?? '' ) ); ?></b></span>
 					</div>
 				</div>
-
-				<div class="mint-sd__card" style="margin-top:16px">
-					<div class="mint-sd__card-h">
-						<div>
-							<h2><?php esc_html_e( 'My courses', 'mint-lms' ); ?></h2>
-							<p><?php esc_html_e( 'Open a course to see its lessons and quizzes.', 'mint-lms' ); ?></p>
-						</div>
-					</div>
-					<?php if ( array() === $dashboard->courses ) : ?>
-						<p class="mint-sd__empty"><?php esc_html_e( 'No courses yet. Enroll to see them here.', 'mint-lms' ); ?></p>
-						<?php if ( '' !== $dashboard->catalogUrl ) : ?>
-							<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
-								<?php esc_html_e( 'Browse courses', 'mint-lms' ); ?>
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
-							</a>
-						<?php endif; ?>
-					<?php else : ?>
-						<div class="mint-sd__courses">
-							<?php foreach ( $dashboard->courses as $course ) : ?>
-								<article class="mint-sd__course">
-									<div class="mint-sd__th">
-										<div class="mint-sd__ltr"><?php echo esc_html( $course->initial ); ?></div>
-										<span><?php echo esc_html( $course->statusLabel ); ?></span>
-									</div>
-									<div class="mint-sd__bd">
-										<h3><?php echo esc_html( $course->title ); ?></h3>
-										<div class="mint-sd__by">
-											<?php
-											if ( $course->sectionCount > 0 && '' !== $course->authorName ) {
-												printf(
-													/* translators: 1: author name, 2: group count */
-													esc_html( _n( 'by %1$s · %2$d group', 'by %1$s · %2$d groups', $course->sectionCount, 'mint-lms' ) ),
-													esc_html( $course->authorName ),
-													(int) $course->sectionCount
-												);
-											} elseif ( $course->sectionCount > 0 ) {
-												printf(
-													/* translators: %d: group count */
-													esc_html( _n( '%d group', '%d groups', $course->sectionCount, 'mint-lms' ) ),
-													(int) $course->sectionCount
-												);
-											} elseif ( '' !== $course->authorName ) {
-												printf(
-													/* translators: %s: author name */
-													esc_html__( 'by %s', 'mint-lms' ),
-													esc_html( $course->authorName )
-												);
-											}
-											?>
-										</div>
-										<div class="mint-sd__pr">
-											<span>
-												<b><?php echo esc_html( (string) $course->lessonsDone ); ?></b>
-												<?php
-												printf(
-													/* translators: %d: total lessons */
-													esc_html__( 'of %d lessons', 'mint-lms' ),
-													(int) $course->lessonsTotal
-												);
-												?>
-											</span>
-											<span><?php echo esc_html( (string) $course->progressPct ); ?>%</span>
-										</div>
-										<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
-										<div class="mint-sd__go">
-											<a
-												class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
-												href="<?php echo esc_url( $course->continueUrl ); ?>"
-											>
-												<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
-											</a>
-										</div>
-									</div>
-								</article>
-							<?php endforeach; ?>
-						</div>
-						<?php if ( null !== $dashboard->myCoursesUrl && '' !== $dashboard->myCoursesUrl ) : ?>
-							<div class="mint-sd__all">
-								<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->myCoursesUrl ); ?>"><?php esc_html_e( 'View all my courses', 'mint-lms' ); ?></a>
-							</div>
-						<?php elseif ( '' !== $dashboard->catalogUrl ) : ?>
-							<div class="mint-sd__all">
-								<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></a>
-							</div>
-						<?php endif; ?>
-					<?php endif; ?>
-				</div>
 			</div>
 
 			<aside class="mint-sd__side">
@@ -423,6 +336,93 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 				</div>
 			</aside>
 		</section>
+
+		<div class="mint-sd__card mint-sd__courses-card">
+			<div class="mint-sd__card-h">
+				<div>
+					<h2><?php esc_html_e( 'My courses', 'mint-lms' ); ?></h2>
+					<p><?php esc_html_e( 'Open a course to see its lessons and quizzes.', 'mint-lms' ); ?></p>
+				</div>
+			</div>
+			<?php if ( array() === $dashboard->courses ) : ?>
+				<p class="mint-sd__empty"><?php esc_html_e( 'No courses yet. Enroll to see them here.', 'mint-lms' ); ?></p>
+				<?php if ( '' !== $dashboard->catalogUrl ) : ?>
+					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
+						<?php esc_html_e( 'Browse courses', 'mint-lms' ); ?>
+						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+					</a>
+				<?php endif; ?>
+			<?php else : ?>
+				<div class="mint-sd__courses">
+					<?php foreach ( $dashboard->courses as $course ) : ?>
+						<article class="mint-sd__course">
+							<div class="mint-sd__th">
+								<div class="mint-sd__ltr"><?php echo esc_html( $course->initial ); ?></div>
+								<span><?php echo esc_html( $course->statusLabel ); ?></span>
+							</div>
+							<div class="mint-sd__bd">
+								<h3><?php echo esc_html( $course->title ); ?></h3>
+								<div class="mint-sd__by">
+									<?php
+									if ( $course->sectionCount > 0 && '' !== $course->authorName ) {
+										printf(
+											/* translators: 1: author name, 2: group count */
+											esc_html( _n( 'by %1$s · %2$d group', 'by %1$s · %2$d groups', $course->sectionCount, 'mint-lms' ) ),
+											esc_html( $course->authorName ),
+											(int) $course->sectionCount
+										);
+									} elseif ( $course->sectionCount > 0 ) {
+										printf(
+											/* translators: %d: group count */
+											esc_html( _n( '%d group', '%d groups', $course->sectionCount, 'mint-lms' ) ),
+											(int) $course->sectionCount
+										);
+									} elseif ( '' !== $course->authorName ) {
+										printf(
+											/* translators: %s: author name */
+											esc_html__( 'by %s', 'mint-lms' ),
+											esc_html( $course->authorName )
+										);
+									}
+									?>
+								</div>
+								<div class="mint-sd__pr">
+									<span>
+										<b><?php echo esc_html( (string) $course->lessonsDone ); ?></b>
+										<?php
+										printf(
+											/* translators: %d: total lessons */
+											esc_html__( 'of %d lessons', 'mint-lms' ),
+											(int) $course->lessonsTotal
+										);
+										?>
+									</span>
+									<span><?php echo esc_html( (string) $course->progressPct ); ?>%</span>
+								</div>
+								<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
+								<div class="mint-sd__go">
+									<a
+										class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
+										href="<?php echo esc_url( $course->continueUrl ); ?>"
+									>
+										<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
+									</a>
+								</div>
+							</div>
+						</article>
+					<?php endforeach; ?>
+				</div>
+				<?php if ( null !== $dashboard->myCoursesUrl && '' !== $dashboard->myCoursesUrl ) : ?>
+					<div class="mint-sd__all">
+						<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->myCoursesUrl ); ?>"><?php esc_html_e( 'View all my courses', 'mint-lms' ); ?></a>
+					</div>
+				<?php elseif ( '' !== $dashboard->catalogUrl ) : ?>
+					<div class="mint-sd__all">
+						<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Find more courses', 'mint-lms' ); ?></a>
+					</div>
+				<?php endif; ?>
+			<?php endif; ?>
+		</div>
 
 		<p class="mint-sd__foot-note"><?php esc_html_e( 'Numbers update from your lesson completions and quiz attempts.', 'mint-lms' ); ?></p>
 	</div>

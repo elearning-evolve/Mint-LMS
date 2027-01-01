@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.188
+Stable tag: 1.1.189
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,10 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.189 =
+* Dashboard cards keep their natural height. My courses sits full width under the weekly chart and next steps.
+* A failed quiz retake on a lesson that is already complete still shows Continue or Finish course, because the earlier pass still counts.
 
 = 1.1.188 =
 * A finished course can be reviewed from the outline, the sidebar, or a lesson link. The overview button reads Review course and opens the first lesson. Review lessons on the completion page does the same. Finish course opens the completion page.

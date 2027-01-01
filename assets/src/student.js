@@ -544,6 +544,8 @@ document.addEventListener('alpine:init', () => {
     questions: Array.isArray(config.questions) ? [...config.questions] : [],
     answers: {},
     hasPassed: config.hasPassed || false,
+    alreadyPassed: !!config.hasPassed,
+    lessonComplete: !!config.lessonComplete,
     previewMode: !!config.previewMode,
     draftPreview: !!config.draftPreview,
     canUploadEssay: !!config.canUploadEssay,
@@ -620,6 +622,10 @@ document.addEventListener('alpine:init', () => {
     isSubmitDisabled() {
       void this.answerVersion;
       return this.submitting || !this.canSubmit();
+    },
+
+    canMoveOn() {
+      return this.isEnrolled && !this.previewMode && (this.hasPassed || this.alreadyPassed || this.lessonComplete);
     },
 
     passContinueLabel() {
@@ -1038,6 +1044,9 @@ document.addEventListener('alpine:init', () => {
       this.submitted = true;
       this.showReview = false;
       this.hasPassed = !!data?.passed;
+      if (this.hasPassed) {
+        this.alreadyPassed = true;
+      }
       try {
         window.sessionStorage.removeItem(this.storageKey());
       } catch {

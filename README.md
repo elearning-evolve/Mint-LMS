@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.188  
+**Stable tag:** 1.1.189  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,11 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.189
+
+- Dashboard cards keep their natural height. My courses sits full width under the weekly chart and next steps.
+- A failed quiz retake on a lesson that is already complete still shows Continue or Finish course, because the earlier pass still counts.
 
 ### 1.1.188
 

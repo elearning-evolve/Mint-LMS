@@ -499,6 +499,7 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 						$quiz            = $context->quiz;
 						$quizRequired    = true;
 						$hasPassedQuiz   = ! empty( $context->isStudentPreview ) ? false : $context->hasPassedQuiz;
+						$lessonComplete  = ! empty( $context->isStudentPreview ) ? false : ! empty( $context->isCurrentLessonComplete );
 						$isEnrolled      = ! empty( $context->isStudentPreview ) ? true : $context->isEnrolled;
 						$isPreviewLesson = ! empty( $context->currentLesson->isPreview );
 						$isReviewMode    = ! empty( $context->isStudentPreview );
