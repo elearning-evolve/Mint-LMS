@@ -594,7 +594,7 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 					<div class="mint-cs-row">
 						<div class="mint-cs-row__label"><?php esc_html_e( 'Course closes on', 'mint-lms' ); ?></div>
 						<div class="mint-cs-row__right">
-							<span class="mint-cs-tip" title="<?php echo esc_attr__( 'Students can’t join after this date. Leave empty to never close', 'mint-lms' ); ?>">?</span>
+							<span class="mint-cs-tip" title="<?php echo esc_attr__( 'After this date nobody can join, and enrolled students can no longer open lessons.', 'mint-lms' ); ?>">?</span>
 							<input id="mint-access-end" type="date" class="<?php echo esc_attr( $inputClass ); ?> mint-cs-input--date" x-model="form.accessEndAt" />
 						</div>
 					</div>

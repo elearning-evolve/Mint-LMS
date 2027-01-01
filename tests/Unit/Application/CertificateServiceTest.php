@@ -96,6 +96,43 @@ final class CertificateServiceTest extends TestCase
         $this->assertStringContainsString('Advanced WordPress', $html);
     }
 
+    public function test_certificate_stays_available_after_the_course_closes(): void
+    {
+        $userId = 5;
+        $courseId = 10;
+        $course = new Course(
+            $courseId,
+            'Advanced WordPress',
+            'course-' . $courseId,
+            'Description',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Open,
+            1,
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            new \DateTimeImmutable('2026-01-01 00:00:00'),
+            CourseSettings::fromArray([
+                'certificate' => true,
+                'accessEndAt' => '2026-02-01',
+            ]),
+        );
+
+        $this->courseRepository->method('findById')->with($courseId)->willReturn($course);
+        $this->progressRepository->method('isEnrollmentCompleted')->with($userId, $courseId)->willReturn(true);
+
+        $service = new CertificateService(
+            $this->courseRepository,
+            $this->progressRepository,
+            $this->clock,
+            $this->templateProvider,
+            $this->urlBuilder,
+            $this->userLookup,
+            $this->htmlEscaper,
+        );
+
+        $this->assertTrue($service->isEligible($userId, $courseId));
+    }
+
     public function test_certificate_stays_available_when_published_percent_drops(): void
     {
         $userId = 5;

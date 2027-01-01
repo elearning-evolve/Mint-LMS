@@ -327,10 +327,132 @@ final class StudentExperienceServiceTest extends TestCase
             ->with($userId, 10)
             ->willReturn(new Enrollment(1, $userId, 10, EnrollmentStatus::Active, $enrolledAt, null, null));
 
-        $this->expectException(ForbiddenException::class);
-        $this->expectExceptionMessage('Available in 3 days');
+        try {
+            $this->service->getPlayerContext(10, 100, $userId);
+            $this->fail('Expected drip lock.');
+        } catch (ForbiddenException $exception) {
+            $opensAt = $enrolledAt->modify('+7 days')->getTimestamp();
+            $this->assertSame(ForbiddenException::REASON_DRIP, $exception->reason());
+            $this->assertSame('opens_at:' . $opensAt, $exception->getMessage());
+        }
+    }
 
-        $this->service->getPlayerContext(10, 100, $userId);
+    public function test_completed_lesson_stays_open_when_drip_is_added_later(): void
+    {
+        $userId = 7;
+        $course = $this->sampleCourse(10, 'Sample Course');
+        $enrolledAt = new \DateTimeImmutable('2026-01-01 00:00:00');
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->dripStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([100]);
+        $this->enrollmentRepository
+            ->method('findByUserAndCourse')
+            ->with($userId, 10)
+            ->willReturn(new Enrollment(1, $userId, 10, EnrollmentStatus::Active, $enrolledAt, null, null));
+
+        $context = $this->service->getPlayerContext(10, 100, $userId);
+
+        $this->assertSame(100, $context->currentLesson->id);
+        $this->assertFalse($context->currentLesson->isDripLocked);
+    }
+
+    public function test_closed_course_blocks_enrolled_completed_and_guest_learners(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Open, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+
+        $this->progressRepository->method('isUserEnrolled')->willReturnCallback(
+            static fn (int $userId): bool => 7 === $userId || 8 === $userId
+        );
+        $this->enrollmentRepository->method('findByUserAndCourse')->willReturnCallback(
+            static function (int $userId, int $courseId): ?Enrollment {
+                if (7 === $userId) {
+                    return new Enrollment(1, 7, $courseId, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null);
+                }
+                if (8 === $userId) {
+                    return new Enrollment(2, 8, $courseId, EnrollmentStatus::Completed, new \DateTimeImmutable('2026-01-01 00:00:00'), null, new \DateTimeImmutable('2026-01-03 00:00:00'));
+                }
+                return null;
+            }
+        );
+
+        foreach ([7, 8, 0] as $userId) {
+            try {
+                $this->service->getPlayerContext(10, 101, $userId);
+                $this->fail('Expected closed course for user ' . $userId);
+            } catch (ForbiddenException $exception) {
+                $this->assertSame(ForbiddenException::REASON_CLOSED, $exception->reason());
+                $this->assertSame('This course has closed.', $exception->getMessage());
+            }
+        }
+    }
+
+    public function test_closed_course_overview_hides_join_and_keeps_progress(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Free, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->with(7, 10)->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([101]);
+
+        $overview = $this->service->getCourseOverview(10, 7);
+
+        $this->assertTrue($overview->isClosed);
+        $this->assertFalse($overview->canEnroll);
+        $this->assertSame([101], $overview->completedLessonIds);
+    }
+
+    public function test_later_closing_date_restores_lesson_access(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-10']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Open, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([101]);
+        $this->enrollmentRepository
+            ->method('findByUserAndCourse')
+            ->willReturn(new Enrollment(1, 7, 10, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null));
+
+        $context = $this->service->getPlayerContext(10, 100, 7);
+
+        $this->assertSame(100, $context->currentLesson->id);
+        $this->assertSame([101], $context->completedLessonIds);
+    }
+
+    public function test_instructor_can_open_a_closed_course(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Open, $settings);
+        $authorization = $this->createMock(\MintLMS\Application\Contract\AuthorizationInterface::class);
+        $authorization->method('canEditCourse')->willReturn(true);
+        $service = new StudentExperienceService(
+            $this->courseRepository,
+            $this->sectionRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            null,
+            $authorization,
+        );
+
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->willReturn(false);
+        $this->progressRepository->method('getSummary')->willReturn(null);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+
+        $context = $service->getPlayerContext(10, 100, 3);
+
+        $this->assertSame(100, $context->currentLesson->id);
     }
 
     public function test_lesson_preview_allows_enrolled_student(): void

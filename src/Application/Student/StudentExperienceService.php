@@ -248,6 +248,7 @@ final class StudentExperienceService {
 			$firstLessonId  = isset( $flat[0] ) ? (int) $flat[0]->id : 0;
 			$continueId     = null !== $continueLesson ? (int) $continueLesson->id : $firstLessonId;
 			$continueUrl    = $this->buildPlayerLessonUrl( $playerUrl, $course->id, $continueId > 0 ? $continueId : null );
+			$isClosed       = CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() );
 
 			$courseCards[] = new StudentDashboardCourseCardDto(
 				$course->id,
@@ -259,9 +260,10 @@ final class StudentExperienceService {
 				$lessonsTotal,
 				$progressPct,
 				$isComplete,
-				$isComplete ? __( 'Completed', 'mint-lms' ) : __( 'In progress', 'mint-lms' ),
+				$isClosed ? __( 'This course has closed', 'mint-lms' ) : ( $isComplete ? __( 'Completed', 'mint-lms' ) : __( 'In progress', 'mint-lms' ) ),
 				$continueUrl,
 				false,
+				$isClosed,
 			);
 
 			$pack       = array(
@@ -275,10 +277,11 @@ final class StudentExperienceService {
 				'isComplete'   => $isComplete,
 				'continue'     => $continueLesson,
 				'enrolledAt'   => $enrollment->enrolledAt,
+				'isClosed'     => $isClosed,
 			);
 			$allItems[] = $pack;
 
-			if ( ! $isComplete && null === $continueCandidate ) {
+			if ( ! $isComplete && ! $isClosed && null === $continueCandidate ) {
 				if ( $progressPct > 0 || null !== $continueLesson ) {
 					$continueCandidate = $pack;
 					$continueCourseId  = $course->id;
@@ -308,7 +311,7 @@ final class StudentExperienceService {
 
 		if ( null === $continueCandidate ) {
 			foreach ( $allItems as $pack ) {
-				if ( ! $pack['isComplete'] ) {
+				if ( ! $pack['isComplete'] && empty( $pack['isClosed'] ) ) {
 					$continueCandidate = $pack;
 					$continueCourseId  = (int) $pack['course']->id;
 					break;
@@ -365,6 +368,7 @@ final class StudentExperienceService {
 					$card->statusLabel,
 					$card->continueUrl,
 					true,
+					$card->isClosed,
 				);
 				break;
 			}
@@ -517,7 +521,7 @@ final class StudentExperienceService {
 			$course->featuredImageId,
 			$course->enrollmentType->value,
 			$isEnrolled,
-			$this->canSelfEnroll( $userId, $course->enrollmentType, $isEnrolled, $course->status ),
+			$this->canSelfEnroll( $userId, $course, $isEnrolled ),
 			$userId > 0,
 			$progressPct,
 			$lastLessonId,
@@ -540,6 +544,7 @@ final class StudentExperienceService {
 			$canEdit ? $publication['previewDraftLessonId'] : 0,
 			$editorOutline,
 			$materialsHtml,
+			CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() ),
 		);
 	}
 
@@ -1215,8 +1220,14 @@ final class StudentExperienceService {
 		// (mint_preview) is a separate page and still shows drafts with locks off.
 		$studentPreview = $draftPreview || ( $canEdit && ! $enrolled );
 
+		if ( ! $canEdit && CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() ) ) {
+			$exception = new ForbiddenException( 'This course has closed.' );
+			$exception->forReason( ForbiddenException::REASON_CLOSED );
+			throw $exception;
+		}
+
 		if ( $enrolled || $studentPreview ) {
-			$this->assertCourseAccessWindow( $course, $userId );
+			$this->assertCourseAccessWindow( $course, $userId, $canEdit );
 		}
 
 		$structure      = $this->loadGatedStructure(
@@ -1467,15 +1478,19 @@ final class StudentExperienceService {
 		);
 	}
 
-	private function canSelfEnroll( int $userId, EnrollmentType $enrollmentType, bool $isEnrolled, CourseStatus $status ): bool {
-		if ( CourseStatus::Published !== $status || $isEnrolled || $userId <= 0 ) {
+	private function canSelfEnroll( int $userId, Course $course, bool $isEnrolled ): bool {
+		if ( CourseStatus::Published !== $course->status || $isEnrolled || $userId <= 0 ) {
 			return false;
 		}
 
-		return $enrollmentType->allowsSelfEnroll();
+		if ( CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() ) ) {
+			return false;
+		}
+
+		return $course->enrollmentType->allowsSelfEnroll();
 	}
 
-	private function assertCourseAccessWindow( Course $course, int $userId ): void {
+	private function assertCourseAccessWindow( Course $course, int $userId, bool $staff = false ): void {
 		$now = $this->clock->now();
 
 		if ( CourseAccessRules::isBeforeAccessStart( $course->settings, $now ) ) {
@@ -1484,9 +1499,9 @@ final class StudentExperienceService {
 			throw $exception;
 		}
 
-		if ( CourseAccessRules::isAfterAccessEnd( $course->settings, $now ) ) {
-			$exception = new ForbiddenException( 'This course is no longer available.' );
-			$exception->forReason( ForbiddenException::REASON_UNAVAILABLE );
+		if ( ! $staff && CourseAccessRules::isAfterAccessEnd( $course->settings, $now ) ) {
+			$exception = new ForbiddenException( 'This course has closed.' );
+			$exception->forReason( ForbiddenException::REASON_CLOSED );
 			throw $exception;
 		}
 
@@ -1727,7 +1742,7 @@ final class StudentExperienceService {
 				'locked'  => false,
 				'message' => null,
 			)
-			: $this->resolveDripState( $lesson, $reallyEnrolled, $enrolledAt );
+			: $this->resolveDripState( $lesson, $reallyEnrolled, $enrolledAt, $completedLessonIds );
 
 		$progressionLocked  = false;
 		$progressionMessage = null;
@@ -1783,8 +1798,19 @@ final class StudentExperienceService {
 	/**
 	 * @return array{locked: bool, message: ?string}
 	 */
-	private function resolveDripState( \MintLMS\Domain\Lesson\Lesson $lesson, bool $isEnrolled, ?\DateTimeImmutable $enrolledAt ): array {
+	/**
+	 * @param list<int> $completedLessonIds
+	 * @return array{locked: bool, message: ?string}
+	 */
+	private function resolveDripState( \MintLMS\Domain\Lesson\Lesson $lesson, bool $isEnrolled, ?\DateTimeImmutable $enrolledAt, array $completedLessonIds = array() ): array {
 		$now = $this->clock->now();
+
+		if ( in_array( $lesson->id, $completedLessonIds, true ) ) {
+			return array(
+				'locked'  => false,
+				'message' => null,
+			);
+		}
 
 		if ( ! DripAccessEvaluator::isLocked( $lesson->availableAfterDays, $enrolledAt, $now, $isEnrolled ) ) {
 			return array(
@@ -1793,14 +1819,13 @@ final class StudentExperienceService {
 			);
 		}
 
-		$daysRemaining = DripAccessEvaluator::daysUntilAvailable( $lesson->availableAfterDays, $enrolledAt, $now, $isEnrolled );
-		$days          = $daysRemaining ?? 1;
+		$opensAt = DripAccessEvaluator::availableAt( $lesson->availableAfterDays, $enrolledAt );
 
 		return array(
 			'locked'  => true,
-			'message' => 1 === $days
-				? sprintf( 'Available in %d day', $days )
-				: sprintf( 'Available in %d days', $days ),
+			'message' => null !== $opensAt
+				? 'opens_at:' . $opensAt->getTimestamp()
+				: 'This lesson is not available yet.',
 		);
 	}
 
@@ -1909,12 +1934,14 @@ final class StudentExperienceService {
 
 				$accessible = ! $lesson->isDripLocked && ( $canBrowseContent || $lesson->isPreview );
 				$lessons[]  = array(
-					'id'         => $lesson->id,
-					'title'      => $lesson->title,
-					'meta'       => '',
-					'accessible' => $accessible,
-					'isPreview'  => $lesson->isPreview,
-					'quizzes'    => $quizzes,
+					'id'          => $lesson->id,
+					'title'       => $lesson->title,
+					'meta'        => '',
+					'accessible'  => $accessible,
+					'isPreview'   => $lesson->isPreview,
+					'lockReason'  => $lesson->lockReason,
+					'lockMessage' => $lesson->dripMessage,
+					'quizzes'     => $quizzes,
 				);
 			}
 
@@ -1955,12 +1982,14 @@ final class StudentExperienceService {
 					|| ( ! $lesson->isDripLocked && ( $canBrowseContent || $lesson->isPreview ) );
 
 				$lessons[] = array(
-					'id'         => $lesson->id,
-					'title'      => $lesson->title,
-					'meta'       => array() === $metaParts ? 'No quiz yet' : implode( ' · ', $metaParts ),
-					'accessible' => $accessible,
-					'isPreview'  => $lesson->isPreview,
-					'quizzes'    => $quizzes,
+					'id'          => $lesson->id,
+					'title'       => $lesson->title,
+					'meta'        => array() === $metaParts ? 'No quiz yet' : implode( ' · ', $metaParts ),
+					'accessible'  => $accessible,
+					'isPreview'   => $lesson->isPreview,
+					'lockReason'  => $lesson->lockReason,
+					'lockMessage' => $lesson->dripMessage,
+					'quizzes'     => $quizzes,
 				);
 			}
 

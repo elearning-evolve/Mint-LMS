@@ -90,6 +90,10 @@ final class StudentAssetLoader {
 					'quizEssayRetake'          => __( 'Retake the quiz to submit your essays.', 'mint-lms' ),
 					// translators: %d: quiz pass mark as a percentage.
 					'quizNeedPass'             => __( 'You need %d%% to pass.', 'mint-lms' ),
+					'quizTimeRanOut'           => __( 'Time ran out', 'mint-lms' ),
+					// translators: %d: number of quiz attempts allowed.
+					'quizAttemptsUsed'         => __( 'You have used all %d attempts.', 'mint-lms' ),
+					'quizTimeLeft'             => __( 'Time left', 'mint-lms' ),
 					'essayPreviewUnscored'     => __( 'Essay answers are not scored until you enroll.', 'mint-lms' ),
 					'essayPreviewUnscoredHint' => __( 'Enroll in this course to submit essay answers for review.', 'mint-lms' ),
 					'answerRequired'           => __( 'Answer this question before continuing.', 'mint-lms' ),

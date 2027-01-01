@@ -350,12 +350,19 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				<span class="q-count">
 					<b x-text="answeredCount() + '/' + questions.length"></b>
 				</span>
-				<span class="q-count" x-show="timerSeconds > 0" x-text="formatTimer()" x-cloak style="margin-left:8px"></span>
+				<span class="q-count" x-show="timerVisible" x-cloak style="margin-left:8px">
+					<span x-text="mintLmsStudent.i18n.quizTimeLeft || 'Time left'"></span>
+					<b x-text="formatTimer()"></b>
+				</span>
+			</div>
+
+			<div class="lv-action" x-show="needsStartGate()" x-cloak>
+				<button type="button" class="lv-cta" @click="beginAttempt(false)"><?php esc_html_e( 'Start Quiz', 'mint-lms' ); ?></button>
 			</div>
 
 			<div
 				class="q-seg"
-				x-show="questions.length"
+				x-show="questions.length && !needsStartGate()"
 				:style="'--n:' + Math.max(questions.length, 1)"
 				role="progressbar"
 				:aria-valuemin="0"
@@ -369,7 +376,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			</div>
 
 			<template x-for="(question, qIndex) in questions" :key="question.id">
-				<div class="mint-lv-quiz__q" x-show="settings.questionDisplay === 'all' || qIndex === currentIndex" x-cloak>
+				<div class="mint-lv-quiz__q" x-show="!needsStartGate() && (settings.questionDisplay === 'all' || qIndex === currentIndex)" x-cloak>
 					<h3 class="q-q mint-rich-text" x-html="question.prompt"></h3>
 					<p class="lv-hint" x-show="question.type === 'mcq_multi'"><?php esc_html_e( 'Select all that apply.', 'mint-lms' ); ?></p>
 
@@ -514,7 +521,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				</div>
 			</template>
 
-			<div class="q-foot">
+			<div class="q-foot" x-show="!needsStartGate()">
 				<button
 					type="button"
 					class="lv-ghost"

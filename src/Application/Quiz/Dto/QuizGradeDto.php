@@ -22,6 +22,7 @@ final readonly class QuizGradeDto {
 		public float $pointsPossible = 0.0,
 		public int $timeSpentSeconds = 0,
 		public bool $essaysNeedRetake = false,
+		public bool $timeRanOut = false,
 	) {
 	}
 
@@ -41,6 +42,7 @@ final readonly class QuizGradeDto {
 			'pointsPossible'   => $this->pointsPossible,
 			'timeSpentSeconds' => $this->timeSpentSeconds,
 			'essaysNeedRetake' => $this->essaysNeedRetake,
+			'timeRanOut'       => $this->timeRanOut,
 		);
 	}
 }

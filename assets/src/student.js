@@ -88,6 +88,7 @@ document.addEventListener('alpine:init', () => {
       this.quizPhase = true;
       this.error = '';
       this.$nextTick(() => {
+        window.dispatchEvent(new CustomEvent('mint-lms-quiz-start'));
         const el = this.$refs.quizPanel || document.getElementById('mint-player-quiz');
         if (el && typeof el.scrollIntoView === 'function') {
           el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -563,10 +564,13 @@ document.addEventListener('alpine:init', () => {
     currentIndex: 0,
     settings: config.settings && typeof config.settings === 'object' ? config.settings : {},
     timerSeconds: 0,
+    timerVisible: false,
     timerId: null,
     saveTimerId: null,
     startedAt: Date.now(),
     timeSpentSeconds: 0,
+    timeRanOut: false,
+    attemptStarted: false,
     showReview: false,
     focusQuestionId: Number(config.focusQuestionId || 0),
     lastResult: config.lastResult && typeof config.lastResult === 'object' ? config.lastResult : null,
@@ -594,7 +598,16 @@ document.addEventListener('alpine:init', () => {
           this.answers[question.id] = {};
         }
       });
-      this.startTimer();
+      this.attemptStarted = this.previewMode || !this.settings.timeLimitEnabled;
+      this.timerVisible = false;
+      if (!this._quizStartBound) {
+        this._quizStartBound = true;
+        window.addEventListener('mint-lms-quiz-start', () => {
+          if (!this.submitted && !(this.hasPassed && !this.previewMode)) {
+            this.beginAttempt(false);
+          }
+        });
+      }
       this.startAutosave();
       if (!this.previewMode && this.lastResult) {
         this.applyGrade(this.lastResult);
@@ -740,7 +753,18 @@ document.addEventListener('alpine:init', () => {
       this.saveTimerId = window.setInterval(() => this.persistProgress(), ms);
     },
 
-    async startTimer() {
+    needsStartGate() {
+      return !!this.settings.timeLimitEnabled && !this.previewMode && !this.attemptStarted && !this.submitted;
+    },
+
+    async beginAttempt(restart = false) {
+      if (this.submitted) return;
+      this.attemptStarted = true;
+      this.startedAt = Date.now();
+      await this.startTimer(!!restart);
+    },
+
+    async startTimer(restart = false) {
       if (!this.settings.timeLimitEnabled || this.previewMode) return;
       const hours = Number(this.settings.timeLimitHours || 0);
       const minutes = Number(this.settings.timeLimitMinutes || 0);
@@ -757,7 +781,7 @@ document.addEventListener('alpine:init', () => {
               'Content-Type': 'application/json',
               'X-WP-Nonce': mintLmsStudent.nonce,
             },
-            body: JSON.stringify({ mint_draft_preview: this.draftPreview ? 1 : 0 }),
+            body: JSON.stringify({ mint_draft_preview: this.draftPreview ? 1 : 0, restart: restart ? 1 : 0 }),
           }
         );
         const payload = await response.json();
@@ -769,6 +793,7 @@ document.addEventListener('alpine:init', () => {
       }
 
       this.timerSeconds = remaining;
+      this.timerVisible = true;
       if (this.timerSeconds <= 0) {
         this.submitQuiz(true);
         return;
@@ -778,6 +803,7 @@ document.addEventListener('alpine:init', () => {
         if (this.timerSeconds <= 0) {
           this.timerSeconds = 0;
           window.clearInterval(this.timerId);
+          this.timerId = null;
           this.submitQuiz(true);
         }
       }, 1000);
@@ -1041,6 +1067,8 @@ document.addEventListener('alpine:init', () => {
       if (data && Object.prototype.hasOwnProperty.call(data, 'timeSpentSeconds')) {
         this.timeSpentSeconds = Math.max(0, Number(data.timeSpentSeconds) || 0);
       }
+      this.timeRanOut = !!data?.timeRanOut;
+      this.timerVisible = false;
       this.submitted = true;
       this.showReview = false;
       this.hasPassed = !!data?.passed;
@@ -1148,6 +1176,15 @@ document.addEventListener('alpine:init', () => {
       const i18n = mintLmsStudent.i18n || {};
       if (this.previewMode) {
         return i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
+      }
+      const attemptsNote = (!this.canRestart() && !this.previewMode && this.settings.restrictRetakes)
+        ? String(i18n.quizAttemptsUsed || 'You have used all %d attempts.').replace('%d', String(Math.max(0, Number(this.settings.retriesAllowed || 0)) + 1))
+        : '';
+      if (this.timeRanOut) {
+        return [i18n.quizTimeRanOut || 'Time ran out', attemptsNote].filter(Boolean).join(' · ');
+      }
+      if (attemptsNote) {
+        return attemptsNote;
       }
       if (this.essaysNeedRetake) {
         return i18n.quizEssayRetake || 'Retake the quiz to submit your essays.';
@@ -1442,6 +1479,7 @@ document.addEventListener('alpine:init', () => {
             answers: this.buildSubmitAnswers(),
             mint_draft_preview: this.draftPreview ? 1 : 0,
             timeSpentSeconds: Math.max(0, Math.round((Date.now() - this.startedAt) / 1000)),
+            timeExpired: force ? 1 : 0,
           }),
         });
 
@@ -1500,6 +1538,9 @@ document.addEventListener('alpine:init', () => {
       this.currentIndex = 0;
       this.hasPassed = false;
       this.lastResult = null;
+      this.timeRanOut = false;
+      this.timerVisible = false;
+      this.attemptStarted = false;
       this.skipRestore = true;
       try {
         window.sessionStorage.removeItem(this.storageKey());
@@ -1508,6 +1549,7 @@ document.addEventListener('alpine:init', () => {
       }
       this.init();
       this.skipRestore = false;
+      this.beginAttempt(true);
       this.emitProgress();
     },
   }));

@@ -926,9 +926,16 @@ final class QuizController {
 
 	public function startAttempt( \WP_REST_Request $request ): \WP_REST_Response {
 		try {
-			$userId = $this->authorization->getCurrentUserId();
-			$id     = (int) $request->get_param( 'id' );
-			$timer  = $this->quizService->startTimedAttempt( $id, $userId, $this->readQuizSettings( $id ), $this->wantsDraftPreview( $request ) );
+			$userId  = $this->authorization->getCurrentUserId();
+			$id      = (int) $request->get_param( 'id' );
+			$restart = $request->get_param( 'restart' );
+			$timer   = $this->quizService->startTimedAttempt(
+				$id,
+				$userId,
+				$this->readQuizSettings( $id ),
+				$this->wantsDraftPreview( $request ),
+				true === $restart || 1 === $restart || '1' === $restart || 'true' === $restart
+			);
 
 			return ApiResponse::success(
 				null === $timer
@@ -946,9 +953,11 @@ final class QuizController {
 		try {
 			$userId  = $this->authorization->getCurrentUserId();
 			$id      = (int) $request->get_param( 'id' );
+			$expired = $request->get_param( 'timeExpired' );
 			$dto     = new SubmitQuizAttemptDto(
 				$this->answersFromRequest( $request ),
-				max( 0, min( 86400, absint( $request->get_param( 'timeSpentSeconds' ) ) ) )
+				max( 0, min( 86400, absint( $request->get_param( 'timeSpentSeconds' ) ) ) ),
+				true === $expired || 1 === $expired || '1' === $expired || 'true' === $expired
 			);
 			$attempt = $this->quizService->submitAttempt( $id, $dto, $userId, $this->readQuizSettings( $id ), $this->wantsDraftPreview( $request ) );
 

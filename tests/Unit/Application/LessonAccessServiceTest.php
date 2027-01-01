@@ -122,6 +122,69 @@ final class LessonAccessServiceTest extends TestCase
         $this->assertFalse($service->isProgressionLocked(3, 5, 203, $settings));
     }
 
+    public function test_completed_lesson_is_not_drip_locked(): void
+    {
+        $lesson = $this->sampleLesson(10, 5, 7);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($lesson);
+        $this->progressRepository->method('isUserEnrolled')->with(3, 5)->willReturn(true);
+        $this->progressRepository->method('getCompletedLessonIds')->with(3, 5)->willReturn([10]);
+        $this->enrollmentRepository
+            ->method('findByUserAndCourse')
+            ->with(3, 5)
+            ->willReturn(new Enrollment(1, 3, 5, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null));
+
+        $this->service->assertCanAccessLesson(3, 10);
+
+        $this->assertFalse($this->service->isDripLocked(3, 10));
+    }
+
+    public function test_closed_course_blocks_enrolled_completed_and_guest(): void
+    {
+        $courses = $this->createMock(\MintLMS\Domain\Course\CourseRepositoryInterface::class);
+        $courses->method('findById')->with(5)->willReturn($this->closedCourse());
+        $service = new LessonAccessService(
+            $this->lessonRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            $courses,
+        );
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, 5, null, true));
+        $this->progressRepository->method('isUserEnrolled')->willReturnCallback(
+            static fn (int $userId): bool => 3 === $userId || 4 === $userId
+        );
+
+        foreach ([3, 4, 0] as $userId) {
+            try {
+                $service->assertCanAccessLesson($userId, 10);
+                $this->fail('Expected closed course for user ' . $userId);
+            } catch (ForbiddenException $exception) {
+                $this->assertSame(ForbiddenException::REASON_CLOSED, $exception->reason());
+            }
+        }
+    }
+
+    public function test_instructor_can_open_closed_course(): void
+    {
+        $courses = $this->createMock(\MintLMS\Domain\Course\CourseRepositoryInterface::class);
+        $courses->method('findById')->with(5)->willReturn($this->closedCourse());
+        $service = new LessonAccessService(
+            $this->lessonRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            $courses,
+        );
+        $GLOBALS['mintlms_test_user_caps'][9] = ['edit_mintlms_courses'];
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, 5));
+        $this->progressRepository->method('isUserEnrolled')->with(9, 5)->willReturn(false);
+        $this->enrollmentRepository->method('findByUserAndCourse')->willReturn(null);
+
+        $service->assertCanAccessLesson(9, 10);
+
+        $this->assertTrue(true);
+    }
+
     public function test_allows_preview_without_enrollment(): void
     {
         $lesson = $this->sampleLesson(10, 5, 7, true);
@@ -130,6 +193,25 @@ final class LessonAccessServiceTest extends TestCase
         $this->service->assertCanAccessLesson(3, 10);
 
         $this->assertTrue(true);
+    }
+
+    private function closedCourse(): \MintLMS\Domain\Course\Course
+    {
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00');
+
+        return new \MintLMS\Domain\Course\Course(
+            5,
+            'Closed course',
+            'closed-course',
+            '',
+            null,
+            \MintLMS\Domain\Course\CourseStatus::Published,
+            \MintLMS\Domain\Course\EnrollmentType::Open,
+            9,
+            $now,
+            $now,
+            \MintLMS\Domain\Course\CourseSettings::fromArray(['accessEndAt' => '2026-01-01']),
+        );
     }
 
     private function sampleLesson(int $id, int $courseId, ?int $dripDays = null, bool $isPreview = false): Lesson

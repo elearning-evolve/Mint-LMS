@@ -19,6 +19,8 @@ final class ForbiddenException extends \RuntimeException {
 
 	public const REASON_UNAVAILABLE = 'unavailable';
 
+	public const REASON_CLOSED = 'closed';
+
 	private string $reason = self::REASON_GENERIC;
 
 	public function __construct( string $message = 'You do not have permission to perform this action.' ) {

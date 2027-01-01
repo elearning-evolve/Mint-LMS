@@ -992,7 +992,15 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			throw new ValidationException( 'Validation failed.', array( 'quiz' => 'Quiz has no questions.' ) );
 		}
 
-		if ( ! empty( $runtimeSettings['questionCompletion'] ) ) {
+		$timeRanOut = false;
+		if ( null !== $this->quizTimer ) {
+			$this->quizTimer->assertStarted( $userId, $quizId, $runtimeSettings );
+			$timeRanOut = $this->quizTimer->hasExpired( $userId, $quizId, $runtimeSettings )
+				|| ( $dto->timeExpired && $this->quizTimer->limitReached( $userId, $quizId, $runtimeSettings ) );
+		}
+
+		// Time expiry submits the answers already given, including unanswered questions.
+		if ( ! $timeRanOut && ! empty( $runtimeSettings['questionCompletion'] ) ) {
 			$this->assertAnswersComplete( $questions, $dto->answers, $enrolled );
 		}
 
@@ -1002,10 +1010,6 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			if ( $used >= $max ) {
 				throw new ForbiddenException( 'No quiz retries remain.' );
 			}
-		}
-
-		if ( null !== $this->quizTimer ) {
-			$this->quizTimer->assertWithinLimit( $userId, $quizId, $runtimeSettings );
 		}
 
 		// Never ship answer keys to students in the submit payload (UI may show right/wrong only).
@@ -1036,6 +1040,14 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$this->quizTimer->clear( $userId, $quizId );
 		}
 
+		if ( null !== $this->quizTimer ) {
+			if ( $timeRanOut ) {
+				$this->quizTimer->rememberTimeout( $userId, $quizId, $attempt->id );
+			} else {
+				$this->quizTimer->forgetTimeout( $userId, $quizId );
+			}
+		}
+
 		$grade = new QuizGradeDto(
 			$grade->scorePercent,
 			$grade->passed,
@@ -1047,6 +1059,8 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$grade->pointsEarned,
 			$grade->pointsPossible,
 			$attempt->timeSpentSeconds,
+			$grade->essaysNeedRetake,
+			$timeRanOut,
 		);
 
 		return QuizAttemptDto::fromAttempt( $attempt, null, $grade );
@@ -1056,7 +1070,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @param array<string, mixed> $settings
 	 * @return array{startedAt:int, deadlineAt:int, remainingSeconds:int, limitSeconds:int}|null
 	 */
-	public function startTimedAttempt( int $quizId, int $userId, array $settings, bool $draftPreview = false ): ?array {
+	public function startTimedAttempt( int $quizId, int $userId, array $settings, bool $draftPreview = false, bool $restart = false ): ?array {
 		if ( $userId <= 0 ) {
 			throw new ForbiddenException( 'You must be logged in to start a quiz.' );
 		}
@@ -1094,7 +1108,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return null;
 		}
 
-		return $this->quizTimer->start( $userId, $quizId, $settings );
+		return $this->quizTimer->start( $userId, $quizId, $settings, $restart );
 	}
 
 	/**
@@ -1221,6 +1235,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$grade->pointsPossible,
 			$attempt->timeSpentSeconds,
 			$essaysNeedRetake,
+			null !== $this->quizTimer && $this->quizTimer->attemptTimedOut( $userId, $attempt->quizId, $attempt->id ),
 		);
 	}
 

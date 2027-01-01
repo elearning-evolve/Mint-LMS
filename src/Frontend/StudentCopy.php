@@ -26,29 +26,20 @@ final class StudentCopy {
 				return __( 'Finish the previous lesson first.', 'mint-lms' );
 			case ForbiddenException::REASON_EXPIRED:
 				return __( 'Your access to this course has expired.', 'mint-lms' );
+			case ForbiddenException::REASON_CLOSED:
+				return __( 'This course has closed.', 'mint-lms' );
 			case ForbiddenException::REASON_UNAVAILABLE:
 				if ( 'This course has not opened yet.' === $rawMessage ) {
 					return __( 'This course has not opened yet.', 'mint-lms' );
 				}
-				if ( 'This course is no longer available.' === $rawMessage ) {
-					return __( 'This course is no longer available.', 'mint-lms' );
+				if ( 'This course has closed.' === $rawMessage || 'This course is no longer available.' === $rawMessage ) {
+					return __( 'This course has closed.', 'mint-lms' );
 				}
 
 				return __( 'This lesson is not available.', 'mint-lms' );
 			case ForbiddenException::REASON_DRIP:
-				if ( 1 === preg_match( '/^Available in (\d+) day$/', $rawMessage, $matches ) ) {
-					return sprintf(
-						/* translators: %d: number of days until drip unlock */
-						__( 'Available in %d day', 'mint-lms' ),
-						(int) $matches[1]
-					);
-				}
-				if ( 1 === preg_match( '/^Available in (\d+) days$/', $rawMessage, $matches ) ) {
-					return sprintf(
-						/* translators: %d: number of days until drip unlock */
-						__( 'Available in %d days', 'mint-lms' ),
-						(int) $matches[1]
-					);
+				if ( 1 === preg_match( '/^opens_at:(\d+)$/', $rawMessage, $matches ) ) {
+					return self::opensOnLabel( (int) $matches[1] );
 				}
 
 				return __( 'This lesson is not available yet.', 'mint-lms' );
@@ -145,6 +136,10 @@ final class StudentCopy {
 				if ( array_key_exists( 'isPreview', $lesson ) ) {
 					$lessonRow['isPreview'] = ! empty( $lesson['isPreview'] );
 				}
+				if ( array_key_exists( 'lockMessage', $lesson ) && is_string( $lesson['lockMessage'] ) && '' !== $lesson['lockMessage'] ) {
+					$reason                   = is_string( $lesson['lockReason'] ?? null ) ? (string) $lesson['lockReason'] : ForbiddenException::REASON_DRIP;
+					$lessonRow['lockMessage'] = self::lockMessage( $reason, $lesson['lockMessage'] );
+				}
 				$lessons[] = $lessonRow;
 			}
 
@@ -157,6 +152,24 @@ final class StudentCopy {
 		}
 
 		return $localized;
+	}
+
+	/**
+	 * Site date and time for a drip unlock, in the site timezone.
+	 */
+	public static function opensOnLabel( int $timestamp ): string {
+		$timezone = function_exists( 'wp_timezone' ) ? wp_timezone() : new \DateTimeZone( 'UTC' );
+		$dateFmt  = (string) get_option( 'date_format', 'F j, Y' );
+		$timeFmt  = (string) get_option( 'time_format', 'g:i A' );
+		$date     = function_exists( 'wp_date' ) ? (string) wp_date( $dateFmt, $timestamp, $timezone ) : gmdate( $dateFmt, $timestamp );
+		$time     = function_exists( 'wp_date' ) ? (string) wp_date( $timeFmt, $timestamp, $timezone ) : gmdate( $timeFmt, $timestamp );
+
+		return sprintf(
+			/* translators: 1: site date, 2: site time */
+			__( 'Opens on %1$s at %2$s', 'mint-lms' ),
+			$date,
+			$time
+		);
 	}
 
 	public static function lessonsMeta( int $count ): string {

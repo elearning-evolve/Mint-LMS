@@ -134,7 +134,65 @@ if ( ! function_exists( 'get_option' ) ) {
 			return $GLOBALS['mintlms_test_options'][ $option ];
 		}
 
+		if ( 'date_format' === $option ) {
+			return 'F j, Y';
+		}
+
+		if ( 'time_format' === $option ) {
+			return 'g:i A';
+		}
+
 		return $default;
+	}
+
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $key     Meta key.
+	 * @param bool   $single  Whether to return a single value.
+	 * @return mixed
+	 */
+	function get_user_meta( $user_id, $key = '', $single = false ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$store = $GLOBALS['mintlms_test_user_meta'][ (int) $user_id ][ (string) $key ] ?? '';
+		if ( $single ) {
+			return $store;
+		}
+
+		return '' === $store ? array() : array( $store );
+	}
+
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $key     Meta key.
+	 * @param mixed  $value   Meta value.
+	 */
+	function update_user_meta( $user_id, $key, $value ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$GLOBALS['mintlms_test_user_meta'][ (int) $user_id ][ (string) $key ] = $value;
+
+		return true;
+	}
+
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $key     Meta key.
+	 */
+	function delete_user_meta( $user_id, $key ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $GLOBALS['mintlms_test_user_meta'][ (int) $user_id ][ (string) $key ] );
+
+		return true;
+	}
+
+	/**
+	 * @param int    $user_id User ID.
+	 * @param string $cap     Capability.
+	 */
+	function user_can( $user_id, $cap ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$caps = $GLOBALS['mintlms_test_user_caps'][ (int) $user_id ] ?? array();
+
+		return in_array( (string) $cap, $caps, true );
+	}
+
+	function wp_timezone() { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		return new DateTimeZone( 'UTC' );
 	}
 }
 
@@ -382,8 +440,11 @@ if ( ! function_exists( 'wp_date' ) ) {
 	/**
 	 * @param string $format Date format.
 	 */
-	function wp_date( $format ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
-		return gmdate( (string) $format );
+	function wp_date( $format, $timestamp = null, $timezone = null ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $timezone );
+		$timestamp = null === $timestamp ? time() : (int) $timestamp;
+
+		return gmdate( (string) $format, $timestamp );
 	}
 }
 

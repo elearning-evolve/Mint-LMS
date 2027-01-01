@@ -9,6 +9,43 @@ use PHPUnit\Framework\TestCase;
 
 final class QuizTimerServiceTest extends TestCase
 {
+	protected function setUp(): void
+	{
+		$GLOBALS['mintlms_test_user_meta'] = array();
+	}
+
+	public function test_start_writes_a_fresh_deadline(): void
+	{
+		$timer = new QuizTimerService( $this->clockAt( 1_700_000_000 ) );
+		$start = $timer->start( 7, 5, $this->timedSettings() );
+
+		$this->assertIsArray( $start );
+		$this->assertSame( 1_700_000_000, $start['startedAt'] );
+		$this->assertSame( 60, $start['remainingSeconds'] );
+	}
+
+	public function test_restart_clears_the_previous_start(): void
+	{
+		update_user_meta( 7, QuizTimerService::META_PREFIX . '5', '1699999900' );
+		$timer = new QuizTimerService( $this->clockAt( 1_700_000_000 ) );
+		$start = $timer->start( 7, 5, $this->timedSettings(), true );
+
+		$this->assertIsArray( $start );
+		$this->assertSame( 1_700_000_000, $start['startedAt'] );
+		$this->assertSame( '1700000000', (string) get_user_meta( 7, QuizTimerService::META_PREFIX . '5', true ) );
+	}
+
+	public function test_stale_abandoned_start_can_be_replaced(): void
+	{
+		update_user_meta( 7, QuizTimerService::META_PREFIX . '5', (string) ( 1_700_000_000 - 60 - QuizTimerService::GRACE_SECONDS - 1 ) );
+		$timer = new QuizTimerService( $this->clockAt( 1_700_000_000 ) );
+		$start = $timer->start( 7, 5, $this->timedSettings() );
+
+		$this->assertIsArray( $start );
+		$this->assertSame( 1_700_000_000, $start['startedAt'] );
+		$this->assertFalse( $timer->hasExpired( 7, 5, $this->timedSettings() ) );
+	}
+
 	public function test_limit_seconds_from_settings(): void
 	{
 		$timer = new QuizTimerService($this->clockAt(1_700_000_000));
@@ -26,6 +63,19 @@ final class QuizTimerServiceTest extends TestCase
 		);
 
 		$this->assertSame(0, $timer->limitSeconds(array('timeLimitEnabled' => false)));
+	}
+
+	/**
+	 * @return array<string, mixed>
+	 */
+	private function timedSettings(): array
+	{
+		return array(
+			'timeLimitEnabled'  => true,
+			'timeLimitHours'    => '00',
+			'timeLimitMinutes'  => '01',
+			'timeLimitSeconds'  => '00',
+		);
 	}
 
 	private function clockAt(int $timestamp): Clock

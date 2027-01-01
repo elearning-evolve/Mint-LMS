@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.189
+Stable tag: 1.1.190
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,13 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.190 =
+* A timed quiz starts its countdown only when the student clicks Start Quiz or Restart Quiz. The countdown stays visible, and when it reaches zero the answers already given are submitted with a Time ran out result. A leftover start from an abandoned attempt no longer blocks a new attempt.
+* A lesson the student already completed stays open if a drip delay is added later. A locked lesson shows the site date and time it opens, on the locked page and on the course outline.
+* After the course closing date, nobody can join and enrolled students can no longer open lessons. The course page and dashboard say This course has closed. Progress, attempts, and grades stay, and moving the date later restores access. A student who finished before the date can still download the certificate. Admins and the course instructor can still open a closed course.
+* When no quiz attempts remain, the result says You have used all N attempts.
+* Quiz settings and lesson settings pages use those titles.
 
 = 1.1.189 =
 * Dashboard cards keep their natural height. My courses sits full width under the weekly chart and next steps.

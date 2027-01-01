@@ -33,6 +33,9 @@ if ( '' === $message ) {
 		case ForbiddenException::REASON_UNAVAILABLE:
 			$message = __( 'This lesson is not available.', 'mint-lms' );
 			break;
+		case ForbiddenException::REASON_CLOSED:
+			$message = __( 'This course has closed.', 'mint-lms' );
+			break;
 		default:
 			$message = __( 'This lesson is part of a course that requires enrollment. Enroll to unlock all lessons.', 'mint-lms' );
 			break;
@@ -48,7 +51,7 @@ $loginIsPrimary = $needsEnrollment && ! $isLoggedIn && __( 'Log in to enroll', '
 <div class="mint-flex mint-min-h-[50vh] mint-items-center mint-justify-center mint-px-4 mint-py-16">
 	<div class="lv-card">
 		<span class="lv-kicker"><?php esc_html_e( 'Locked', 'mint-lms' ); ?></span>
-		<h2><?php esc_html_e( 'This lesson is locked', 'mint-lms' ); ?></h2>
+		<h2><?php echo ForbiddenException::REASON_CLOSED === $reason ? esc_html__( 'This course has closed', 'mint-lms' ) : esc_html__( 'This lesson is locked', 'mint-lms' ); ?></h2>
 		<div class="lv-body">
 			<p role="alert"><?php echo esc_html( $message ); ?></p>
 		</div>

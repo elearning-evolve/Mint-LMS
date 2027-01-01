@@ -26,6 +26,17 @@ final class DripAccessEvaluator {
 		return $now < $availableAt;
 	}
 
+	public static function availableAt(
+		?int $availableAfterDays,
+		?\DateTimeImmutable $enrolledAt,
+	): ?\DateTimeImmutable {
+		if ( null === $availableAfterDays || $availableAfterDays <= 0 || null === $enrolledAt ) {
+			return null;
+		}
+
+		return $enrolledAt->modify( '+' . $availableAfterDays . ' days' );
+	}
+
 	public static function daysUntilAvailable(
 		?int $availableAfterDays,
 		?\DateTimeImmutable $enrolledAt,

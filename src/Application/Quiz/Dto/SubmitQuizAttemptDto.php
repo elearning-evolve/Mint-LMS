@@ -13,6 +13,7 @@ final readonly class SubmitQuizAttemptDto {
 	public function __construct(
 		public array $answers,
 		public int $timeSpentSeconds = 0,
+		public bool $timeExpired = false,
 	) {
 	}
 }

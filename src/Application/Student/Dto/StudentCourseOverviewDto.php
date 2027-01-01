@@ -62,6 +62,7 @@ final readonly class StudentCourseOverviewDto {
 		public int $previewDraftLessonId = 0,
 		public array $editorContentOutline = array(),
 		public string $materialsHtml = '',
+		public bool $isClosed = false,
 	) {
 	}
 
@@ -100,6 +101,7 @@ final readonly class StudentCourseOverviewDto {
 			'previewDraftLessonId' => $this->previewDraftLessonId,
 			'editorContentOutline' => $this->editorContentOutline,
 			'materialsHtml'        => $this->materialsHtml,
+			'isClosed'             => $this->isClosed,
 		);
 	}
 }

@@ -29,7 +29,7 @@ $mint_content_lesson_title_html = static function () use ( $mintContentLessonTit
 	echo esc_html( $mintContentLessonTitle );
 };
 
-$mint_content_lesson_summary = static function () use ( $mint_content_lesson_title_html, $mintContentLessonMeta, $mintContentLessonDraft, $mintContentLessonPreview, $mintContentLessonCanExpand ): void {
+$mint_content_lesson_summary = static function () use ( $mint_content_lesson_title_html, $mintContentLessonMeta, $mintContentLessonDraft, $mintContentLessonPreview, $mintContentLessonCanExpand, $mintContentLessonLocked, $mintContentLessonTip ): void {
 	?>
 	<span class="mint-s3b-stack__icon" aria-hidden="true">
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
@@ -40,6 +40,9 @@ $mint_content_lesson_summary = static function () use ( $mint_content_lesson_tit
 			<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Lesson', 'mint-lms' ); ?></span>
 			<?php if ( '' !== $mintContentLessonMeta ) : ?>
 				<span><?php echo esc_html( $mintContentLessonMeta ); ?></span>
+			<?php endif; ?>
+			<?php if ( $mintContentLessonLocked && '' !== $mintContentLessonTip ) : ?>
+				<span><?php echo esc_html( $mintContentLessonTip ); ?></span>
 			<?php endif; ?>
 			<?php if ( $mintContentLessonPreview ) : ?>
 				<span class="q-chip"><?php esc_html_e( 'Preview', 'mint-lms' ); ?></span>

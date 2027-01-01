@@ -4389,12 +4389,22 @@ function courseBuilder(courseId, opts = {}) {
     },
 
     designShellTitle() {
+      if (this.quizSettingsView && this.lessonQuiz?.id) return this.t('quizShellSettings', 'Quiz settings');
+      if (this.lessonSettingsView && this.selectedLesson?.id) return this.t('lessonShellSettings', 'Lesson settings');
       if (this.showQuizShellSwitcher()) return this.quizShellTitle();
       if (this.showLessonShellSwitcher()) return this.lessonShellTitle();
       return this.courseShellTitle();
     },
 
     designShellSubtitle() {
+      if (this.quizSettingsView && this.lessonQuiz?.id) {
+        const name = String(this.lessonQuiz?.title || this.t('newQuiz') || '').trim() || this.t('thisQuiz', 'this quiz');
+        return fillI18n(this.t('quizShellSettingsSubtitle', 'Set access, progression and results for %s.'), name);
+      }
+      if (this.lessonSettingsView && this.selectedLesson?.id) {
+        const name = String(this.lessonIdentityName() || '').trim() || this.t('thisLesson', 'this lesson');
+        return fillI18n(this.t('lessonShellSettingsSubtitle', 'Control what students see and when they can open %s.'), name);
+      }
       if (this.showQuizShellSwitcher()) return this.quizShellSubtitle();
       if (this.showLessonShellSwitcher()) return this.lessonShellSubtitle();
       return this.courseShellSubtitle();

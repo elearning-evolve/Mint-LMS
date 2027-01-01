@@ -20,6 +20,7 @@ final readonly class StudentDashboardCourseCardDto {
 		public string $statusLabel,
 		public string $continueUrl,
 		public bool $isPrimaryContinue,
+		public bool $isClosed = false,
 	) {
 	}
 }

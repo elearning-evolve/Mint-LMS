@@ -339,6 +339,9 @@ $lesson_is_draft  = ! empty( $context->isDraftPreview ) && in_array( (int) $less
 											<span class="lv-t"><?php echo esc_html( $sectionLesson->title ); ?></span>
 											<span class="lv-sub">
 												<?php echo esc_html( $sub ); ?>
+												<?php if ( '' !== $lock_message ) : ?>
+													<span><?php echo esc_html( $lock_message ); ?></span>
+												<?php endif; ?>
 												<?php if ( $lesson_is_draft_item ) : ?>
 													<span class="mint-s3b-badge mint-s3b-badge--sm"><?php esc_html_e( 'Draft', 'mint-lms' ); ?></span>
 												<?php endif; ?>

@@ -46,7 +46,15 @@ final class LessonAccessService {
 		$course       = null !== $this->courseRepository ? $this->courseRepository->findById( $lesson->courseId ) : null;
 		$publicBrowse = null !== $course && $course->enrollmentType->allowsPublicBrowse();
 		$isEnrolled   = $userId > 0 && $this->progressRepository->isUserEnrolled( $userId, $lesson->courseId );
-		$staffPreview = ! $isEnrolled && null !== $course && $this->staffMayPreview( $userId, $course->authorId );
+		$staff        = null !== $course && $this->staffMayPreview( $userId, $course->authorId );
+		$staffPreview = ! $isEnrolled && $staff;
+		$now          = $this->clock->now();
+
+		if ( null !== $course && ! $staff && CourseAccessRules::isAfterAccessEnd( $course->settings, $now ) ) {
+			$exception = new ForbiddenException( 'This course has closed.' );
+			$exception->forReason( ForbiddenException::REASON_CLOSED );
+			throw $exception;
+		}
 
 		if ( ! $isEnrolled && ! $staffPreview ) {
 			if ( $allowPreviewWithoutEnrollment && ( $lesson->isPreview || $publicBrowse ) ) {
@@ -59,20 +67,11 @@ final class LessonAccessService {
 		}
 
 		$enrollment = $this->enrollmentRepository->findByUserAndCourse( $userId, $lesson->courseId );
-		$now        = $this->clock->now();
 
-		if ( null !== $course ) {
-			if ( CourseAccessRules::isBeforeAccessStart( $course->settings, $now ) ) {
-				$exception = new ForbiddenException( 'This course has not opened yet.' );
-				$exception->forReason( ForbiddenException::REASON_UNAVAILABLE );
-				throw $exception;
-			}
-
-			if ( CourseAccessRules::isAfterAccessEnd( $course->settings, $now ) ) {
-				$exception = new ForbiddenException( 'This course is no longer available.' );
-				$exception->forReason( ForbiddenException::REASON_UNAVAILABLE );
-				throw $exception;
-			}
+		if ( null !== $course && CourseAccessRules::isBeforeAccessStart( $course->settings, $now ) ) {
+			$exception = new ForbiddenException( 'This course has not opened yet.' );
+			$exception->forReason( ForbiddenException::REASON_UNAVAILABLE );
+			throw $exception;
 		}
 
 		if (
@@ -115,6 +114,11 @@ final class LessonAccessService {
 			return false;
 		}
 
+		$completed = $this->progressRepository->getCompletedLessonIds( $userId, $lesson->courseId );
+		if ( is_array( $completed ) && in_array( $lessonId, $completed, true ) ) {
+			return false;
+		}
+
 		$enrollment = $this->enrollmentRepository->findByUserAndCourse( $userId, $lesson->courseId );
 
 		return DripAccessEvaluator::isLocked(
@@ -153,7 +157,7 @@ final class LessonAccessService {
 	}
 
 	/**
-	 * Admin, Manager, and the course's Instructor may open a student preview.
+	 * Admin, Manager, and the course's Instructor may open a closed course or a student preview.
 	 */
 	private function staffMayPreview( int $userId, int $authorId ): bool {
 		if ( $userId <= 0 || ! function_exists( 'user_can' ) ) {

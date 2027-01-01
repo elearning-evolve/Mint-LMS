@@ -401,12 +401,16 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 								</div>
 								<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
 								<div class="mint-sd__go">
-									<a
-										class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
-										href="<?php echo esc_url( $course->continueUrl ); ?>"
-									>
-										<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
-									</a>
+									<?php if ( ! empty( $course->isClosed ) ) : ?>
+										<span class="mint-sd__pill"><i></i><?php esc_html_e( 'This course has closed', 'mint-lms' ); ?></span>
+									<?php else : ?>
+										<a
+											class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
+											href="<?php echo esc_url( $course->continueUrl ); ?>"
+										>
+											<?php echo esc_html( $course->isComplete ? __( 'Review', 'mint-lms' ) : __( 'Continue', 'mint-lms' ) ); ?>
+										</a>
+									<?php endif; ?>
 								</div>
 							</div>
 						</article>

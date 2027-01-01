@@ -134,7 +134,11 @@ if ( $courseComplete ) {
 	$cta_label = __( 'Start course', 'mint-lms' );
 }
 
-$canOpenLessons = $overview->isEnrolled || $overview->isEditorPreview || $overview->canEditCourse;
+$courseClosed   = ! empty( $overview->isClosed ) && ! $overview->canEditCourse;
+$canOpenLessons = ! $courseClosed && ( $overview->isEnrolled || $overview->isEditorPreview || $overview->canEditCourse );
+if ( $courseClosed ) {
+	$showCta = false;
+}
 
 $overview_alpine = array(
 	'startTip'  => sprintf(
@@ -229,7 +233,9 @@ $overview_alpine = array(
 				<?php endif; ?>
 			</div>
 			<?php endif; ?>
-			<?php if ( $showCta ) : ?>
+			<?php if ( $courseClosed ) : ?>
+				<span class="q-chip"><?php esc_html_e( 'This course has closed', 'mint-lms' ); ?></span>
+			<?php elseif ( $showCta ) : ?>
 				<?php if ( ( $overview->isEnrolled || $overview->isEditorPreview ) && ! $noPublishedLesson ) : ?>
 					<a href="<?php echo esc_url( $continueUrl ); ?>" class="lv-cta mint-no-underline">
 						<?php echo esc_html( $cta_label ); ?>
@@ -377,9 +383,14 @@ $overview_alpine = array(
 								$lessonId    = (int) ( $lesson['id'] ?? 0 );
 								$lessonTitle = (string) ( $lesson['title'] ?? '' );
 								$lessonUrl   = $lessonPlayerUrls[ $lessonId ] ?? $continueUrl;
-								$accessible  = ! empty( $lesson['accessible'] ) || $overview->canEditCourse;
+								$accessible  = ! $courseClosed && ( ! empty( $lesson['accessible'] ) || $overview->canEditCourse );
 								$quizzes     = is_array( $lesson['quizzes'] ?? null ) ? $lesson['quizzes'] : array();
-								$locked_tip  = __( 'Complete the previous lesson first', 'mint-lms' );
+								$locked_tip  = is_string( $lesson['lockMessage'] ?? null ) && '' !== $lesson['lockMessage']
+									? (string) $lesson['lockMessage']
+									: __( 'Complete the previous lesson first', 'mint-lms' );
+								if ( $courseClosed ) {
+									$locked_tip = __( 'This course has closed', 'mint-lms' );
+								}
 								$lessonDraft = $overview->canEditCourse && ! empty( $lesson['isDraft'] );
 								$canNavigate = $accessible && $canOpenLessons;
 								$quizCards   = array();

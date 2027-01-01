@@ -17,11 +17,21 @@ final class StudentCopyTest extends TestCase
         );
     }
 
-    public function test_lock_message_localizes_drip_days(): void
+    public function test_lock_message_localizes_drip_open_time(): void
+    {
+        $timestamp = ( new \DateTimeImmutable( '2026-01-08 17:24:00', new \DateTimeZone( 'UTC' ) ) )->getTimestamp();
+
+        $this->assertSame(
+            'Opens on January 8, 2026 at 5:24 PM',
+            StudentCopy::lockMessage( ForbiddenException::REASON_DRIP, 'opens_at:' . $timestamp )
+        );
+    }
+
+    public function test_lock_message_localizes_closed_course(): void
     {
         $this->assertSame(
-            'Available in 3 days',
-            StudentCopy::lockMessage(ForbiddenException::REASON_DRIP, 'Available in 3 days')
+            'This course has closed.',
+            StudentCopy::lockMessage( ForbiddenException::REASON_CLOSED, 'This course has closed.' )
         );
     }
 
