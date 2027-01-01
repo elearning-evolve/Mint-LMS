@@ -993,14 +993,17 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		}
 
 		$timeRanOut = false;
+		$late       = false;
+		$timed      = null !== $this->quizTimer && $this->quizTimer->limitSeconds( $runtimeSettings ) > 0;
 		if ( null !== $this->quizTimer ) {
 			$this->quizTimer->assertStarted( $userId, $quizId, $runtimeSettings );
-			$timeRanOut = $this->quizTimer->hasExpired( $userId, $quizId, $runtimeSettings )
-				|| ( $dto->timeExpired && $this->quizTimer->limitReached( $userId, $quizId, $runtimeSettings ) );
+			$late = $this->quizTimer->hasExpired( $userId, $quizId, $runtimeSettings );
+			// Inside the limit plus grace, a client auto-submit is marked Time ran out.
+			$timeRanOut = $late || ( $timed && $dto->timeExpired );
 		}
 
 		// Time expiry submits the answers already given, including unanswered questions.
-		if ( ! $timeRanOut && ! empty( $runtimeSettings['questionCompletion'] ) ) {
+		if ( ! $late && ! ( $timed && $dto->timeExpired ) && ! empty( $runtimeSettings['questionCompletion'] ) ) {
 			$this->assertAnswersComplete( $questions, $dto->answers, $enrolled );
 		}
 
@@ -1012,8 +1015,31 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			}
 		}
 
-		// Never ship answer keys to students in the submit payload (UI may show right/wrong only).
-		$grade = $this->evaluateAttempt( $questions, $dto->answers, $quiz->passPercent, true, false, $enrolled );
+		$timeSpent = max( 0, min( 86400, $dto->timeSpentSeconds ) );
+		if ( $timed && null !== $this->quizTimer ) {
+			$timeSpent = $this->quizTimer->elapsedSeconds( $userId, $quizId, $runtimeSettings );
+		}
+
+		if ( $late ) {
+			// Past the limit plus grace: record a failed attempt and do not grade the answers sent.
+			$grade = new QuizGradeDto(
+				0.0,
+				false,
+				false,
+				0,
+				0,
+				array(),
+				true,
+				0.0,
+				0.0,
+				$timeSpent,
+				false,
+				true,
+			);
+		} else {
+			// Never ship answer keys to students in the submit payload (UI may show right/wrong only).
+			$grade = $this->evaluateAttempt( $questions, $dto->answers, $quiz->passPercent, true, false, $enrolled );
+		}
 
 		$attempt = $this->quizRepository->saveAttempt(
 			new QuizAttempt(
@@ -1022,13 +1048,13 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 				$quizId,
 				$grade->scorePercent,
 				$grade->passed,
-				$dto->answers,
+				$late ? array() : $dto->answers,
 				$this->clock->now(),
-				max( 0, min( 86400, $dto->timeSpentSeconds ) ),
+				$timeSpent,
 			)
 		);
 
-		if ( $enrolled ) {
+		if ( $enrolled && ! $late ) {
 			$this->persistEssaySubmissions( $attempt, $questions, $dto->answers, $grade );
 		}
 
@@ -1042,7 +1068,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 
 		if ( null !== $this->quizTimer ) {
 			if ( $timeRanOut ) {
-				$this->quizTimer->rememberTimeout( $userId, $quizId, $attempt->id );
+				$this->quizTimer->rememberTimeout( $userId, $quizId, $attempt->id, $late );
 			} else {
 				$this->quizTimer->forgetTimeout( $userId, $quizId );
 			}
@@ -1070,7 +1096,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 	 * @param array<string, mixed> $settings
 	 * @return array{startedAt:int, deadlineAt:int, remainingSeconds:int, limitSeconds:int}|null
 	 */
-	public function startTimedAttempt( int $quizId, int $userId, array $settings, bool $draftPreview = false, bool $restart = false ): ?array {
+	public function startTimedAttempt( int $quizId, int $userId, array $settings, bool $draftPreview = false ): ?array {
 		if ( $userId <= 0 ) {
 			throw new ForbiddenException( 'You must be logged in to start a quiz.' );
 		}
@@ -1108,7 +1134,7 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return null;
 		}
 
-		return $this->quizTimer->start( $userId, $quizId, $settings, $restart );
+		return $this->quizTimer->start( $userId, $quizId, $settings );
 	}
 
 	/**
@@ -1205,6 +1231,23 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 		$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
 		if ( array() === $questions ) {
 			return null;
+		}
+
+		if ( null !== $this->quizTimer && $this->quizTimer->attemptLate( $userId, $attempt->quizId, $attempt->id ) ) {
+			return new QuizGradeDto(
+				$attempt->scorePercent,
+				$attempt->passed,
+				false,
+				0,
+				0,
+				array(),
+				true,
+				0.0,
+				0.0,
+				$attempt->timeSpentSeconds,
+				false,
+				true,
+			);
 		}
 
 		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );

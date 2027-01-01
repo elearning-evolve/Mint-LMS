@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.190
+Stable tag: 1.1.191
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,12 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.191 =
+* A timed quiz keeps the same start if Start is called again before the limit plus grace. The server, not a restart flag, decides when a new clock begins. A submit after that window is saved as 0 percent, failed, and Time ran out, and the answers sent are not graded. A submit inside the window is graded, and time spent comes from the stored start.
+* The countdown shows minutes and seconds from the server deadline and updates every second. Screen readers hear the remaining time once a minute.
+* Time ran out and You have used all N attempts appear as notices on the result card. Before Start, a timed quiz shows the time limit and that the clock starts when Start Quiz is pressed.
+* A builder link with settings=quiz and view=settings opens Quiz settings, and settings=lesson opens Lesson settings.
 
 = 1.1.190 =
 * A timed quiz starts its countdown only when the student clicks Start Quiz or Restart Quiz. The countdown stays visible, and when it reaches zero the answers already given are submitted with a Time ran out result. A leftover start from an abandoned attempt no longer blocks a new attempt.

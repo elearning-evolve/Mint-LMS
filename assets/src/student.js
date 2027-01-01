@@ -564,6 +564,10 @@ document.addEventListener('alpine:init', () => {
     currentIndex: 0,
     settings: config.settings && typeof config.settings === 'object' ? config.settings : {},
     timerSeconds: 0,
+    timerDeadlineAt: 0,
+    timerLabel: '',
+    timerLiveLabel: '',
+    timerAnnouncedMinute: null,
     timerVisible: false,
     timerId: null,
     saveTimerId: null,
@@ -600,11 +604,15 @@ document.addEventListener('alpine:init', () => {
       });
       this.attemptStarted = this.previewMode || !this.settings.timeLimitEnabled;
       this.timerVisible = false;
+      this.timerDeadlineAt = 0;
+      this.timerLabel = '';
+      this.timerLiveLabel = '';
+      this.timerAnnouncedMinute = null;
       if (!this._quizStartBound) {
         this._quizStartBound = true;
         window.addEventListener('mint-lms-quiz-start', () => {
           if (!this.submitted && !(this.hasPassed && !this.previewMode)) {
-            this.beginAttempt(false);
+            this.beginAttempt();
           }
         });
       }
@@ -757,14 +765,14 @@ document.addEventListener('alpine:init', () => {
       return !!this.settings.timeLimitEnabled && !this.previewMode && !this.attemptStarted && !this.submitted;
     },
 
-    async beginAttempt(restart = false) {
+    async beginAttempt() {
       if (this.submitted) return;
       this.attemptStarted = true;
       this.startedAt = Date.now();
-      await this.startTimer(!!restart);
+      await this.startTimer();
     },
 
-    async startTimer(restart = false) {
+    async startTimer() {
       if (!this.settings.timeLimitEnabled || this.previewMode) return;
       const hours = Number(this.settings.timeLimitHours || 0);
       const minutes = Number(this.settings.timeLimitMinutes || 0);
@@ -772,6 +780,12 @@ document.addEventListener('alpine:init', () => {
       let remaining = hours * 3600 + minutes * 60 + seconds;
       if (remaining <= 0) return;
 
+      if (this.timerId) {
+        window.clearInterval(this.timerId);
+        this.timerId = null;
+      }
+
+      let deadlineAt = Math.floor(Date.now() / 1000) + remaining;
       try {
         const response = await fetch(
           joinRestUrl(mintLmsStudent.restUrl, `quizzes/${this.quizId}/start`),
@@ -781,32 +795,49 @@ document.addEventListener('alpine:init', () => {
               'Content-Type': 'application/json',
               'X-WP-Nonce': mintLmsStudent.nonce,
             },
-            body: JSON.stringify({ mint_draft_preview: this.draftPreview ? 1 : 0, restart: restart ? 1 : 0 }),
+            body: JSON.stringify({ mint_draft_preview: this.draftPreview ? 1 : 0 }),
           }
         );
         const payload = await response.json();
         if (response.ok && payload?.success !== false && payload?.data?.timed) {
+          const serverDeadline = Number(payload.data.deadlineAt || 0);
           remaining = Math.max(0, Number(payload.data.remainingSeconds || 0));
+          deadlineAt = serverDeadline > 0 ? serverDeadline : Math.floor(Date.now() / 1000) + remaining;
         }
       } catch {
         /* fall back to local countdown */
       }
 
-      this.timerSeconds = remaining;
+      this.timerDeadlineAt = deadlineAt;
+      this.timerAnnouncedMinute = null;
+      this.syncTimerDisplay();
       this.timerVisible = true;
       if (this.timerSeconds <= 0) {
         this.submitQuiz(true);
         return;
       }
       this.timerId = window.setInterval(() => {
-        this.timerSeconds -= 1;
+        this.syncTimerDisplay();
         if (this.timerSeconds <= 0) {
-          this.timerSeconds = 0;
           window.clearInterval(this.timerId);
           this.timerId = null;
           this.submitQuiz(true);
         }
       }, 1000);
+    },
+
+    syncTimerDisplay() {
+      const deadline = Number(this.timerDeadlineAt || 0);
+      this.timerSeconds = deadline > 0
+        ? Math.max(0, deadline - Math.floor(Date.now() / 1000))
+        : Math.max(0, this.timerSeconds);
+      this.timerLabel = this.formatTimer();
+      const minute = Math.floor(this.timerSeconds / 60);
+      if (this.timerAnnouncedMinute !== minute) {
+        this.timerAnnouncedMinute = minute;
+        const left = mintLmsStudent?.i18n?.quizTimeLeft || 'Time left';
+        this.timerLiveLabel = `${left} ${this.timerLabel}`;
+      }
     },
 
     formatTimer() {
@@ -1177,15 +1208,6 @@ document.addEventListener('alpine:init', () => {
       if (this.previewMode) {
         return i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
       }
-      const attemptsNote = (!this.canRestart() && !this.previewMode && this.settings.restrictRetakes)
-        ? String(i18n.quizAttemptsUsed || 'You have used all %d attempts.').replace('%d', String(Math.max(0, Number(this.settings.retriesAllowed || 0)) + 1))
-        : '';
-      if (this.timeRanOut) {
-        return [i18n.quizTimeRanOut || 'Time ran out', attemptsNote].filter(Boolean).join(' · ');
-      }
-      if (attemptsNote) {
-        return attemptsNote;
-      }
       if (this.essaysNeedRetake) {
         return i18n.quizEssayRetake || 'Retake the quiz to submit your essays.';
       }
@@ -1201,6 +1223,14 @@ document.addEventListener('alpine:init', () => {
 
     resultHighlight() {
       return [this.resultStats(), this.resultNote()].filter(Boolean).join(' · ');
+    },
+
+    attemptsUsedNotice() {
+      if (this.previewMode || this.canRestart() || !this.settings.restrictRetakes) {
+        return '';
+      }
+      const total = Math.max(0, Number(this.settings.retriesAllowed || 0)) + 1;
+      return String(mintLmsStudent?.i18n?.quizAttemptsUsed || 'You have used all %d attempts.').replace('%d', String(total));
     },
 
     formatElapsed(total) {
@@ -1540,6 +1570,9 @@ document.addEventListener('alpine:init', () => {
       this.lastResult = null;
       this.timeRanOut = false;
       this.timerVisible = false;
+      this.timerDeadlineAt = 0;
+      this.timerLabel = '';
+      this.timerLiveLabel = '';
       this.attemptStarted = false;
       this.skipRestore = true;
       try {
@@ -1549,7 +1582,7 @@ document.addEventListener('alpine:init', () => {
       }
       this.init();
       this.skipRestore = false;
-      this.beginAttempt(true);
+      this.beginAttempt();
       this.emitProgress();
     },
   }));

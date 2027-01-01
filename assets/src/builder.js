@@ -2856,9 +2856,13 @@ function courseBuilder(courseId, opts = {}) {
           }
         }
         const bootView = String(params.get('view') || '').trim();
+        const bootSettings = String(params.get('settings') || '');
+        const itemSettings = bootSettings === 'quiz' || bootSettings === 'lesson';
+        // settings=quiz|lesson with view=settings is Quiz settings or Lesson settings.
+        // Course settings is view=settings with no item settings flag.
         // Settings / Hierarchy overlays keep content query args for return — do not
         // auto-open the lesson/quiz editor on boot when view=settings|tree.
-        if (bootView === 'settings' || bootView === 'tree') {
+        if ((bootView === 'settings' && !itemSettings) || bootView === 'tree') {
           this.builderReturnSnapshot =
             this.snapshotFromQueryParams(params) ||
             this.readPersistedBuilderReturnSnapshot();

@@ -36,19 +36,58 @@ if ( ! $quizRequired && ! $isReviewMode ) {
 	return;
 }
 
-$questionCount  = count( $quiz->questions );
-$storedSettings = get_post_meta( (int) $quiz->id, PostTypes::META_QUIZ_SETTINGS, true );
-$storedSettings = is_array( $storedSettings ) ? $storedSettings : array();
-$showQuizTitle  = array_key_exists( 'showQuizTitle', $storedSettings ) ? ! empty( $storedSettings['showQuizTitle'] ) : true;
-$materialsHtml  = ! empty( $storedSettings['materialsEnabled'] )
+$questionCount   = count( $quiz->questions );
+$storedSettings  = get_post_meta( (int) $quiz->id, PostTypes::META_QUIZ_SETTINGS, true );
+$storedSettings  = is_array( $storedSettings ) ? $storedSettings : array();
+$showQuizTitle   = array_key_exists( 'showQuizTitle', $storedSettings ) ? ! empty( $storedSettings['showQuizTitle'] ) : true;
+$materialsHtml   = ! empty( $storedSettings['materialsEnabled'] )
 	? (string) ( $storedSettings['materialsContent'] ?? '' )
 	: '';
-$restartDefault = array_key_exists( 'restartButton', $storedSettings ) ? ! empty( $storedSettings['restartButton'] ) : true;
-$viewQsDefault  = array_key_exists( 'viewQuestionsButton', $storedSettings ) ? ! empty( $storedSettings['viewQuestionsButton'] ) : true;
-$showOverall    = array_key_exists( 'showOverallScore', $storedSettings ) ? ! empty( $storedSettings['showOverallScore'] ) : true;
-$showCorrect    = array_key_exists( 'showCorrectCount', $storedSettings ) ? ! empty( $storedSettings['showCorrectCount'] ) : true;
-$showTimeSpent  = array_key_exists( 'showTimeSpent', $storedSettings ) ? ! empty( $storedSettings['showTimeSpent'] ) : true;
-$attemptsUsed   = absint( $attemptsUsed ?? 0 );
+$restartDefault  = array_key_exists( 'restartButton', $storedSettings ) ? ! empty( $storedSettings['restartButton'] ) : true;
+$viewQsDefault   = array_key_exists( 'viewQuestionsButton', $storedSettings ) ? ! empty( $storedSettings['viewQuestionsButton'] ) : true;
+$showOverall     = array_key_exists( 'showOverallScore', $storedSettings ) ? ! empty( $storedSettings['showOverallScore'] ) : true;
+$showCorrect     = array_key_exists( 'showCorrectCount', $storedSettings ) ? ! empty( $storedSettings['showCorrectCount'] ) : true;
+$showTimeSpent   = array_key_exists( 'showTimeSpent', $storedSettings ) ? ! empty( $storedSettings['showTimeSpent'] ) : true;
+$attemptsUsed    = absint( $attemptsUsed ?? 0 );
+$timeLimitNotice = '';
+$limitHours      = 0;
+$limitMinutes    = 0;
+$limitSeconds    = 0;
+$limitParts      = array();
+if ( ! empty( $storedSettings['timeLimitEnabled'] ) ) {
+	$limitHours   = max( 0, (int) ( $storedSettings['timeLimitHours'] ?? 0 ) );
+	$limitMinutes = max( 0, (int) ( $storedSettings['timeLimitMinutes'] ?? 0 ) );
+	$limitSeconds = max( 0, (int) ( $storedSettings['timeLimitSeconds'] ?? 0 ) );
+	$limitParts   = array();
+	if ( $limitHours > 0 ) {
+		$limitParts[] = sprintf(
+			/* translators: %d: number of hours in the quiz time limit. */
+			_n( '%d hour', '%d hours', $limitHours, 'mint-lms' ),
+			$limitHours
+		);
+	}
+	if ( $limitMinutes > 0 ) {
+		$limitParts[] = sprintf(
+			/* translators: %d: number of minutes in the quiz time limit. */
+			_n( '%d minute', '%d minutes', $limitMinutes, 'mint-lms' ),
+			$limitMinutes
+		);
+	}
+	if ( $limitSeconds > 0 ) {
+		$limitParts[] = sprintf(
+			/* translators: %d: number of seconds in the quiz time limit. */
+			_n( '%d second', '%d seconds', $limitSeconds, 'mint-lms' ),
+			$limitSeconds
+		);
+	}
+	if ( array() !== $limitParts ) {
+		$timeLimitNotice = sprintf(
+			/* translators: %s: localized quiz time limit, for example "1 minute". */
+			__( 'Time limit: %s. The clock starts when you press Start Quiz.', 'mint-lms' ),
+			implode( ' ', $limitParts )
+		);
+	}
+}
 $optionMediaIds = array();
 foreach ( $quiz->questions as $question ) {
 	foreach ( $question->optionMedia as $mediaId ) {
@@ -245,6 +284,12 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 			<div class="res-txt">
 				<b x-text="resultTitle()"></b>
 				<span x-show="resultHighlight()" x-text="resultHighlight()"></span>
+				<div class="lv-ok mint-lv-quiz__result-notice" x-show="timeRanOut" x-cloak>
+					<span x-text="mintLmsStudent.i18n.quizTimeRanOut || 'Time ran out'"><?php esc_html_e( 'Time ran out', 'mint-lms' ); ?></span>
+				</div>
+				<div class="lv-ok mint-lv-quiz__result-notice" x-show="attemptsUsedNotice()" x-cloak>
+					<span x-text="attemptsUsedNotice()"></span>
+				</div>
 			</div>
 			<div class="mint-lv-quiz__result-actions" x-show="canRestart() || (canViewQuestions() && review.length) || canMoveOn()">
 				<button type="button" class="lv-cta" x-show="canMoveOn()" @click="continueAfterPass()">
@@ -352,12 +397,16 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 				</span>
 				<span class="q-count" x-show="timerVisible" x-cloak style="margin-left:8px">
 					<span x-text="mintLmsStudent.i18n.quizTimeLeft || 'Time left'"></span>
-					<b x-text="formatTimer()"></b>
+					<b aria-hidden="true" x-text="timerLabel"></b>
+					<span class="mint-sr-only" aria-live="polite" x-text="timerLiveLabel"></span>
 				</span>
 			</div>
 
 			<div class="lv-action" x-show="needsStartGate()" x-cloak>
-				<button type="button" class="lv-cta" @click="beginAttempt(false)"><?php esc_html_e( 'Start Quiz', 'mint-lms' ); ?></button>
+				<?php if ( '' !== $timeLimitNotice ) : ?>
+					<p class="lv-ok mint-lv-quiz__time-limit"><?php echo esc_html( $timeLimitNotice ); ?></p>
+				<?php endif; ?>
+				<button type="button" class="lv-cta" @click="beginAttempt()"><?php esc_html_e( 'Start Quiz', 'mint-lms' ); ?></button>
 			</div>
 
 			<div

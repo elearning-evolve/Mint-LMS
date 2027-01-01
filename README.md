@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.190  
+**Stable tag:** 1.1.191  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,13 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.191
+
+- A timed quiz keeps the same start if Start is called again before the limit plus grace. The server, not a restart flag, decides when a new clock begins. A submit after that window is saved as 0 percent, failed, and Time ran out, and the answers sent are not graded. A submit inside the window is graded, and time spent comes from the stored start.
+- The countdown shows minutes and seconds from the server deadline and updates every second. Screen readers hear the remaining time once a minute.
+- Time ran out and You have used all N attempts appear as notices on the result card. Before Start, a timed quiz shows the time limit and that the clock starts when Start Quiz is pressed.
+- A builder link with settings=quiz and view=settings opens Quiz settings, and settings=lesson opens Lesson settings.
 
 ### 1.1.190
 

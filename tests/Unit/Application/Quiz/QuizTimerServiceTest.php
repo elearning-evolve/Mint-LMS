@@ -24,14 +24,18 @@ final class QuizTimerServiceTest extends TestCase
 		$this->assertSame( 60, $start['remainingSeconds'] );
 	}
 
-	public function test_restart_clears_the_previous_start(): void
+	public function test_second_start_keeps_the_first_deadline(): void
 	{
-		update_user_meta( 7, QuizTimerService::META_PREFIX . '5', '1699999900' );
 		$timer = new QuizTimerService( $this->clockAt( 1_700_000_000 ) );
-		$start = $timer->start( 7, 5, $this->timedSettings(), true );
+		$first = $timer->start( 7, 5, $this->timedSettings() );
+		$later = new QuizTimerService( $this->clockAt( 1_700_000_020 ) );
+		$again = $later->start( 7, 5, $this->timedSettings() );
 
-		$this->assertIsArray( $start );
-		$this->assertSame( 1_700_000_000, $start['startedAt'] );
+		$this->assertIsArray( $first );
+		$this->assertIsArray( $again );
+		$this->assertSame( $first['startedAt'], $again['startedAt'] );
+		$this->assertSame( $first['deadlineAt'], $again['deadlineAt'] );
+		$this->assertSame( 40, $again['remainingSeconds'] );
 		$this->assertSame( '1700000000', (string) get_user_meta( 7, QuizTimerService::META_PREFIX . '5', true ) );
 	}
 

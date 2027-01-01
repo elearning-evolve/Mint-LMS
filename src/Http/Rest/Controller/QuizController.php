@@ -926,15 +926,13 @@ final class QuizController {
 
 	public function startAttempt( \WP_REST_Request $request ): \WP_REST_Response {
 		try {
-			$userId  = $this->authorization->getCurrentUserId();
-			$id      = (int) $request->get_param( 'id' );
-			$restart = $request->get_param( 'restart' );
-			$timer   = $this->quizService->startTimedAttempt(
+			$userId = $this->authorization->getCurrentUserId();
+			$id     = (int) $request->get_param( 'id' );
+			$timer  = $this->quizService->startTimedAttempt(
 				$id,
 				$userId,
 				$this->readQuizSettings( $id ),
-				$this->wantsDraftPreview( $request ),
-				true === $restart || 1 === $restart || '1' === $restart || 'true' === $restart
+				$this->wantsDraftPreview( $request )
 			);
 
 			return ApiResponse::success(

@@ -17,6 +17,8 @@ final class QuizTimerService {
 
 	public const TIMEOUT_PREFIX = 'mintlms_quiz_timeout_';
 
+	public const LATE_PREFIX = 'mintlms_quiz_late_';
+
 	/** Grace seconds for client/server clock skew. */
 	public const GRACE_SECONDS = 15;
 
@@ -26,10 +28,13 @@ final class QuizTimerService {
 	}
 
 	/**
+	 * A start that is still inside the limit plus grace is reused, so a second
+	 * start call cannot reset the clock. A missing or stale start begins fresh.
+	 *
 	 * @param array<string, mixed> $settings Quiz runtime settings.
 	 * @return array{startedAt:int, deadlineAt:int, remainingSeconds:int, limitSeconds:int}|null
 	 */
-	public function start( int $userId, int $quizId, array $settings, bool $restart = false ): ?array {
+	public function start( int $userId, int $quizId, array $settings ): ?array {
 		$limit = $this->limitSeconds( $settings );
 		if ( $limit <= 0 || $userId <= 0 || $quizId <= 0 ) {
 			return null;
@@ -39,7 +44,7 @@ final class QuizTimerService {
 		$existing = $this->readStart( $userId, $quizId );
 
 		// An abandoned start past the limit must not block a new attempt.
-		if ( $restart || ( null !== $existing && $this->isStale( $existing, $limit, $now ) ) ) {
+		if ( null !== $existing && $this->isStale( $existing, $limit, $now ) ) {
 			$this->clear( $userId, $quizId );
 			$existing = null;
 		}
@@ -114,6 +119,27 @@ final class QuizTimerService {
 		return $this->isStale( $started, $limit, $this->clock->now()->getTimestamp() );
 	}
 
+	/**
+	 * Seconds since the stored start, capped at the limit plus grace.
+	 *
+	 * @param array<string, mixed> $settings Quiz runtime settings.
+	 */
+	public function elapsedSeconds( int $userId, int $quizId, array $settings ): int {
+		$limit = $this->limitSeconds( $settings );
+		if ( $limit <= 0 || $userId <= 0 ) {
+			return 0;
+		}
+
+		$started = $this->readStart( $userId, $quizId );
+		if ( null === $started ) {
+			return 0;
+		}
+
+		$elapsed = max( 0, $this->clock->now()->getTimestamp() - $started );
+
+		return min( $elapsed, $limit + self::GRACE_SECONDS );
+	}
+
 	private function isStale( int $started, int $limit, int $now ): bool {
 		return ( $now - $started ) > ( $limit + self::GRACE_SECONDS );
 	}
@@ -126,12 +152,18 @@ final class QuizTimerService {
 		delete_user_meta( $userId, self::META_PREFIX . $quizId );
 	}
 
-	public function rememberTimeout( int $userId, int $quizId, int $attemptId ): void {
+	public function rememberTimeout( int $userId, int $quizId, int $attemptId, bool $late = false ): void {
 		if ( $userId <= 0 || $quizId <= 0 || $attemptId <= 0 ) {
 			return;
 		}
 
 		update_user_meta( $userId, self::TIMEOUT_PREFIX . $quizId, (string) $attemptId );
+		if ( $late ) {
+			update_user_meta( $userId, self::LATE_PREFIX . $quizId, (string) $attemptId );
+			return;
+		}
+
+		delete_user_meta( $userId, self::LATE_PREFIX . $quizId );
 	}
 
 	public function forgetTimeout( int $userId, int $quizId ): void {
@@ -140,6 +172,7 @@ final class QuizTimerService {
 		}
 
 		delete_user_meta( $userId, self::TIMEOUT_PREFIX . $quizId );
+		delete_user_meta( $userId, self::LATE_PREFIX . $quizId );
 	}
 
 	public function attemptTimedOut( int $userId, int $quizId, int $attemptId ): bool {
@@ -148,6 +181,17 @@ final class QuizTimerService {
 		}
 
 		return (int) get_user_meta( $userId, self::TIMEOUT_PREFIX . $quizId, true ) === $attemptId;
+	}
+
+	/**
+	 * True when this attempt arrived after the limit plus grace and was not graded.
+	 */
+	public function attemptLate( int $userId, int $quizId, int $attemptId ): bool {
+		if ( $userId <= 0 || $quizId <= 0 || $attemptId <= 0 ) {
+			return false;
+		}
+
+		return (int) get_user_meta( $userId, self::LATE_PREFIX . $quizId, true ) === $attemptId;
 	}
 
 	/**

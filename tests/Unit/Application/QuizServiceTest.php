@@ -209,7 +209,7 @@ final class QuizServiceTest extends TestCase
         $this->assertSame(50.0, $result->scorePercent);
     }
 
-    public function test_expired_submit_saves_partial_answers_and_marks_time_ran_out(): void
+    public function test_late_submit_scores_zero_and_marks_time_ran_out(): void
     {
         $GLOBALS['mintlms_test_user_meta'] = [];
         $now = new \DateTimeImmutable('2026-01-15 10:00:00');
@@ -223,10 +223,78 @@ final class QuizServiceTest extends TestCase
         ]);
         $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
         $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+        $saved = null;
+        $this->quizRepository
+            ->method('saveAttempt')
+            ->willReturnCallback(static function (QuizAttempt $attempt) use (&$saved): QuizAttempt {
+                $saved = $attempt;
+                return new QuizAttempt(
+                    100,
+                    $attempt->userId,
+                    $attempt->quizId,
+                    $attempt->scorePercent,
+                    $attempt->passed,
+                    $attempt->answers,
+                    $attempt->completedAt,
+                    $attempt->timeSpentSeconds,
+                );
+            });
+
+        $timer = new \MintLMS\Application\Quiz\QuizTimerService($this->clock);
+        $service = new QuizService(
+            $this->quizRepository,
+            $this->lessonRepository,
+            $this->courseRepository,
+            $this->authorization,
+            $this->clock,
+            $this->progressRepository,
+            $this->userLookup,
+            null,
+            null,
+            $timer,
+        );
+
+        $result = $service->submitAttempt(
+            5,
+            new SubmitQuizAttemptDto([1 => 'A', 2 => 'false'], 12, true),
+            7,
+            [
+                'timeLimitEnabled' => true,
+                'timeLimitMinutes' => '01',
+                'questionCompletion' => true,
+            ]
+        );
+
+        $this->assertNotNull($result->grade);
+        $this->assertSame(0.0, $result->scorePercent);
+        $this->assertFalse($result->passed);
+        $this->assertTrue($result->grade->timeRanOut);
+        $this->assertSame(0, $result->grade->correctCount);
+        $this->assertInstanceOf(QuizAttempt::class, $saved);
+        $this->assertSame([], $saved->answers);
+        $this->assertSame(75, $result->timeSpentSeconds);
+        $this->assertSame('', (string) get_user_meta(7, 'mintlms_quiz_started_5', true));
+        $this->assertTrue($timer->attemptLate(7, 5, 100));
+    }
+
+    public function test_submit_within_grace_is_graded(): void
+    {
+        $GLOBALS['mintlms_test_user_meta'] = [];
+        $now = new \DateTimeImmutable('2026-01-15 10:00:00');
+        update_user_meta(7, 'mintlms_quiz_started_5', (string) ($now->getTimestamp() - 70));
+
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn([
+            $this->mcqQuestion(1, 'A'),
+            $this->trueFalseQuestion(2, 'false'),
+        ]);
+        $this->lessonRepository->method('findById')->with(10)->willReturn($this->sampleLesson(10, false));
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
         $this->quizRepository
             ->method('saveAttempt')
             ->willReturnCallback(static fn (QuizAttempt $attempt): QuizAttempt => new QuizAttempt(
-                100,
+                101,
                 $attempt->userId,
                 $attempt->quizId,
                 $attempt->scorePercent,
@@ -252,7 +320,7 @@ final class QuizServiceTest extends TestCase
 
         $result = $service->submitAttempt(
             5,
-            new SubmitQuizAttemptDto([1 => 'A'], 90, true),
+            new SubmitQuizAttemptDto([1 => 'A', 2 => 'false'], 999, true),
             7,
             [
                 'timeLimitEnabled' => true,
@@ -262,8 +330,12 @@ final class QuizServiceTest extends TestCase
         );
 
         $this->assertNotNull($result->grade);
+        $this->assertSame(100.0, $result->scorePercent);
+        $this->assertTrue($result->passed);
         $this->assertTrue($result->grade->timeRanOut);
-        $this->assertSame('', (string) get_user_meta(7, 'mintlms_quiz_started_5', true));
+        $this->assertSame(70, $result->timeSpentSeconds);
+        $this->assertFalse($timer->attemptLate(7, 5, 101));
+        $this->assertTrue($timer->attemptTimedOut(7, 5, 101));
     }
 
     public function test_has_passed_delegates_to_repository(): void

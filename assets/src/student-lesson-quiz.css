@@ -320,6 +320,17 @@
   border: 1px solid #98FBCB;
 }
 
+#mint-lms-root.mint-lms-student .mint-lv-quiz__result-notice,
+#mint-lms-root.mint-lms-student .mint-lv-quiz__time-limit {
+  margin-top: 10px;
+}
+
+#mint-lms-root.mint-lms-student .lv-result .mint-lv-quiz__result-notice span {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F0E1A;
+}
+
 #mint-lms-root.mint-lms-student .lv-nav {
   display: flex;
   align-items: stretch;
