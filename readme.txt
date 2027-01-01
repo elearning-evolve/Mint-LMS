@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.187
+Stable tag: 1.1.188
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.188 =
+* A finished course can be reviewed from the outline, the sidebar, or a lesson link. The overview button reads Review course and opens the first lesson. Review lessons on the completion page does the same. Finish course opens the completion page.
+* A preview quiz attempt that saved no essays no longer waits for grading after enrollment. The result asks the learner to retake the quiz to submit essays.
+* Essay grading shows Earlier attempt, and an upload with no text says File answer. The completed dashboard headline has no dash, and the side column fills the space beside My courses.
 
 = 1.1.187 =
 * Catalog course initials stay centered in the player-sized tile, and the enrollment chip stays at its content width when a theme stretches spans. Cards with no description show lesson and quiz counts. The dashboard empty state lines up with the card text, and both Browse courses buttons use the same icon.

@@ -87,6 +87,7 @@ final class StudentAssetLoader {
 					'quizSubmitError'          => __( 'Could not submit quiz.', 'mint-lms' ),
 					'quizPending'              => __( 'Submitted. Essay answers need grading.', 'mint-lms' ),
 					'quizEssayPending'         => __( 'Your essays are waiting for your instructor. You can continue once they are graded.', 'mint-lms' ),
+					'quizEssayRetake'          => __( 'Retake the quiz to submit your essays.', 'mint-lms' ),
 					// translators: %d: quiz pass mark as a percentage.
 					'quizNeedPass'             => __( 'You need %d%% to pass.', 'mint-lms' ),
 					'essayPreviewUnscored'     => __( 'Essay answers are not scored until you enroll.', 'mint-lms' ),

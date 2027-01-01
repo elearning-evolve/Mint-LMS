@@ -2439,7 +2439,7 @@ final class StudentExperienceService {
 		if ( null === $continuePack ) {
 			if ( array() !== $courseCards ) {
 				return array(
-					'headline' => __( 'Nice work — your courses are complete', 'mint-lms' ),
+					'headline' => __( 'Nice work, your courses are complete', 'mint-lms' ),
 					'sub'      => __( 'Browse the catalog when you are ready for the next one.', 'mint-lms' ),
 					'steps'    => array(),
 				);

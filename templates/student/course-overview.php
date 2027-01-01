@@ -21,8 +21,11 @@ $categoryName     = is_string( $categoryName ?? null ) ? trim( $categoryName ) :
 $previewDraftsUrl = is_string( $previewDraftsUrl ?? null ) ? $previewDraftsUrl : '';
 $expandAll        = ! empty( $expandAll );
 
-$startLessonId = $overview->lastLessonId ?? $overview->firstLessonId;
-$playerArgs    = array();
+$courseComplete = $overview->isEnrolled && null !== $overview->progressPct && (int) round( $overview->progressPct ) >= 100;
+$startLessonId  = $courseComplete
+	? ( $overview->firstLessonId ?? $overview->lastLessonId )
+	: ( $overview->lastLessonId ?? $overview->firstLessonId );
+$playerArgs     = array();
 if ( $overview->courseId > 0 ) {
 	$playerArgs['mint_course']    = (string) $overview->courseId;
 	$playerArgs['mintlms_course'] = (string) $overview->courseId;
@@ -123,9 +126,13 @@ $ring_off   = $ring_circ - ( $ring_circ * ( max( 0, min( 100, $pct ) ) / 100 ) )
 
 $showCta = $overview->isEnrolled || $overview->isEditorPreview || $overview->canEnroll || ( 'paid' === $overview->enrollmentType && '' !== $purchaseUrl ) || ! $overview->isLoggedIn;
 
-$cta_label = ( $overview->isEnrolled && null !== $overview->progressPct && $overview->progressPct > 0 )
-	? __( 'Continue lesson', 'mint-lms' )
-	: __( 'Start course', 'mint-lms' );
+if ( $courseComplete ) {
+	$cta_label = __( 'Review course', 'mint-lms' );
+} elseif ( $overview->isEnrolled && null !== $overview->progressPct && $overview->progressPct > 0 ) {
+	$cta_label = __( 'Continue lesson', 'mint-lms' );
+} else {
+	$cta_label = __( 'Start course', 'mint-lms' );
+}
 
 $canOpenLessons = $overview->isEnrolled || $overview->isEditorPreview || $overview->canEditCourse;
 

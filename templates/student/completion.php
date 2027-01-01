@@ -15,6 +15,7 @@ $stats          = $stats ?? new StudentCourseCompletionStatsDto( 0, 0, 0, 0, 0, 
 $studentName    = is_string( $studentName ?? null ) && '' !== $studentName ? $studentName : __( 'Learner', 'mint-lms' );
 $dashboardUrl   = $dashboardUrl ?? home_url( '/' );
 $overviewUrl    = $overviewUrl ?? home_url( '/' );
+$reviewUrl      = is_string( $reviewUrl ?? null ) && '' !== $reviewUrl ? $reviewUrl : $overviewUrl;
 $catalogUrl     = $catalogUrl ?? home_url( '/' );
 $certificateUrl = $certificateUrl ?? null;
 
@@ -99,7 +100,7 @@ if ( ! is_string( $quizBoot ) ) {
 					<?php esc_html_e( 'Back to my courses', 'mint-lms' ); ?>
 					<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
 				</a>
-				<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $overviewUrl ); ?>">
+				<a class="lv-cta ghost mint-no-underline" href="<?php echo esc_url( $reviewUrl ); ?>">
 					<?php esc_html_e( 'Review lessons', 'mint-lms' ); ?>
 				</a>
 				<?php if ( is_string( $certificateUrl ) && '' !== $certificateUrl ) : ?>

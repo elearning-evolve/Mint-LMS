@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.187  
+**Stable tag:** 1.1.188  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.188
+
+- A finished course can be reviewed from the outline, the sidebar, or a lesson link. The overview button reads Review course and opens the first lesson. Review lessons on the completion page does the same. Finish course opens the completion page.
+- A preview quiz attempt that saved no essays no longer waits for grading after enrollment. The result asks the learner to retake the quiz to submit essays.
+- Essay grading shows Earlier attempt, and an upload with no text says File answer. The completed dashboard headline has no dash, and the side column fills the space beside My courses.
 
 ### 1.1.187
 

@@ -62,6 +62,7 @@ document.addEventListener('alpine:init', () => {
     watchNonce: config.watchNonce || null,
     autoComplete: !!config.autoComplete,
     nextLessonUrl: config.nextLessonUrl || '',
+    completeUrl: config.completeUrl || '',
     railCollapsed: !!config.railCollapsed,
     openSectionId: config.openSectionId === null || config.openSectionId === undefined
       ? -1
@@ -147,7 +148,10 @@ document.addEventListener('alpine:init', () => {
     },
 
     goToCourseComplete() {
-      // Player shortcode swaps to the course-complete screen once the course is done.
+      if (this.completeUrl) {
+        window.location.href = this.completeUrl;
+        return;
+      }
       window.location.reload();
     },
 
@@ -242,7 +246,7 @@ document.addEventListener('alpine:init', () => {
         this.progressPct = payload.data.progress;
       }
       if (payload?.data?.course_just_completed) {
-        window.location.reload();
+        this.goToCourseComplete();
       }
     },
 
@@ -549,6 +553,7 @@ document.addEventListener('alpine:init', () => {
     submitting: false,
     scorePercent: 0,
     pendingEssay: false,
+    essaysNeedRetake: false,
     gradedCount: null,
     correctCount: null,
     review: [],
@@ -1011,6 +1016,7 @@ document.addEventListener('alpine:init', () => {
     applyGrade(data) {
       this.scorePercent = Number(data?.scorePercent ?? 0);
       this.pendingEssay = !!data?.pendingEssay;
+      this.essaysNeedRetake = !!data?.essaysNeedRetake;
       this.gradedCount = Number.isFinite(Number(data?.gradedCount)) ? Number(data.gradedCount) : null;
       this.correctCount = Number.isFinite(Number(data?.correctCount)) ? Number(data.correctCount) : null;
       const rows = Array.isArray(data?.questions) ? data.questions : [];
@@ -1133,6 +1139,9 @@ document.addEventListener('alpine:init', () => {
       const i18n = mintLmsStudent.i18n || {};
       if (this.previewMode) {
         return i18n.quizPreviewNotSaved || 'Preview only. Results are not recorded.';
+      }
+      if (this.essaysNeedRetake) {
+        return i18n.quizEssayRetake || 'Retake the quiz to submit your essays.';
       }
       if (this.pendingEssay) {
         return i18n.quizEssayPending || 'Your essays are waiting for your instructor. You can continue once they are graded.';
@@ -1473,6 +1482,7 @@ document.addEventListener('alpine:init', () => {
       this.submitted = false;
       this.showReview = false;
       this.pendingEssay = false;
+      this.essaysNeedRetake = false;
       this.review = [];
       this.answers = {};
       this.essayUploads = {};

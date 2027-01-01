@@ -44,12 +44,10 @@ $initialStatus = $initialStatus ?? 'pending';
 							<span x-text="attemptLabel(item)"></span>
 							<span class="mint-text-ink-3"> · </span>
 							<span x-text="item.status === 'graded' ? '<?php echo esc_js( __( 'Graded', 'mint-lms' ) ); ?>' : '<?php echo esc_js( __( 'Pending', 'mint-lms' ) ); ?>'"></span>
-							<template x-if="item.earlierAttempt">
-								<span>
-									<span class="mint-text-ink-3"> · </span>
-									<span><?php esc_html_e( 'Earlier attempt', 'mint-lms' ); ?></span>
-								</span>
-							</template>
+							<span x-show="item.earlierAttempt">
+								<span class="mint-text-ink-3"> · </span>
+								<span><?php esc_html_e( 'Earlier attempt', 'mint-lms' ); ?></span>
+							</span>
 						</p>
 					</div>
 					<div class="mint-text-sm mint-text-ink-2">
@@ -60,7 +58,8 @@ $initialStatus = $initialStatus ?? 'pending';
 					</div>
 				</div>
 
-				<div class="mint-mb-3 mint-rounded-lg mint-border mint-border-rule mint-bg-white mint-p-4 mint-text-sm mint-text-ink mint-whitespace-pre-wrap" x-text="item.answerText || '—'"></div>
+				<div class="mint-mb-3 mint-rounded-lg mint-border mint-border-rule mint-bg-white mint-p-4 mint-text-sm mint-text-ink mint-whitespace-pre-wrap" x-show="item.answerText" x-text="item.answerText"></div>
+				<p class="mint-mb-3 mint-mt-0 mint-text-sm mint-text-ink" x-show="!item.answerText && item.attachmentUrl"><?php esc_html_e( 'File answer', 'mint-lms' ); ?></p>
 				<p class="mint-mb-3 mint-mt-0" x-show="item.attachmentUrl">
 					<a class="mint-text-sm mint-font-medium mint-text-ink mint-underline" :href="item.attachmentUrl" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Download uploaded file', 'mint-lms' ); ?></a>
 				</p>

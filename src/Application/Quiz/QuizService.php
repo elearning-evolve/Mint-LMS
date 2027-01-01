@@ -1193,15 +1193,21 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			return null;
 		}
 
-		$grade = $this->evaluateAttempt(
+		$enrolled = $quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId );
+		// Preview attempts save no essay rows. After enrollment those essays
+		// cannot be graded, so the stored result must ask for a retake.
+		$essaysNeedRetake = $enrolled && $this->attemptHasEssayQuestionsWithoutSubmissions( $attempt, $questions );
+		$grade            = $this->evaluateAttempt(
 			$questions,
 			$attempt->answers,
 			$quiz->passPercent,
 			true,
 			false,
-			$quiz->courseId > 0 && $this->progressRepository->isUserEnrolled( $userId, $quiz->courseId )
+			$enrolled && ! $essaysNeedRetake
 		);
-		$grade = $this->applyEssayGradesToResult( $attempt, $questions, $grade, $quiz->passPercent );
+		if ( ! $essaysNeedRetake ) {
+			$grade = $this->applyEssayGradesToResult( $attempt, $questions, $grade, $quiz->passPercent );
+		}
 
 		return new QuizGradeDto(
 			$grade->scorePercent,
@@ -1214,7 +1220,31 @@ final class QuizService implements QuizLifecycleInterface, QuizStudentQueryInter
 			$grade->pointsEarned,
 			$grade->pointsPossible,
 			$attempt->timeSpentSeconds,
+			$essaysNeedRetake,
 		);
+	}
+
+	/**
+	 * @param list<QuizQuestion> $questions Published questions.
+	 */
+	private function attemptHasEssayQuestionsWithoutSubmissions( QuizAttempt $attempt, array $questions ): bool {
+		if ( null === $this->essaySubmissionRepository || $attempt->id <= 0 ) {
+			return false;
+		}
+
+		$hasEssay = false;
+		foreach ( $questions as $question ) {
+			if ( QuizQuestion::TYPE_ESSAY === $question->type ) {
+				$hasEssay = true;
+				break;
+			}
+		}
+
+		if ( ! $hasEssay ) {
+			return false;
+		}
+
+		return array() === $this->essaySubmissionRepository->findByAttemptId( $attempt->id );
 	}
 
 	/**

@@ -867,7 +867,10 @@ final class ShortcodeRegistrar {
 			);
 		}
 
-		if ( $context->isCourseComplete && empty( $context->isDraftPreview ) ) {
+		// A finished course stays open for review. The completion page is only
+		// the last step, requested with mint_complete=1.
+		$wantsComplete = 1 === $this->queryInt( 'mint_complete' );
+		if ( $wantsComplete && $context->isCourseComplete && empty( $context->isDraftPreview ) ) {
 			$certificateUrl = null;
 
 			if ( null !== $this->certificateService && $userId > 0 && $this->certificateService->isEligible( $userId, $courseId ) ) {
@@ -885,6 +888,17 @@ final class ShortcodeRegistrar {
 				? (string) $user->first_name
 				: (string) $user->display_name;
 
+			$firstLessonId = 0;
+			foreach ( $context->structure->sections as $section ) {
+				foreach ( $section->lessons as $sectionLesson ) {
+					$firstLessonId = (int) $sectionLesson->id;
+					break 2;
+				}
+			}
+			$reviewUrl = $firstLessonId > 0
+				? $this->lessonUrl( $courseId, $firstLessonId )
+				: $this->overviewUrl( $courseId, $atts['overview_page'] );
+
 			return $this->wrap(
 				$this->templateLoader->render(
 					'student/completion.php',
@@ -894,6 +908,7 @@ final class ShortcodeRegistrar {
 						'studentName'    => $firstName,
 						'dashboardUrl'   => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
 						'overviewUrl'    => $this->overviewUrl( $courseId, $atts['overview_page'] ),
+						'reviewUrl'      => $reviewUrl,
 						'catalogUrl'     => $settings->getCatalogUrl(),
 						'certificateUrl' => $certificateUrl,
 					)

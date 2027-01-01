@@ -1523,6 +1523,30 @@ final class QuizServiceTest extends TestCase
         $this->assertSame(100.0, $passedGrade->scorePercent);
     }
 
+    public function test_enrolled_reload_of_preview_essay_attempt_asks_for_a_retake(): void
+    {
+        $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);
+        $essays->method('findByAttemptId')->with(24)->willReturn([]);
+        $service = $this->serviceWithEssayRepository($essays);
+        $quiz = new Quiz(5, 10, 1, 'Quiz', 70, 0);
+        $attempt = new QuizAttempt(24, 7, 5, 100.0, true, [1 => 'A', 2 => 'Preview essay'], new \DateTimeImmutable('2026-01-05 00:00:00'), 18);
+        $this->quizRepository->method('findLatestAttempt')->with(7, 5)->willReturn($attempt);
+        $this->quizRepository->method('findById')->with(5)->willReturn($quiz);
+        $this->quizRepository->method('findQuestionsByQuizId')->with(5, true)->willReturn([
+            $this->mcqQuestion(1, 'A'),
+            new QuizQuestion(2, 5, QuizQuestion::TYPE_ESSAY, 'Explain', [], '', 1, 1),
+        ]);
+        $this->progressRepository->method('isUserEnrolled')->with(7, 1)->willReturn(true);
+
+        $grade = $service->getLatestAttemptGrade(7, 5);
+
+        $this->assertNotNull($grade);
+        $this->assertFalse($grade->pendingEssay);
+        $this->assertTrue($grade->essaysNeedRetake);
+        $this->assertTrue($grade->passed);
+        $this->assertSame(100.0, $grade->scorePercent);
+    }
+
     public function test_essay_points_out_of_range_are_rejected(): void
     {
         $essays = $this->createMock(EssaySubmissionRepositoryInterface::class);

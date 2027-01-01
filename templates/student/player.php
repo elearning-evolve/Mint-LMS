@@ -91,9 +91,19 @@ $glyphs             = array(
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>',
 	'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#33334A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>',
 );
+$player_base_url    = is_string( $playerBaseUrl ?? null ) && '' !== $playerBaseUrl ? $playerBaseUrl : home_url( '/' );
+$complete_url       = add_query_arg(
+	array(
+		'mint_course'   => (string) $context->courseId,
+		'mint_lesson'   => (string) $lesson->id,
+		'mint_complete' => '1',
+	),
+	$player_base_url
+);
 $player_config      = array(
 	'courseId'         => (int) $context->courseId,
 	'lessonId'         => (int) $lesson->id,
+	'completeUrl'      => $complete_url,
 	'progressPct'      => (float) $context->progressPct,
 	'isComplete'       => (bool) $context->isCurrentLessonComplete,
 	'completedIds'     => array_map( 'intval', $completedIds ),
@@ -104,7 +114,9 @@ $player_config      = array(
 	'quizRequired'     => (bool) $context->quizRequired,
 	'hasPassedQuiz'    => (bool) $context->hasPassedQuiz,
 	'hasQuizResult'    => (bool) $has_quiz_result,
-	'quizPhase'        => (bool) ( $start_quiz_phase || $has_quiz_result ),
+	// A finished course opens the lesson itself so the student can review it.
+	// A stored quiz result still shows under the lesson. mint_focus=quiz opens the quiz.
+	'quizPhase'        => (bool) ( $start_quiz_phase || ( $has_quiz_result && empty( $context->isCourseComplete ) ) ),
 	'videoProgression' => (bool) $videoProgression,
 	'watchNonce'       => $videoProgression ? wp_create_nonce( VideoWatchNonce::action( (int) $lesson->id ) ) : null,
 	'autoComplete'     => (bool) ( $context->isEnrolled && ! $context->canMarkComplete && empty( $context->isReviewMode ) ),
