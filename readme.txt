@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.191
+Stable tag: 1.1.192
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.192 =
+* The quiz countdown shows the remaining time again. Student canvas output keeps Alpine bindings on bold, italic, and the other inline tags the player uses, including progress values and tip text.
 
 = 1.1.191 =
 * A timed quiz keeps the same start if Start is called again before the limit plus grace. The server, not a restart flag, decides when a new clock begins. A submit after that window is saved as 0 percent, failed, and Time ran out, and the answers sent are not graded. A submit inside the window is graded, and time spent comes from the stored start.
