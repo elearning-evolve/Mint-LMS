@@ -10679,6 +10679,13 @@ body.admin-bar #mint-lms-root .mint-admin-header {
   overflow: hidden;
 }
 
+#mint-lms-root .mint-cs-card:has(.mint-cs-select__btn.is-open),
+#mint-lms-root .mint-cs-card:has(.mint-settings-select.is-open) {
+  overflow: visible;
+  position: relative;
+  z-index: 6;
+}
+
 #mint-lms-root .mint-cs-card__head {
   display: flex;
   align-items: flex-start;

@@ -27,13 +27,13 @@ final class StudentCopy {
 			case ForbiddenException::REASON_EXPIRED:
 				return __( 'Your access to this course has expired.', 'mint-lms' );
 			case ForbiddenException::REASON_CLOSED:
-				return __( 'This course has closed.', 'mint-lms' );
+				return __( 'You can no longer open lessons in this course.', 'mint-lms' );
 			case ForbiddenException::REASON_UNAVAILABLE:
 				if ( 'This course has not opened yet.' === $rawMessage ) {
 					return __( 'This course has not opened yet.', 'mint-lms' );
 				}
 				if ( 'This course has closed.' === $rawMessage || 'This course is no longer available.' === $rawMessage ) {
-					return __( 'This course has closed.', 'mint-lms' );
+					return __( 'You can no longer open lessons in this course.', 'mint-lms' );
 				}
 
 				return __( 'This lesson is not available.', 'mint-lms' );

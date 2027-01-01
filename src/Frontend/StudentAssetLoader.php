@@ -80,6 +80,7 @@ final class StudentAssetLoader {
 					'submitQuiz'               => __( 'Submit quiz', 'mint-lms' ),
 					'submittingQuiz'           => __( 'Submitting…', 'mint-lms' ),
 					'quizPassed'               => __( 'Quiz passed! You can now mark this lesson complete.', 'mint-lms' ),
+					'quizPassedOnly'           => __( 'Quiz passed.', 'mint-lms' ),
 					'quizPreviewPassed'        => __( 'Preview passed. This attempt was not saved.', 'mint-lms' ),
 					'quizPreviewNotSaved'      => __( 'Preview only. Results are not recorded.', 'mint-lms' ),
 					'quizFailed'               => __( 'Quiz not passed.', 'mint-lms' ),

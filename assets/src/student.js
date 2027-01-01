@@ -1167,7 +1167,7 @@ document.addEventListener('alpine:init', () => {
 
     resultTitle() {
       const i18n = mintLmsStudent.i18n || {};
-      if (this.pendingEssay && this.review.every((item) => item.pending)) {
+      if (this.pendingEssay && !this.hasPassed) {
         return i18n.quizPending || 'Submitted. Essay answers need grading.';
       }
       if (this.previewMode && this.hasPassed) {

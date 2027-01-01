@@ -30,7 +30,7 @@ final class StudentCopyTest extends TestCase
     public function test_lock_message_localizes_closed_course(): void
     {
         $this->assertSame(
-            'This course has closed.',
+            'You can no longer open lessons in this course.',
             StudentCopy::lockMessage( ForbiddenException::REASON_CLOSED, 'This course has closed.' )
         );
     }

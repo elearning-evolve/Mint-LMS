@@ -258,7 +258,7 @@ $q_cross = '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="
 	<template x-if="hasPassed && !submitted && !previewMode">
 		<div class="lv-result mint-s3-quiz-result--pass">
 			<div class="res-txt">
-				<b x-text="mintLmsStudent.i18n.quizPassed || 'Quiz passed.'"></b>
+				<b x-text="lessonComplete ? (mintLmsStudent.i18n.quizPassedOnly || 'Quiz passed.') : (mintLmsStudent.i18n.quizPassed || 'Quiz passed.')"></b>
 			</div>
 			<div class="mint-lv-quiz__result-actions">
 				<button type="button" class="lv-cta" x-show="canMoveOn()" @click="continueAfterPass()">

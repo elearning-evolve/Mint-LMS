@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.192
+Stable tag: 1.1.193
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,11 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.193 =
+* A mixed quiz waiting on essay grading shows the pending heading, not Quiz not passed. A passed quiz on a finished lesson says Quiz passed.
+* A student who finished before the closing date can still open the completion page and download the certificate. Lessons stay closed. The dashboard does not call an unfinished closed course complete, and the closed label appears once.
+* The Certificate menu in Course settings opens in full and can be used from the keyboard. Quiz settings menus are no longer clipped by their cards.
 
 = 1.1.192 =
 * The quiz countdown shows the remaining time again. Student canvas output keeps Alpine bindings on bold, italic, and the other inline tags the player uses, including progress values and tip text.

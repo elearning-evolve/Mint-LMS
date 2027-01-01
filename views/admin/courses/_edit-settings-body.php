@@ -631,14 +631,22 @@ use MintLMS\Infrastructure\Admin\SettingsSurface;
 						<div class="mint-cs-row__right">
 							<span class="mint-cs-tip" title="<?php echo esc_attr__( 'Students can download this certificate once they finish the course', 'mint-lms' ); ?>">?</span>
 							<div class="mint-cs-row__main">
-								<div class="mint-cs-select" @click.outside="certMenuOpen = false">
-									<button type="button" class="mint-cs-select__btn" @click="certMenuOpen = !certMenuOpen" :class="certMenuOpen ? 'is-open' : ''">
+								<div class="mint-cs-select" @click.outside="certMenuOpen = false" @keydown.escape="certMenuOpen = false">
+									<button
+										type="button"
+										class="mint-cs-select__btn"
+										@click="certMenuOpen = !certMenuOpen"
+										@keydown.arrow-down.prevent="certMenuOpen = true; $nextTick(() => $el.parentElement.querySelector('.mint-cs-select__option')?.focus())"
+										:class="certMenuOpen ? 'is-open' : ''"
+										:aria-expanded="certMenuOpen ? 'true' : 'false'"
+										aria-haspopup="listbox"
+									>
 										<span x-text="certificateLabel()"></span>
 										<svg width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="#0F0E1A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" :style="{ transform: 'rotate(' + (certMenuOpen ? 180 : 0) + 'deg)' }"><path d="m5 8 5 5 5-5"/></svg>
 									</button>
-									<div class="mint-cs-select__menu" x-show="certMenuOpen" x-cloak>
-										<button type="button" class="mint-cs-select__option" :class="!optionOn('certificate') ? 'is-selected' : ''" @click="setCertificate(false); certMenuOpen = false"><?php esc_html_e( 'No certificate', 'mint-lms' ); ?></button>
-										<button type="button" class="mint-cs-select__option" :class="optionOn('certificate') ? 'is-selected' : ''" @click="setCertificate(true); certMenuOpen = false"><?php esc_html_e( 'Course completion certificate', 'mint-lms' ); ?></button>
+									<div class="mint-cs-select__menu" x-show="certMenuOpen" x-cloak role="listbox">
+										<button type="button" role="option" class="mint-cs-select__option" :aria-selected="!optionOn('certificate') ? 'true' : 'false'" :class="!optionOn('certificate') ? 'is-selected' : ''" @click="setCertificate(false); certMenuOpen = false" @keydown.arrow-down.prevent="$el.nextElementSibling && $el.nextElementSibling.focus()" @keydown.arrow-up.prevent="$el.previousElementSibling ? $el.previousElementSibling.focus() : $el.parentElement.previousElementSibling.focus()"><?php esc_html_e( 'No certificate', 'mint-lms' ); ?></button>
+										<button type="button" role="option" class="mint-cs-select__option" :aria-selected="optionOn('certificate') ? 'true' : 'false'" :class="optionOn('certificate') ? 'is-selected' : ''" @click="setCertificate(true); certMenuOpen = false" @keydown.arrow-down.prevent="$el.nextElementSibling && $el.nextElementSibling.focus()" @keydown.arrow-up.prevent="$el.previousElementSibling ? $el.previousElementSibling.focus() : $el.parentElement.previousElementSibling.focus()"><?php esc_html_e( 'Course completion certificate', 'mint-lms' ); ?></button>
 									</div>
 								</div>
 								<p class="mint-cs-field-hint"><?php esc_html_e( 'Pick a certificate to give students when they finish. Leave it empty to give none.', 'mint-lms' ); ?></p>

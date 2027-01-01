@@ -409,6 +409,78 @@ final class StudentExperienceServiceTest extends TestCase
         $this->assertSame([101], $overview->completedLessonIds);
     }
 
+    public function test_completed_student_can_open_completion_after_the_course_closes(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Open, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->with(10, $this->anything())->willReturn($this->sampleStructureRows());
+        $this->progressRepository->method('isUserEnrolled')->with(8, 10)->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(
+            new ProgressSummary(UserId::fromInt(8), 10, 1, 1, 100.0, 100, new \DateTimeImmutable('2026-01-03 00:00:00'))
+        );
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([100]);
+        $this->enrollmentRepository->method('findByUserAndCourse')->willReturn(
+            new Enrollment(2, 8, 10, EnrollmentStatus::Completed, new \DateTimeImmutable('2026-01-01 00:00:00'), null, new \DateTimeImmutable('2026-01-03 00:00:00'))
+        );
+
+        $context = $this->service->closedCourseCompletionContext(10, 8);
+
+        $this->assertNotNull($context);
+        $this->assertTrue($context->isCourseComplete);
+        $this->assertSame('Sample Course', $context->courseTitle);
+
+        try {
+            $this->service->getPlayerContext(10, 100, 8);
+            $this->fail('Lessons must stay closed after the course closes.');
+        } catch (ForbiddenException $exception) {
+            $this->assertSame(ForbiddenException::REASON_CLOSED, $exception->reason());
+        }
+    }
+
+    public function test_unfinished_student_cannot_open_completion_after_the_course_closes(): void
+    {
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Sample Course', EnrollmentType::Open, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->progressRepository->method('isUserEnrolled')->with(7, 10)->willReturn(true);
+        $this->progressRepository->method('getSummary')->willReturn(
+            new ProgressSummary(UserId::fromInt(7), 10, 0, 1, 0.0, 100, new \DateTimeImmutable('2026-01-03 00:00:00'))
+        );
+        $this->enrollmentRepository->method('findByUserAndCourse')->willReturn(
+            new Enrollment(1, 7, 10, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null)
+        );
+
+        $this->assertNull($this->service->closedCourseCompletionContext(10, 7));
+    }
+
+    public function test_dashboard_does_not_call_an_unfinished_closed_course_complete(): void
+    {
+        $userId = 7;
+        $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-04']);
+        $course = $this->sampleCourse(10, 'Closed Course', EnrollmentType::Open, $settings);
+        $this->courseRepository->method('findById')->with(10)->willReturn($course);
+        $this->sectionRepository->method('loadStructureRows')->willReturn($this->sampleStructureRows());
+        $this->enrollmentRepository->method('listByUser')->willReturn([
+            'enrollments' => [
+                new Enrollment(1, $userId, 10, EnrollmentStatus::Active, new \DateTimeImmutable('2026-01-01 00:00:00'), null, null),
+            ],
+            'total' => 1,
+        ]);
+        $this->progressRepository->method('getSummariesForUser')->willReturn([
+            10 => new ProgressSummary(UserId::fromInt($userId), 10, 0, 1, 0.0, 100, new \DateTimeImmutable('2026-01-03 00:00:00')),
+        ]);
+        $this->progressRepository->method('getCompletedLessonIds')->willReturn([]);
+        $this->progressRepository->method('countLessonCompletionsByDay')->willReturn([]);
+
+        $dashboard = $this->service->getStudentDashboard($userId, 'https://example.com/player', 'https://example.com/catalog');
+
+        $this->assertCount(1, $dashboard->courses);
+        $this->assertTrue($dashboard->courses[0]->isClosed);
+        $this->assertFalse($dashboard->courses[0]->isComplete);
+        $this->assertSame('No open courses right now', $dashboard->nextStepsHeadline);
+    }
+
     public function test_later_closing_date_restores_lesson_access(): void
     {
         $settings = CourseSettings::fromArray(['accessEndAt' => '2026-01-10']);

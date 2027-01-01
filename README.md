@@ -5,7 +5,7 @@
 **Requires at least:** WordPress 6.2  
 **Tested up to:** 7.2  
 **Requires PHP:** 8.2  
-**Stable tag:** 1.1.192  
+**Stable tag:** 1.1.193  
 **License:** [GPLv2 or later](https://www.gnu.org/licenses/gpl-2.0.html)
 
 A clean, modern WordPress LMS for teachers and students — course builder, lessons, quizzes, progress tracking, and a polished student experience.
@@ -141,6 +141,12 @@ Filter. Since 1.1.168. Product URL for the WPUnbound card. Default empty. An emp
 ---
 
 ## Changelog
+
+### 1.1.193
+
+- A mixed quiz waiting on essay grading shows the pending heading, not Quiz not passed. A passed quiz on a finished lesson says Quiz passed.
+- A student who finished before the closing date can still open the completion page and download the certificate. Lessons stay closed. The dashboard does not call an unfinished closed course complete, and the closed label appears once.
+- The Certificate menu in Course settings opens in full and can be used from the keyboard. Quiz settings menus are no longer clipped by their cards.
 
 ### 1.1.192
 

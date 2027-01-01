@@ -34,7 +34,7 @@ if ( '' === $message ) {
 			$message = __( 'This lesson is not available.', 'mint-lms' );
 			break;
 		case ForbiddenException::REASON_CLOSED:
-			$message = __( 'This course has closed.', 'mint-lms' );
+			$message = __( 'You can no longer open lessons in this course.', 'mint-lms' );
 			break;
 		default:
 			$message = __( 'This lesson is part of a course that requires enrollment. Enroll to unlock all lessons.', 'mint-lms' );

@@ -208,11 +208,26 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 				</div>
 			</section>
 		<?php elseif ( array() !== $dashboard->courses ) : ?>
+			<?php
+			$allCoursesComplete = true;
+			foreach ( $dashboard->courses as $dashboardCourse ) {
+				if ( empty( $dashboardCourse->isComplete ) ) {
+					$allCoursesComplete = false;
+					break;
+				}
+			}
+			?>
 			<section class="mint-sd__hero mint-sd__hero--empty">
 				<div>
-					<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Courses complete', 'mint-lms' ); ?></span>
-					<h2><?php esc_html_e( 'All your courses are complete', 'mint-lms' ); ?></h2>
-					<p class="mint-sd__nx"><?php esc_html_e( 'Find more courses in the catalog when you are ready.', 'mint-lms' ); ?></p>
+					<?php if ( $allCoursesComplete ) : ?>
+						<span class="mint-sd__pill"><i></i><?php esc_html_e( 'Courses complete', 'mint-lms' ); ?></span>
+						<h2><?php esc_html_e( 'All your courses are complete', 'mint-lms' ); ?></h2>
+						<p class="mint-sd__nx"><?php esc_html_e( 'Find more courses in the catalog when you are ready.', 'mint-lms' ); ?></p>
+					<?php else : ?>
+						<span class="mint-sd__pill"><i></i><?php esc_html_e( 'No open courses', 'mint-lms' ); ?></span>
+						<h2><?php esc_html_e( 'No open courses right now', 'mint-lms' ); ?></h2>
+						<p class="mint-sd__nx"><?php esc_html_e( 'Find more courses in the catalog when you are ready.', 'mint-lms' ); ?></p>
+					<?php endif; ?>
 					<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
 						<?php esc_html_e( 'Find more courses', 'mint-lms' ); ?>
 						<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
@@ -401,9 +416,14 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 								</div>
 								<div class="mint-sd__bar"><i style="width:<?php echo esc_attr( (string) max( 0, min( 100, $course->progressPct ) ) ); ?>%"></i></div>
 								<div class="mint-sd__go">
-									<?php if ( ! empty( $course->isClosed ) ) : ?>
-										<span class="mint-sd__pill"><i></i><?php esc_html_e( 'This course has closed', 'mint-lms' ); ?></span>
-									<?php else : ?>
+									<?php if ( ! empty( $course->isClosed ) && ! empty( $course->isComplete ) ) : ?>
+										<a
+											class="lv-cta ghost mint-no-underline"
+											href="<?php echo esc_url( add_query_arg( 'mint_complete', '1', $course->continueUrl ) ); ?>"
+										>
+											<?php esc_html_e( 'View results', 'mint-lms' ); ?>
+										</a>
+									<?php elseif ( empty( $course->isClosed ) ) : ?>
 										<a
 											class="<?php echo $course->isPrimaryContinue && ! $course->isComplete ? 'lv-cta' : 'lv-cta ghost'; ?> mint-no-underline"
 											href="<?php echo esc_url( $course->continueUrl ); ?>"

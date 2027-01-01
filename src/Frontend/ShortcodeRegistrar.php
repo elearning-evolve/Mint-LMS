@@ -10,6 +10,7 @@ use MintLMS\Application\Enrollment\EnrollmentService;
 use MintLMS\Application\Exception\ForbiddenException;
 use MintLMS\Application\Exception\NotFoundException;
 use MintLMS\Application\Exception\ValidationException;
+use MintLMS\Application\Student\Dto\StudentPlayerContextDto;
 use MintLMS\Application\Student\StudentExperienceService;
 use MintLMS\Infrastructure\PostType\PostTypes;
 use MintLMS\Infrastructure\Security\OutputKses;
@@ -849,6 +850,14 @@ final class ShortcodeRegistrar {
 
 		$preferredQuizId = $this->queryInt( 'mint_quiz' );
 		$draftPreview    = $this->wantsDraftPreview( $courseId, $userId );
+		$wantsComplete   = 1 === $this->queryInt( 'mint_complete' );
+
+		if ( $wantsComplete && ! $draftPreview ) {
+			$closedContext = $this->studentExperience->closedCourseCompletionContext( $courseId, $userId );
+			if ( null !== $closedContext ) {
+				return $this->renderCompletionPage( $closedContext, $courseId, $userId, $atts, $settings );
+			}
+		}
 
 		try {
 			$context = $this->studentExperience->getPlayerContext( $courseId, $lessonId, $userId, $preferredQuizId, $draftPreview );
@@ -869,51 +878,8 @@ final class ShortcodeRegistrar {
 
 		// A finished course stays open for review. The completion page is only
 		// the last step, requested with mint_complete=1.
-		$wantsComplete = 1 === $this->queryInt( 'mint_complete' );
 		if ( $wantsComplete && $context->isCourseComplete && empty( $context->isDraftPreview ) ) {
-			$certificateUrl = null;
-
-			if ( null !== $this->certificateService && $userId > 0 && $this->certificateService->isEligible( $userId, $courseId ) ) {
-				$certificateUrl = $this->certificateService->getCertificateUrl( $userId, $courseId );
-			}
-
-			$stats = $this->studentExperience->getCourseCompletionStats(
-				$userId,
-				$context->structure,
-				$context->completedLessonIds
-			);
-
-			$user      = wp_get_current_user();
-			$firstName = '' !== (string) $user->first_name
-				? (string) $user->first_name
-				: (string) $user->display_name;
-
-			$firstLessonId = 0;
-			foreach ( $context->structure->sections as $section ) {
-				foreach ( $section->lessons as $sectionLesson ) {
-					$firstLessonId = (int) $sectionLesson->id;
-					break 2;
-				}
-			}
-			$reviewUrl = $firstLessonId > 0
-				? $this->lessonUrl( $courseId, $firstLessonId )
-				: $this->overviewUrl( $courseId, $atts['overview_page'] );
-
-			return $this->wrap(
-				$this->templateLoader->render(
-					'student/completion.php',
-					array(
-						'context'        => $context,
-						'stats'          => $stats,
-						'studentName'    => $firstName,
-						'dashboardUrl'   => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
-						'overviewUrl'    => $this->overviewUrl( $courseId, $atts['overview_page'] ),
-						'reviewUrl'      => $reviewUrl,
-						'catalogUrl'     => $settings->getCatalogUrl(),
-						'certificateUrl' => $certificateUrl,
-					)
-				)
-			);
+			return $this->renderCompletionPage( $context, $courseId, $userId, $atts, $settings );
 		}
 
 		$attachmentUrl  = $this->attachmentUrl( $context->currentLesson->attachmentId );
@@ -1040,6 +1006,61 @@ final class ShortcodeRegistrar {
 
 	private function wrap( string $content ): string {
 		return UiRoot::open( 'student' ) . $content . OutputKses::studentExternalLinkNote() . UiRoot::close();
+	}
+
+	/**
+	 * @param array<string, string> $atts
+	 */
+	private function renderCompletionPage(
+		StudentPlayerContextDto $context,
+		int $courseId,
+		int $userId,
+		array $atts,
+		PageSettings $settings,
+	): string {
+		$certificateUrl = null;
+
+		if ( null !== $this->certificateService && $userId > 0 && $this->certificateService->isEligible( $userId, $courseId ) ) {
+			$certificateUrl = $this->certificateService->getCertificateUrl( $userId, $courseId );
+		}
+
+		$stats = $this->studentExperience->getCourseCompletionStats(
+			$userId,
+			$context->structure,
+			$context->completedLessonIds
+		);
+
+		$user      = wp_get_current_user();
+		$firstName = '' !== (string) $user->first_name
+			? (string) $user->first_name
+			: (string) $user->display_name;
+
+		$firstLessonId = 0;
+		foreach ( $context->structure->sections as $section ) {
+			foreach ( $section->lessons as $sectionLesson ) {
+				$firstLessonId = (int) $sectionLesson->id;
+				break 2;
+			}
+		}
+		$reviewUrl = $firstLessonId > 0
+			? $this->lessonUrl( $courseId, $firstLessonId )
+			: $this->overviewUrl( $courseId, $atts['overview_page'] );
+
+		return $this->wrap(
+			$this->templateLoader->render(
+				'student/completion.php',
+				array(
+					'context'        => $context,
+					'stats'          => $stats,
+					'studentName'    => $firstName,
+					'dashboardUrl'   => $settings->resolveDashboardUrl( $atts['dashboard_page'] ),
+					'overviewUrl'    => $this->overviewUrl( $courseId, $atts['overview_page'] ),
+					'reviewUrl'      => $reviewUrl,
+					'catalogUrl'     => $settings->getCatalogUrl(),
+					'certificateUrl' => $certificateUrl,
+				)
+			)
+		);
 	}
 
 	private function renderGatedLesson(

@@ -936,7 +936,7 @@ final class StudentExperienceService {
 				try {
 					$quizzes = $this->quizService->listByLessonId( (int) $lesson->id, $userId, true, false );
 				} catch ( ForbiddenException | NotFoundException $exception ) {
-					$quizzes = array();
+					$quizzes = $this->publishedQuizzesForCompletedCourse( (int) $lesson->id, $userId, $exception );
 				}
 
 				foreach ( $quizzes as $quiz ) {
@@ -1198,6 +1198,61 @@ final class StudentExperienceService {
 	 */
 	private function buildQuizOutlineForLesson( int $lessonId, int $userId, bool $isEditorPreview ): array {
 		return $this->quizzesOutlineForLesson( $lessonId, $userId, $isEditorPreview );
+	}
+
+	/**
+	 * Completion page for a learner who finished before the course closed.
+	 * Lessons stay closed; this only rebuilds the finished-course summary.
+	 */
+	public function closedCourseCompletionContext( int $courseId, int $userId ): ?StudentPlayerContextDto {
+		if ( $courseId <= 0 || $userId <= 0 ) {
+			return null;
+		}
+
+		$course = $this->courseRepository->findById( $courseId );
+		if ( null === $course || ! $this->canViewCourseOnFrontend( $userId, $course->status, $course->authorId ) ) {
+			return null;
+		}
+
+		if ( ! CourseAccessRules::isAfterAccessEnd( $course->settings, $this->clock->now() ) ) {
+			return null;
+		}
+
+		if ( ! $this->progressRepository->isUserEnrolled( $userId, $courseId ) ) {
+			return null;
+		}
+
+		$enrollment = $this->enrollmentRepository->findByUserAndCourse( $userId, $courseId );
+		$summary    = $this->progressRepository->getSummary( $userId, $courseId );
+		$complete   = ( null !== $summary && $summary->isCourseComplete() )
+			|| ( null !== $enrollment && ( null !== $enrollment->completedAt || EnrollmentStatus::Completed === $enrollment->status ) );
+
+		if ( ! $complete ) {
+			return null;
+		}
+
+		$structure = $this->loadGatedStructure( $courseId, true, $userId, false, true );
+		$flat      = $this->flattenLessons( $structure );
+		if ( array() === $flat ) {
+			return null;
+		}
+
+		$completedLessonIds = $this->progressRepository->getCompletedLessonIds( $userId, $courseId );
+		$progressPct        = null !== $summary ? $summary->pctComplete : 100.0;
+
+		return new StudentPlayerContextDto(
+			$course->id,
+			$course->title,
+			$progressPct,
+			true,
+			true,
+			$structure,
+			$flat[0],
+			null,
+			null,
+			$completedLessonIds,
+			true,
+		);
 	}
 
 	public function getPlayerContext( int $courseId, int $lessonId, int $userId, int $preferredQuizId = 0, bool $draftPreview = false ): StudentPlayerContextDto {
@@ -2239,6 +2294,46 @@ final class StudentExperienceService {
 		return $enrollment?->enrolledAt;
 	}
 
+	/**
+	 * Published quizzes for a finished course after lesson access has closed.
+	 *
+	 * @return list<QuizDto>
+	 */
+	private function publishedQuizzesForCompletedCourse( int $lessonId, int $userId, ForbiddenException|NotFoundException $exception ): array {
+		if ( ! $exception instanceof ForbiddenException || ForbiddenException::REASON_CLOSED !== $exception->reason() ) {
+			return array();
+		}
+
+		$courseId = $this->courseIdForLesson( $lessonId );
+		$summary  = $courseId > 0 ? $this->progressRepository->getSummary( $userId, $courseId ) : null;
+		$complete = $courseId > 0 && (
+			$this->progressRepository->isEnrollmentCompleted( $userId, $courseId )
+			|| ( null !== $summary && $summary->isCourseComplete() )
+		);
+
+		if ( null === $this->quizRepository || $userId <= 0 || ! $complete ) {
+			return array();
+		}
+
+		$quizzes = array();
+		foreach ( $this->quizRepository->findAllByLessonId( $lessonId, true ) as $quiz ) {
+			$questions = $this->quizRepository->findQuestionsByQuizId( $quiz->id, true );
+			$quizzes[] = QuizDto::fromQuiz( $quiz, $questions, false );
+		}
+
+		return $quizzes;
+	}
+
+	private function courseIdForLesson( int $lessonId ): int {
+		if ( null === $this->lessonRepository ) {
+			return 0;
+		}
+
+		$lesson = $this->lessonRepository->findById( $lessonId );
+
+		return null !== $lesson ? (int) $lesson->courseId : 0;
+	}
+
 	private function lessonHasAccessibleContent( CourseStructureLessonDto $lesson, bool $isEnrolled ): bool {
 		if ( $lesson->isDripLocked ) {
 			return false;
@@ -2467,6 +2562,16 @@ final class StudentExperienceService {
 	private function buildDashboardNextSteps( ?array $continuePack, int $userId, array $courseCards = array() ): array {
 		if ( null === $continuePack ) {
 			if ( array() !== $courseCards ) {
+				foreach ( $courseCards as $card ) {
+					if ( ! $card->isComplete ) {
+						return array(
+							'headline' => __( 'No open courses right now', 'mint-lms' ),
+							'sub'      => __( 'Find more courses in the catalog when you are ready.', 'mint-lms' ),
+							'steps'    => array(),
+						);
+					}
+				}
+
 				return array(
 					'headline' => __( 'Nice work, your courses are complete', 'mint-lms' ),
 					'sub'      => __( 'Browse the catalog when you are ready for the next one.', 'mint-lms' ),
