@@ -21,6 +21,8 @@ use MintLMS\Domain\Enrollment\EnrollmentStatus;
 use MintLMS\Domain\Lesson\Lesson;
 use MintLMS\Domain\Progress\ProgressRepositoryInterface;
 use MintLMS\Domain\Progress\ProgressSummary;
+use MintLMS\Domain\Quiz\Quiz;
+use MintLMS\Domain\Quiz\QuizRepositoryInterface;
 use MintLMS\Domain\Section\Section;
 use MintLMS\Domain\Section\SectionRepositoryInterface;
 use MintLMS\Domain\Shared\Clock;
@@ -700,6 +702,73 @@ final class StudentExperienceServiceTest extends TestCase
                 ),
             ],
         ];
+    }
+
+    public function test_catalog_includes_published_lesson_and_quiz_counts(): void
+    {
+        $now = new \DateTimeImmutable('2026-01-01 00:00:00');
+        $course = new Course(
+            10,
+            'Blood',
+            'blood',
+            '',
+            null,
+            CourseStatus::Published,
+            EnrollmentType::Free,
+            1,
+            $now,
+            $now,
+        );
+
+        $this->courseRepository
+            ->method('list')
+            ->willReturn([
+                'courses' => [$course],
+                'total' => 1,
+            ]);
+
+        $section = new Section(1, 10, 'Section 1', 0, $now);
+        $lesson = new Lesson(100, 1, 10, 'Lesson', 'lesson', '', null, null, false, null, 0, $now, $now);
+        $this->sectionRepository
+            ->method('loadStructureRows')
+            ->with(10, true)
+            ->willReturn([
+                [
+                    'section' => $section,
+                    'lesson' => $lesson,
+                ],
+            ]);
+
+        $quizRepository = $this->createMock(QuizRepositoryInterface::class);
+        $quizRepository
+            ->method('findAllByLessonId')
+            ->with(100, true)
+            ->willReturn([
+                new Quiz(55, 100, 10, 'Quiz', 80, 0),
+                new Quiz(56, 100, 10, 'Draft quiz', 80, 1),
+            ]);
+        $quizRepository
+            ->method('quizPublicationState')
+            ->willReturnCallback(static fn(int $quizId): string => 55 === $quizId ? 'published' : 'draft');
+
+        $service = new StudentExperienceService(
+            $this->courseRepository,
+            $this->sectionRepository,
+            $this->enrollmentRepository,
+            $this->progressRepository,
+            $this->clock,
+            null,
+            null,
+            null,
+            $quizRepository,
+        );
+
+        $catalog = $service->getPublishedCatalogCourses();
+
+        $this->assertCount(1, $catalog);
+        $this->assertSame(1, $catalog[0]->lessonCount);
+        $this->assertSame(1, $catalog[0]->quizCount);
+        $this->assertSame('', $catalog[0]->description);
     }
 
     /**

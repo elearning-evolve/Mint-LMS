@@ -1834,12 +1834,52 @@
   height: 100%;
 }
 
+/*
+ * Catalog tile and chip must keep the player shape when a theme sets
+ * display:block and width:100% on spans. The initial uses the player
+ * node size; mint-text-display line-height is too tall for that box.
+ */
 #mint-lms-root.mint-lms-student .mint-grid > .lv-card > .lv-node {
-  margin-top: 22px;
+  display: grid !important;
+  place-items: center !important;
+  align-items: center !important;
+  justify-items: center !important;
+  box-sizing: border-box !important;
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  margin-top: 22px !important;
+  margin-right: 36px !important;
+  margin-left: 36px !important;
+  line-height: 1 !important;
+  font-size: 12px !important;
+  font-weight: 700;
+  text-align: center;
+  flex: none;
+}
+
+#mint-lms-root.mint-lms-student .mint-grid > .lv-card > .lv-body {
+  box-sizing: border-box !important;
+  width: auto !important;
+  max-width: none !important;
+}
+
+#mint-lms-root.mint-lms-student .mint-grid > .lv-card > .q-chip {
+  display: inline-flex !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+  width: max-content !important;
+  max-width: max-content !important;
+  margin-top: auto !important;
+  margin-right: 36px !important;
+  margin-left: 36px !important;
+  align-self: flex-start !important;
 }
 
 #mint-lms-root.mint-lms-student .mint-grid > .lv-card > .lv-cta {
-  margin-top: auto;
+  margin-top: 16px;
   margin-bottom: 34px;
   align-self: flex-start;
 }

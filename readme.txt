@@ -4,7 +4,7 @@ Tags: lms, learning, courses, quizzes, elearning
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 1.1.186
+Stable tag: 1.1.187
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -160,6 +160,9 @@ apply_filters( 'mintlms_ai_wpunbound_url', '' );
 * `$url` (string) Product URL. Empty by default.
 
 == Changelog ==
+
+= 1.1.187 =
+* Catalog course initials stay centered in the player-sized tile, and the enrollment chip stays at its content width when a theme stretches spans. Cards with no description show lesson and quiz counts. The dashboard empty state lines up with the card text, and both Browse courses buttons use the same icon.
 
 = 1.1.186 =
 * Student buttons with icons keep the label on one line and use the player icon size. Reloading a lesson quiz restores the latest failed, pending, or passed result. Dashboard counts completed enrollments and shows a finished state when every course is complete.

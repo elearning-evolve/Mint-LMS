@@ -430,12 +430,15 @@ final class StudentExperienceService {
 		$courses = array();
 
 		foreach ( $result['courses'] as $course ) {
+			$counts    = $this->studentPublicationCounts( $course->id );
 			$courses[] = new StudentCatalogCourseDto(
 				$course->id,
 				$course->title,
 				$course->description ?? '',
 				$course->featuredImageId,
 				$course->enrollmentType->value,
+				(int) $counts['publishedLessonCount'],
+				(int) $counts['publishedQuizCount'],
 			);
 		}
 

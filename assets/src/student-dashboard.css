@@ -756,10 +756,14 @@
 }
 
 #mint-lms-root.mint-lms-student .mint-sd__empty {
-  margin: 0;
+  margin: 0 0 0 18px;
   font-size: 14px;
   color: #5C5C77;
   line-height: 1.5;
+}
+
+#mint-lms-root.mint-lms-student .mint-sd__card > .lv-cta {
+  margin: 24px 0 0 18px;
 }
 
 #mint-lms-root.mint-lms-student .mint-sd__foot-note {

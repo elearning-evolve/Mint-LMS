@@ -41,6 +41,25 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 				if ( '' === $excerpt && strlen( $course->description ) > $excerptLength ) {
 					$excerpt = substr( wp_strip_all_tags( $course->description ), 0, $excerptLength ) . '…';
 				}
+				$fallback = '';
+				if ( '' === $excerpt ) {
+					$count_parts = array();
+					if ( $course->lessonCount > 0 ) {
+						$count_parts[] = sprintf(
+							/* translators: %d: lesson count */
+							_n( '%d lesson', '%d lessons', $course->lessonCount, 'mint-lms' ),
+							$course->lessonCount
+						);
+					}
+					if ( $course->quizCount > 0 ) {
+						$count_parts[] = sprintf(
+							/* translators: %d: quiz count */
+							_n( '%d quiz', '%d quizzes', $course->quizCount, 'mint-lms' ),
+							$course->quizCount
+						);
+					}
+					$fallback = implode( ' · ', $count_parts );
+				}
 				?>
 				<article class="lv-card">
 					<span class="lv-node mint-text-display"><?php echo esc_html( $initial ); ?></span>
@@ -50,6 +69,10 @@ require MINTLMS_PATH . 'views/student/partials/student-header.php';
 					<?php if ( '' !== $excerpt ) : ?>
 						<div class="lv-body">
 							<p><?php echo esc_html( $excerpt ); ?></p>
+						</div>
+					<?php elseif ( '' !== $fallback ) : ?>
+						<div class="lv-body">
+							<p><?php echo esc_html( $fallback ); ?></p>
 						</div>
 					<?php endif; ?>
 					<span class="q-chip"><?php echo esc_html( ucfirst( $course->enrollmentType ) ); ?></span>

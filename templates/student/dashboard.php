@@ -305,7 +305,10 @@ $lessonsSub = $dashboard->coursesInProgress > 1
 					<?php if ( array() === $dashboard->courses ) : ?>
 						<p class="mint-sd__empty"><?php esc_html_e( 'No courses yet. Enroll to see them here.', 'mint-lms' ); ?></p>
 						<?php if ( '' !== $dashboard->catalogUrl ) : ?>
-							<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>"><?php esc_html_e( 'Browse courses', 'mint-lms' ); ?></a>
+							<a class="lv-cta mint-no-underline" href="<?php echo esc_url( $dashboard->catalogUrl ); ?>">
+								<?php esc_html_e( 'Browse courses', 'mint-lms' ); ?>
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+							</a>
 						<?php endif; ?>
 					<?php else : ?>
 						<div class="mint-sd__courses">

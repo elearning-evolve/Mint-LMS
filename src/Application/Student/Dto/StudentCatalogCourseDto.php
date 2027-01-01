@@ -13,6 +13,8 @@ final readonly class StudentCatalogCourseDto {
 		public string $description,
 		public ?int $featuredImageId,
 		public string $enrollmentType,
+		public int $lessonCount = 0,
+		public int $quizCount = 0,
 	) {
 	}
 }
