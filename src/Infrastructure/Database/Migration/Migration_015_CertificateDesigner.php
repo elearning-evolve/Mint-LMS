@@ -21,7 +21,9 @@ final class Migration_015_CertificateDesigner implements MigrationInterface {
 	}
 
 	public function up( \wpdb $wpdb ): void {
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 
 		$charset = $wpdb->get_charset_collate();
 		$table   = Schema::validateTable( Schema::certificatesTable( $wpdb->prefix ), $wpdb->prefix );

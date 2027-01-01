@@ -200,6 +200,36 @@ if ( ! function_exists( 'get_option' ) ) {
 	}
 }
 
+if ( ! function_exists( 'add_option' ) ) {
+	/**
+	 * @param mixed $value    Option value.
+	 * @param mixed $deprecated Deprecated.
+	 * @param mixed $autoload Autoload flag.
+	 */
+	function add_option( $option, $value = '', $deprecated = '', $autoload = null ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		unset( $deprecated, $autoload );
+		if ( isset( $GLOBALS['mintlms_test_options'][ $option ] ) ) {
+			return false;
+		}
+
+		$GLOBALS['mintlms_test_options'][ $option ] = $value;
+
+		return true;
+	}
+}
+
+if ( ! function_exists( 'dbDelta' ) ) {
+	/**
+	 * @param string $queries Schema SQL.
+	 * @return array<int, string>
+	 */
+	function dbDelta( $queries = '' ) { // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound
+		$GLOBALS['mintlms_test_dbdelta'][] = (string) $queries;
+
+		return array();
+	}
+}
+
 if ( ! function_exists( 'update_option' ) ) {
 	/**
 	 * @param mixed $value    Option value.
